@@ -8,13 +8,13 @@
 
 A self-hosted music experience that combines your own library with intelligent discovery, a polished dark interface, flexible playback and practical tools for managing music. Run it on your own infrastructure, connect the services you choose, and keep control of your collection.
 
-[![Stable release](https://img.shields.io/badge/stable-v1.27.0-ffb000?style=flat-square)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.27.0)
+[![Stable release](https://img.shields.io/badge/stable-v1.28.0-ffb000?style=flat-square)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.0)
 [![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=flat-square&logo=docker&logoColor=white)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
 [![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-41434f?style=flat-square)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
 [![Languages](https://img.shields.io/badge/UI-English%20%2B%20Dutch-8150a1?style=flat-square)](docs/internationalization.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-555?style=flat-square)](LICENSE)
 
-**[What's new](#whats-new-in-v1270) · [Quick start](#quick-start) · [Experience](#the-experience) · [Features](#features) · [Integrations](#integrations) · [Documentation](#documentation)**
+**[What's new](#whats-new-in-v1280) · [Quick start](#quick-start) · [Experience](#the-experience) · [Features](#features) · [Integrations](#integrations) · [Documentation](#documentation)**
 
 <img src="assets/screenshots/desktop-home.png" alt="Kima Hub dashboard with personal listening and discovery sections" width="100%" />
 
@@ -24,29 +24,27 @@ A self-hosted music experience that combines your own library with intelligent d
 
 ---
 
-## What's new in v1.27.0
+## What's new in v1.28.0
 
-[**v1.27.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.27.0) Released on **24 November 2026** for native Linux AMD64 and ARM64.
+[**v1.28.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.0) Released on **1 December 2026** for native Linux AMD64 and ARM64.
 
-| New in v1.27.0 | What it means for you |
+| New in v1.28.0 | What it means for you |
 | :--- | :--- |
-| **Personal appearance** | Choose original text capitalization and show or hide the desktop Browse shortcut. Preferences are stored per browser, without modifying library metadata. |
-| **Audiobooks at your speed** | Choose 0.75×, 1×, 1.25×, 1.5×, 1.75× or 2× on desktop and mobile. The speed persists across chapter changes; music and podcasts remain at 1×. |
-| **Safer Redis diagnostics** | Bounded, read-only AOF checks help investigate startup problems. No automatic file repair, deletion or queue wipe. |
-| **OpenSubsonic improvements** | Recognized codec and MIME aliases produce more accurate direct-play reporting for compatible clients. |
-| **Artist biography protection** | Empty or unavailable enrichment results no longer erase an existing artist description. |
+| **Playlist Studio** | Duplicate a playlist into your own private copy, upload a custom JPEG, PNG or WebP cover, and search, filter, sort and page through every playlist you can access. |
+| **DJ Studio** | Prepare a set of up to 60 queued local tracks by tempo, key and energy (smooth, build or cooldown). Preview the order and measured intro/outro beats before you start it. |
+| **Sound Lab** | Opt-in desktop three-band equalizer with Flat, Bass, Voice and Warm presets, night compression, an output meter and dry bypass. |
+| **Smart crossfades** | Optional 2, 4, 6 or 8 second desktop crossfades, with beat-guided timing when measured cues are available and ordinary playback as the safe fallback. |
 
-This update introduces no new Prisma migration. An upgrade from an older release may still require earlier migrations.
+The audio workspace is experimental and desktop-only. Beat guidance adjusts overlap timing, not tempo or pitch, and does not promise sample-accurate synchronization. Two additive database tables store playlist covers and DJ cue profiles: make a cold `/data` backup and verify a restore before upgrading.
 
-[All v1.27.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.27.0) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
+[All v1.28.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.0) · [User guide](docs/using-kima.md) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
 
 ## Quick start
 
-**Current stable release:** [v1.27.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.27.0)
+**Current stable release:** [v1.28.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.0)
 
-**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.27.0`
+**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.28.0`
 
-**Unpublished release candidate:** [v1.28.0](https://github.com/OxygenGS/kima-hub/pull/287) — Playlist Studio, DJ Studio and Sound Lab in reviewed source only. This is **not** an available Docker image; new installations stay on v1.27.0.
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
@@ -61,7 +59,7 @@ docker run -d \
   -p 3030:3030 \
   --mount type=bind,source=/absolute/path/to/music,target=/music \
   --mount type=volume,source=kima_data,target=/data \
-  ghcr.io/oxygengs/kima-hub:v1.27.0
+  ghcr.io/oxygengs/kima-hub:v1.28.0
 ```
 
 Replace the example music path with your existing library directory. Docker's bind-mount syntax rejects a missing source instead of creating an empty directory. On NAS or DAS storage, independently verify that the intended filesystem is mounted.
@@ -73,11 +71,11 @@ Open `http://localhost:3030` on the Docker host, or the appropriate server addre
 Use the [production Compose example](docker-compose.prod.yml) with an explicit image version and an existing music path:
 
 ```bash
-MUSIC_PATH=/absolute/path/to/music VERSION=v1.27.0 \
+MUSIC_PATH=/absolute/path/to/music VERSION=v1.28.0 \
   docker compose -f docker-compose.prod.yml up -d
 ```
 
-For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.27.0 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
+For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.28.0 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
 
 | Interface or mount | Purpose |
 | :--- | :--- |
@@ -94,27 +92,12 @@ For Dockge, use that production Compose file as your new stack and set the same 
 
 1. Record the current image version and configuration privately. Stop data writers and make a **complete cold backup of /data**.
 2. Verify restoration into a separate volume. Keep the original backup available for rollback.
-3. Select the versioned v1.27.0 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
+3. Select the versioned v1.28.0 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
 4. Verify login, playback, playlists, library data, downloads and integrations before retiring any old backup.
 
 Do not use `docker compose down -v` to update an existing installation. Reverting a Docker image does not reverse a database migration. If rollback requires the original schema, restore the pre-upgrade data into an independent volume before starting the older image.
 
 [Read the complete backup, upgrade and rollback procedure](docs/safe-aio-updates.md).
-
-### Coming in v1.28.0 — Playlist Studio, DJ Studio and Sound Lab
-
-The combined [v1.28.0 source candidate](https://github.com/OxygenGS/kima-hub/pull/287) is **not published yet**. The stable Docker image remains v1.27.0.
-
-| Planned in the candidate | Experience |
-| :--- | :--- |
-| **Playlist Studio** | Private playlist copies, custom cover art and server-side search, ownership filters, sorting and pagination. |
-| **DJ Studio** | Prepare a local-library set by tempo, key and energy; inspect measured intro/outro beats and signal levels. |
-| **Sound Lab** | Opt-in desktop three-band equalizer, presets, night compression, output meter and dry bypass. |
-| **Smart crossfades** | Optional 2–8 second music overlaps with measured beat-guided timing and safe ordinary-playback fallback. |
-
-The audio workspace is experimental and desktop-only. Beat guidance adjusts overlap, not tempo or pitch, and does not guarantee sample-accurate synchronization. Two additive database tables store playlist covers and DJ cue profiles. Verify a separate cold /data restore before upgrading after publication.
-
-[User guide](docs/using-kima.md) · [Safe upgrades](docs/safe-aio-updates.md)
 
 ## The experience
 
@@ -245,11 +228,11 @@ The experimental Downtify connector was retired in v1.21.0. Previously imported 
 
 ## Security and release quality
 
-The versioned v1.27.0 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/45379839167), [explicit stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/45384258511) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/45384297510).
+The versioned v1.28.0 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46746301939), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46749557028) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46749715826).
 
-The tested source also passed backend/frontend checks, Security E2E, database migration and recovery, and actual historical upstream-image upgrade and rollback on synthetic test data. These tests are not a guarantee for every real installation or external service.
+The tested source also passed backend/frontend checks, Security E2E, real-browser EN/NL playback and DJ timing checks, database migration and recovery, and actual historical upstream-image upgrade and rollback on synthetic test data. These tests are not a guarantee for every real installation or external service.
 
-**Residual vulnerabilities remain:** the native v1.27.0 preflight reported **391 HIGH / 8 CRITICAL** findings on AMD64 and **390 HIGH / 8 CRITICAL** on ARM64, without a scanner-listed patched version. Publication and passing policy checks do not establish that the findings are safe or unreachable.
+**Residual vulnerabilities remain:** the native v1.28.0 preflight reported **472 HIGH / 17 CRITICAL** findings on AMD64 and **471 HIGH / 17 CRITICAL** on ARM64, with no scanner-listed patched version. The increase from v1.27.0 comes from newly published advisories against unchanged Debian packages, mainly `CVE-2026-135736` in FFmpeg 5.1.9 (nine packages). The same advisories therefore also apply to v1.27.0. Publication and passing policy checks do not establish that the findings are safe or unreachable.
 
 Use a versioned image, restrict unnecessary public exposure, keep the host and reverse proxy updated, protect credentials, and verify separately restorable cold backups. Do not rely on the moving `:latest` alias; Kima does not promote it automatically. Publishing a release never upgrades existing installations on its own.
 
