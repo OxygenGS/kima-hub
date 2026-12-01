@@ -2,7 +2,26 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.27.0 — current published release (24 November 2026)
+## v1.28.0 — current published release (1 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46746301939) passed on source commit `4b4c342195cba4a05758d3a24d4e1d3d891244c8`, including native AMD64/ARM64 builds, version/architecture checks, vulnerability policy and secret scans. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46749557028) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46749715826) succeeded. Both architectures are present in the versioned stable image `ghcr.io/oxygengs/kima-hub:v1.28.0`.
+
+| Native v1.28.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 472 | 17 | 0 |
+| linux/arm64 | 471 | 17 | 0 |
+
+The image's package set is unchanged from v1.27.0: the only image-level source change copies the DJ cue analyzer module, and the Debian FFmpeg package is `7:5.1.9-0+deb12u1` in both releases. The increase comes from newly published scanner advisories. The eight CRITICAL advisories listed for v1.27.0 remain. The nine new CRITICAL findings are one advisory, `CVE-2026-135736`, reported against `ffmpeg`, `libavcodec59`, `libavdevice59`, `libavfilter8`, `libavformat59`, `libavutil57`, `libpostproc56`, `libswresample4` and `libswscale6` (status `affected`, no fix reported). The same advisories also apply to the earlier v1.27.0 image.
+
+**CVE-2026-135736 reachability review.** Public advisories describe a heap out-of-bounds write in FFmpeg's `deband` *video* filter (`vf_deband.c`), triggered when a `deband` filter instance receives a `coupling` command through `sendcmd` or `zmq`. It is fixed upstream in FFmpeg 9.1; Debian bookworm has not shipped that version. Kima runs FFmpeg in three places: the streaming transcode (`backend/src/services/audioStreaming.ts`), the waveform decoder (`backend/src/routes/library/waveform.ts`) and the audio analyzer (`services/audio-analyzer/analyzer.py`). Each uses a fixed, audio-only argument list without `-vf`, `-af`, `-filter_complex`, `sendcmd`, `zmq` or user-supplied filter options. A media file alone does not insert a `deband` filter, so this review found no path through which Kima instantiates or commands that filter. This is a source review, not proof of image safety: the vulnerable library remains installed, and other FFmpeg advisories are separate. Kima will move to a fixed FFmpeg when the base distribution provides one, rather than replacing the distribution package with an unreviewed build.
+
+The repository dependency scan also blocked a fixable `cross-spawn` advisory (`CVE-2026-137199`) in development lockfiles; v1.28.0 resolves it with cross-spawn 7.1.2.
+
+Neither a missing scanner-listed fix nor publication approval establishes safety or non-reachability. These are preflight-image measurements, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/46746301939) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.0)
+
+## Historical: v1.27.0 — published 24 November 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/45379839167) passed on source commit `0a9d732726f3f4b66d83cdf16c6577e7e7dfe9a7`, including native AMD64/ARM64 builds, version/architecture checks, vulnerability policy and secret scans. The [explicit stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/45384258511) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/45384297510) succeeded. Both architectures are present in the versioned stable image `ghcr.io/oxygengs/kima-hub:v1.27.0`.
 
@@ -14,10 +33,6 @@ The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/r
 The same eight critical advisories as v1.26.0 remain unresolved. Neither a missing scanner-listed fix nor publication approval establishes safety or non-reachability. Review untrusted media/network exposure, keep host/proxy components updated and maintain a verified cold backup. These are preflight-image measurements, not independent scans of a deployed instance.
 
 [AMD64 scan report](https://github.com/OxygenGS/kima-hub/actions/runs/45379839167/artifacts/14913493463) · [ARM64 scan report](https://github.com/OxygenGS/kima-hub/actions/runs/45379839167/artifacts/14914562245) · [Recorded review](https://github.com/OxygenGS/kima-hub/pull/277#issuecomment-7129981510) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.27.0)
-
-## Combined v1.28.0 source candidate — not approved for publication
-
-Playlist Studio and the experimental desktop audio workspace now form a single candidate ([PR #287](https://github.com/OxygenGS/kima-hub/pull/287)). The earlier standalone Playlist Studio PR #284 passed native scans on its frozen source, but that evidence does not establish the findings of the combined source. Published stable remains v1.27.0. Review current native image findings, exact-main source evidence and the remaining advisories before approving a stable publication.
 
 ## Historical: v1.26.0 — published 18 November 2026
 

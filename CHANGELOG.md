@@ -1,8 +1,21 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.28.0 — release preparation (unpublished)
+## OxygenGS fork v1.28.1 — release preparation (unpublished)
 
-Kima Hub v1.28.0 combines Playlist Studio, DJ Studio and Sound Lab in one update.
+Kima Hub v1.28.1 fixes Release Radar album requests and documents a review of a new FFmpeg advisory.
+
+### Fixes
+- Release Radar sends the artist and album title shown on each card with `POST /releases/download/:albumMbid`. The endpoint has required both fields since v1.19, so radar requests previously failed with "artistName and albumTitle are required to download a release". A frontend regression test covers the request shape.
+
+### Security review
+- CVE-2026-135736 affects FFmpeg's `deband` video filter when it receives `sendcmd` or `zmq` commands. Kima's streaming transcode, waveform decoder and audio analyzer use fixed audio-only arguments without filtergraphs or remote filter commands. The Debian FFmpeg package is unchanged until a fixed version is available; see [image security](docs/image-security.md).
+
+### Upgrade
+- No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual.
+
+## OxygenGS fork v1.28.0 — released 2026-12-01
+
+Kima Hub v1.28.0 combines Playlist Studio, DJ Studio and Sound Lab in one update. The stable image is `ghcr.io/oxygengs/kima-hub:v1.28.0` for native AMD64 and ARM64.
 
 ### Playlist Studio
 - Duplicate readable playlists into independent private copies, preserving the order of locally playable tracks and reporting skipped entries.
@@ -24,7 +37,8 @@ Kima Hub v1.28.0 combines Playlist Studio, DJ Studio and Sound Lab in one update
 - Analysis adds a bounded optional intro read and local rhythm measurement; synthetic native timing checks record its cost. These measurements do not establish whole-library speed or a general application performance improvement.
 - Development tooling: the lockfiles resolve cross-spawn 7.1.2 to address CVE-2026-137199 (command injection on Windows when spawning batch files). This is a build/test dependency fix within the existing major version; it does not resolve the unfixed findings in the published image.
 - FFmpeg test provisioning uses verified test binaries; no production dependency upgrade is implied. Tests cover permissions, playlist operations, measured cue freshness, audio lifecycle and native builds.
-- **Release gate:** Combined source must pass exact-head checks and separate exact-main native preflight and security-reviewed publication. Published stable remains v1.27.0 until that process succeeds.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46746301939), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46749557028) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46749715826) succeeded. The preflight recorded 472 HIGH / 17 CRITICAL findings on AMD64 and 471 HIGH / 17 CRITICAL on ARM64, with zero scanner-listed fixes. The increase from v1.27.0 comes from new advisories against unchanged Debian packages, mainly CVE-2026-135736 in FFmpeg 5.1.9. The findings remain unresolved; see [image security](docs/image-security.md).
+- Publication does not automatically upgrade running deployments or promote `:latest`.
 
 ## OxygenGS fork v1.27.0 — released 2026-11-24
 

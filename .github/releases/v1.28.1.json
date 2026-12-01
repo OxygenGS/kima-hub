@@ -1,0 +1,57 @@
+{
+  "release": {
+    "version": "1.28.1",
+    "title": "Kima Hub 1.28.1 — Release Radar downloads",
+    "summary": "Request new and upcoming albums from Release Radar again, with a documented review of a new FFmpeg advisory.",
+    "date": "2026-12-02",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1281.radar-download",
+        "title": "Release Radar downloads work again",
+        "summary": "Requesting an album from Release Radar no longer fails with a missing artist or title error.",
+        "body": "The download button on Release Radar now sends the artist and album title shown on the card, which the download service uses to find the release. Previously every radar request stopped with \"artistName and albumTitle are required\". Downloads still follow your configured Lidarr or Soulseek source and your album request permission.",
+        "links": [
+          {
+            "label": "Open Release Radar",
+            "href": "/releases"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1281.ffmpeg-review",
+        "title": "FFmpeg advisory reviewed",
+        "summary": "Kima's audio processing does not use the affected FFmpeg video filter.",
+        "body": "A newly published FFmpeg advisory (CVE-2026-135736) concerns the deband video filter. Kima only decodes and transcodes audio with fixed options and never uses that filter or remote filter commands. The Debian FFmpeg package remains installed until a fixed version is available; details are in the image security report.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.28.1 — Release Radar downloads": "Kima Hub 1.28.1 — Downloads via Release Radar"
+    },
+    "summaries": {
+      "Request new and upcoming albums from Release Radar again, with a documented review of a new FFmpeg advisory.": "Vraag nieuwe en aankomende albums weer aan via Release Radar, met een gedocumenteerde beoordeling van een nieuwe FFmpeg-melding."
+    },
+    "items": {
+      "fork.1281.radar-download": {
+        "title": "Downloads via Release Radar werken weer",
+        "summary": "Een album aanvragen via Release Radar faalt niet meer door een ontbrekende artiest of titel.",
+        "body": "De downloadknop in Release Radar stuurt nu de artiest en albumtitel van de kaart mee, waarmee de downloadservice de release opzoekt. Voorheen stopte elke aanvraag met \"artistName and albumTitle are required\". Downloads volgen nog steeds je ingestelde Lidarr- of Soulseek-bron en je recht om albums aan te vragen."
+      },
+      "fork.1281.ffmpeg-review": {
+        "title": "FFmpeg-melding beoordeeld",
+        "summary": "De audioverwerking van Kima gebruikt het getroffen FFmpeg-videofilter niet.",
+        "body": "Een nieuw gepubliceerde FFmpeg-melding (CVE-2026-135736) betreft het deband-videofilter. Kima decodeert en transcodeert alleen audio met vaste opties en gebruikt dat filter of externe filtercommando's nooit. Het Debian-FFmpeg-pakket blijft geïnstalleerd tot er een gerepareerde versie is; details staan in het beveiligingsrapport van de image."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.28.1 fixes Release Radar album requests and documents a review of a new FFmpeg advisory.\n\n### Fixes\n- Release Radar sends the artist and album title shown on each card with `POST /releases/download/:albumMbid`. The endpoint has required both fields since v1.19, so radar requests previously failed with \"artistName and albumTitle are required to download a release\". A frontend regression test covers the request shape.\n\n### Security review\n- CVE-2026-135736 affects FFmpeg's `deband` video filter when it receives `sendcmd` or `zmq` commands. Kima's streaming transcode, waveform decoder and audio analyzer use fixed audio-only arguments without filtergraphs or remote filter commands. The Debian FFmpeg package is unchanged until a fixed version is available; see [image security](docs/image-security.md).\n\n### Upgrade\n- No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual."
+}

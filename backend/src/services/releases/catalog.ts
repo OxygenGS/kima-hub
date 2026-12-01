@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.28.1
+    {
+        "version": "1.28.1",
+        "title": "Kima Hub 1.28.1 \u2014 Release Radar downloads",
+        "summary": "Request new and upcoming albums from Release Radar again, with a documented review of a new FFmpeg advisory.",
+        "date": "2026-12-02",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1281.radar-download",
+                "title": "Release Radar downloads work again",
+                "summary": "Requesting an album from Release Radar no longer fails with a missing artist or title error.",
+                "body": "The download button on Release Radar now sends the artist and album title shown on the card, which the download service uses to find the release. Previously every radar request stopped with \"artistName and albumTitle are required\". Downloads still follow your configured Lidarr or Soulseek source and your album request permission.",
+                "links": [
+                    {
+                        "label": "Open Release Radar",
+                        "href": "/releases"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1281.ffmpeg-review",
+                "title": "FFmpeg advisory reviewed",
+                "summary": "Kima's audio processing does not use the affected FFmpeg video filter.",
+                "body": "A newly published FFmpeg advisory (CVE-2026-135736) concerns the deband video filter. Kima only decodes and transcodes audio with fixed options and never uses that filter or remote filter commands. The Debian FFmpeg package remains installed until a fixed version is available; details are in the image security report.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.28.0
     {
         "version": "1.28.0",

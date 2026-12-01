@@ -60,11 +60,16 @@ export default function ReleasesPage() {
         fetchReleases();
     }, []);
 
-    const handleDownload = async (albumMbid: string, releaseId: string | number) => {
+    const handleDownload = async (release: ReleaseItem) => {
         if (!canRequestAlbums) return;
         try {
-            setDownloadingId(releaseId);
-            await api.post(`/releases/download/${albumMbid}`);
+            setDownloadingId(release.id);
+            // The backend resolves the album by name for the download source, so
+            // send the artist and title shown on this card with the release-group id.
+            await api.post(`/releases/download/${encodeURIComponent(release.albumMbid)}`, {
+                artistName: release.artistName,
+                albumTitle: release.title,
+            });
             await fetchReleases();
         } catch (err) {
             notify.error(t("Couldn't start the download"), { message: err instanceof Error ? err.message : undefined });
@@ -176,7 +181,7 @@ function ReleaseSection({
     title: string;
     releases: ReleaseItem[];
     formatDate: (date: string) => string;
-    onDownload: (albumMbid: string, releaseId: string | number) => void;
+    onDownload: (release: ReleaseItem) => void;
     downloadingId: string | number | null;
 }) {
     return (
@@ -210,7 +215,7 @@ function ReleaseCard({
 }: {
     release: ReleaseItem;
     formatDate: (date: string) => string;
-    onDownload: (albumMbid: string, releaseId: string | number) => void;
+    onDownload: (release: ReleaseItem) => void;
     isDownloading: boolean;
 }) {
     const { canRequestAlbums } = useMusicPermissions();
@@ -241,7 +246,7 @@ function ReleaseCard({
                     ? {
                           icon: Download,
                           label: t("Request album"),
-                          onClick: () => onDownload(release.albumMbid, release.id),
+                          onClick: () => onDownload(release),
                           busy: isDownloading,
                       }
                     : undefined

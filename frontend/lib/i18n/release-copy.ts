@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.28.1
+    "1.28.1": {
+        "titles": {
+            "Kima Hub 1.28.1 \u2014 Release Radar downloads": "Kima Hub 1.28.1 \u2014 Downloads via Release Radar"
+        },
+        "summaries": {
+            "Request new and upcoming albums from Release Radar again, with a documented review of a new FFmpeg advisory.": "Vraag nieuwe en aankomende albums weer aan via Release Radar, met een gedocumenteerde beoordeling van een nieuwe FFmpeg-melding."
+        },
+        "items": {
+            "fork.1281.radar-download": {
+                "title": "Downloads via Release Radar werken weer",
+                "summary": "Een album aanvragen via Release Radar faalt niet meer door een ontbrekende artiest of titel.",
+                "body": "De downloadknop in Release Radar stuurt nu de artiest en albumtitel van de kaart mee, waarmee de downloadservice de release opzoekt. Voorheen stopte elke aanvraag met \"artistName and albumTitle are required\". Downloads volgen nog steeds je ingestelde Lidarr- of Soulseek-bron en je recht om albums aan te vragen."
+            },
+            "fork.1281.ffmpeg-review": {
+                "title": "FFmpeg-melding beoordeeld",
+                "summary": "De audioverwerking van Kima gebruikt het getroffen FFmpeg-videofilter niet.",
+                "body": "Een nieuw gepubliceerde FFmpeg-melding (CVE-2026-135736) betreft het deband-videofilter. Kima decodeert en transcodeert alleen audio met vaste opties en gebruikt dat filter of externe filtercommando's nooit. Het Debian-FFmpeg-pakket blijft ge\u00efnstalleerd tot er een gerepareerde versie is; details staan in het beveiligingsrapport van de image."
+            }
+        }
+    },
     // release-candidate:1.28.0
     "1.28.0": {
         "titles": {
