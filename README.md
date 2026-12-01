@@ -99,6 +99,21 @@ Do not use `docker compose down -v` to update an existing installation. Revertin
 
 [Read the complete backup, upgrade and rollback procedure](docs/safe-aio-updates.md).
 
+### Coming in v1.28.0 — Playlist Studio, DJ Studio and Sound Lab
+
+The combined [v1.28.0 source candidate](https://github.com/OxygenGS/kima-hub/pull/287) is **not published yet**. The stable Docker image remains v1.27.0.
+
+| Planned in the candidate | Experience |
+| :--- | :--- |
+| **Playlist Studio** | Private playlist copies, custom cover art and server-side search, ownership filters, sorting and pagination. |
+| **DJ Studio** | Prepare a local-library set by tempo, key and energy; inspect measured intro/outro beats and signal levels. |
+| **Sound Lab** | Opt-in desktop three-band equalizer, presets, night compression, output meter and dry bypass. |
+| **Smart crossfades** | Optional 2–8 second music overlaps with measured beat-guided timing and safe ordinary-playback fallback. |
+
+The audio workspace is experimental and desktop-only. Beat guidance adjusts overlap, not tempo or pitch, and does not guarantee sample-accurate synchronization. Two additive database tables store playlist covers and DJ cue profiles. Verify a separate cold /data restore before upgrading after publication.
+
+[User guide](docs/using-kima.md) · [Safe upgrades](docs/safe-aio-updates.md)
+
 ## The experience
 
 ### Discover your next favorite

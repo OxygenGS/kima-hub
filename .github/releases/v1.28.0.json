@@ -1,0 +1,129 @@
+{
+  "release": {
+    "version": "1.28.0",
+    "title": "Kima Hub 1.28.0",
+    "summary": "Prepare intelligent DJ sets, customize desktop sound, blend songs with measured timing, and organize your playlists.",
+    "date": "2026-12-01",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.128.duplicate",
+        "title": "Make a private copy of a playlist",
+        "summary": "Duplicate a readable playlist without changing the original or losing track order.",
+        "body": "Copy a playlist you can read into an independent, private playlist with a new name. Locally playable tracks preserve their order. Pending or unavailable entries are skipped and reported so your copy contains only playable tracks. The source playlist stays unchanged; bounded requests protect large libraries.",
+        "links": [
+          {
+            "label": "Open playlists",
+            "href": "/playlists"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.128.cover",
+        "title": "Give playlists their own covers",
+        "summary": "Upload an image or restore the automatic album-art mosaic whenever you like.",
+        "body": "Playlist owners can upload a JPEG, PNG or WebP image. Kima validates and converts it into a bounded square WebP cover, stripping image metadata and storing the result with the playlist in the database. Owners can remove the custom cover to return to the album-art mosaic. Private playlist artwork follows reader permissions; music files and original album covers are untouched.",
+        "links": [
+          {
+            "label": "Open playlists",
+            "href": "/playlists"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.128.studio",
+        "title": "Browse every playlist you can access",
+        "summary": "Server-side search, ownership filters, sorting and pagination beyond the old 50-item limit.",
+        "body": "Playlist Studio searches titles across the whole readable collection, not just the first 50 playlists. Filter your own lists and public playlists from other accounts, choose newest, oldest or alphabetical ordering, and navigate pages of results. The Hidden view keeps the same controls and owners can restore hidden playlists. Searching never expands permission to other people's private playlists.",
+        "links": [
+          {
+            "label": "Browse playlists",
+            "href": "/playlists"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.128.dj",
+        "title": "DJ Studio",
+        "summary": "Prepare a local-library set using tempo, key and energy.",
+        "body": "Open DJ Studio in the queue, choose a smooth, building or cooling energy profile and preview up to 60 selected tracks. Keep the first track, review approximate harmonic and tempo compatibility and explicitly start the proposed order. Current measured intro and outro profiles show actual detected beat positions and per-second RMS levels when available. Preparing a set never starts downloads or changes the queue.",
+        "links": [
+          {
+            "label": "Open queue",
+            "href": "/queue"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.128.sound",
+        "title": "Sound Lab",
+        "summary": "Shape your desktop sound without changing music files.",
+        "body": "Enable the experimental desktop audio chain from Queue or Settings > Playback. Adjust three EQ bands within +/-6 dB, choose Flat, Bass, Voice, Warm or Custom, use night compression and view actual output signal. Device-local profiles are saved; effects are off after a reload. Bypass retains a dry Web Audio route until reload restores the native player. Mobile and native Subsonic clients are unaffected.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.128.crossfade",
+        "title": "Smart crossfades",
+        "summary": "Blend music with optional measured beat-guided overlap.",
+        "body": "Enable Sound Lab and choose a 2, 4, 6 or 8 second overlap. Optional beat guidance uses current measured local intro/outro timing, adjusts overlap by up to 750 ms and monitors media clocks. Missing cues, late starts and drift use the normal transition. Overlap is foreground desktop music only. No tempo change, sample-accurate beat lock, downbeat or phrase synchronization is promised. Existing tracks acquire cues during normal or requested analysis, without a forced full-library reset.",
+        "links": [
+          {
+            "label": "Open queue",
+            "href": "/queue"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.28.0": "Kima Hub 1.28.0"
+    },
+    "summaries": {
+      "Prepare intelligent DJ sets, customize desktop sound, blend songs with measured timing, and organize your playlists.": "Bereid slimme DJ-sets voor, pas desktopgeluid aan, mix nummers met gemeten timing en organiseer je afspeellijsten."
+    },
+    "items": {
+      "fork.128.duplicate": {
+        "title": "Maak een privékopie van een afspeellijst",
+        "summary": "Dupliceer een toegankelijke afspeellijst zonder het origineel of de nummervolgorde te wijzigen.",
+        "body": "Kopieer een afspeellijst waarvoor je leesrechten hebt naar een zelfstandige privéafspeellijst met een nieuwe naam. Lokaal afspeelbare nummers blijven in dezelfde volgorde staan. Wachtende of niet-beschikbare nummers worden overgeslagen en geteld, zodat de kopie alleen afspeelbare nummers bevat. Het origineel verandert niet; een veilige maximumomvang beschermt grote bibliotheken."
+      },
+      "fork.128.cover": {
+        "title": "Geef afspeellijsten een eigen hoes",
+        "summary": "Upload een afbeelding of herstel de automatische mozaïek met albumhoezen.",
+        "body": "Eigenaren kunnen een JPEG-, PNG- of WebP-afbeelding uploaden. Kima controleert de afbeelding, verwijdert metadata en slaat een begrensde vierkante WebP-versie bij de afspeellijst in de database op. Verwijder de eigen hoes om de automatische albumhoesmozaïek te herstellen. Afbeeldingen van privéafspeellijsten volgen dezelfde leesrechten. Muziekbestanden en bestaande albumhoezen blijven ongemoeid."
+      },
+      "fork.128.studio": {
+        "title": "Blader door alle toegankelijke afspeellijsten",
+        "summary": "Zoeken, eigenaarsfilters, sorteren en pagina's, ook voorbij de oude limiet van 50.",
+        "body": "Playlist Studio doorzoekt titels van de volledige toegankelijke collectie op de server. Filter op eigen lijsten of openbare lijsten van anderen, sorteer op datum of alfabet en blader door pagina's. De verborgen weergave gebruikt dezelfde bediening en eigenaren kunnen verborgen lijsten herstellen. Zoeken geeft nooit toegang tot privéafspeellijsten van anderen."
+      },
+      "fork.128.dj": {
+        "title": "DJ Studio",
+        "summary": "Bereid een set uit je eigen bibliotheek voor op basis van tempo, toonsoort en energie.",
+        "body": "Open DJ Studio in de wachtrij, kies een vloeiend, opbouwend of afbouwend energieprofiel en bekijk maximaal 60 geselecteerde nummers. Het eerste nummer blijft staan. Bekijk de benaderde harmonische en tempocompatibiliteit en start de voorgestelde volgorde expliciet. Actuele intro- en outroprofielen tonen gemeten beats en RMS-signaalsterkte per seconde. Voorbereiden start geen downloads en verandert de wachtrij niet."
+      },
+      "fork.128.sound": {
+        "title": "Sound Lab",
+        "summary": "Pas het desktopgeluid aan zonder muziekbestanden te wijzigen.",
+        "body": "Activeer de experimentele desktopaudioketen vanuit Wachtrij of Instellingen > Afspelen. Stel drie EQ-banden binnen +/-6 dB in, kies Neutraal, Bass, Stem, Warm of Eigen instelling, gebruik nachtcompressie en bekijk het uitgangssignaal. Het lokale profiel blijft bewaard; effecten staan na herladen uit. Bypass houdt een droge Web Audio-route actief totdat herladen de oorspronkelijke speler herstelt. Mobiele en native Subsonic-clients blijven ongemoeid."
+      },
+      "fork.128.crossfade": {
+        "title": "Slimme crossfades",
+        "summary": "Mix muziek met optionele overlap op basis van gemeten beats.",
+        "body": "Activeer Sound Lab en kies 2, 4, 6 of 8 seconden overlap. Optionele beatsturing gebruikt actuele gemeten intro- en outrotiming, past de overlap maximaal 750 ms aan en bewaakt de afspeelklokken. Ontbrekende metingen, te late starts en afwijkingen gebruiken de normale overgang. Overlap werkt alleen bij desktopmuziek op de voorgrond. Er is geen tempoaanpassing, exacte beatsynchronisatie of maat- en frasesynchronisatie. Bestaande nummers krijgen cueprofielen bij gewone of aangevraagde analyse, zonder geforceerde volledige heranalyse."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.28.0 combines Playlist Studio, DJ Studio and Sound Lab in one update.\n\n### Playlist Studio\n- Duplicate readable playlists into independent private copies, preserving the order of locally playable tracks and reporting skipped entries.\n- Upload JPEG, PNG or WebP as a bounded, metadata-stripped square cover, or reset to the automatic album-art mosaic. Private artwork follows the playlist's reader permissions.\n- Search, filter and sort the full accessible collection, including hidden playlists, using server-side pagination. Keep the legacy playlist response shape and enforce ownership and visibility at the database read boundary.\n\n### DJ Studio and measured transitions\n- Prepare a set of up to 60 selected local tracks from the queue with tempo, key compatibility and smooth/build/cooldown energy profiles. Preview before explicitly replacing the queue.\n- Store optional measured intro/outro beat positions and per-second RMS signal levels in a separate cue profile. Missing, stale or uncertain measurements are not invented. Existing files are not forcibly reanalyzed.\n- Inspect actual measured cue strips and overlap suggestions. Enable optional foreground desktop crossfades of 2/4/6/8 seconds with guarded dual-deck handoff, master volume and mute preservation.\n- Optional beat-guided timing adjusts overlap by up to 750 ms around the selected duration, within 2–8 seconds. Missing cues, browser delay or drift use ordinary playback. No pitch shifting, sample-accurate beat lock, tempo matching or phrase alignment.\n\n### Sound Lab\n- Experimental desktop Web Audio processing: three EQ bands, Flat/Bass/Voice/Warm/Custom profiles, conservative positive-gain headroom, optional night compression, live output signal meter and dry bypass.\n- Controls are available in Queue and Settings > Playback in English and Dutch. Profiles stay on the device; DSP and crossfades require explicit activation per browser session. Reload restores the original native route. Mobile playback and third-party clients do not use the new audio chain.\n\n### Upgrade and validation\n- Two additive Prisma tables store custom playlist covers and measured DJ cue profiles. Preserve the existing complete /data volume, music and download mounts, accounts and integration configuration. Verify an independent cold backup and restore before updating. Rollback uses the pre-upgrade data copy, never an old image over migrated data.\n- Analysis adds a bounded optional intro read and local rhythm measurement; synthetic native timing checks record its cost. These measurements do not establish whole-library speed or a general application performance improvement.\n- FFmpeg test provisioning uses verified test binaries; no production dependency upgrade is implied. Tests cover permissions, playlist operations, measured cue freshness, audio lifecycle and native builds.\n- **Release gate:** Combined source must pass exact-head checks and separate exact-main native preflight and security-reviewed publication. Published stable remains v1.27.0 until that process succeeds."
+}

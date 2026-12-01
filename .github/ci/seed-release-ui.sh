@@ -82,6 +82,23 @@ INSERT INTO "TrackDjCue" ("trackId","sourcePath","sourceModified","sourceSize","
 VALUES
 ('ci-dj-timing-one','ci-release-ui/dj-one.wav',NOW(),$dj_size,NOW(),:'dj_one'::jsonb),
 ('ci-dj-timing-two','ci-release-ui/dj-two.wav',NOW(),$dj_size,NOW(),:'dj_two'::jsonb);
+-- The normal scheduler selects unanswered TrackStage records even when
+-- the legacy analysisStatus says completed. Seal only these generated pulse
+-- fixtures; otherwise a real background analysis can replace known PCM cues.
+INSERT INTO "TrackStage" ("id","trackId","stage","status","source","attempt","retryable","evidence","finishedAt")
+VALUES
+('ci-dj-timing-one__analysis','ci-dj-timing-one','analysis','done','analyzer',1,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW()),
+('ci-dj-timing-one__fingerprint','ci-dj-timing-one','fingerprint','blocked','fpcalc',0,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW()),
+('ci-dj-timing-one__recording','ci-dj-timing-one','recording','blocked','musicbrainz',0,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW()),
+('ci-dj-timing-one__embedding','ci-dj-timing-one','embedding','blocked','clap',0,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW()),
+('ci-dj-timing-two__analysis','ci-dj-timing-two','analysis','done','analyzer',1,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW()),
+('ci-dj-timing-two__fingerprint','ci-dj-timing-two','fingerprint','blocked','fpcalc',0,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW()),
+('ci-dj-timing-two__recording','ci-dj-timing-two','recording','blocked','musicbrainz',0,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW()),
+('ci-dj-timing-two__embedding','ci-dj-timing-two','embedding','blocked','clap',0,false,'{"reason":"synthetic-browser-fixture"}'::jsonb,NOW());
 COMMIT;
 SQL
+# Verify source identity and stage closure in the disposable running database.
+# These are fixture assertions, never a production data repair.
+dj_ready="$(docker exec -u postgres "$name" psql -d kima -Atc "SELECT count(*) FROM \"Track\" t JOIN \"TrackDjCue\" c ON c.\"trackId\"=t.id WHERE t.id IN ('ci-dj-timing-one','ci-dj-timing-two') AND t.\"analysisStatus\"='completed' AND t.\"filePath\"=c.\"sourcePath\" AND t.\"fileModified\"=c.\"sourceModified\" AND t.\"fileSize\"=c.\"sourceSize\" AND t.\"analyzedAt\"=c.\"sourceAnalyzedAt\" AND (SELECT count(*) FROM \"TrackStage\" s WHERE s.\"trackId\"=t.id AND s.status IN ('done','blocked') AND NOT s.retryable)=4")"
+test "$dj_ready" = 2 || { echo "DJ fixture lost its current cue or stage identity" >&2; exit 1; }
 echo "Generated three owned disposable two-minute tracks and two separate pulse-audio DJ timing fixtures"

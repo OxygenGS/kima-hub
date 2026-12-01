@@ -1,5 +1,30 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.28.0 — release preparation (unpublished)
+
+Kima Hub v1.28.0 combines Playlist Studio, DJ Studio and Sound Lab in one update.
+
+### Playlist Studio
+- Duplicate readable playlists into independent private copies, preserving the order of locally playable tracks and reporting skipped entries.
+- Upload JPEG, PNG or WebP as a bounded, metadata-stripped square cover, or reset to the automatic album-art mosaic. Private artwork follows the playlist's reader permissions.
+- Search, filter and sort the full accessible collection, including hidden playlists, using server-side pagination. Keep the legacy playlist response shape and enforce ownership and visibility at the database read boundary.
+
+### DJ Studio and measured transitions
+- Prepare a set of up to 60 selected local tracks from the queue with tempo, key compatibility and smooth/build/cooldown energy profiles. Preview before explicitly replacing the queue.
+- Store optional measured intro/outro beat positions and per-second RMS signal levels in a separate cue profile. Missing, stale or uncertain measurements are not invented. Existing files are not forcibly reanalyzed.
+- Inspect actual measured cue strips and overlap suggestions. Enable optional foreground desktop crossfades of 2/4/6/8 seconds with guarded dual-deck handoff, master volume and mute preservation.
+- Optional beat-guided timing adjusts overlap by up to 750 ms around the selected duration, within 2–8 seconds. Missing cues, browser delay or drift use ordinary playback. No pitch shifting, sample-accurate beat lock, tempo matching or phrase alignment.
+
+### Sound Lab
+- Experimental desktop Web Audio processing: three EQ bands, Flat/Bass/Voice/Warm/Custom profiles, conservative positive-gain headroom, optional night compression, live output signal meter and dry bypass.
+- Controls are available in Queue and Settings > Playback in English and Dutch. Profiles stay on the device; DSP and crossfades require explicit activation per browser session. Reload restores the original native route. Mobile playback and third-party clients do not use the new audio chain.
+
+### Upgrade and validation
+- Two additive Prisma tables store custom playlist covers and measured DJ cue profiles. Preserve the existing complete /data volume, music and download mounts, accounts and integration configuration. Verify an independent cold backup and restore before updating. Rollback uses the pre-upgrade data copy, never an old image over migrated data.
+- Analysis adds a bounded optional intro read and local rhythm measurement; synthetic native timing checks record its cost. These measurements do not establish whole-library speed or a general application performance improvement.
+- FFmpeg test provisioning uses verified test binaries; no production dependency upgrade is implied. Tests cover permissions, playlist operations, measured cue freshness, audio lifecycle and native builds.
+- **Release gate:** Combined source must pass exact-head checks and separate exact-main native preflight and security-reviewed publication. Published stable remains v1.27.0 until that process succeeds.
+
 ## OxygenGS fork v1.27.0 — released 2026-11-24
 
 Kima Hub v1.27.0 brings personal display preferences, audiobook playback speed, safer Redis diagnostics, OpenSubsonic direct-play compatibility and preservation of existing artist biographies. The stable image is `ghcr.io/oxygengs/kima-hub:v1.27.0` for native AMD64 and ARM64.

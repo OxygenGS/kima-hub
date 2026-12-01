@@ -11,9 +11,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 # Keep the original four-table fixture and require the exact additional
-# four-table rhythmic fixture plus its optional measured-cue relation.
+# four-table rhythmic fixture, measured cues and closed synthetic stage ledger.
 TABLES = ("Artist", "Album", "OwnedAlbum", "Track",
-          "Artist", "Album", "OwnedAlbum", "Track", "TrackDjCue")
+          "Artist", "Album", "OwnedAlbum", "Track", "TrackDjCue", "TrackStage")
 SCALARS = {"String", "Int", "BigInt", "Float", "Decimal", "Boolean", "DateTime", "Json", "Bytes"}
 
 
@@ -32,7 +32,7 @@ def check(source: str, schema: str) -> None:
     models = dict(re.findall(r"^model\s+(\w+)\s*\{\n(.*?)^\}", schema, re.M | re.S))
     inserts = fixture_inserts(source)
     if len(inserts) != len(TABLES):
-        raise ValueError("Expected exactly nine release fixture INSERT statements in the declared order")
+        raise ValueError("Expected exactly ten release fixture INSERT statements in the declared order")
     for expected, statement in zip(TABLES, inserts):
         match = re.match(r'INSERT\s+INTO\s+"(\w+)"\s*\(([^)]+)\)\s+VALUES\b', statement)
         if not match or match[1] != expected:
@@ -63,6 +63,8 @@ def check(source: str, schema: str) -> None:
         if expected == "TrackDjCue" and set(columns) != {
                 "trackId", "sourcePath", "sourceModified", "sourceSize", "sourceAnalyzedAt", "profile"}:
             raise ValueError("DJ cue fixture must include the complete measured-source identity and profile")
+        if expected == "TrackStage" and set(columns) != {"id", "trackId", "stage", "status", "source", "attempt", "retryable", "evidence", "finishedAt"}:
+            raise ValueError("DJ fixture must explicitly settle its synthetic stage ledger")
 
 
 def self_test(source: str, schema: str) -> None:
@@ -85,6 +87,8 @@ def self_test(source: str, schema: str) -> None:
         "unknown cue column": source.replace('"sourceAnalyzedAt"', '"nonexistentAnalysisTime"'),
         "missing cue identity": source.replace(',"sourceSize"', ''),
         "wrong cue table": source.replace('INSERT INTO "TrackDjCue"', 'INSERT INTO "Track"'),
+        "missing stage state": source.replace(',"retryable"', ''),
+        "unknown stage column": source.replace('"finishedAt"', '"nonexistentStageTime"'),
         "extra cue statement": source.replace("COMMIT;", "INSERT INTO \"TrackDjCue\" (profile) VALUES ('{}');\nCOMMIT;"),
     }
     for name, mutated in mutations.items():

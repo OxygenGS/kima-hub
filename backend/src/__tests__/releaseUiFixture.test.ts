@@ -38,7 +38,7 @@ function fixtureInserts(): string[] {
     expect(statements.shift()).toBe("BEGIN");
     expect(statements.pop()).toBe("COMMIT");
     expect(statements.map((sql) => sql.match(/^INSERT INTO "(\w+)"/)?.[1]))
-        .toEqual(["Artist", "Album", "OwnedAlbum", "Track", "Artist", "Album", "OwnedAlbum", "Track", "TrackDjCue"]);
+        .toEqual(["Artist", "Album", "OwnedAlbum", "Track", "Artist", "Album", "OwnedAlbum", "Track", "TrackDjCue", "TrackStage"]);
     return statements;
 }
 
@@ -58,6 +58,7 @@ async function expectFixturesAbsent() {
     for (const id of [albumId, djAlbumId]) expect(await prisma.album.findUnique({ where: { id } })).toBeNull();
     expect(await prisma.track.count({ where: { id: { startsWith: "ci-dj-timing-" } } })).toBe(0);
     expect(await prisma.trackDjCue.count({ where: { trackId: { startsWith: "ci-dj-timing-" } } })).toBe(0);
+    expect(await prisma.trackStage.count({ where: { trackId: { startsWith: "ci-dj-timing-" } } })).toBe(0);
 }
 
 afterAll(async () => {
@@ -100,6 +101,12 @@ test("release UI fixture creates both owned albums and current DJ cues on the re
                 sourceSize: track.fileSize, sourceAnalyzedAt: track.analyzedAt,
                 profile: profile(i === 0 ? 250 : 370),
             });
+            const stages = await tx.trackStage.findMany({ where: { trackId: track.id }, orderBy: { stage: "asc" } });
+            expect(stages.map(stage => [stage.stage, stage.status, stage.retryable])).toEqual([
+                ["analysis", "done", false], ["embedding", "blocked", false],
+                ["fingerprint", "blocked", false], ["recording", "blocked", false],
+            ]);
+            expect(stages.every(stage => stage.finishedAt !== null)).toBe(true);
         }
         // Always roll back, including successful validation; do not affect other tests.
         throw rollback;
@@ -119,6 +126,15 @@ test("the previous nonexistent ownership column fails and rolls back the entire 
 test("a failing cue insert rolls back the entire ordinary and rhythmic fixture", async () => {
     const statements = fixtureInserts().map(sql => sql.startsWith('INSERT INTO "TrackDjCue"')
         ? sql.replace('"sourceAnalyzedAt"', '"nonexistentAnalysisTime"') : sql);
+    await expect(prisma.$transaction(async tx => {
+        for (const sql of statements) await tx.$executeRawUnsafe(sql);
+    }, { timeout: 10_000 })).rejects.toMatchObject({ code: "P2010", meta: { code: "42703" } });
+    await expectFixturesAbsent();
+});
+
+test("a failing last stage insert rolls back the complete cue and library fixtures", async () => {
+    const statements = fixtureInserts().map(sql => sql.startsWith('INSERT INTO "TrackStage"')
+        ? sql.replace('"finishedAt"', '"nonexistentStageTime"') : sql);
     await expect(prisma.$transaction(async tx => {
         for (const sql of statements) await tx.$executeRawUnsafe(sql);
     }, { timeout: 10_000 })).rejects.toMatchObject({ code: "P2010", meta: { code: "42703" } });
