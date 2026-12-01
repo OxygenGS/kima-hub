@@ -1,5 +1,18 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.28.1 — release preparation (unpublished)
+
+Kima Hub v1.28.1 fixes Release Radar album requests and documents a review of a new FFmpeg advisory.
+
+### Fixes
+- Release Radar sends the artist and album title shown on each card with `POST /releases/download/:albumMbid`. The endpoint has required both fields since v1.19, so radar requests previously failed with "artistName and albumTitle are required to download a release". A frontend regression test covers the request shape.
+
+### Security review
+- CVE-2026-135736 affects FFmpeg's `deband` video filter when it receives `sendcmd` or `zmq` commands. Kima's streaming transcode, waveform decoder and audio analyzer use fixed audio-only arguments without filtergraphs or remote filter commands. The Debian FFmpeg package is unchanged until a fixed version is available; see [image security](docs/image-security.md).
+
+### Upgrade
+- No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual.
+
 ## OxygenGS fork v1.28.0 — released 2026-12-01
 
 Kima Hub v1.28.0 combines Playlist Studio, DJ Studio and Sound Lab in one update. The stable image is `ghcr.io/oxygengs/kima-hub:v1.28.0` for native AMD64 and ARM64.

@@ -45,6 +45,8 @@ The audio workspace is experimental and desktop-only. Beat guidance adjusts over
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.28.0`
 
+**Unpublished release candidate:** [v1.28.1](CHANGELOG.md) — Release Radar download fix in reviewed source only. This is **not** an available Docker image; new installations stay on v1.28.0.
+
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
