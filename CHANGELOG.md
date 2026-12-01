@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.28.1 — release preparation (unpublished)
+## OxygenGS fork v1.28.1 — released 2026-12-02
 
-Kima Hub v1.28.1 fixes Release Radar album requests and documents a review of a new FFmpeg advisory.
+Kima Hub v1.28.1 fixes Release Radar album requests and documents a review of a new FFmpeg advisory. The stable image is `ghcr.io/oxygengs/kima-hub:v1.28.1` for native AMD64 and ARM64.
 
 ### Fixes
 - Release Radar sends the artist and album title shown on each card with `POST /releases/download/:albumMbid`. The endpoint has required both fields since v1.19, so radar requests previously failed with "artistName and albumTitle are required to download a release". A frontend regression test covers the request shape.
@@ -12,6 +12,7 @@ Kima Hub v1.28.1 fixes Release Radar album requests and documents a review of a 
 
 ### Upgrade
 - No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46765051805), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46767937244) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46767989964) succeeded. The preflight recorded the same 472 HIGH / 17 CRITICAL (AMD64) and 471 HIGH / 17 CRITICAL (ARM64) findings as v1.28.0, with zero scanner-listed fixes.
 
 ## OxygenGS fork v1.28.0 — released 2026-12-01
 
