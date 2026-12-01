@@ -22,6 +22,7 @@ Kima Hub v1.28.0 combines Playlist Studio, DJ Studio and Sound Lab in one update
 ### Upgrade and validation
 - Two additive Prisma tables store custom playlist covers and measured DJ cue profiles. Preserve the existing complete /data volume, music and download mounts, accounts and integration configuration. Verify an independent cold backup and restore before updating. Rollback uses the pre-upgrade data copy, never an old image over migrated data.
 - Analysis adds a bounded optional intro read and local rhythm measurement; synthetic native timing checks record its cost. These measurements do not establish whole-library speed or a general application performance improvement.
+- Development tooling: the lockfiles resolve cross-spawn 7.1.2 to address CVE-2026-137199 (command injection on Windows when spawning batch files). This is a build/test dependency fix within the existing major version; it does not resolve the unfixed findings in the published image.
 - FFmpeg test provisioning uses verified test binaries; no production dependency upgrade is implied. Tests cover permissions, playlist operations, measured cue freshness, audio lifecycle and native builds.
 - **Release gate:** Combined source must pass exact-head checks and separate exact-main native preflight and security-reviewed publication. Published stable remains v1.27.0 until that process succeeds.
 
