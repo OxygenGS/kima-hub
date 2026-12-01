@@ -49,6 +49,47 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.28.0
+    "1.28.0": {
+        "titles": {
+            "Kima Hub 1.28.0": "Kima Hub 1.28.0"
+        },
+        "summaries": {
+            "Prepare intelligent DJ sets, customize desktop sound, blend songs with measured timing, and organize your playlists.": "Bereid slimme DJ-sets voor, pas desktopgeluid aan, mix nummers met gemeten timing en organiseer je afspeellijsten."
+        },
+        "items": {
+            "fork.128.duplicate": {
+                "title": "Maak een priv\u00e9kopie van een afspeellijst",
+                "summary": "Dupliceer een toegankelijke afspeellijst zonder het origineel of de nummervolgorde te wijzigen.",
+                "body": "Kopieer een afspeellijst waarvoor je leesrechten hebt naar een zelfstandige priv\u00e9afspeellijst met een nieuwe naam. Lokaal afspeelbare nummers blijven in dezelfde volgorde staan. Wachtende of niet-beschikbare nummers worden overgeslagen en geteld, zodat de kopie alleen afspeelbare nummers bevat. Het origineel verandert niet; een veilige maximumomvang beschermt grote bibliotheken."
+            },
+            "fork.128.cover": {
+                "title": "Geef afspeellijsten een eigen hoes",
+                "summary": "Upload een afbeelding of herstel de automatische moza\u00efek met albumhoezen.",
+                "body": "Eigenaren kunnen een JPEG-, PNG- of WebP-afbeelding uploaden. Kima controleert de afbeelding, verwijdert metadata en slaat een begrensde vierkante WebP-versie bij de afspeellijst in de database op. Verwijder de eigen hoes om de automatische albumhoesmoza\u00efek te herstellen. Afbeeldingen van priv\u00e9afspeellijsten volgen dezelfde leesrechten. Muziekbestanden en bestaande albumhoezen blijven ongemoeid."
+            },
+            "fork.128.studio": {
+                "title": "Blader door alle toegankelijke afspeellijsten",
+                "summary": "Zoeken, eigenaarsfilters, sorteren en pagina's, ook voorbij de oude limiet van 50.",
+                "body": "Playlist Studio doorzoekt titels van de volledige toegankelijke collectie op de server. Filter op eigen lijsten of openbare lijsten van anderen, sorteer op datum of alfabet en blader door pagina's. De verborgen weergave gebruikt dezelfde bediening en eigenaren kunnen verborgen lijsten herstellen. Zoeken geeft nooit toegang tot priv\u00e9afspeellijsten van anderen."
+            },
+            "fork.128.dj": {
+                "title": "DJ Studio",
+                "summary": "Bereid een set uit je eigen bibliotheek voor op basis van tempo, toonsoort en energie.",
+                "body": "Open DJ Studio in de wachtrij, kies een vloeiend, opbouwend of afbouwend energieprofiel en bekijk maximaal 60 geselecteerde nummers. Het eerste nummer blijft staan. Bekijk de benaderde harmonische en tempocompatibiliteit en start de voorgestelde volgorde expliciet. Actuele intro- en outroprofielen tonen gemeten beats en RMS-signaalsterkte per seconde. Voorbereiden start geen downloads en verandert de wachtrij niet."
+            },
+            "fork.128.sound": {
+                "title": "Sound Lab",
+                "summary": "Pas het desktopgeluid aan zonder muziekbestanden te wijzigen.",
+                "body": "Activeer de experimentele desktopaudioketen vanuit Wachtrij of Instellingen > Afspelen. Stel drie EQ-banden binnen +/-6 dB in, kies Neutraal, Bass, Stem, Warm of Eigen instelling, gebruik nachtcompressie en bekijk het uitgangssignaal. Het lokale profiel blijft bewaard; effecten staan na herladen uit. Bypass houdt een droge Web Audio-route actief totdat herladen de oorspronkelijke speler herstelt. Mobiele en native Subsonic-clients blijven ongemoeid."
+            },
+            "fork.128.crossfade": {
+                "title": "Slimme crossfades",
+                "summary": "Mix muziek met optionele overlap op basis van gemeten beats.",
+                "body": "Activeer Sound Lab en kies 2, 4, 6 of 8 seconden overlap. Optionele beatsturing gebruikt actuele gemeten intro- en outrotiming, past de overlap maximaal 750 ms aan en bewaakt de afspeelklokken. Ontbrekende metingen, te late starts en afwijkingen gebruiken de normale overgang. Overlap werkt alleen bij desktopmuziek op de voorgrond. Er is geen tempoaanpassing, exacte beatsynchronisatie of maat- en frasesynchronisatie. Bestaande nummers krijgen cueprofielen bij gewone of aangevraagde analyse, zonder geforceerde volledige heranalyse."
+            }
+        }
+    },
     // release-candidate:1.27.0
     "1.27.0": {
         "titles": {

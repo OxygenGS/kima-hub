@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "## The experience\n",
+    "after": "### Coming in v1.28.0 — Playlist Studio, DJ Studio and Sound Lab\n\nThe combined [v1.28.0 source candidate](https://github.com/OxygenGS/kima-hub/pull/287) is **not published yet**. The stable Docker image remains v1.27.0.\n\n| Planned in the candidate | Experience |\n| :--- | :--- |\n| **Playlist Studio** | Private playlist copies, custom cover art and server-side search, ownership filters, sorting and pagination. |\n| **DJ Studio** | Prepare a local-library set by tempo, key and energy; inspect measured intro/outro beats and signal levels. |\n| **Sound Lab** | Opt-in desktop three-band equalizer, presets, night compression, output meter and dry bypass. |\n| **Smart crossfades** | Optional 2–8 second music overlaps with measured beat-guided timing and safe ordinary-playback fallback. |\n\nThe audio workspace is experimental and desktop-only. Beat guidance adjusts overlap, not tempo or pitch, and does not guarantee sample-accurate synchronization. Two additive database tables store playlist covers and DJ cue profiles. Verify a separate cold /data restore before upgrading after publication.\n\n[User guide](docs/using-kima.md) · [Safe upgrades](docs/safe-aio-updates.md)\n\n## The experience\n"
+  }
+]

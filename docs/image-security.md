@@ -15,6 +15,10 @@ The same eight critical advisories as v1.26.0 remain unresolved. Neither a missi
 
 [AMD64 scan report](https://github.com/OxygenGS/kima-hub/actions/runs/45379839167/artifacts/14913493463) · [ARM64 scan report](https://github.com/OxygenGS/kima-hub/actions/runs/45379839167/artifacts/14914562245) · [Recorded review](https://github.com/OxygenGS/kima-hub/pull/277#issuecomment-7129981510) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.27.0)
 
+## Combined v1.28.0 source candidate — not approved for publication
+
+Playlist Studio and the experimental desktop audio workspace now form a single candidate ([PR #287](https://github.com/OxygenGS/kima-hub/pull/287)). The earlier standalone Playlist Studio PR #284 passed native scans on its frozen source, but that evidence does not establish the findings of the combined source. Published stable remains v1.27.0. Review current native image findings, exact-main source evidence and the remaining advisories before approving a stable publication.
+
 ## Historical: v1.26.0 — published 18 November 2026
 
 The [v1.26.0 exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/44255014369) verified commit `3a1e0d84c12ed1e0e429bba4e7bb4bc3f4c0f4a7`, built native AMD64/ARM64 images and passed the configured architecture, source, vulnerability-policy and secret checks. [Explicit release approval](https://github.com/OxygenGS/kima-hub/actions/runs/44257548201) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/44257591587) succeeded. The published image is `ghcr.io/oxygengs/kima-hub:v1.26.0`.

@@ -172,3 +172,74 @@ the full player, or in the mobile player options. Kima remembers your speed
 in the current browser. The same speed applies when an audiobook changes
 chapter or its playback engine recovers. Ordinary music and podcasts remain
 at 1×, and progress is still saved in the original audiobook timeline.
+
+## Duplicate a playlist (v1.28.0 development — not yet released)
+
+Open one of your playlists or a public playlist shared by another Kima user,
+then select **Duplicate playlist**. Review or edit the proposed copy name (up
+to 200 characters) in the dialog, then choose **Create private copy**. A new
+playlist is created under your account with **private visibility**,
+independently of the original. The copy opens automatically; an account
+notification records how many tracks were copied or skipped.
+
+- Copies up to 2,000 currently playable library tracks, retaining their order.
+- Unavailable, corrupt, missing or discovery-only tracks and all pending
+  download placeholders are not copied. The result reports skipped items.
+- No download, import, scanner or external service request is started.
+- The original playlist, ownership, sharing and media files are unchanged.
+- Large playlists above the limit are rejected before creating a partial copy.
+
+This is unreleased v1.28.0 development; the stable image remains v1.27.0
+until the separately approved release process is completed.
+
+## Custom playlist cover art (v1.28.0 development — not yet released)
+
+Open a playlist you own and select the image-upload icon on its cover to
+choose a **JPEG, PNG or WebP**, up to **3 MB**. Kima checks the decoded raster,
+rejects invalid or oversized images, strips metadata and stores a square WebP
+copy at 512 × 512 pixels. Other accounts can view the artwork only when they
+already have access to the playlist. They cannot replace or delete your image.
+
+Select **Remove custom playlist cover** to restore the automatic album-art
+mosaic. Removing artwork does not delete or alter the playlist or its tracks.
+Deleting the playlist permanently removes its associated artwork.
+
+The cover is stored as an isolated table in Kima's database, not in the
+mounted music directory. The migration is additive but requires a backup of
+the stopped /data volume and a verified restore before production upgrades.
+There is no new external dependency or change to media mounts. This feature is
+**unreleased v1.28.0 development**, not part of published stable v1.27.0.
+
+## Find and organize playlists (v1.28.0 development — not yet released)
+
+The **Playlists** workspace has server-side name search and filters for **All
+owners**, **My playlists** and **Public playlists by others**. The latter means
+public playlists from other accounts, not only playlists shared via a direct
+link. Sort by newest, oldest or
+name, and move between pages of 24 playlists. Searches cover your complete
+accessible collection, not just the first 50 returned by the legacy list API.
+Visible and hidden playlist counts are calculated for the current search and
+owner filters; the Hidden view keeps the same controls.
+
+This is read-only browsing: it does not change the music files, playlist
+contents, or visibility. Owners retain their existing edit rights. All search
+queries are limited to 120 characters, pagination is capped at 60 records per
+request, and the backend always applies access permissions before filters.
+Existing playlist integrations continue to use the unchanged
+`GET /api/playlists` response. No database migration is required.
+
+**Unreleased development:** this functionality is not included in the
+published v1.27.0 image. Do not deploy until the separate review/release gates
+are completed.
+
+## DJ Studio and Sound Lab (v1.28.0 candidate — not yet released)
+
+On the **Queue** page, open DJ Studio and prepare a set from the current and upcoming music (up to 60 entries). Choose smooth, build or cooldown, preview the order and inspect available intro/outro measurements. Starting a set explicitly replaces the queue and starts the proposed music order; preview alone changes nothing.
+
+Open **Sound Lab** in Queue or **Settings > Playback**. Activate the experimental desktop audio chain to adjust the three EQ bands, presets and night compression. The signal meter shows measured post-processing peak samples, not calibrated loudness. Settings remain on the device, but activation and crossfade mode reset on reload. Bypass disables effects within the same Web Audio graph; reload returns to the original native route. A failed or interrupted graph may require a manual resume or reload.
+
+Choose Off, 2, 4, 6 or 8 seconds of crossfade. The incoming track must be ready and both tracks must be suitable local music. Beat guidance optionally uses a current measured timing result and falls back on missing data, browser latency or drift. Pausing, seeking, changing the next track or leaving the foreground cancels an active overlap. No tempo change, phrase alignment or sample-accurate beat lock is provided. Mobile devices, podcasts and audiobooks do not use music crossfades.
+
+The cue profile is populated during normal or explicitly requested audio analysis. There is no forced whole-library reanalysis. A missing profile or unreliable beat estimate is normal; ordinary playback remains available.
+
+The combined v1.28.0 candidate is not included in published v1.27.0.

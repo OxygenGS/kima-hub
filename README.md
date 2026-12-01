@@ -46,6 +46,8 @@ This update introduces no new Prisma migration. An upgrade from an older release
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.27.0`
 
+**Unpublished release candidate:** [v1.28.0](https://github.com/OxygenGS/kima-hub/pull/287) — Playlist Studio, DJ Studio and Sound Lab in reviewed source only. This is **not** an available Docker image; new installations stay on v1.27.0.
+
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
 **Requirements:** Docker on a compatible Linux AMD64 or ARM64 host, a real existing music directory and sufficient storage and memory for the database, artwork cache and audio analysis. The production Compose example allows 6 GiB RAM and 8 GiB combined memory and swap; resource use depends on library size and analysis settings. NVIDIA acceleration is optional.
@@ -98,6 +100,21 @@ For Dockge, use that production Compose file as your new stack and set the same 
 Do not use `docker compose down -v` to update an existing installation. Reverting a Docker image does not reverse a database migration. If rollback requires the original schema, restore the pre-upgrade data into an independent volume before starting the older image.
 
 [Read the complete backup, upgrade and rollback procedure](docs/safe-aio-updates.md).
+
+### Coming in v1.28.0 — Playlist Studio, DJ Studio and Sound Lab
+
+The combined [v1.28.0 source candidate](https://github.com/OxygenGS/kima-hub/pull/287) is **not published yet**. The stable Docker image remains v1.27.0.
+
+| Planned in the candidate | Experience |
+| :--- | :--- |
+| **Playlist Studio** | Private playlist copies, custom cover art and server-side search, ownership filters, sorting and pagination. |
+| **DJ Studio** | Prepare a local-library set by tempo, key and energy; inspect measured intro/outro beats and signal levels. |
+| **Sound Lab** | Opt-in desktop three-band equalizer, presets, night compression, output meter and dry bypass. |
+| **Smart crossfades** | Optional 2–8 second music overlaps with measured beat-guided timing and safe ordinary-playback fallback. |
+
+The audio workspace is experimental and desktop-only. Beat guidance adjusts overlap, not tempo or pitch, and does not guarantee sample-accurate synchronization. Two additive database tables store playlist covers and DJ cue profiles. Verify a separate cold /data restore before upgrading after publication.
+
+[User guide](docs/using-kima.md) · [Safe upgrades](docs/safe-aio-updates.md)
 
 ## The experience
 
