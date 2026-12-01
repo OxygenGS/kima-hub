@@ -254,7 +254,9 @@ jobs:
     build-docker:
         name: Docker Build Check
         runs-on: ubuntu-24.04
-        needs: [change-scope, lint-frontend, typecheck, unit-tests]
+        # Builds run in parallel with lint/typecheck/unit tests: every job is
+        # still required, but the image no longer waits for unrelated checks.
+        needs: [change-scope]
         if: needs.change-scope.outputs.fast_ui != 'true'
         steps:
             - uses: actions/checkout@v4
@@ -282,7 +284,9 @@ jobs:
         name: All-in-One Fresh-Install Smoke Test
         runs-on: ubuntu-24.04
         timeout-minutes: 90
-        needs: [build-docker]
+        # Builds its own loadable image, so it does not wait for build-docker.
+        needs: [change-scope]
+        if: needs.change-scope.outputs.fast_ui != 'true'
         permissions:
             contents: read
         steps:
@@ -291,10 +295,17 @@ jobs:
             # The full AIO image includes PyTorch/Essentia and model files.
             # Free up preinstalled SDKs before loading the image into Docker.
             - name: Free disk and record runner resources
-              run: |
-                  sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android "$AGENT_TOOLSDIRECTORY"
-                  df -h /
-                  free -h
+              run: bash .github/ci/prepare-runner-disk.sh
+
+            # Node is needed by the real-account Playwright smoke on this runner.
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+                  cache: npm
+                  cache-dependency-path: frontend/package-lock.json
+
+            - name: Start Playwright install in the background (overlaps the image build)
+              run: bash .github/ci/playwright-prewarm.sh start
 
             - uses: docker/setup-buildx-action@v3
 
@@ -309,12 +320,8 @@ jobs:
                   build-args: |
                       NEXT_PUBLIC_BUILD_TYPE=ci-smoke
 
-            # Node is needed by the real-account Playwright smoke on this runner.
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: "24"
-                  cache: npm
-                  cache-dependency-path: frontend/package-lock.json
+            - name: Wait for background Playwright install
+              run: bash .github/ci/playwright-prewarm.sh wait
 
             - name: Boot a fresh isolated AIO instance and check endpoints
               shell: bash

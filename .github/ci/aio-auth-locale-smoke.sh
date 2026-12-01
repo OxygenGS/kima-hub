@@ -37,8 +37,12 @@ unset token
 bash .github/ci/seed-release-ui.sh
 (
     cd frontend
-    npm ci --no-audit --no-fund
-    npx playwright install --with-deps chromium
+    if [ "${KIMA_PLAYWRIGHT_READY:-}" = 1 ]; then
+        echo "Using Playwright prepared by playwright-prewarm.sh"
+    else
+        npm ci --no-audit --no-fund
+        npx playwright install --with-deps chromium
+    fi
     echo "Checking real authenticated locale flows as a CI admin"
     KIMA_TEST_USERNAME="$admin_user" KIMA_TEST_PASSWORD="$admin_pass" \
         npx playwright test tests/e2e/predeploy/authenticated-locale.spec.ts --reporter=list
