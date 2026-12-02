@@ -2,7 +2,20 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.29.0 — current published release (2 December 2026)
+## v1.29.1 — current published release (2 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46901037497) passed on source commit `42b80ee7d9285d1b145a35317ee4a47c8ae5edde`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46904296243) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46904365770) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.29.1`.
+
+| Native v1.29.1 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 471 | 17 | 0 |
+| linux/arm64 | 470 | 17 | 0 |
+
+v1.29.1 changes only frontend controls; findings and the CRITICAL advisory list are identical to v1.29.0, and the v1.29.0 review of party mode and Artwork Studio below still applies.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/46901037497) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.29.1)
+
+## Historical: v1.29.0 — published 2 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46883739338) passed on source commit `c025ba4b391db46b8fe10b0fa90e0981deb739c4`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46885924865) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46885959196) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.29.0`.
 
