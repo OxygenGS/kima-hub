@@ -1,0 +1,66 @@
+name: Warm Docker build cache
+
+# Pull requests can only read GitHub Actions caches written by their own PR or
+# by the base branch. Without a main-branch cache, the first CI run of every new
+# PR rebuilt the full AIO image (PyTorch, Essentia, ONNX) cold: 10-13 minutes
+# per image job instead of about 4. This workflow only refreshes the shared
+# buildx cache after main changes. It never pushes, tags, loads or publishes an
+# image and is not a release gate.
+
+on:
+    push:
+        branches: [main]
+        paths-ignore:
+            - "**/*.md"
+            - "docs/**"
+            - "assets/**"
+    schedule:
+        # Weekly refresh so the cache survives the 7-day eviction window.
+        - cron: "17 3 * * 1"
+    workflow_dispatch:
+
+concurrency:
+    group: warm-build-cache
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    warm:
+        name: Warm ${{ matrix.arch }} build cache (no push)
+        if: github.repository == 'OxygenGS/kima-hub'
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - arch: amd64
+                      runner: ubuntu-24.04
+                      scope: buildkit
+                      build_type: ci-smoke
+                    - arch: arm64
+                      runner: ubuntu-24.04-arm
+                      scope: v111-arm64
+                      build_type: ci-smoke-arm64
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 90
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Free disk for ONNX models and AIO layers
+              run: bash .github/ci/prepare-runner-disk.sh
+
+            - uses: docker/setup-buildx-action@v3
+
+            # Same Dockerfile, platform and build arguments as the PR image
+            # jobs, so their cache-from lookups hit these layers.
+            - name: Build AIO image into the shared cache only
+              uses: docker/build-push-action@v5
+              with:
+                  context: .
+                  platforms: linux/${{ matrix.arch }}
+                  push: false
+                  build-args: |
+                      NEXT_PUBLIC_BUILD_TYPE=${{ matrix.build_type }}
+                  cache-from: type=gha,scope=${{ matrix.scope }}
+                  cache-to: type=gha,mode=max,scope=${{ matrix.scope }}
