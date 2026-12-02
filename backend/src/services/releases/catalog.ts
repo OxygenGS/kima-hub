@@ -101,6 +101,80 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.30.0
+    {
+        "version": "1.30.0",
+        "title": "Kima Hub 1.30.0 \u2014 Faster, smoother and safer",
+        "summary": "A quality release: smoother playback, faster pages and libraries, security hardening and many fixes.",
+        "date": "2026-12-02",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.130.smooth",
+                "title": "Smoother playback and pages",
+                "summary": "Pages no longer redraw several times a second while music plays.",
+                "body": "The playback position now updates only the seek bar, lyrics and other places that show time. Album, artist, playlist and queue pages stay still while music plays, which makes scrolling and typing smoother, especially on phones. Long queues only draw the rows you can see, and every page loads less JavaScript.",
+                "links": [
+                    {
+                        "label": "Open queue",
+                        "href": "/queue"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.130.faster",
+                "title": "Faster library and playlists",
+                "summary": "Smaller responses and quicker database queries for big libraries.",
+                "body": "Track lists, albums and playlists send much less data, large playlists load several times faster, the home page genres and statistics are calculated far faster and cached, and syncing the queue between devices no longer transfers the whole queue each time. OpenSubsonic apps get faster playlists and no longer see false wrong-password errors when they send many requests at once.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.130.edits",
+                "title": "Metadata edits keep the rest automatic",
+                "summary": "Editing one field no longer freezes the others.",
+                "body": "When an administrator edits an artist, album or track, only the fields that actually change are saved as manual values, so later enrichment still improves the rest. Removing a genre now hides it, and clearing a name or biography shows the automatic value again in the app and in OpenSubsonic clients.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.130.security",
+                "title": "Security hardening",
+                "summary": "Safer image and podcast downloads, and admin-only server actions.",
+                "body": "Cover images, colors and podcast feeds now check every redirect, have time and size limits, and can no longer be used to reach internal network addresses. Connecting or disconnecting Soulseek, starting enrichment and starting an Audiobookshelf sync now require an administrator. Several third-party components were updated.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.130.fixes",
+                "title": "Fixes and polish",
+                "summary": "Sync between devices, thumbnails, translations and dialogs.",
+                "body": "Queue sync between devices no longer depends on each device's clock, so changes are not missed or overwritten. Small cover images update when the original changes. More screens are fully translated into Dutch, a few buttons now work on touch screens, and all dialogs open above the page. Kima Connect uses far fewer background requests.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.29.1
     {
         "version": "1.29.1",

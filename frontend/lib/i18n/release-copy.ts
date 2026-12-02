@@ -49,6 +49,42 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.30.0
+    "1.30.0": {
+        "titles": {
+            "Kima Hub 1.30.0 \u2014 Faster, smoother and safer": "Kima Hub 1.30.0 \u2014 Sneller, soepeler en veiliger"
+        },
+        "summaries": {
+            "A quality release: smoother playback, faster pages and libraries, security hardening and many fixes.": "Een kwaliteitsupdate: soepeler afspelen, snellere pagina's en bibliotheken, extra beveiliging en veel verbeteringen."
+        },
+        "items": {
+            "fork.130.smooth": {
+                "title": "Soepeler afspelen en vloeiendere pagina's",
+                "summary": "Pagina's worden tijdens het afspelen niet meer meerdere keren per seconde opnieuw getekend.",
+                "body": "De afspeelpositie werkt nu alleen de tijdbalk, songteksten en andere tijdweergaven bij. Album-, artiest-, afspeellijst- en wachtrijpagina's blijven rustig tijdens het afspelen, waardoor scrollen en typen soepeler gaat, vooral op telefoons. Lange wachtrijen tekenen alleen de zichtbare rijen en elke pagina laadt minder JavaScript."
+            },
+            "fork.130.faster": {
+                "title": "Snellere bibliotheek en afspeellijsten",
+                "summary": "Kleinere antwoorden en snellere databasevragen voor grote bibliotheken.",
+                "body": "Nummerlijsten, albums en afspeellijsten versturen veel minder gegevens, grote afspeellijsten laden meerdere keren sneller, genres op de startpagina en statistieken worden veel sneller berekend en bewaard, en het synchroniseren van de wachtrij tussen apparaten verstuurt niet meer steeds de hele wachtrij. OpenSubsonic-apps krijgen snellere afspeellijsten en geen onterechte meldingen over foute wachtwoorden meer als ze veel verzoeken tegelijk sturen."
+            },
+            "fork.130.edits": {
+                "title": "Bewerkte gegevens laten de rest automatisch",
+                "summary": "E\u00e9n veld bewerken zet de andere velden niet meer vast.",
+                "body": "Als een beheerder een artiest, album of nummer bewerkt, worden alleen de echt gewijzigde velden als handmatige waarde opgeslagen, zodat latere verrijking de rest blijft verbeteren. Een verwijderd genre verdwijnt nu echt, en een leeggemaakte naam of biografie toont weer de automatische waarde, in de app en in OpenSubsonic-apps."
+            },
+            "fork.130.security": {
+                "title": "Extra beveiliging",
+                "summary": "Veiliger ophalen van afbeeldingen en podcasts, en serveracties alleen voor beheerders.",
+                "body": "Hoesafbeeldingen, kleuren en podcastfeeds controleren nu elke doorverwijzing, hebben tijd- en groottelimieten en kunnen niet meer worden gebruikt om interne netwerkadressen te bereiken. Soulseek verbinden of verbreken, verrijking starten en een Audiobookshelf-synchronisatie starten vereisen nu een beheerder. Diverse externe onderdelen zijn bijgewerkt."
+            },
+            "fork.130.fixes": {
+                "title": "Verbeteringen en afwerking",
+                "summary": "Synchronisatie tussen apparaten, kleine afbeeldingen, vertalingen en vensters.",
+                "body": "Wachtrijsynchronisatie tussen apparaten hangt niet meer af van de klok van elk apparaat, zodat wijzigingen niet worden gemist of overschreven. Kleine hoesafbeeldingen worden bijgewerkt als het origineel verandert. Meer schermen zijn volledig vertaald, een paar knoppen werken nu op aanraakschermen en alle vensters openen boven de pagina. Kima Connect doet veel minder achtergrondverzoeken."
+            }
+        }
+    },
     // release-candidate:1.29.1
     "1.29.1": {
         "titles": {

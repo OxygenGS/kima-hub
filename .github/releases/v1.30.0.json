@@ -1,0 +1,111 @@
+{
+  "release": {
+    "version": "1.30.0",
+    "title": "Kima Hub 1.30.0 — Faster, smoother and safer",
+    "summary": "A quality release: smoother playback, faster pages and libraries, security hardening and many fixes.",
+    "date": "2026-12-02",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.130.smooth",
+        "title": "Smoother playback and pages",
+        "summary": "Pages no longer redraw several times a second while music plays.",
+        "body": "The playback position now updates only the seek bar, lyrics and other places that show time. Album, artist, playlist and queue pages stay still while music plays, which makes scrolling and typing smoother, especially on phones. Long queues only draw the rows you can see, and every page loads less JavaScript.",
+        "links": [
+          {
+            "label": "Open queue",
+            "href": "/queue"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.130.faster",
+        "title": "Faster library and playlists",
+        "summary": "Smaller responses and quicker database queries for big libraries.",
+        "body": "Track lists, albums and playlists send much less data, large playlists load several times faster, the home page genres and statistics are calculated far faster and cached, and syncing the queue between devices no longer transfers the whole queue each time. OpenSubsonic apps get faster playlists and no longer see false wrong-password errors when they send many requests at once.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.130.edits",
+        "title": "Metadata edits keep the rest automatic",
+        "summary": "Editing one field no longer freezes the others.",
+        "body": "When an administrator edits an artist, album or track, only the fields that actually change are saved as manual values, so later enrichment still improves the rest. Removing a genre now hides it, and clearing a name or biography shows the automatic value again in the app and in OpenSubsonic clients.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.130.security",
+        "title": "Security hardening",
+        "summary": "Safer image and podcast downloads, and admin-only server actions.",
+        "body": "Cover images, colors and podcast feeds now check every redirect, have time and size limits, and can no longer be used to reach internal network addresses. Connecting or disconnecting Soulseek, starting enrichment and starting an Audiobookshelf sync now require an administrator. Several third-party components were updated.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.130.fixes",
+        "title": "Fixes and polish",
+        "summary": "Sync between devices, thumbnails, translations and dialogs.",
+        "body": "Queue sync between devices no longer depends on each device's clock, so changes are not missed or overwritten. Small cover images update when the original changes. More screens are fully translated into Dutch, a few buttons now work on touch screens, and all dialogs open above the page. Kima Connect uses far fewer background requests.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.30.0 — Faster, smoother and safer": "Kima Hub 1.30.0 — Sneller, soepeler en veiliger"
+    },
+    "summaries": {
+      "A quality release: smoother playback, faster pages and libraries, security hardening and many fixes.": "Een kwaliteitsupdate: soepeler afspelen, snellere pagina's en bibliotheken, extra beveiliging en veel verbeteringen."
+    },
+    "items": {
+      "fork.130.smooth": {
+        "title": "Soepeler afspelen en vloeiendere pagina's",
+        "summary": "Pagina's worden tijdens het afspelen niet meer meerdere keren per seconde opnieuw getekend.",
+        "body": "De afspeelpositie werkt nu alleen de tijdbalk, songteksten en andere tijdweergaven bij. Album-, artiest-, afspeellijst- en wachtrijpagina's blijven rustig tijdens het afspelen, waardoor scrollen en typen soepeler gaat, vooral op telefoons. Lange wachtrijen tekenen alleen de zichtbare rijen en elke pagina laadt minder JavaScript."
+      },
+      "fork.130.faster": {
+        "title": "Snellere bibliotheek en afspeellijsten",
+        "summary": "Kleinere antwoorden en snellere databasevragen voor grote bibliotheken.",
+        "body": "Nummerlijsten, albums en afspeellijsten versturen veel minder gegevens, grote afspeellijsten laden meerdere keren sneller, genres op de startpagina en statistieken worden veel sneller berekend en bewaard, en het synchroniseren van de wachtrij tussen apparaten verstuurt niet meer steeds de hele wachtrij. OpenSubsonic-apps krijgen snellere afspeellijsten en geen onterechte meldingen over foute wachtwoorden meer als ze veel verzoeken tegelijk sturen."
+      },
+      "fork.130.edits": {
+        "title": "Bewerkte gegevens laten de rest automatisch",
+        "summary": "Eén veld bewerken zet de andere velden niet meer vast.",
+        "body": "Als een beheerder een artiest, album of nummer bewerkt, worden alleen de echt gewijzigde velden als handmatige waarde opgeslagen, zodat latere verrijking de rest blijft verbeteren. Een verwijderd genre verdwijnt nu echt, en een leeggemaakte naam of biografie toont weer de automatische waarde, in de app en in OpenSubsonic-apps."
+      },
+      "fork.130.security": {
+        "title": "Extra beveiliging",
+        "summary": "Veiliger ophalen van afbeeldingen en podcasts, en serveracties alleen voor beheerders.",
+        "body": "Hoesafbeeldingen, kleuren en podcastfeeds controleren nu elke doorverwijzing, hebben tijd- en groottelimieten en kunnen niet meer worden gebruikt om interne netwerkadressen te bereiken. Soulseek verbinden of verbreken, verrijking starten en een Audiobookshelf-synchronisatie starten vereisen nu een beheerder. Diverse externe onderdelen zijn bijgewerkt."
+      },
+      "fork.130.fixes": {
+        "title": "Verbeteringen en afwerking",
+        "summary": "Synchronisatie tussen apparaten, kleine afbeeldingen, vertalingen en vensters.",
+        "body": "Wachtrijsynchronisatie tussen apparaten hangt niet meer af van de klok van elk apparaat, zodat wijzigingen niet worden gemist of overschreven. Kleine hoesafbeeldingen worden bijgewerkt als het origineel verandert. Meer schermen zijn volledig vertaald, een paar knoppen werken nu op aanraakschermen en alle vensters openen boven de pagina. Kima Connect doet veel minder achtergrondverzoeken."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.30.0 is a quality release driven by measured audits of the frontend, backend and codebase. No checks were removed.\n\n### Security\n- Cover-art proxy, cover colors, audiobook covers, stored artwork downloads and podcast feeds/streams/downloads now validate every redirect hop against private and special-purpose ranges, with deadlines and byte caps (covers 15 MB, feeds 20 MB). Tests use a real redirecting stub server.\n- `requireAdmin` now guards Soulseek connect/disconnect, `POST /enrichment/artist|album/:id`, Audiobookshelf sync, image-backfill status and scan status.\n- Dependencies: Next.js 16.4.2 → 16.4.6 (four moderate advisories); test tooling (happy-dom, vite via vitest, ws, handlebars via ts-jest) updated so no HIGH/CRITICAL advisories remain in either lockfile.\n\n### Playback and frontend performance (measured)\n- The playback position lives in its own store: consumers that only read play state, and the whole controls context, no longer re-render on each time update (40 ticks: 40 → 0 re-renders); media-session position is set only on discrete changes.\n- The queue page is virtualized (3,000 items: ~740 ms → ~3 ms per render in tests).\n- Album/artist handlers keep stable identities; unchanged auth/feature refreshes no longer re-render the app.\n- First Load JS is about 28 KB (gzip) smaller on every route (median 367 → 339 KB; `/vibe` 412 → 345 KB): the English catalog is type-only and only 16 real rewrites ship, release notes and the What's new window load on demand, and the Vibe panel is lazy.\n- Kima Connect sends one heartbeat with handoff status instead of three requests, and slows to 25 s in hidden tabs while SSE stays connected (~25.7 → ~8.6 requests/min visible, ~2.4 hidden).\n- Playback-state sync compares only server timestamps (clock-skew bug fixed), rejects stale writes with 409 and merges, supports `?since=`/ETag polling and compact saves (10,000-track queue: ~3.1 MB per poll → 57 B). Old clients keep the full responses.\n\n### Backend performance (measured on 80k tracks, 200k plays)\n- Narrow track selects drop `acoustidFingerprint`, `filePath` and pipeline columns from list/detail payloads (e.g. `/library/tracks?limit=100` 485 → 199 KB).\n- Playlist detail no longer sends items twice (`mergedItems` removed; 1,000 tracks 10.65 MB / 281 ms → 2.15 MB / 118 ms).\n- Postgres JIT disabled for the Kima database (migration with role fallback); `/library/genres` pre-aggregated and cached (402 → 73 ms, 3 ms cached); owned-album filter uses `EXISTS`; new indexes `Album(location, lastSynced DESC)` and `OwnedAlbum(rgMbid)`.\n- Stats walk plays once per request and cache the heavy sections for 5 minutes keyed by play count and latest play (≈2.5 s → ≈0.6–1 s first view, ≈0.2 s repeat).\n- OpenSubsonic: password checks share one bcrypt compare and a short-lived in-memory verified-credential cache (ping 85 → 3 ms); concurrent correct requests no longer trip the guess limiter; `getPlaylists`, `getPlaylist` and `getStarred2` are aggregated, access-checked first and narrowed.\n- Web playlist cover candidates use one LATERAL query (47 → 18 ms).\n\n### Fixes\n- Metadata editor sends only changed fields; blank overrides become null (migration normalizes existing blanks); a non-empty user genre list replaces enriched genres; one override-or-canonical helper is used across web, OpenSubsonic, sharing, party and smart playlists.\n- Cover pipeline: resized variants rebuild when the original changes; missing-cover recovery finds `albums/` covers; covers are served with their real content type; Artwork Studio files are cached for a day.\n- Dialogs portal to the document body and page entrance animations no longer leave a transform behind.\n- More Dutch translations, touch access to the mix page queue button, a labelled Save as Playlist button, and a self-clearing pending-download indicator.\n\n### Compatibility\n- Removed from responses: `mergedItems` on web playlist detail (use `items` + `pendingTracks`, ordered by `rank`), and `acoustidFingerprint`/`filePath`/raw analysis columns on web track lists. OpenSubsonic responses are unchanged.\n\n### Upgrade\n- Three additive or data-normalizing migrations (blank metadata overrides to null, JIT off, two indexes). Preserve the complete `/data` volume and media mounts, and verify a cold backup and independent restore before updating."
+}
