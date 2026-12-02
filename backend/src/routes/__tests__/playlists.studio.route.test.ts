@@ -7,6 +7,7 @@ jest.mock("../../utils/db", () => ({
         hiddenPlaylist: { findMany: jest.fn() },
         apiKey: { findUnique: jest.fn(), update: jest.fn() },
         user: { findUnique: jest.fn() },
+        $queryRaw: jest.fn(),
     },
 }));
 jest.mock("../../utils/logger", () => ({
@@ -48,6 +49,10 @@ beforeEach(() => {
         _count: { items: 11 },
         items: [{ id: "playlist-item", track: { album: { coverUrl: null } } }],
     }]);
+    // The cover mosaic's first four items come from one LATERAL query.
+    (prisma.$queryRaw as jest.Mock).mockResolvedValue([
+        { playlistId: "playlist-one", id: "playlist-item", coverUrl: null },
+    ]);
 });
 
 describe("GET /playlists/studio", () => {
@@ -68,6 +73,13 @@ describe("GET /playlists/studio", () => {
             }],
         });
         expect(response.body.items[0]._count).toBeUndefined();
+        expect(response.body.items[0].items).toEqual([
+            { id: "playlist-item", track: { album: { coverUrl: null } } },
+        ]);
+        // Covers are not a nested include (Prisma 5 would load every item and cut in memory).
+        const select = (prisma.playlist.findMany as jest.Mock).mock.calls[0][0].select;
+        expect(select.items).toBeUndefined();
+        expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
         expect(prisma.playlist.findMany).toHaveBeenCalledWith(expect.objectContaining({
             skip: 0, take: 24,
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],

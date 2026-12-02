@@ -43,6 +43,12 @@ export class GuessLimit {
         return true;
     }
 
+    /** True when no tries are left at `subject`; takes nothing. */
+    isExhausted(rawSubject: string): boolean {
+        const current = this.windows.get(fingerprint(rawSubject));
+        return !!current && current.endsAt > Date.now() && current.tries >= this.max;
+    }
+
     /** Forgets counters whose window has ended, at most once per window, so the work stays small. */
     private dropFinished(now: number): void {
         if (now < this.nextSweepAt) return;

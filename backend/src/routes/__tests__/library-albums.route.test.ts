@@ -39,6 +39,7 @@ jest.mock('../../utils/db', () => ({
             findUnique: jest.fn(),
         },
         track: { findMany: jest.fn() },
+        $queryRaw: jest.fn().mockResolvedValue([]),
         $transaction: jest.fn(async (fn: (tx: any) => Promise<any[]>) => fn(prisma)),
     },
 }));
@@ -194,6 +195,33 @@ describe('GET /albums -- list albums', () => {
         const res = await request(app).get('/albums?limit=99999&filter=all');
         expect(res.status).toBe(200);
         expect(res.body.limit).toBe(10000);
+    });
+
+    it('owned filter: library albums, plus non-library albums an OwnedAlbum row claims, without binding every owned MBID', async () => {
+        (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ id: 'discover-owned' }]);
+        (prisma.album.findMany as jest.Mock).mockResolvedValue([]);
+        (prisma.album.count as jest.Mock).mockResolvedValue(0);
+
+        const res = await request(app).get('/albums?filter=owned');
+        expect(res.status).toBe(200);
+
+        expect(prisma.ownedAlbum.findMany).not.toHaveBeenCalled();
+        const where = (prisma.album.findMany as jest.Mock).mock.calls[0][0].where;
+        expect(where.OR).toEqual([
+            { location: 'LIBRARY', tracks: { some: {} } },
+            { id: { in: ['discover-owned'] }, tracks: { some: {} } },
+        ]);
+        const sql = ((prisma.$queryRaw as jest.Mock).mock.calls[0][0] as string[]).join('?');
+        expect(sql).toMatch(/EXISTS \(SELECT 1 FROM "OwnedAlbum" o WHERE o\."rgMbid" = a\."rgMbid"\)/);
+    });
+
+    it('owned filter with no non-library owned albums keeps only the library branch', async () => {
+        (prisma.album.findMany as jest.Mock).mockResolvedValue([]);
+        (prisma.album.count as jest.Mock).mockResolvedValue(0);
+
+        await request(app).get('/albums?filter=owned').expect(200);
+        const where = (prisma.album.findMany as jest.Mock).mock.calls[0][0].where;
+        expect(where.OR).toEqual([{ location: 'LIBRARY', tracks: { some: {} } }]);
     });
 
     it('returns empty array when no albums match', async () => {

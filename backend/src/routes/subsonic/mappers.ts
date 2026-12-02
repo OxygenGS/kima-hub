@@ -31,7 +31,7 @@ export type TrackRow = {
     trackNo: number | null;
     discNumber: number | null;
     duration: number | null;
-    filePath: string | null;
+    filePath?: string | null;
     mime: string | null;
     fileSize: number | null;
 };

@@ -9,11 +9,13 @@ import { z } from "zod";
 import { config } from "../config";
 import { requireAuth } from "../middleware/auth";
 import { logger } from "../utils/logger";
-import { hourDetail, listeningStats, regionDetail, trackPlayCount } from "../services/stats/listening";
+import { hourDetail, listeningStats, regionDetail, safeZone, trackPlayCount } from "../services/stats/listening";
 import { shelfStats } from "../services/stats/shelf";
 import { signature } from "../services/stats/signature";
 import { playableSlice, type Slice } from "../services/stats/playable";
-import { asPeriod } from "../services/stats/listens";
+import { asPeriod, withMaterializedListens, type Period } from "../services/stats/listens";
+import { prisma } from "../utils/db";
+import { redisClient } from "../utils/redis";
 import { spokenStats } from "../services/stats/spoken";
 import { systemStats } from "../services/stats/system";
 import {
@@ -26,6 +28,53 @@ import {
 
 const router = Router();
 router.use(requireAuth);
+
+/** How long a computed listening + signature pair is reused while no play changes. */
+const PLAY_SECTIONS_TTL_SECONDS = 5 * 60;
+
+interface PlaySections {
+    listening: Awaited<ReturnType<typeof listeningStats>>;
+    signature: Awaited<ReturnType<typeof signature>>;
+}
+
+/**
+ * The two sections made of plays. They share one listen set, walked once
+ * (withMaterializedListens), and the pair is cached per user, period and zone
+ * under a key that includes the user's play count and latest play, so a new,
+ * removed or collapsed play makes a new key and the next view recomputes. The
+ * TTL bounds what the key cannot see: a rolling window moving on, or track
+ * metadata edited since.
+ */
+async function playSections(userId: string, timezone: string | undefined, period: Period): Promise<PlaySections> {
+    const tz = await safeZone(timezone);
+
+    let key: string | null = null;
+    try {
+        const [mark] = await prisma.$queryRaw<Array<{ n: number; last: Date | null }>>`
+            SELECT count(*)::int AS n, max("playedAt") AS last FROM "Play" WHERE "userId" = ${userId}`;
+        key = `stats:plays:v1:${userId}:${period}:${tz}:${mark?.n ?? 0}:${mark?.last?.getTime() ?? 0}`;
+        const cached = await redisClient.get(key);
+        if (cached) return JSON.parse(cached) as PlaySections;
+    } catch (error) {
+        logger.debug("[Stats] play-section cache unavailable:", error);
+    }
+
+    const sections = await withMaterializedListens(userId, period, async (listens) => {
+        const [listening, sig] = await Promise.all([
+            listeningStats(userId, tz, period, listens),
+            signature(userId, tz, period, listens),
+        ]);
+        return { listening, signature: sig };
+    });
+    if (key) {
+        try {
+            await redisClient.setex(key, PLAY_SECTIONS_TTL_SECONDS, JSON.stringify(sections));
+        } catch (error) {
+            logger.debug("[Stats] could not cache play sections:", error);
+        }
+    }
+    return sections;
+}
 
 /**
  * GET /stats?tz=Europe/London
@@ -42,11 +91,10 @@ router.get("/", async (req, res) => {
 
         // Shelf, spoken and system are all-time: they are not made of plays, and a
         // window would give true but useless numbers. The page labels them so.
-        const [listening, shelf, spoken, sig, system] = await Promise.all([
-            listeningStats(userId, tz, period),
+        const [{ listening, signature: sig }, shelf, spoken, system] = await Promise.all([
+            playSections(userId, tz, period),
             shelfStats(userId),
             spokenStats(userId),
-            signature(userId, tz ?? "UTC", period),
             isAdmin ? systemStats(config.version) : Promise.resolve(undefined),
         ]);
 

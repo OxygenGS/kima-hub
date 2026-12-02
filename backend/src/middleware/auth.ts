@@ -3,6 +3,10 @@ import { logger } from "../utils/logger";
 import { prisma } from "../utils/db";
 import jwt from "jsonwebtoken";
 import { hashApiKey } from "../services/users/apiKeyStore";
+import {
+    clearVerifiedSubsonicCredentials,
+    forgetVerifiedSubsonicCredentials,
+} from "../services/users/subsonicCredentialCache";
 
 // JWT_SECRET is required - SESSION_SECRET is used as fallback since docker-entrypoint.sh generates it
 const JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET;
@@ -130,11 +134,15 @@ const userCache = new Map<string, { at: number; user: CachedUser | null }>();
 /** Drop a user's cached row. Call this wherever tokenVersion changes. */
 export function invalidateUserCache(userId: string): void {
     userCache.delete(userId);
+    // Remembered Subsonic passwords are keyed to the old hash and tokenVersion
+    // already; dropping them here makes the revocation explicit and immediate.
+    forgetVerifiedSubsonicCredentials(userId);
 }
 
 /** Drop everything; used by tests and on shutdown. */
 export function clearUserCache(): void {
     userCache.clear();
+    clearVerifiedSubsonicCredentials();
 }
 
 async function loadUser(userId: string): Promise<CachedUser | null> {

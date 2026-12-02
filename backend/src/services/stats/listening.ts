@@ -7,7 +7,7 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../utils/db";
-import { listenRows, type Period } from "./listens";
+import { listenRows, liveListens, type ListenSource, type Period } from "./listens";
 
 /** No single play counts for more than ten minutes. See the note above. */
 export const PLAY_CREDIT_CAP_SECONDS = 600;
@@ -65,12 +65,13 @@ export async function listeningStats(
     userId: string,
     timezone?: string,
     period: Period = "all",
+    source: ListenSource = liveListens(userId, period),
 ): Promise<ListeningStats> {
     const tz = await safeZone(timezone);
 
     const [totals, sources, clockRows, shapeRows, driftRows, artistRows, trackRows] =
         await Promise.all([
-            prisma.$queryRaw<
+            source.db.$queryRaw<
                 Array<{
                     plays: number;
                     est: number;
@@ -80,7 +81,7 @@ export async function listeningStats(
                     first_play: Date | null;
                     last_play: Date | null;
                 }>
-            >(Prisma.sql`${listenRows(userId, period)}
+            >(Prisma.sql`${source.rows()}
             SELECT count(*)::int                                    AS plays,
                    coalesce(sum(LEAST(p.duration, ${PLAY_CREDIT_CAP_SECONDS}::int)), 0)::int AS est,
                    count(DISTINCT p."trackId")::int                 AS tracks,
@@ -91,16 +92,16 @@ export async function listeningStats(
             FROM p
             JOIN "Album" al ON al.id = p."albumId"`),
 
-            prisma.$queryRaw<Array<{ source: string; n: number }>>(Prisma.sql`${listenRows(userId, period)}
-            SELECT p.source::text AS source, count(*)::int AS n FROM p GROUP BY 1`),
+            source.db.$queryRaw<Array<{ source: string; n: number }>>(Prisma.sql`${source.rows()}
+            SELECT p.source::text AS source, count(*)::int AS n FROM p GROUP BY 1 ORDER BY 1`),
 
-            prisma.$queryRaw<Array<{ dow: number; hour: number; n: number }>>(Prisma.sql`${listenRows(userId, period)}
+            source.db.$queryRaw<Array<{ dow: number; hour: number; n: number }>>(Prisma.sql`${source.rows()}
             SELECT EXTRACT(DOW  FROM p."playedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz})::int AS dow,
                    EXTRACT(HOUR FROM p."playedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz})::int AS hour,
                    count(*)::int AS n
-            FROM p GROUP BY 1, 2`),
+            FROM p GROUP BY 1, 2 ORDER BY 1, 2`),
 
-            prisma.$queryRaw<Array<{ x: number; y: number; n: number }>>(Prisma.sql`${listenRows(userId, period)}
+            source.db.$queryRaw<Array<{ x: number; y: number; n: number }>>(Prisma.sql`${source.rows()}
             -- Clamped, because width_bucket treats the top of the range as
             -- exclusive: a track scoring exactly 1.0 comes back as bucket 25,
             -- outside the grid, and gets drawn past the frame it belongs in.
@@ -113,11 +114,11 @@ export async function listeningStats(
                    count(*)::int AS n
             FROM p
             WHERE p.valence IS NOT NULL AND p.energy IS NOT NULL
-            GROUP BY 1, 2`),
+            GROUP BY 1, 2 ORDER BY 1, 2`),
 
-            prisma.$queryRaw<
+            source.db.$queryRaw<
                 Array<{ month: Date; energy: number | null; valence: number | null; bpm: number | null; n: number }>
-            >(Prisma.sql`${listenRows(userId, period)}
+            >(Prisma.sql`${source.rows()}
             SELECT date_trunc('month', p."playedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz}) AS month,
                    avg(p.energy)::float8  AS energy,
                    avg(p.valence)::float8 AS valence,
@@ -125,16 +126,16 @@ export async function listeningStats(
                    count(*)::int          AS n
             FROM p GROUP BY 1 ORDER BY 1`),
 
-            prisma.$queryRaw<Array<{ id: string; name: string; n: number; est: number }>>(Prisma.sql`${listenRows(userId, period)}
+            source.db.$queryRaw<Array<{ id: string; name: string; n: number; est: number }>>(Prisma.sql`${source.rows()}
             SELECT ar.id AS id, coalesce(ar."displayName", ar.name) AS name,
                    count(*)::int AS n,
                    coalesce(sum(LEAST(p.duration, ${PLAY_CREDIT_CAP_SECONDS}::int)), 0)::int AS est
             FROM p
             JOIN "Album"  al ON al.id = p."albumId"
             JOIN "Artist" ar ON ar.id = al."artistId"
-            GROUP BY 1, 2 ORDER BY n DESC LIMIT 8`),
+            GROUP BY 1, 2 ORDER BY n DESC, 1 LIMIT 8`),
 
-            prisma.$queryRaw<Array<{ id: string; title: string; artist: string; n: number }>>(Prisma.sql`${listenRows(userId, period)}
+            source.db.$queryRaw<Array<{ id: string; title: string; artist: string; n: number }>>(Prisma.sql`${source.rows()}
             SELECT t.id AS id, coalesce(t."displayTitle", t.title)   AS title,
                    coalesce(ar."displayName", ar.name)   AS artist,
                    count(*)::int AS n
@@ -142,7 +143,7 @@ export async function listeningStats(
             JOIN "Track"  t  ON t.id  = p."trackId"
             JOIN "Album"  al ON al.id = p."albumId"
             JOIN "Artist" ar ON ar.id = al."artistId"
-            GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 8`),
+            GROUP BY 1, 2, 3 ORDER BY n DESC, 1 LIMIT 8`),
         ]);
 
     const t = totals[0];

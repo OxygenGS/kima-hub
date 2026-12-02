@@ -14,6 +14,8 @@ import { shuffleArray } from "../../utils/shuffle";
 import { LIBRARY_TRACK_WHERE, LIBRARY_LOCATION } from "../../services/libraryFilters";
 import { NOT_MISSING } from "../../utils/libraryEligibility";
 import { toAudioFeaturesDTO, AUDIO_FEATURE_SELECT } from "../../utils/audioFeatures";
+import { TRACK_LIST_SELECT } from "../../utils/trackSelects";
+import { getLibraryGenres } from "../../services/libraryGenres";
 import { LINKED_OUT_REFUSAL, isBehindLinkOut, resolveWithinMusicRoot } from "./trackPath";
 import { parseLimit } from "./paging";
 import { effectiveArtistHero } from "../../utils/effectiveArtwork";
@@ -46,11 +48,14 @@ router.get("/recently-listened", async (req, res) => {
           },
           orderBy: { playedAt: "desc" },
           take: limitNum * 3,
-          include: {
+          // Only the artist behind each play is used: the track and album
+          // rows themselves never reach the response.
+          select: {
+            playedAt: true,
             track: {
-              include: {
+              select: {
                 album: {
-                  include: {
+                  select: {
                     artist: {
                       select: {
                         id: true,
@@ -291,7 +296,8 @@ router.get("/tracks", async (req, res) => {
         skip: offset,
         take: limit,
         orderBy: [orderBy, { id: "asc" }],
-        include: {
+        select: {
+          ...TRACK_LIST_SELECT,
           album: {
             include: {
               artist: {
@@ -375,7 +381,8 @@ router.get("/tracks/shuffle", async (req, res) => {
     if (totalTracks <= limit) {
       tracksData = await prisma.track.findMany({
         where: playable,
-        include: {
+        select: {
+          ...TRACK_LIST_SELECT,
           album: {
             include: {
               artist: {
@@ -403,7 +410,8 @@ router.get("/tracks/shuffle", async (req, res) => {
         where: {
           id: { in: randomIds.map((r) => r.id) },
         },
-        include: {
+        select: {
+          ...TRACK_LIST_SELECT,
           album: {
             include: {
               artist: {
@@ -650,46 +658,8 @@ router.delete("/tracks/:id", requireAdmin, async (req, res) => {
 
 router.get("/genres", async (_req, res) => {
   try {
-    const artists = await prisma.artist.findMany({
-      select: { name: true, normalizedName: true },
-    });
-    const artistNames = new Set(
-      artists.flatMap((a) =>
-        [a.name.toLowerCase(), a.normalizedName?.toLowerCase()].filter(Boolean),
-      ),
-    );
-
-    const minTracks = 15;
-    // An artist's tracks may live in the DISCOVER pile as well as the owned
-    // library; only owned tracks may feed the genre tallies (the whole point
-    // of the libraryFilters rule).
-    const genreResults = await prisma.$queryRaw<
-      { genre: string; track_count: bigint }[]
-    >`
-            SELECT LOWER(g.genre) as genre, COUNT(DISTINCT t.id) as track_count
-            FROM "Artist" ar
-            CROSS JOIN LATERAL jsonb_array_elements_text(ar.genres::jsonb) AS g(genre)
-            JOIN "Album" a ON a."artistId" = ar.id
-            JOIN "Track" t ON t."albumId" = a.id
-            WHERE ar.genres IS NOT NULL
-              AND a.location = 'LIBRARY'
-            GROUP BY LOWER(g.genre)
-            HAVING COUNT(DISTINCT t.id) >= ${minTracks}
-            ORDER BY track_count DESC
-            LIMIT 20
-        `;
-
-    const genres = genreResults
-      .map((row) => ({
-        genre: row.genre,
-        count: Number(row.track_count),
-      }))
-      .filter((g) => !artistNames.has(g.genre.toLowerCase()));
-
-    logger.debug(
-      `[Genres] Found ${genres.length} genres from Artist.genres (min ${minTracks} tracks)`,
-    );
-
+    // Only owned (LIBRARY) tracks feed the tallies; see services/libraryGenres.
+    const genres = await getLibraryGenres();
     res.json({ genres });
   } catch (error) {
     logger.error("Genres endpoint error:", error);
