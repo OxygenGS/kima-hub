@@ -10,6 +10,7 @@ import { BottomNavigation } from "./BottomNavigation";
 import { UniversalPlayer } from "../player/UniversalPlayer";
 import { MediaControlsHandler } from "../player/MediaControlsHandler";
 import { WhatsNewGate } from "@/components/whats-new/WhatsNewGate";
+import { CommandPaletteHost } from "@/components/command-palette/CommandPaletteHost";
 import { PlayerModeWrapper } from "../player/PlayerModeWrapper";
 import { ActivityPanel } from "./ActivityPanel";
 import { UnifiedPanel } from "./UnifiedPanel";
@@ -119,6 +120,7 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                     <div className="h-screen bg-[var(--bg-primary)] overflow-hidden flex flex-col">
                         <MediaControlsHandler />
                     <WhatsNewGate />
+                        <CommandPaletteHost />
                         <TopBar />
 
                         {/* Sidebar - renders MobileSidebar for hamburger menu */}
@@ -170,6 +172,7 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                 >
                     <MediaControlsHandler />
                     <WhatsNewGate />
+                    <CommandPaletteHost />
                     <TopBar />
                     <div className="flex-1 flex gap-2 p-2 pt-0 overflow-hidden">
                         <Sidebar />
