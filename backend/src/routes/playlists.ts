@@ -207,6 +207,9 @@ router.get("/studio", async (req, res) => {
 const legacyPlaylistPageSchema = z.object({
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     limit: z.coerce.number().int().min(1).default(50),
+    // Optional: add-to-playlist pickers hide rule-based playlists, whose
+    // items are read-only. The response shape is unchanged either way.
+    excludeSmart: z.enum(["true", "false"]).optional(),
 });
 router.get("/", async (req, res) => {
     try {
@@ -216,7 +219,8 @@ router.get("/", async (req, res) => {
         const userId = req.user.id;
 
         if ((req.query.page !== undefined && typeof req.query.page !== "string")
-            || (req.query.limit !== undefined && typeof req.query.limit !== "string")) {
+            || (req.query.limit !== undefined && typeof req.query.limit !== "string")
+            || (req.query.excludeSmart !== undefined && typeof req.query.excludeSmart !== "string")) {
             return res.status(400).json({ error: "Invalid playlist pagination" });
         }
         const parsed = legacyPlaylistPageSchema.safeParse(req.query);
@@ -225,6 +229,7 @@ router.get("/", async (req, res) => {
         }
         const { page } = parsed.data;
         const limit = Math.min(parsed.data.limit, 100);
+        const excludeSmart = parsed.data.excludeSmart === "true";
 
         // Get user's hidden playlists
         const hiddenPlaylists = await prisma.hiddenPlaylist.findMany({
@@ -238,6 +243,7 @@ router.get("/", async (req, res) => {
         const playlists = await prisma.playlist.findMany({
             where: {
                 OR: [{ userId }, { isPublic: true }],
+                ...(excludeSmart ? { smartRules: { equals: Prisma.DbNull } } : {}),
             },
             orderBy: { createdAt: "desc" },
             skip: (page - 1) * limit,

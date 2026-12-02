@@ -223,6 +223,14 @@ describe("smart playlist lifecycle", () => {
         expect(card).not.toHaveProperty("smartRules");
     });
 
+    it("hides smart playlists from add-to-playlist pickers on request", async () => {
+        const picker = await as(userA).get("/playlists?excludeSmart=true").expect(200);
+        expect(picker.body.some((p: { id: string }) => p.id === playlistId)).toBe(false);
+        const all = await as(userA).get("/playlists?excludeSmart=false").expect(200);
+        expect(all.body.some((p: { id: string }) => p.id === playlistId)).toBe(true);
+        await as(userA).get("/playlists?excludeSmart=yes").expect(400);
+    });
+
     it("refuses manual item edits with 409 SMART_PLAYLIST_READ_ONLY", async () => {
         const item = await prisma.playlistItem.findFirstOrThrow({ where: { playlistId }, orderBy: { rank: "asc" } });
         const responses = await Promise.all([

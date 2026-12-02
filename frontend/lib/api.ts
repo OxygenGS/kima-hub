@@ -1128,8 +1128,8 @@ class ApiClient {
     }
 
     // Playlists
-    async getPlaylists() {
-        return this.request<ApiData[]>("/playlists");
+    async getPlaylists(options: { excludeSmart?: boolean } = {}) {
+        return this.request<ApiData[]>(options.excludeSmart ? "/playlists?excludeSmart=true" : "/playlists");
     }
 
     /** Browse the entire authorized playlist collection with server-side paging. */
