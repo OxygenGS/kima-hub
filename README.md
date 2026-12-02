@@ -22,6 +22,9 @@ A self-hosted music experience that combines your own library with intelligent d
 
 </div>
 
+> [!NOTE]
+> **This is an independent community fork.** OxygenGS Kima Hub builds on [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub) but is not an official upstream release, and its version numbers follow their own line. The fork publishes its own image, `ghcr.io/oxygengs/kima-hub`. Moving an existing upstream installation to it is a deliberate switch: follow [safe updates](docs/safe-aio-updates.md) with a verified cold backup first.
+
 ---
 
 ## What's new in v1.28.0
@@ -172,7 +175,7 @@ Use responsive desktop and mobile layouts, install Kima as a PWA through a compa
 
 **Kima Connect** discovers active Kima browsers belonging to the same account. Use remote playback controls or offer a queue handoff; the receiving browser must explicitly choose **Play here**. Kima Connect is not synchronized multiroom audio or remote control of third-party OpenSubsonic clients.
 
-[Kima Connect guide](docs/project-one.md) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
+[Kima Connect guide](docs/kima-connect.md) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
 
 Repository screenshots illustrate existing product features and may not reflect every detail of the current release.
 
@@ -251,15 +254,13 @@ Use a versioned image, restrict unnecessary public exposure, keep the host and r
 | [Using Kima](docs/using-kima.md) | [Administration](docs/administration.md) |
 | [Integrations](docs/integrations.md) | [Library health and repairs](docs/library-doctor.md) |
 | [OpenSubsonic clients](docs/subsonic.md) | [Image security](docs/image-security.md) |
-| [Kima Connect](docs/project-one.md) | [Backup and rollback](docs/safe-aio-updates.md) |
+| [Kima Connect](docs/kima-connect.md) | [Backup and rollback](docs/safe-aio-updates.md) |
 | [English and Dutch](docs/internationalization.md) | [Redis recovery](docs/redis-recovery.md) |
 | [User permissions](docs/user-permissions.md) | [Optional GPU acceleration](docs/gpu.md) |
 | [Branding](docs/instance-branding.md) | [Development](docs/development.md) |
 | [Changelog](CHANGELOG.md) | [Upstream compatibility](docs/upstream-compatibility.md) |
 
-## About the fork
-
-OxygenGS Kima Hub is an independent community fork of [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub), not an official upstream release. The goal is a more polished and capable self-hosted listening experience while retaining practical compatibility with upstream improvements and independent installations.
+## Contributing and license
 
 Contributions and reproducible bug reports are welcome. See [contributing](CONTRIBUTING.md) and [issues](https://github.com/OxygenGS/kima-hub/issues). Do not include server addresses, credentials, database backups or private installation details in public reports.
 
