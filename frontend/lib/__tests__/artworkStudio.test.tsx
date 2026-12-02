@@ -31,7 +31,8 @@ function render(node: React.ReactNode) {
     const client = new QueryClient();
     act(() => root.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
 }
-const buttons = () => Array.from(host.querySelectorAll("button"));
+// The page trigger lives in `host`; the open dialog is portalled into <body>.
+const buttons = () => Array.from(document.body.querySelectorAll("button"));
 const byText = (text: string) => buttons().find((b) => b.textContent?.includes(text));
 
 beforeEach(() => {
@@ -53,18 +54,29 @@ describe("Artwork Studio", () => {
         expect(host.querySelector("button")).toBeNull();
     });
 
+    it("shows its trigger without hover, so touch screens can reach it", () => {
+        render(<ArtworkStudio kind="artist" id="a1" name="Band" hasOverride={false} />);
+        const open = host.querySelector("button")!;
+        // Regression: the trigger used group-hover inside a hero without a
+        // `group` ancestor, which left it permanently invisible.
+        expect(open.className).not.toMatch(/(^|\s)opacity-0(\s|$)/);
+        expect(open.className).not.toContain("group-hover:");
+    });
+
     it("opens a labelled dialog with tabs, the reset action and the music-files promise", () => {
         render(<ArtworkStudio kind="album" id="a1" name="Record" currentValue="native:user/albums/a1-0123abcd.jpg" hasOverride />);
         const open = host.querySelector("button")!;
         expect(open.getAttribute("aria-label")).toBe("Afbeelding wijzigen: Record");
         act(() => open.click());
-        const dialog = host.querySelector('[role="dialog"]')!;
+        // The dialog is portalled to <body> so page content cannot paint over it.
+        expect(host.querySelector('[role="dialog"]')).toBeNull();
+        const dialog = document.body.querySelector('[role="dialog"]')!;
         expect(dialog.getAttribute("aria-modal")).toBe("true");
-        expect(Array.from(host.querySelectorAll('[role="tab"]')).map((t) => t.textContent))
+        expect(Array.from(document.body.querySelectorAll('[role="tab"]')).map((t) => t.textContent))
             .toEqual(["Huidig", "Afbeelding uploaden", "Kiezen uit bronnen"]);
         expect(byText("Terug naar automatisch")).toBeTruthy();
         expect(dialog.textContent).toContain("Muziekbestanden worden nooit gewijzigd.");
-        expect(host.querySelector("img")?.getAttribute("src")).toBe("/cover/native:user/albums/a1-0123abcd.jpg");
+        expect(document.body.querySelector('[role="dialog"] img')?.getAttribute("src")).toBe("/cover/native:user/albums/a1-0123abcd.jpg");
     });
 
     it("lists candidates with source labels and notes failed sources", async () => {
@@ -79,7 +91,7 @@ describe("Artwork Studio", () => {
         act(() => host.querySelector("button")!.click());
         expect(byText("Terug naar automatisch")).toBeUndefined();
         await act(async () => { byText("Kiezen uit bronnen")!.click(); });
-        const text = host.textContent ?? "";
+        const text = document.body.textContent ?? "";
         expect(api.listArtworkCandidates).toHaveBeenCalledWith("album", "a1", expect.any(AbortSignal));
         expect(text).toContain("Ingebed in bestand");
         expect(text).toContain("Deezer");

@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.29.1
+    "1.29.1": {
+        "titles": {
+            "Kima Hub 1.29.1 \u2014 Edit and artwork fixes": "Kima Hub 1.29.1 \u2014 Bewerk- en afbeeldingsfixes"
+        },
+        "summaries": {
+            "Edit and artwork buttons on artist and album pages are visible again, and their windows now open properly above the page.": "De bewerk- en afbeeldingsknoppen op artiest- en albumpagina's zijn weer zichtbaar, en hun vensters openen nu netjes boven de pagina."
+        },
+        "items": {
+            "fork.1291.edit-buttons": {
+                "title": "Bewerk- en afbeeldingsknoppen zijn zichtbaar",
+                "summary": "Je vindt Bewerken en Artwork Studio naast de naam van de artiest of het album.",
+                "body": "Op artiest- en albumpagina's waren de knoppen voor bewerken (potlood) en Artwork Studio (afbeelding) naast de naam onzichtbaar, omdat ze alleen verschenen bij een hover-effect dat nooit werkte. Ze staan nu altijd zichtbaar voor beheerders, met een groter raakvlak, zodat ze ook op telefoons en tablets werken."
+            },
+            "fork.1291.dialogs": {
+                "title": "Bewerkvensters openen boven de pagina",
+                "summary": "Metadata bewerken en Artwork Studio worden niet meer bedekt door de pagina erachter.",
+                "body": "De vensters Metadata bewerken en Artwork Studio konden achter delen van de artiest- of albumpagina verschijnen, zoals de lijst Populair. Ze openen nu altijd bovenop alles. Het veld voor de afbeeldings-URL toont niet langer Kima's interne id van een opgeslagen afbeelding; het blijft leeg, legt uit dat de afbeelding via Artwork Studio wordt beheerd en wijzigt de afbeelding alleen als je een nieuwe URL invult."
+            }
+        }
+    },
     // release-candidate:1.29.0
     "1.29.0": {
         "titles": {

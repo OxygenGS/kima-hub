@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Edit, X, Save } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -47,6 +48,11 @@ export function isHttpImageUrl(value: string): boolean {
     }
 }
 
+/** Images Kima stores itself (`native:` ids) are internal; they are changed in the Artwork Studio. */
+export function isStoredImage(value: string | null | undefined): boolean {
+    return typeof value === "string" && value.trim().startsWith("native:");
+}
+
 /** A pencil button that opens a dialog for editing artist, album or track metadata. */
 export function MetadataEditor({
     type,
@@ -61,8 +67,13 @@ export function MetadataEditor({
     const [formData, setFormData] = useState(currentData);
     const hasOverrides = currentData._hasUserOverrides ?? false;
 
+    const imageKey = type === "artist" ? "heroUrl" : type === "album" ? "coverUrl" : null;
+    // The URL field never shows internal stored-image ids; it starts empty instead.
+    const editableData = () =>
+        imageKey && isStoredImage(currentData[imageKey]) ? { ...currentData, [imageKey]: "" } : currentData;
+
     const handleOpen = () => {
-        setFormData(currentData);
+        setFormData(editableData());
         setIsOpen(true);
     };
 
@@ -104,7 +115,9 @@ export function MetadataEditor({
 
     const imageField = type === "artist" ? "heroUrl" : type === "album" ? "coverUrl" : null;
     const imageValue = imageField ? (formData[imageField] ?? "").trim() : "";
-    const imageChanged = !!imageField && imageValue !== (currentData[imageField] ?? "").trim();
+    const storedImage = !!imageField && isStoredImage(currentData[imageField]);
+    const imageBaseline = storedImage || !imageField ? "" : (currentData[imageField] ?? "").trim();
+    const imageChanged = !!imageField && imageValue !== imageBaseline;
     // The server accepts only http(s) addresses here; uploads go through the Artwork Studio.
     const imageInvalid = imageChanged && imageValue !== "" && !isHttpImageUrl(imageValue);
 
@@ -143,14 +156,16 @@ export function MetadataEditor({
         <>
             <button
                 onClick={handleOpen}
-                className="p-2 rounded-full bg-black/40 hover:bg-black/60 transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors"
                 title={`${t("Edit")} ${t(type === "artist" ? "Artist" : type === "album" ? "Album" : "Track")} ${t("Metadata")}`}
                 aria-label={`${t("Edit")} ${t(type === "artist" ? "Artist" : type === "album" ? "Album" : "Track")} ${t("Metadata")}`}
             >
                 <Edit className="w-4 h-4 text-white" />
             </button>
 
-            {isOpen && (
+            {/* Portalled: the page wrapper animates with a transform, which would
+                make `fixed` resolve against it and let page content paint over it. */}
+            {isOpen && typeof document !== "undefined" && createPortal(
                 <div
                     className="fixed inset-0 bg-black/80 flex items-center justify-center z-(--z-modal) p-4"
                     onClick={handleClose}
@@ -370,6 +385,11 @@ export function MetadataEditor({
                                     aria-describedby={imageInvalid ? "metadata-image-url-error" : undefined}
                                     className="w-full px-4 py-2 bg-[#181818] border border-white/10 rounded text-white focus:border-white/30 focus:outline-none text-sm"
                                 />
+                                {storedImage && !imageChanged && (
+                                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                                        {t("Kima stores this image itself. Use Artwork Studio to change or reset it, or enter a URL here to replace it.")}
+                                    </p>
+                                )}
                                 {imageInvalid && (
                                     <p id="metadata-image-url-error" role="alert" className="mt-1 text-xs text-red-400">
                                         {t("Enter a valid http(s) image URL.")}
@@ -377,6 +397,7 @@ export function MetadataEditor({
                                 )}
                                 {type === "artist" &&
                                     currentData._originalHeroUrl &&
+                                    !isStoredImage(currentData._originalHeroUrl) &&
                                     currentData._originalHeroUrl !==
                                         (formData.heroUrl || "") && (
                                         <p className="mt-1 text-xs text-[var(--text-muted)] truncate">
@@ -386,6 +407,7 @@ export function MetadataEditor({
                                     )}
                                 {type === "album" &&
                                     currentData._originalCoverUrl &&
+                                    !isStoredImage(currentData._originalCoverUrl) &&
                                     currentData._originalCoverUrl !==
                                         (formData.coverUrl || "") && (
                                         <p className="mt-1 text-xs text-[var(--text-muted)] truncate">
@@ -393,13 +415,10 @@ export function MetadataEditor({
                                             {currentData._originalCoverUrl}
                                         </p>
                                     )}
-                                {(formData.heroUrl || formData.coverUrl) && !imageInvalid && (
+                                {isHttpImageUrl(imageValue) && (
                                     <div className="mt-2">
                                         <CachedImage
-                                            src={
-                                                (formData.heroUrl ||
-                                                formData.coverUrl)!
-                                            }
+                                            src={imageValue}
                                             alt={t("Preview")}
                                             width={128}
                                             height={128}
@@ -454,7 +473,8 @@ export function MetadataEditor({
                             </Button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </>
     );

@@ -1,5 +1,18 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.29.1 — release preparation (unpublished)
+
+Kima Hub v1.29.1 fixes the edit and artwork controls on artist and album pages.
+
+### Fixes
+- The metadata edit and Artwork Studio buttons beside artist and album titles used a `group-hover` reveal inside a hero without a `group` ancestor, so they stayed invisible (only their tooltip showed) and were unreachable on touch screens. They are now always visible for administrators, with a 40 px touch target and a focus ring. Regression tests cover both triggers.
+
+- The Edit metadata and Artwork Studio dialogs are portalled to the document body. The page wrapper animates with a transform, which made their `fixed` overlay resolve against it, so later page sections painted over the dialogs.
+- The metadata image URL field no longer shows internal `native:` stored-image ids. It starts empty with a hint to use Artwork Studio, and an unchanged empty field never alters the stored image.
+
+### Upgrade
+- No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual.
+
 ## OxygenGS fork v1.29.0 — released 2026-12-02
 
 Kima Hub v1.29.0 adds five new capabilities and several fixes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.29.0` for native AMD64 and ARM64.

@@ -1,0 +1,57 @@
+{
+  "release": {
+    "version": "1.29.1",
+    "title": "Kima Hub 1.29.1 — Edit and artwork fixes",
+    "summary": "Edit and artwork buttons on artist and album pages are visible again, and their windows now open properly above the page.",
+    "date": "2026-12-02",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1291.edit-buttons",
+        "title": "Edit and artwork buttons are visible",
+        "summary": "Find Edit details and Artwork Studio next to the artist or album name.",
+        "body": "On artist and album pages, the edit (pencil) and Artwork Studio (image) buttons next to the name were invisible because they only appeared on a hover that never triggered. They are now always shown for administrators, with a larger touch target, so they also work on phones and tablets.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1291.dialogs",
+        "title": "Edit windows open above the page",
+        "summary": "Edit metadata and Artwork Studio are no longer covered by the page behind them.",
+        "body": "The Edit metadata and Artwork Studio windows could appear behind parts of the artist or album page, such as the Popular list. They now always open on top of everything. The image URL field no longer shows Kima's internal stored-image id; it stays empty, explains that the image is managed in Artwork Studio, and only changes the image when you enter a new URL.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.29.1 — Edit and artwork fixes": "Kima Hub 1.29.1 — Bewerk- en afbeeldingsfixes"
+    },
+    "summaries": {
+      "Edit and artwork buttons on artist and album pages are visible again, and their windows now open properly above the page.": "De bewerk- en afbeeldingsknoppen op artiest- en albumpagina's zijn weer zichtbaar, en hun vensters openen nu netjes boven de pagina."
+    },
+    "items": {
+      "fork.1291.edit-buttons": {
+        "title": "Bewerk- en afbeeldingsknoppen zijn zichtbaar",
+        "summary": "Je vindt Bewerken en Artwork Studio naast de naam van de artiest of het album.",
+        "body": "Op artiest- en albumpagina's waren de knoppen voor bewerken (potlood) en Artwork Studio (afbeelding) naast de naam onzichtbaar, omdat ze alleen verschenen bij een hover-effect dat nooit werkte. Ze staan nu altijd zichtbaar voor beheerders, met een groter raakvlak, zodat ze ook op telefoons en tablets werken."
+      },
+      "fork.1291.dialogs": {
+        "title": "Bewerkvensters openen boven de pagina",
+        "summary": "Metadata bewerken en Artwork Studio worden niet meer bedekt door de pagina erachter.",
+        "body": "De vensters Metadata bewerken en Artwork Studio konden achter delen van de artiest- of albumpagina verschijnen, zoals de lijst Populair. Ze openen nu altijd bovenop alles. Het veld voor de afbeeldings-URL toont niet langer Kima's interne id van een opgeslagen afbeelding; het blijft leeg, legt uit dat de afbeelding via Artwork Studio wordt beheerd en wijzigt de afbeelding alleen als je een nieuwe URL invult."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.29.1 fixes the edit and artwork controls on artist and album pages.\n\n### Fixes\n- The metadata edit and Artwork Studio buttons beside artist and album titles used a `group-hover` reveal inside a hero without a `group` ancestor, so they stayed invisible (only their tooltip showed) and were unreachable on touch screens. They are now always visible for administrators, with a 40 px touch target and a focus ring. Regression tests cover both triggers.\n\n- The Edit metadata and Artwork Studio dialogs are portalled to the document body. The page wrapper animates with a transform, which made their `fixed` overlay resolve against it, so later page sections painted over the dialogs.\n- The metadata image URL field no longer shows internal `native:` stored-image ids. It starts empty with a hint to use Artwork Studio, and an unchanged empty field never alters the stored image.\n\n### Upgrade\n- No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual."
+}

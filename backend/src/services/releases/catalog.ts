@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.29.1
+    {
+        "version": "1.29.1",
+        "title": "Kima Hub 1.29.1 \u2014 Edit and artwork fixes",
+        "summary": "Edit and artwork buttons on artist and album pages are visible again, and their windows now open properly above the page.",
+        "date": "2026-12-02",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1291.edit-buttons",
+                "title": "Edit and artwork buttons are visible",
+                "summary": "Find Edit details and Artwork Studio next to the artist or album name.",
+                "body": "On artist and album pages, the edit (pencil) and Artwork Studio (image) buttons next to the name were invisible because they only appeared on a hover that never triggered. They are now always shown for administrators, with a larger touch target, so they also work on phones and tablets.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1291.dialogs",
+                "title": "Edit windows open above the page",
+                "summary": "Edit metadata and Artwork Studio are no longer covered by the page behind them.",
+                "body": "The Edit metadata and Artwork Studio windows could appear behind parts of the artist or album page, such as the Popular list. They now always open on top of everything. The image URL field no longer shows Kima's internal stored-image id; it stays empty, explains that the image is managed in Artwork Studio, and only changes the image when you enter a new URL.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.29.0
     {
         "version": "1.29.0",
