@@ -39,7 +39,8 @@ vi.mock("@/lib/audio-state-context", () => ({
     }),
 }));
 vi.mock("@/lib/audio-playback-context", () => ({
-    useAudioPlayback: () => ({ isPlaying: fake.playing, currentTime: fake.currentTime }),
+    // The playhead is read on demand (see playback-time-isolation).
+    useAudioPlayback: () => ({ isPlaying: fake.playing, getCurrentTime: () => fake.currentTime }),
 }));
 vi.mock("@/lib/connect-device-id", () => ({
     getConnectDeviceId: () => "aa47d96f-37dd-4fd4-a550-74e10e2f7241",

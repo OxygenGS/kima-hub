@@ -20,6 +20,13 @@ const defaultState: FeaturesState = {
 
 const FeaturesContext = createContext<FeaturesState | undefined>(undefined);
 
+function sameFeatures(a: FeaturesState, b: FeaturesState): boolean {
+    return a.musicCNN === b.musicCNN &&
+        a.vibeEmbeddings === b.vibeEmbeddings &&
+        a.audiobookshelfEnabled === b.audiobookshelfEnabled &&
+        a.loading === b.loading;
+}
+
 export function FeaturesProvider({ children }: { children: ReactNode }) {
     const { isAuthenticated } = useAuth();
     const [state, setState] = useState<FeaturesState>(defaultState);
@@ -30,16 +37,18 @@ export function FeaturesProvider({ children }: { children: ReactNode }) {
         const fetchFeatures = () => {
             api.getFeatures()
                 .then((features) => {
-                    setState({
+                    const next: FeaturesState = {
                         musicCNN: features.musicCNN,
                         vibeEmbeddings: features.vibeEmbeddings,
                         audiobookshelfEnabled: features.audiobookshelfEnabled,
                         loading: false,
-                    });
+                    };
+                    // An unchanged answer keeps the same object: no consumer re-renders.
+                    setState((prev) => (sameFeatures(prev, next) ? prev : next));
                 })
                 .catch((error) => {
                     console.error("Failed to fetch features:", error);
-                    setState((prev) => ({ ...prev, loading: false }));
+                    setState((prev) => (prev.loading ? { ...prev, loading: false } : prev));
                 });
         };
 

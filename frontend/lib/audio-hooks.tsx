@@ -6,7 +6,8 @@ import { useAudioControls } from "./audio-controls-context";
 
 /**
  * All three audio contexts in one hook. Prefer useAudioState, useAudioPlayback
- * or useAudioControls where only one is needed: playback re-renders often.
+ * or useAudioControls where only one is needed. The playhead is not here: read
+ * it with usePlaybackTime where it is shown, so time ticks stay local.
  */
 export function useAudio() {
     const state = useAudioState();
@@ -32,7 +33,6 @@ export function useAudio() {
 
         // Playback
         isPlaying: playback.isPlaying,
-        currentTime: playback.currentTime,
         duration: playback.duration,
         isBuffering: playback.isBuffering,
         canSeek: playback.canSeek,

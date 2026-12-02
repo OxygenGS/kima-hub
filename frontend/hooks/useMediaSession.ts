@@ -4,6 +4,7 @@ import { useAudioPlayback } from "@/lib/audio-playback-context";
 import { useAudioControls } from "@/lib/audio-controls-context";
 import { useAudioController } from "@/lib/audio-controller-context";
 import { api } from "@/lib/api";
+import { useAudiobookSpeed } from "@/lib/audiobook-speed";
 import type { AudioController } from "@/lib/audio-controller";
 import type { EngineSnapshot } from "@/lib/audio-engine-policy";
 
@@ -41,18 +42,54 @@ export function useMediaSession() {
         currentPodcast,
         playbackType,
     } = useAudioState();
-    const { currentTime } = useAudioPlayback();
+    // The playhead is read on demand: the lock screen extrapolates the position
+    // itself from the last position state, so it is pushed only on play/pause,
+    // seek, track, duration and rate changes, never per time tick.
+    const { getCurrentTime, duration: engineDuration } = useAudioPlayback();
+    const { speed: audiobookSpeed } = useAudiobookSpeed();
     const { next, previous, seek, pause } = useAudioControls();
 
-    const currentTimeRef = useRef(currentTime);
+    const metadataDuration = currentTrack?.duration || currentAudiobook?.duration || currentPodcast?.duration || 0;
+    // Multi-file audiobooks report the file's duration from the engine; the
+    // book's duration is the one the offset-adjusted playhead runs against.
+    const positionDuration = playbackType === "audiobook"
+        ? (currentAudiobook?.duration || engineDuration || 0)
+        : (metadataDuration || engineDuration || 0);
+    const playbackRate = playbackType === "audiobook" ? audiobookSpeed : 1;
+    const positionRef = useRef({ duration: positionDuration, rate: playbackRate });
+    useEffect(() => {
+        positionRef.current = { duration: positionDuration, rate: playbackRate };
+    }, [positionDuration, playbackRate]);
+
+    /** Pushes the offset-adjusted playhead to the lock screen; false when nothing was set. */
+    const pushPosition = useCallback((): boolean => {
+        if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return false;
+        if (!("setPositionState" in navigator.mediaSession)) return false;
+        const { duration, rate } = positionRef.current;
+        if (!duration || duration <= 0) return false;
+        try {
+            navigator.mediaSession.setPositionState({
+                duration,
+                playbackRate: rate > 0 ? rate : 1,
+                position: Math.max(0, Math.min(getCurrentTime(), duration)),
+            });
+            return true;
+        } catch {
+            // the lock screen keeps the last position it was given
+            return false;
+        }
+    }, [getCurrentTime]);
+    const pushPositionRef = useRef(pushPosition);
+    useEffect(() => { pushPositionRef.current = pushPosition; }, [pushPosition]);
+
+    const getCurrentTimeRef = useRef(getCurrentTime);
+    useEffect(() => { getCurrentTimeRef.current = getCurrentTime; }, [getCurrentTime]);
     const playbackTypeRef = useRef(playbackType);
     const nextRef = useRef(next);
     const previousRef = useRef(previous);
     const seekRef = useRef(seek);
     const pauseRef = useRef(pause);
-    const lastPositionUpdateRef = useRef(0);
 
-    useEffect(() => { currentTimeRef.current = currentTime; }, [currentTime]);
     useEffect(() => { playbackTypeRef.current = playbackType; }, [playbackType]);
     useEffect(() => { nextRef.current = next; }, [next]);
     useEffect(() => { previousRef.current = previous; }, [previous]);
@@ -65,11 +102,17 @@ export function useMediaSession() {
         if (!controller) return;
 
          
+        let wasPlaying: boolean | null = null;
         const unsubscribe = controller.subscribe((snap: EngineSnapshot) => {
             const { status } = snap;
+            // Play and pause both re-anchor the lock screen's extrapolation.
+            const playingNow = status === "playing";
+            if (playingNow || status === "paused") {
+                if (wasPlaying !== playingNow) pushPositionRef.current();
+                wasPlaying = playingNow;
+            }
             if (status === "playing") {
                 navigator.mediaSession.playbackState = "playing";
-                lastPositionUpdateRef.current = 0;
             } else if (status === "buffering" || status === "recovering") {
                 // Brief self-healing transient -- keep the lock screen "playing" to
                 // avoid flicker; it corrects to "paused" if the ladder resolves to
@@ -90,7 +133,7 @@ export function useMediaSession() {
         const onEnded = () => { navigator.mediaSession.playbackState = "paused"; };
         const onError = () => { navigator.mediaSession.playbackState = "paused"; };
         const onSeeked = () => {
-            if (pushControllerPosition(controller)) lastPositionUpdateRef.current = Date.now();
+            if (!pushPositionRef.current()) pushControllerPosition(controller);
         };
         controller.on("ended", onEnded);
         controller.on("error", onError);
@@ -125,7 +168,7 @@ export function useMediaSession() {
             if (playbackTypeRef.current === "track") {
                 previousRef.current();
             } else {
-                seekRef.current(Math.max(currentTimeRef.current - 30, 0));
+                seekRef.current(Math.max(getCurrentTimeRef.current() - 30, 0));
             }
         });
 
@@ -133,19 +176,19 @@ export function useMediaSession() {
             if (playbackTypeRef.current === "track") {
                 nextRef.current();
             } else {
-                seekRef.current(currentTimeRef.current + 30);
+                seekRef.current(getCurrentTimeRef.current() + 30);
             }
         });
 
         try {
             navigator.mediaSession.setActionHandler("seekbackward", (details) => {
                 const skip = details.seekOffset || 10;
-                seekRef.current(Math.max(currentTimeRef.current - skip, 0));
+                seekRef.current(Math.max(getCurrentTimeRef.current() - skip, 0));
             });
 
             navigator.mediaSession.setActionHandler("seekforward", (details) => {
                 const skip = details.seekOffset || 10;
-                seekRef.current(currentTimeRef.current + skip);
+                seekRef.current(getCurrentTimeRef.current() + skip);
             });
 
             navigator.mediaSession.setActionHandler("seekto", (details) => {
@@ -223,26 +266,10 @@ export function useMediaSession() {
         }
     }, [currentTrack, currentAudiobook, currentPodcast, playbackType, getAbsoluteUrl]);
 
-    // Position state for lock screen scrubbing (throttled to every 5s)
+    // Position state for lock screen scrubbing: on track, duration and rate
+    // changes. Play/pause and seeks push from the controller listeners above.
+    const positionKey = `${playbackType}:${currentTrack?.id ?? currentAudiobook?.id ?? currentPodcast?.id ?? ""}`;
     useEffect(() => {
-        if (!("mediaSession" in navigator)) return;
-        if (!("setPositionState" in navigator.mediaSession)) return;
-
-        const now = Date.now();
-        if (now - lastPositionUpdateRef.current < 5000) return;
-
-        const duration = currentTrack?.duration || currentAudiobook?.duration || currentPodcast?.duration;
-        if (duration && currentTime !== undefined) {
-            try {
-                navigator.mediaSession.setPositionState({
-                    duration,
-                    playbackRate: 1,
-                    position: Math.min(currentTime, duration),
-                });
-                lastPositionUpdateRef.current = now;
-            } catch {
-                // the lock screen keeps the last position it was given
-            }
-        }
-    }, [currentTime, currentTrack, currentAudiobook, currentPodcast]);
+        pushPosition();
+    }, [positionKey, positionDuration, playbackRate, pushPosition]);
 }

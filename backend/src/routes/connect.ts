@@ -15,6 +15,7 @@ import {
 import {
     MAX_HANDOFF_TRACKS, HandoffBusyError, HandoffStateError, HandoffUnavailableError,
     createConnectHandoff, getIncomingConnectHandoff, getOutgoingConnectHandoff, transitionConnectHandoff,
+    getHeartbeatHandoffs,
 } from "../services/connectHandoff";
 
 const router = Router();
@@ -41,8 +42,12 @@ router.post("/heartbeat", asyncHandler(async (req, res) => {
     }
     try {
         const result = await heartbeatConnectDevice(req.user!.id, data.data);
+        // The device's incoming and outgoing transfer ride along, so a browser
+        // needs one request per pulse instead of three. Older clients ignore the
+        // extra field and keep using the separate handoff endpoints below.
+        const handoffs = await getHeartbeatHandoffs(req.user!.id, data.data.id);
         res.set("Cache-Control", "private, no-store");
-        res.json(result);
+        res.json({ ...result, handoffs });
     } catch (error) {
         if (error instanceof ConnectDeviceLimitError) {
             res.status(429).json({ error: "Too many active players" });

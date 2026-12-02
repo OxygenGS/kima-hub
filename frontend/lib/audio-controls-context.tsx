@@ -147,17 +147,22 @@ function operationName(type: string | undefined): string {
 
 export function AudioControlsProvider({ children }: { children: ReactNode }) {
     const state = useAudioState();
-    const playback = useAudioPlayback();
+    // Only the stable setters and readers of the playback context are used, so
+    // the controls value does not change when isPlaying, duration or the time do.
+    const {
+        getCurrentTime,
+        setCurrentTime: setPlaybackTime,
+        setDuration: setPlaybackDuration,
+        duration: playbackDuration,
+    } = useAudioPlayback();
+    const playbackDurationRef = useRef(playbackDuration);
+    useEffect(() => { playbackDurationRef.current = playbackDuration; }, [playbackDuration]);
 
     const controller = useAudioController();
     const { speed: audiobookSpeed } = useAudiobookSpeed();
     const controllerRef = useRef(controller);
     useEffect(() => { controllerRef.current = controller; }, [controller]);
 
-    const currentTimeRef = useRef(playback.currentTime);
-    useEffect(() => {
-        currentTimeRef.current = playback.currentTime;
-    }, [playback.currentTime]);
     const currentIndexRef = useRef(state.currentIndex);
     const upNextInsertRef = useRef<number>(0);
     const shuffleInsertPosRef = useRef<number>(0);
@@ -168,8 +173,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
     const skipAccumulatorRef = useRef<number>(0);
     const skipBaseTimeRef = useRef<number>(0);
     const skipDebounceRef = useRef<NodeJS.Timeout | null>(null);
-    // Stable ref for setCurrentTime to avoid adding unstable `playback` to skip deps
-    const setCurrentTimeRef = useRef(playback.setCurrentTime);
+    // Stable ref for setCurrentTime used by next/previous and the skip debounce
+    const setCurrentTimeRef = useRef(setPlaybackTime);
 
     // Refs for ended/canplay/error handlers
     const playbackTypeRef = useRef(state.playbackType);
@@ -461,7 +466,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                     trackOffset: file.startOffset,
                 } : prev
             );
-            playback.setCurrentTime(resumeAt);
+            setPlaybackTime(resumeAt);
             ctrl.load(
                 api.getAudiobookStreamUrl(session.bookId, file.index),
                 { seekTo: fileTime }
@@ -470,7 +475,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         }
         if (state.playbackType === "podcast" && state.currentPodcast) {
             const startTime = state.currentPodcast.progress?.currentTime || 0;
-            playback.setCurrentTime(startTime);
+            setPlaybackTime(startTime);
             const [podcastId, episodeId] = state.currentPodcast.id.split(":");
             ctrl.load(
                 api.getPodcastEpisodeStreamUrl(podcastId, episodeId),
@@ -479,7 +484,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             return true;
         }
         return false;
-    }, [state, playback]);
+    }, [state, setPlaybackTime]);
 
     const resume = useCallback(async () => {
         await loadRestoredState();
@@ -502,9 +507,9 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             const isMultiTrack = state.playbackType === "audiobook" && (state.currentAudiobook?.tracks?.length ?? 0) > 1;
             const maxDuration = isMultiTrack
                 ? mediaDuration
-                : mediaDuration > 0 && playback.duration > 0
-                    ? Math.min(mediaDuration, playback.duration)
-                    : mediaDuration || playback.duration || 0;
+                : mediaDuration > 0 && playbackDurationRef.current > 0
+                    ? Math.min(mediaDuration, playbackDurationRef.current)
+                    : mediaDuration || playbackDurationRef.current || 0;
             const clampedTime =
                 maxDuration > 0
                     ? Math.min(Math.max(time, 0), maxDuration)
@@ -569,7 +574,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 controllerRef.current?.seek(clampedTime);
             }
         },
-        [state, playback.duration]
+        [state]
     );
 
     const next = useCallback(() => {
@@ -623,7 +628,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
     const previous = useCallback(() => {
         if (state.queue.length === 0) return;
 
-        if (currentTimeRef.current > 3) {
+        if (getCurrentTime() > 3) {
             setCurrentTimeRef.current(0);
             seek(0);
             return;
@@ -660,7 +665,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
         const streamUrl = api.getStreamUrl(state.queue[prevIndex].id);
         controllerRef.current?.load(streamUrl, { autoplay: true, expectedDurationS: state.queue[prevIndex].duration });
-    }, [state, seek]);
+    }, [state, seek, getCurrentTime]);
 
     const queueSnapshot = useCallback(
         () => ({
@@ -752,7 +757,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                     state.setCurrentIndex(0);
                     state.setCurrentTrack(tracks[0]);
                     state.setPlaybackType("track");
-                    playback.setCurrentTime(0);
+                    setPlaybackTime(0);
                     if (!preserveOrder && state.activeOperation.type === 'idle') {
                         state.setShuffleIndices(
                             generateShuffleIndices(tracks.length, 0)
@@ -783,7 +788,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 state.setShuffleIndices([]);
             }
         },
-        [state, playback, generateShuffleIndices]
+        [state, setPlaybackTime, generateShuffleIndices]
     );
 
     /**
@@ -854,16 +859,16 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
     const updateCurrentTime = useCallback(
         (time: number) => {
-            playback.setCurrentTime(time);
+            setPlaybackTime(time);
         },
-        [playback]
+        [setPlaybackTime]
     );
 
     /** Skip by `delta` seconds; skips in quick succession add up into one seek. */
     const skipBy = useCallback(
         (delta: number) => {
             if (skipAccumulatorRef.current === 0) {
-                skipBaseTimeRef.current = currentTimeRef.current;
+                skipBaseTimeRef.current = getCurrentTime();
             }
             skipAccumulatorRef.current += delta;
             setCurrentTimeRef.current(Math.max(0, skipBaseTimeRef.current + skipAccumulatorRef.current));
@@ -877,7 +882,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 seek(targetTime);
             }, 200);
         },
-        [seek]
+        [seek, getCurrentTime]
     );
     const skipForward = useCallback((seconds: number = 30) => skipBy(seconds), [skipBy]);
     const skipBackward = useCallback((seconds: number = 30) => skipBy(-seconds), [skipBy]);
@@ -1064,7 +1069,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         currentIndexRef.current = state.currentIndex;
         isShuffleRef.current = state.isShuffle;
         shuffleIndicesRef.current = state.shuffleIndices;
-        setCurrentTimeRef.current = playback.setCurrentTime;
+        setCurrentTimeRef.current = setPlaybackTime;
     });
 
     // -- Progress saving callbacks --
@@ -1259,14 +1264,14 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
             state.setCurrentIndex(nextTrack.index);
             state.setCurrentTrack(nextTrack);
-            playback.setCurrentTime(0);
+            setPlaybackTime(0);
 
             ctrl.load(api.getStreamUrl(nextTrack.id), { autoplay: true, expectedDurationS: nextTrack.duration });
         };
 
         ctrl.on("ended", handleEnded);
         return () => ctrl.off("ended", handleEnded);
-    }, [controller, state, playback]);
+    }, [controller, state, setPlaybackTime, setPlaybackDuration]);
 
     // Once per upcoming track, with 30s or less left, prewarms it and starts the
     // controller's gapless preload. Skipped on repeat-one, which has no next.
@@ -1359,8 +1364,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
             state.setCurrentIndex(resolved.index);
             state.setCurrentTrack(resolved);
-            playback.setDuration(durationS || resolved.duration || 0);
-            playback.setCurrentTime(Number.isFinite(currentTimeS) ? Math.max(0, currentTimeS ?? 0) : 0);
+            setPlaybackDuration(durationS || resolved.duration || 0);
+            setPlaybackTime(Number.isFinite(currentTimeS) ? Math.max(0, currentTimeS ?? 0) : 0);
             lastManualAdvanceAtRef.current = Date.now();
             pendingGaplessNextRef.current = null;
             prewarmFiredForRef.current = null;
@@ -1368,7 +1373,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
         ctrl.on("gapless-advance", handleGaplessAdvance);
         return () => ctrl.off("gapless-advance", handleGaplessAdvance);
-    }, [controller, state, playback]);
+    }, [controller, state, setPlaybackTime, setPlaybackDuration]);
 
     // -- Clear a stale gapless preload expectation --
     // Once playback leaves "track" mode or repeat flips to "one", any
@@ -1393,12 +1398,12 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 currentTrackRef.current?.duration ||
                 currentAudiobookRef.current?.duration ||
                 currentPodcastRef.current?.duration || 0;
-            playback.setDuration(audiobookDuration || dur || fallback);
+            setPlaybackDuration(audiobookDuration || dur || fallback);
         };
 
         ctrl.on("canplay", handleCanPlay);
         return () => ctrl.off("canplay", handleCanPlay);
-    }, [controller, playback]);
+    }, [controller, setPlaybackDuration]);
 
     // -- Error handler --
     useEffect(() => {

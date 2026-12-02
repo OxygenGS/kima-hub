@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { MediaCard } from "@/components/cards/MediaCard";
 import { Disc3, Play } from "lucide-react";
 import { api } from "@/lib/api";
@@ -16,7 +17,7 @@ interface DiscographyProps {
     onSortChange: (sortBy: "year" | "dateAdded") => void;
 }
 
-export function Discography({
+function DiscographyView({
     albums,
     onPlayAlbum,
     sortBy,
@@ -80,3 +81,6 @@ export function Discography({
         </section>
     );
 }
+
+/** Memoized: the artist page re-renders on playback changes that do not affect these albums. */
+export const Discography = memo(DiscographyView);

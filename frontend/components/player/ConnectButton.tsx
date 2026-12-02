@@ -142,7 +142,7 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                 sourceDeviceId, targetDeviceId: targetId,
                 trackIds: audio.queue.map(track => track.id),
                 currentIndex: audio.currentIndex,
-                positionSeconds: Math.min(Math.max(0, playback.currentTime),
+                positionSeconds: Math.min(Math.max(0, playback.getCurrentTime()),
                     Math.max(0, (audio.currentTrack?.duration ?? 0) - 0.5)),
             });
             setPendingOffer({ id: offered.id, sourceDeviceId, ownerId: userId! });
