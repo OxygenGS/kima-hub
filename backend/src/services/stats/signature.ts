@@ -5,7 +5,7 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../utils/db";
-import { listenRows, type Period } from "./listens";
+import { liveListens, type ListenSource, type Period } from "./listens";
 import { spellingsOf } from "./playable";
 import { safeZone } from "./listening";
 
@@ -40,12 +40,13 @@ export async function signature(
     userId: string,
     timezone = "UTC",
     period: Period = "all",
+    source: ListenSource = liveListens(userId, period),
 ): Promise<Signature> {
     const tz = await safeZone(timezone);
 
     const [conc, habit, era, keys, owned, played, hourly] = await Promise.all([
-        prisma.$queryRaw<Array<{ for_half: number; for_eighty: number; distinct: number }>>(Prisma.sql`
-            ${listenRows(userId, period)},
+        source.db.$queryRaw<Array<{ for_half: number; for_eighty: number; distinct: number }>>(Prisma.sql`
+            ${source.rows()},
             c AS (SELECT "trackId", count(*)::int n FROM p GROUP BY 1),
             r AS (SELECT n, sum(n) OVER (ORDER BY n DESC, "trackId") running,
                          sum(n) OVER () total,
@@ -54,8 +55,8 @@ export async function signature(
                    (SELECT min(rank)::int FROM r WHERE running >= total * 0.8)      AS for_eighty,
                    (SELECT max(rank)::int FROM r)                                   AS distinct`),
 
-        prisma.$queryRaw<Array<{ moves: number; same_album: number; in_order: number }>>(Prisma.sql`
-            ${listenRows(userId, period)},
+        source.db.$queryRaw<Array<{ moves: number; same_album: number; in_order: number }>>(Prisma.sql`
+            ${source.rows()},
             seq AS (
                 SELECT "albumId", "trackNo",
                        LAG("albumId") OVER (ORDER BY "playedAt", id) prev_album,
@@ -69,8 +70,8 @@ export async function signature(
                        / nullif(count(*) FILTER (WHERE gap < ${SESSION_GAP_SECONDS}), 0), 1), 0)::float8 AS in_order
             FROM seq`),
 
-        prisma.$queryRaw<Array<{ label: string; plays: number; median: number }>>(Prisma.sql`
-            ${listenRows(userId, period)},
+        source.db.$queryRaw<Array<{ label: string; plays: number; median: number }>>(Prisma.sql`
+            ${source.rows()},
             y AS (SELECT coalesce(a."displayYear", a.year) yr FROM p JOIN "Album" a ON a.id = p."albumId"
                   WHERE coalesce(a."displayYear", a.year) IS NOT NULL)
             SELECT CASE WHEN yr >= date_part('year', now()) - 1 THEN 'the last two years'
@@ -81,11 +82,11 @@ export async function signature(
                    (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY yr) FROM y)::int AS median
             FROM y GROUP BY 1 ORDER BY min(yr) DESC`),
 
-        prisma.$queryRaw<Array<{ musical_key: string; scale: string; plays: number }>>(Prisma.sql`
-            ${listenRows(userId, period)}
+        source.db.$queryRaw<Array<{ musical_key: string; scale: string; plays: number }>>(Prisma.sql`
+            ${source.rows()}
             SELECT key AS musical_key, "keyScale" AS scale, count(*)::int AS plays
             FROM p WHERE key IS NOT NULL AND "keyScale" IS NOT NULL
-            GROUP BY 1, 2 ORDER BY plays DESC`),
+            GROUP BY 1, 2 ORDER BY plays DESC, 1, 2`),
 
         prisma.$queryRaw<Array<{ energy: number; valence: number; bpm: number; inst: number }>>`
             SELECT avg(t.energy)::float8 AS energy, avg(t.valence)::float8 AS valence,
@@ -93,14 +94,14 @@ export async function signature(
             FROM "Track" t JOIN "Album" a ON a.id = t."albumId"
             WHERE a.location = 'LIBRARY' AND t.energy IS NOT NULL`,
 
-        prisma.$queryRaw<Array<{ energy: number; valence: number; bpm: number; inst: number }>>(Prisma.sql`
-            ${listenRows(userId, period)}
+        source.db.$queryRaw<Array<{ energy: number; valence: number; bpm: number; inst: number }>>(Prisma.sql`
+            ${source.rows()}
             SELECT avg(energy)::float8 AS energy, avg(valence)::float8 AS valence,
                    avg(bpm)::float8 AS bpm, avg(instrumentalness)::float8 AS inst
             FROM p WHERE energy IS NOT NULL`),
 
-        prisma.$queryRaw<Array<{ hour: number; plays: number; energy: number }>>(Prisma.sql`
-            ${listenRows(userId, period)}
+        source.db.$queryRaw<Array<{ hour: number; plays: number; energy: number }>>(Prisma.sql`
+            ${source.rows()}
             SELECT EXTRACT(HOUR FROM "playedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz})::int AS hour,
                    count(*)::int AS plays, avg(energy)::float8 AS energy
             FROM p WHERE energy IS NOT NULL GROUP BY 1 ORDER BY 1`),

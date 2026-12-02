@@ -15,6 +15,21 @@ import {
 import { NOT_MISSING } from "../../utils/libraryEligibility";
 import type { MoodType } from "../moodBucketService";
 
+/**
+ * The columns the mix generators read from a track: its id, the album cover
+ * for the mosaic, and the few analysis values used to sort or bucket the pool.
+ */
+const MIX_TRACK_SELECT = {
+    id: true,
+    bpm: true,
+    key: true,
+    keyScale: true,
+    moodTags: true,
+    valence: true,
+    energy: true,
+    album: { select: { coverUrl: true } },
+} as const;
+
 const MIN_TRACKS_DAILY = 8;
 const MIN_TRACKS_WEEKLY = 15;
 const DAILY_TRACK_LIMIT = 10;
@@ -43,7 +58,7 @@ async function poolTracksForMood(
             ...NOT_MISSING,
             ...extraWhere,
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take,
     });
 }
@@ -75,7 +90,7 @@ export async function generateChillMix(
                     },
                 ],
             },
-            include: { album: { select: { coverUrl: true } } },
+            select: MIX_TRACK_SELECT,
             take: 100,
         });
         logger.debug(
@@ -126,7 +141,7 @@ export async function generateHighEnergyMix(
             energy: { gte: 0.7 },
             bpm: { gte: 120 },
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 100,
     });
     logger.debug(
@@ -212,7 +227,7 @@ export async function generateLateNightMix(
                     },
                 ],
             },
-            include: { album: { select: { coverUrl: true } } },
+            select: MIX_TRACK_SELECT,
             take: 100,
         });
         logger.debug(
@@ -269,7 +284,7 @@ export async function generateHappyMix(
                 valence: { gte: 0.6 },
                 energy: { gte: 0.5 },
             },
-            include: { album: { select: { coverUrl: true } } },
+            select: MIX_TRACK_SELECT,
             take: 100,
         });
         tracks = mergeNewById(tracks, standardTracks);
@@ -346,7 +361,7 @@ export async function generateMelancholyMix(
                 valence: { lte: 0.35 },
                 energy: { lte: 0.6 },
             },
-            include: { album: { select: { coverUrl: true } } },
+            select: MIX_TRACK_SELECT,
             take: 150,
         });
         logger.debug(
@@ -438,7 +453,7 @@ export async function generateDanceFloorMix(
             danceability: { gte: 0.7 },
             bpm: { gte: 110, lte: 140 },
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 100,
     });
     logger.debug(
@@ -501,7 +516,7 @@ export async function generateAcousticMix(
             acousticness: { gte: 0.6 },
             energy: { gte: 0.3, lte: 0.6 },
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 100,
     });
     logger.debug(
@@ -562,7 +577,7 @@ export async function generateInstrumentalMix(
             instrumentalness: { gte: 0.7 },
             energy: { gte: 0.3, lte: 0.6 },
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 100,
     });
     logger.debug(
@@ -624,7 +639,7 @@ export async function generateRoadTripMix(
             // upbeat moods, the genre and audio fallbacks below answer.
             moodTags: { hasSome: ["energetic", "upbeat", "happy"] },
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 100,
     });
     logger.debug(`[ROAD TRIP MIX] Found ${tracks.length} tracks from tags`);
@@ -637,7 +652,7 @@ export async function generateRoadTripMix(
                 energy: { gte: 0.5, lte: 0.8 },
                 bpm: { gte: 100, lte: 130 },
             },
-            include: { album: { select: { coverUrl: true } } },
+            select: MIX_TRACK_SELECT,
             take: 100,
         });
         tracks = mergeNewById(tracks, audioTracks);
@@ -1204,7 +1219,7 @@ export async function generateKeyJourney(
             analysisStatus: "completed",
             key: { not: null },
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 200,
     });
 
@@ -1259,7 +1274,7 @@ export async function generateTempoFlow(
             analysisStatus: "completed",
             bpm: { not: null },
         },
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 200,
     });
 
@@ -1481,7 +1496,7 @@ export async function generateMoodOnDemand(
 
     const tracks = await prisma.track.findMany({
         where,
-        include: { album: { select: { coverUrl: true } } },
+        select: MIX_TRACK_SELECT,
         take: 100,
     });
 

@@ -4,6 +4,12 @@ import { prisma } from "../utils/db";
 import { subsonicError, SubsonicError } from "../utils/subsonicResponse";
 import { findApiKeyUser, findApiKeyUserBySaltedToken } from "../services/users/apiKeyStore";
 import { subsonicGuesses } from "../services/users/guessLimits";
+import {
+    credentialKey,
+    isVerified,
+    rememberVerified,
+    singleFlight,
+} from "../services/users/subsonicCredentialCache";
 
 declare global {
     // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -14,6 +20,43 @@ declare global {
             subsonicAuthMethod?: "password" | "apiKey";
         }
     }
+}
+
+const TOO_MANY_WRONG_PASSWORDS =
+    "Too many wrong passwords. Try again in 15 minutes, or use an app key.";
+
+/** Timing-safe stand-in so an unknown username costs a bcrypt compare too. */
+const DUMMY_HASH = "$2b$10$invalidhashfortimingsafety.00000000000000000000";
+
+type PasswordOutcome = "valid" | "invalid" | "limited";
+
+/**
+ * Check a Subsonic account password. A credential verified in the last few
+ * minutes is answered from memory without bcrypt and without touching the
+ * guess limit. Otherwise concurrent requests presenting the same credential
+ * share one compare, which takes one guess and gives it back when right: only
+ * real wrong passwords stay counted, so a client's burst of parallel requests
+ * with the right password can no longer exhaust the limit.
+ */
+async function verifySubsonicPassword(
+    username: string,
+    user: { id: string; tokenVersion: number; passwordHash: string } | null,
+    plainPassword: string,
+): Promise<PasswordOutcome> {
+    const key = credentialKey(user, username, plainPassword);
+    if (user && isVerified(key)) return "valid";
+
+    return singleFlight<PasswordOutcome>(key, async () => {
+        if (!subsonicGuesses.take(username)) return "limited";
+        if (!user) {
+            await bcrypt.compare(plainPassword, DUMMY_HASH);
+            return "invalid";
+        }
+        if (!(await bcrypt.compare(plainPassword, user.passwordHash))) return "invalid";
+        subsonicGuesses.giveBack(username);
+        rememberVerified(key, user.id);
+        return "valid";
+    });
 }
 
 export async function subsonicAuth(
@@ -109,31 +152,29 @@ export async function subsonicAuth(
             // to someone else) -- fall through to the account password.
             const user = await prisma.user.findUnique({
                 where: { username },
-                select: { id: true, username: true, role: true, passwordHash: true, twoFactorEnabled: true },
+                select: {
+                    id: true, username: true, role: true, passwordHash: true,
+                    twoFactorEnabled: true, tokenVersion: true,
+                },
             });
 
-            // Count only account-password attempts: token and API-key authentication stay usable.
-            if (!subsonicGuesses.take(username)) {
-                subsonicError(req, res, SubsonicError.WRONG_CREDENTIALS,
-                    "Too many wrong passwords. Try again in 15 minutes, or use an app key.");
+            // Count only account-password attempts: token and API-key authentication
+            // stay usable. A spent limit refuses even a remembered password, so the
+            // cache below never answers guesses the limit has cut off.
+            if (subsonicGuesses.isExhausted(username)) {
+                subsonicError(req, res, SubsonicError.WRONG_CREDENTIALS, TOO_MANY_WRONG_PASSWORDS);
                 return;
             }
 
-            // Timing-safe: always run bcrypt.compare to prevent username enumeration
-            const dummyHash = "$2b$10$invalidhashfortimingsafety.00000000000000000000";
-            let valid = false;
-            if (user) {
-                valid = await bcrypt.compare(plainPassword, user.passwordHash);
-            } else {
-                await bcrypt.compare(plainPassword, dummyHash);
+            const outcome = await verifySubsonicPassword(username, user, plainPassword);
+            if (outcome === "limited") {
+                subsonicError(req, res, SubsonicError.WRONG_CREDENTIALS, TOO_MANY_WRONG_PASSWORDS);
+                return;
             }
-
-            if (!valid || !user) {
+            if (outcome !== "valid" || !user) {
                 subsonicError(req, res, SubsonicError.WRONG_CREDENTIALS, "Wrong username or password");
                 return;
             }
-
-            subsonicGuesses.giveBack(username);
 
             // Subsonic cannot ask for a second factor, so a 2FA account cannot log in
             // with its password here; it must use an API key. The message says so, since

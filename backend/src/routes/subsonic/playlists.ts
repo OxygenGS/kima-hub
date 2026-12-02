@@ -5,6 +5,7 @@ import { prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { mapSong, wrap } from "./mappers";
 import { overrideOr } from "../../utils/metadataOverrides";
+import { SUBSONIC_SONG_SELECT, SUBSONIC_SONG_ALBUM_SELECT } from "../../utils/trackSelects";
 
 export const playlistRouter = Router();
 
@@ -18,21 +19,37 @@ playlistRouter.all("/getPlaylists.view", wrap(async (req, res) => {
 
     const playlists = await prisma.playlist.findMany({
         where: { OR: [{ userId }, { isPublic: true }] },
-        include: {
-            _count: { select: { items: true } },
-            items: { select: { track: { select: { duration: true } } } },
+        select: {
+            id: true,
+            name: true,
+            isPublic: true,
             user: { select: { username: true } },
         },
         orderBy: { createdAt: "desc" },
     });
+
+    // Song count and total duration per playlist, aggregated in SQL instead of
+    // loading every item of every visible playlist.
+    const totals = playlists.length === 0 ? [] : await prisma.$queryRaw<
+        Array<{ playlistId: string; songs: number; duration: number }>
+    >`
+        SELECT pi."playlistId" AS "playlistId",
+               count(*)::int AS songs,
+               coalesce(sum(t.duration), 0)::float8 AS duration
+        FROM "PlaylistItem" pi
+        JOIN "Track" t ON t.id = pi."trackId"
+        WHERE pi."playlistId" = ANY(${playlists.map((pl) => pl.id)}::text[])
+        GROUP BY pi."playlistId"
+    `;
+    const totalsById = new Map(totals.map((row) => [row.playlistId, row]));
 
     return subsonicOk(req, res, {
         playlists: {
             playlist: playlists.map((pl) => ({
                 "@_id": pl.id,
                 "@_name": pl.name,
-                "@_songCount": pl._count.items,
-                "@_duration": Math.round(pl.items.reduce((sum, i) => sum + (i.track.duration ?? 0), 0)),
+                "@_songCount": totalsById.get(pl.id)?.songs ?? 0,
+                "@_duration": Math.round(totalsById.get(pl.id)?.duration ?? 0),
                 "@_public": pl.isPublic,
                 "@_owner": pl.user.username,
             })),
@@ -46,22 +63,15 @@ playlistRouter.all("/getPlaylist.view", wrap(async (req, res) => {
         return subsonicError(req, res, SubsonicError.MISSING_PARAM, "id is required");
     }
 
+    // Access is checked before any item is loaded.
     const playlist = await prisma.playlist.findUnique({
         where: { id },
-        include: {
+        select: {
+            id: true,
+            name: true,
+            userId: true,
+            isPublic: true,
             user: { select: { username: true } },
-            items: {
-                orderBy: { rank: "asc" },
-                include: {
-                    track: {
-                        include: {
-                            album: {
-                                include: { artist: true },
-                            },
-                        },
-                    },
-                },
-            },
         },
     });
 
@@ -73,8 +83,26 @@ playlistRouter.all("/getPlaylist.view", wrap(async (req, res) => {
         return subsonicError(req, res, SubsonicError.NOT_AUTHORIZED, "Access denied");
     }
 
+    const items = await prisma.playlistItem.findMany({
+        where: { playlistId: playlist.id },
+        orderBy: { rank: "asc" },
+        select: {
+            track: {
+                select: {
+                    ...SUBSONIC_SONG_SELECT,
+                    album: {
+                        select: {
+                            ...SUBSONIC_SONG_ALBUM_SELECT,
+                            artist: { select: { id: true, name: true, displayName: true } },
+                        },
+                    },
+                },
+            },
+        },
+    });
+
     let totalDuration = 0;
-    const entries = playlist.items.map((item) => {
+    const entries = items.map((item) => {
         const { track } = item;
         const { album } = track;
         const artist = album.artist;
@@ -88,7 +116,7 @@ playlistRouter.all("/getPlaylist.view", wrap(async (req, res) => {
         playlist: {
             "@_id": playlist.id,
             "@_name": playlist.name,
-            "@_songCount": playlist.items.length,
+            "@_songCount": items.length,
             "@_duration": Math.round(totalDuration),
             "@_public": playlist.isPublic,
             "@_owner": playlist.user.username,

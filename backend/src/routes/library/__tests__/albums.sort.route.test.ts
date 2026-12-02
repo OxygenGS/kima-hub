@@ -27,6 +27,7 @@ jest.mock('../../../utils/db', () => ({
         album: { findMany: mockAlbumFindMany, count: mockAlbumCount },
         ownedAlbum: { findMany: mockOwnedFindMany },
         track: { findMany: jest.fn() },
+        $queryRaw: jest.fn().mockResolvedValue([]),
         $transaction: jest.fn(async (fn: (tx: any) => Promise<any[]>) => fn({
             album: { findMany: mockAlbumFindMany, count: mockAlbumCount },
             ownedAlbum: { findMany: mockOwnedFindMany },

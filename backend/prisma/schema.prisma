@@ -37,6 +37,7 @@ model Album {
   @@index([sortName])
   @@index([artistId])
   @@index([artistId, location])
+  @@index([location, lastSynced(sort: Desc)])
   @@index([hasUserOverrides])
   @@index([location])
   @@index([searchVector], type: Gin)
@@ -471,6 +472,7 @@ model OwnedAlbum {
 
   @@id([artistId, rgMbid])
   @@index([artistId])
+  @@index([rgMbid])
 }
 
 model Play {

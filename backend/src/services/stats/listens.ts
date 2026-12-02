@@ -6,6 +6,7 @@
  */
 
 import { Prisma } from "@prisma/client";
+import { prisma } from "../../utils/db";
 
 /**
  * The window clause, or nothing at all for "all". The interval text comes from a
@@ -100,4 +101,47 @@ export function listenRows(
                        AND r.seq = w.seq + 1
         ),
         p AS (SELECT * FROM walk WHERE starts_listen ${window(period)})`;
+}
+
+/**
+ * Where a stats query reads its listens from: `db` runs the query and `rows()`
+ * is a `WITH ... p AS (...)` prefix leaving relation `p`, exactly like
+ * `listenRows`, so extra CTEs still append with a leading comma.
+ */
+export interface ListenSource {
+    db: Pick<Prisma.TransactionClient, "$queryRaw">;
+    rows: () => Prisma.Sql;
+}
+
+/** The walk inside every query, on the shared pool. */
+export function liveListens(userId: string, period: Period): ListenSource {
+    return { db: prisma, rows: () => listenRows(userId, period) };
+}
+
+/**
+ * Walk the user's plays once into a transaction-scoped temp table and hand `fn`
+ * a source reading from it. The Stats page asks over a dozen questions of the
+ * same listen set, and walking it per question repeated the recursive walk that
+ * many times. The table has exactly the columns `p` has, so every query's text
+ * after the prefix, and its result, are unchanged. `now()` is the transaction's
+ * start, so the window is the same instant for every question.
+ */
+export async function withMaterializedListens<T>(
+    userId: string,
+    period: Period,
+    fn: (source: ListenSource) => Promise<T>,
+): Promise<T> {
+    return prisma.$transaction(
+        async (tx) => {
+            await tx.$executeRaw(Prisma.sql`
+                CREATE TEMP TABLE kima_stats_listens ON COMMIT DROP AS
+                ${listenRows(userId, period)}
+                SELECT * FROM p`);
+            return fn({
+                db: tx,
+                rows: () => Prisma.sql`WITH p AS (SELECT * FROM kima_stats_listens)`,
+            });
+        },
+        { maxWait: 10_000, timeout: 120_000 },
+    );
 }

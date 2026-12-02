@@ -25,6 +25,7 @@ import { isMbid } from "../../services/artistIdentity";
 import { failureCause } from "../../utils/outcome";
 import pLimit from "p-limit";
 import { toAudioFeaturesDTO } from "../../utils/audioFeatures";
+import { TRACK_LIST_SELECT } from "../../utils/trackSelects";
 import { LINKED_OUT_REFUSAL, isBehindLinkOut, resolveWithinMusicRoot } from "./trackPath";
 import { parseLimit } from "./paging";
 import { effectiveAlbumCover, effectiveArtistHero } from "../../utils/effectiveArtwork";
@@ -412,6 +413,7 @@ router.get("/artists/:id", async (req, res) => {
           // The parent albums are already included. Loading each track's
           // album relation again duplicates the same metadata in the query.
           tracks: {
+            select: TRACK_LIST_SELECT,
             orderBy: { trackNo: Prisma.SortOrder.asc },
           },
         },

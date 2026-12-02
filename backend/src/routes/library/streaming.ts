@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../../utils/db";
 import { logger } from "../../utils/logger";
+import { TRACK_STREAM_SELECT } from "../../utils/trackSelects";
 import { isFileGone } from "../../utils/errors";
 import { config } from "../../config";
 import { getAudioStreamingService, isQuality } from "../../services/audioStreaming";
@@ -70,7 +71,7 @@ router.get("/tracks/:id/stream", async (req, res) => {
     // they cost one round-trip, not two, before the first byte. Only read
     // settings when the request did not pin a quality (it usually does not).
     const [track, settings] = await Promise.all([
-      prisma.track.findUnique({ where: { id: req.params.id } }),
+      prisma.track.findUnique({ where: { id: req.params.id }, select: TRACK_STREAM_SELECT }),
       quality
         ? Promise.resolve(null)
         : prisma.userSettings.findUnique({ where: { userId } }),
@@ -160,7 +161,7 @@ router.post("/tracks/:id/prewarm", async (req, res) => {
     }
 
     const [track, settings] = await Promise.all([
-      prisma.track.findUnique({ where: { id: req.params.id } }),
+      prisma.track.findUnique({ where: { id: req.params.id }, select: TRACK_STREAM_SELECT }),
       quality
         ? Promise.resolve(null)
         : prisma.userSettings.findUnique({ where: { userId } }),

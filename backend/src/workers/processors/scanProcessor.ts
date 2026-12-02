@@ -4,6 +4,7 @@ import { MusicScannerService } from "../../services/musicScanner";
 import { config } from "../../config";
 import { eventBus } from "../../services/eventBus";
 import { notificationService } from "../../services/notificationService";
+import { invalidateLibraryGenres } from "../../services/libraryGenres";
 import * as path from "path";
 
 export interface ScanJobData {
@@ -100,6 +101,9 @@ export async function processScan(
         const result = await scanner.scanLibrary(scanPath);
 
         await job.updateProgress(100);
+
+        // The home page's genre shelf counts library tracks; drop its cache.
+        await invalidateLibraryGenres();
 
         // The library changed: rebuild smart playlists once the scan burst settles
         // (debounced, sequential, never blocking this job).
