@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.29.1 — release preparation (unpublished)
+## OxygenGS fork v1.29.1 — released 2026-12-02
 
-Kima Hub v1.29.1 fixes the edit and artwork controls on artist and album pages.
+Kima Hub v1.29.1 fixes the edit and artwork controls on artist and album pages. The stable image is `ghcr.io/oxygengs/kima-hub:v1.29.1` for native AMD64 and ARM64.
 
 ### Fixes
 - The metadata edit and Artwork Studio buttons beside artist and album titles used a `group-hover` reveal inside a hero without a `group` ancestor, so they stayed invisible (only their tooltip showed) and were unreachable on touch screens. They are now always visible for administrators, with a 40 px touch target and a focus ring. Regression tests cover both triggers.
@@ -12,6 +12,7 @@ Kima Hub v1.29.1 fixes the edit and artwork controls on artist and album pages.
 
 ### Upgrade
 - No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46901037497), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46904296243) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46904365770) succeeded with the same 471 HIGH / 17 CRITICAL (AMD64) and 470 HIGH / 17 CRITICAL (ARM64) findings as v1.29.0 and zero scanner-listed fixes.
 
 ## OxygenGS fork v1.29.0 — released 2026-12-02
 
