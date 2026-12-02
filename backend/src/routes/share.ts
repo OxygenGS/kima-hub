@@ -7,7 +7,7 @@ import { requireAuth } from "../middleware/auth";
 import { createRateLimiter } from "../middleware/rateLimiter";
 import path from "path";
 import fs from "fs";
-import { getLocalImagePath, getResizedImagePath, getCanonicalCoverFilePath } from "../services/imageStorage";
+import { getLocalImagePath, getResizedImagePath, getCanonicalCoverFilePath, detectImageFileContentType } from "../services/imageStorage";
 import { getAudioStreamingService } from "../services/audioStreaming";
 import { config } from "../config";
 import { resolveWithinMusicRoot } from "./library/trackPath";
@@ -212,7 +212,8 @@ router.get("/:token/cover-art/:coverArtId", shareResolveLimiter, async (req: Req
             }
         }
 
-        res.setHeader("Content-Type", "image/jpeg");
+        // Originals can be PNG/WebP (e.g. embedded artwork); resized copies above are always JPEG.
+        res.setHeader("Content-Type", (await detectImageFileContentType(localPath).catch(() => null)) ?? "image/jpeg");
         // Revoked or expired share tokens must never leave a lasting cached image.
         res.setHeader("Cache-Control", "private, no-store");
         return res.sendFile(localPath);
