@@ -2,6 +2,7 @@ import { Request, Router } from "express";
 import { prisma, Prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { wrap } from "./mappers";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export const queueRouter = Router();
 
@@ -71,7 +72,7 @@ async function hydrateQueue(ids: string[]): Promise<QueueTrack[]> {
             artist: t.album?.artist
                 ? {
                       id: t.album.artist.id,
-                      name: t.album.artist.displayName || t.album.artist.name,
+                      name: overrideOr(t.album.artist.displayName, t.album.artist.name),
                   }
                 : null,
             album: t.album

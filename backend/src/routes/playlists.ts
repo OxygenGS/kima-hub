@@ -8,6 +8,7 @@ import { prisma } from "../utils/db";
 import { sessionLog } from "../utils/playlistLogger";
 import { safeError } from "../utils/errors";
 import { toAudioFeaturesDTO } from "../utils/audioFeatures";
+import { TRACK_LIST_SELECT } from "../utils/trackSelects";
 import {
     requirePlaylistOwner,
     requirePlaylistReader,
@@ -77,6 +78,41 @@ async function getOwnedPendingTrack(
     }
 
     return { pendingTrack };
+}
+
+/** The first four items of a playlist, as the cover mosaic reads them. */
+type CoverCandidate = { id: string; track: { album: { coverUrl: string | null } } };
+
+/**
+ * The first four items (by rank) of each playlist, for the cover mosaic, in one
+ * query. A nested `items: { take: 4 }` include makes Prisma 5 load every item of
+ * every listed playlist and cut the list in memory.
+ */
+async function coverCandidates(playlistIds: string[]): Promise<Map<string, CoverCandidate[]>> {
+    const byPlaylist = new Map<string, CoverCandidate[]>();
+    if (playlistIds.length === 0) return byPlaylist;
+    const rows = await prisma.$queryRaw<
+        Array<{ playlistId: string; id: string; coverUrl: string | null }>
+    >`
+        SELECT pl.id AS "playlistId", c.id, c."coverUrl"
+        FROM unnest(${playlistIds}::text[]) AS pl(id)
+        CROSS JOIN LATERAL (
+            SELECT pi.id, pi.rank, a."coverUrl"
+            FROM "PlaylistItem" pi
+            JOIN "Track" t ON t.id = pi."trackId"
+            JOIN "Album" a ON a.id = t."albumId"
+            WHERE pi."playlistId" = pl.id
+            ORDER BY pi.rank ASC, pi.id ASC
+            LIMIT 4
+        ) c
+        ORDER BY pl.id, c.rank ASC, c.id ASC
+    `;
+    for (const row of rows) {
+        const list = byPlaylist.get(row.playlistId) ?? [];
+        list.push({ id: row.id, track: { album: { coverUrl: row.coverUrl } } });
+        byPlaylist.set(row.playlistId, list);
+    }
+    return byPlaylist;
 }
 
 const createPlaylistSchema = z.object({
@@ -167,22 +203,16 @@ router.get("/studio", async (req, res) => {
                     user: { select: { username: true } },
                     customCover: { select: { updatedAt: true } },
                     _count: { select: { items: true } },
-                    items: {
-                        take: 4,
-                        orderBy: [{ rank: "asc" }, { id: "asc" }],
-                        select: {
-                            id: true,
-                            track: { select: { album: { select: { coverUrl: true } } } },
-                        },
-                    },
                 },
             }),
         ]);
+        const covers = await coverCandidates(playlists.map((playlist) => playlist.id));
         const total = scope === "hidden" ? hidden : visible;
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({
             items: playlists.map(({ _count, customCover, smartRules, ...playlist }) => ({
                 ...playlist,
+                items: covers.get(playlist.id) ?? [],
                 isSmart: smartRules !== null && smartRules !== undefined,
                 coverUpdatedAt: customCover?.updatedAt.toISOString() ?? null,
                 trackCount: _count.items,
@@ -258,25 +288,13 @@ router.get("/", async (req, res) => {
                     select: { items: true },
                 },
                 customCover: { select: { updatedAt: true } },
-                items: {
-                    take: 4,
-                    select: {
-                        id: true,
-                        track: {
-                            select: {
-                                album: {
-                                    select: { coverUrl: true },
-                                },
-                            },
-                        },
-                    },
-                    orderBy: { rank: "asc" },
-                },
             },
         });
+        const covers = await coverCandidates(playlists.map((playlist) => playlist.id));
 
         const playlistsWithCounts = playlists.map(({ customCover, ...playlist }) => ({
             ...withoutSmartColumns(playlist),
+            items: covers.get(playlist.id) ?? [],
             coverUpdatedAt: customCover?.updatedAt.toISOString() ?? null,
             trackCount: playlist._count.items,
             isOwner: playlist.userId === userId,
@@ -681,7 +699,8 @@ router.get("/:id", requirePlaylistReader, async (req, res) => {
                 items: {
                     include: {
                         track: {
-                            include: {
+                            select: {
+                                ...TRACK_LIST_SELECT,
                                 album: {
                                     include: {
                                         artist: {
@@ -738,13 +757,6 @@ router.get("/:id", requirePlaylistReader, async (req, res) => {
             },
         }));
 
-        // Merge and sort by position
-        const mergedItems = [
-            ...formattedItems,
-            ...formattedPending,
-            // Items and pending tracks share one rank space, so a string compare orders them.
-        ].sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
-
         const { customCover, smartRules, smartRefreshedAt, ...playlistFields } = playlist;
         const isOwner = playlist.userId === userId;
         const isSmart = smartRules !== null && smartRules !== undefined;
@@ -760,9 +772,11 @@ router.get("/:id", requirePlaylistReader, async (req, res) => {
             isHidden: playlist.hiddenByUsers.length > 0,
             trackCount: playlist.items.length,
             pendingCount: playlist.pendingTracks.length,
+            // Each row is sent once. Items and pending tracks share one rank
+            // space, so a client interleaves them by comparing `rank` strings;
+            // the former `mergedItems` copy doubled the payload.
             items: formattedItems,
             pendingTracks: formattedPending,
-            mergedItems,
         });
     } catch (error) {
         logger.error("Get playlist error:", error);

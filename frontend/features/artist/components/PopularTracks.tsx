@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import { Play, Pause, Volume2, Music } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { api } from "@/lib/api";
@@ -26,7 +26,7 @@ interface PopularTracksProps {
     onPreview: (track: Track) => void;
 }
 
-export const PopularTracks: React.FC<PopularTracksProps> = ({
+export const PopularTracks = memo(function PopularTracks({
     tracks,
     artist,
     currentTrackId,
@@ -34,7 +34,7 @@ export const PopularTracks: React.FC<PopularTracksProps> = ({
     previewTrack,
     previewPlaying,
     onPreview,
-}) => {
+}: PopularTracksProps) {
     const { t } = useLanguage();
     const activate = (track: Track) => {
         if (isUnownedTrack(track)) onPreview(track);
@@ -186,4 +186,4 @@ export const PopularTracks: React.FC<PopularTracksProps> = ({
             </div>
         </section>
     );
-};
+});

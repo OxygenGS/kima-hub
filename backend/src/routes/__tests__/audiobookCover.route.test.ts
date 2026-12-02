@@ -49,6 +49,7 @@ jest.mock("../../middleware/auth", () => ({
         req.user = { id: "user-1", username: "tester", role: "user" };
         next();
     },
+    requireAdmin: jest.requireActual("../../middleware/auth").requireAdmin,
 }));
 
 jest.mock("../../middleware/rateLimiter", () => ({

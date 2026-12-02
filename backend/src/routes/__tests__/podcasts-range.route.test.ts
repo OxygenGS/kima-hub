@@ -35,6 +35,8 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 jest.mock('../../middleware/auth', () => ({
+    // podcasts.ts pulls in the audiobooks router, whose sync route is admin-only.
+    requireAdmin: jest.requireActual('../../middleware/auth').requireAdmin,
     requireAuth: (req: any, _res: any, next: any) => {
         req.user = { id: 'user-123' };
         next();

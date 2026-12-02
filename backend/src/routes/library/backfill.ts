@@ -34,7 +34,7 @@ router.post("/album-cover-recovery/start", requireAdmin, (_req, res) => {
 });
 
 
-router.get("/image-backfill/status", async (_req, res) => {
+router.get("/image-backfill/status", requireAdmin, async (_req, res) => {
   try {
     const [status, progress] = await Promise.all([
       isImageBackfillNeeded(),

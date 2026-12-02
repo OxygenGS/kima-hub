@@ -7,17 +7,21 @@
  * pending; nothing is recorded locally, so a second device still asks.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { useAuth } from "@/lib/auth-context";
-import { WhatsNewWindow, type Release } from "./WhatsNewWindow";
+import type { Release } from "./WhatsNewWindow";
 import { MoodMixChoice } from "./MoodMixChoice";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
-import { localizeReleaseItem } from "@/lib/i18n/release-copy";
+
+// The window and the Dutch release copy are only needed when there is something
+// to show, so they load on demand instead of with every page.
+const WhatsNewWindow = lazy(() => import("./WhatsNewWindow").then((m) => ({ default: m.WhatsNewWindow })));
+type ReleaseCopy = typeof import("@/lib/i18n/release-copy");
 
 // One pending fetch per app session, shared across remounts (the layout switching
 // between phone, desktop and TV), so a remount neither refetches nor replaces the
@@ -57,6 +61,17 @@ export function WhatsNewGate() {
     const { locale } = useLanguage();
     const t = (label: string) => translate(locale, label);
     const [queue, setQueue] = useState<Release[]>([]);
+    const [releaseCopy, setReleaseCopy] = useState<ReleaseCopy | null>(null);
+    const hasQueue = queue.length > 0;
+    // Dutch release text is only needed once there is something to show.
+    useEffect(() => {
+        if (!hasQueue || locale !== "nl" || releaseCopy) return;
+        let cancelled = false;
+        import("@/lib/i18n/release-copy")
+            .then((mod) => { if (!cancelled) setReleaseCopy(mod); })
+            .catch(() => { /* fall back to the English catalog text */ });
+        return () => { cancelled = true; };
+    }, [hasQueue, locale, releaseCopy]);
     // Following a link to a page defers the window for this user in this tab, so it
     // does not follow them there; nothing is answered or closed by it. sessionStorage
     // survives the gate remounting on navigation and clears with the tab, so the
@@ -116,7 +131,7 @@ export function WhatsNewGate() {
     if (queue.length === 0 || deferred) return null;
     const rawWipe = queue.flatMap((r) => r.items).find((i) => i.kind === "action" && i.run === "wipeEnrichment");
     const wipeVersion = rawWipe && queue.find((r) => r.items.some((i) => i.key === rawWipe.key))?.version;
-    const wipe = rawWipe && wipeVersion ? localizeReleaseItem(wipeVersion, rawWipe, locale) : rawWipe;
+    const wipe = rawWipe && wipeVersion && releaseCopy ? releaseCopy.localizeReleaseItem(wipeVersion, rawWipe, locale) : rawWipe;
 
     const runWipe = async () => {
         if (!wipe) return;
@@ -147,6 +162,7 @@ export function WhatsNewGate() {
 
     return (
         <>
+            <Suspense fallback={null}>
             <WhatsNewWindow
                 releases={queue}
                 answered={answered}
@@ -184,6 +200,7 @@ export function WhatsNewGate() {
                     ) : null
                 }
             />
+            </Suspense>
 
             {confirming && wipe && wipe.kind === "action" && (
                 <div data-nested-confirm="true">

@@ -25,8 +25,10 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/auth-context", () => ({
     useAuth: () => ({ user: fake.authUser }),
 }));
+// A stable function, as the real provider memoises t per locale.
+const identity = (key: string) => key;
 vi.mock("@/lib/i18n/language-context", () => ({
-    useLanguage: () => ({ locale: "en" }),
+    useLanguage: () => ({ locale: "en", t: identity }),
 }));
 vi.mock("@/lib/audio-state-context", () => ({
     useAudioState: () => ({
@@ -37,7 +39,8 @@ vi.mock("@/lib/audio-state-context", () => ({
     }),
 }));
 vi.mock("@/lib/audio-playback-context", () => ({
-    useAudioPlayback: () => ({ isPlaying: fake.playing, currentTime: fake.currentTime }),
+    // The playhead is read on demand (see playback-time-isolation).
+    useAudioPlayback: () => ({ isPlaying: fake.playing, getCurrentTime: () => fake.currentTime }),
 }));
 vi.mock("@/lib/connect-device-id", () => ({
     getConnectDeviceId: () => "aa47d96f-37dd-4fd4-a550-74e10e2f7241",

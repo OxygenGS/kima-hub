@@ -3,6 +3,7 @@ import { normalizeArtistName } from "../../services/artistIdentity";
 import { prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { wrap, parseIntParam } from "./mappers";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export const artistInfoRouter = Router();
 
@@ -56,7 +57,7 @@ artistInfoRouter.all(["/getArtistInfo2.view", "/getArtistInfo.view"], wrap(async
                 usedIds.add(found.id);
                 resolvedSimilar.push({
                     id: found.id,
-                    name: found.displayName || found.name,
+                    name: overrideOr(found.displayName, found.name),
                     coverArt: `ar-${found.id}`,
                 });
             }
@@ -66,7 +67,7 @@ artistInfoRouter.all(["/getArtistInfo2.view", "/getArtistInfo.view"], wrap(async
     const infoKey = req.path.includes("getArtistInfo2") ? "artistInfo2" : "artistInfo";
     return subsonicOk(req, res, {
         [infoKey]: {
-            biography: artist.userSummary || artist.summary || undefined,
+            biography: overrideOr(artist.userSummary, artist.summary) || undefined,
             musicBrainzId: artist.mbid || undefined,
             "@_coverArt": `ar-${artist.id}`,
             "@_largeImageUrl": artist.heroUrl || undefined,

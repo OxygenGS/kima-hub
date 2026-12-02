@@ -184,7 +184,7 @@ function CreatePanel({ onClose }: { onClose: () => void }) {
                 router.push(`/playlist/${result.id}`);
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to create playlist");
+            setError(err instanceof Error ? err.message : t("Failed to create playlist"));
             setIsSubmitting(false);
         }
     };
@@ -270,7 +270,7 @@ function ImportUrlPanel({ onClose }: { onClose: () => void }) {
             await api.post<{ jobId: string }>("/spotify/import/quick", { url: trimmed });
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to start import");
+            setError(err instanceof Error ? err.message : t("Failed to start import"));
         } finally {
             setIsSubmitting(false);
         }

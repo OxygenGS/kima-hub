@@ -9,7 +9,8 @@ import {
     requestStatusLabel,
     requestStatusTone,
 } from "../party";
-import { english, translate } from "../i18n/translations";
+import { translate } from "../i18n/translations";
+import { english } from "../i18n/english-catalog";
 
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz012-_9";
 

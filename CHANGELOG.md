@@ -1,5 +1,42 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.30.0 — release preparation (unpublished)
+
+Kima Hub v1.30.0 is a quality release driven by measured audits of the frontend, backend and codebase. No checks were removed.
+
+### Security
+- Cover-art proxy, cover colors, audiobook covers, stored artwork downloads and podcast feeds/streams/downloads now validate every redirect hop against private and special-purpose ranges, with deadlines and byte caps (covers 15 MB, feeds 20 MB). Tests use a real redirecting stub server.
+- `requireAdmin` now guards Soulseek connect/disconnect, `POST /enrichment/artist|album/:id`, Audiobookshelf sync, image-backfill status and scan status.
+- Dependencies: Next.js 16.4.2 → 16.4.6 (four moderate advisories); test tooling (happy-dom, vite via vitest, ws, handlebars via ts-jest) updated so no HIGH/CRITICAL advisories remain in either lockfile.
+
+### Playback and frontend performance (measured)
+- The playback position lives in its own store: consumers that only read play state, and the whole controls context, no longer re-render on each time update (40 ticks: 40 → 0 re-renders); media-session position is set only on discrete changes.
+- The queue page is virtualized (3,000 items: ~740 ms → ~3 ms per render in tests).
+- Album/artist handlers keep stable identities; unchanged auth/feature refreshes no longer re-render the app.
+- First Load JS is about 28 KB (gzip) smaller on every route (median 367 → 339 KB; `/vibe` 412 → 345 KB): the English catalog is type-only and only 16 real rewrites ship, release notes and the What's new window load on demand, and the Vibe panel is lazy.
+- Kima Connect sends one heartbeat with handoff status instead of three requests, and slows to 25 s in hidden tabs while SSE stays connected (~25.7 → ~8.6 requests/min visible, ~2.4 hidden).
+- Playback-state sync compares only server timestamps (clock-skew bug fixed), rejects stale writes with 409 and merges, supports `?since=`/ETag polling and compact saves (10,000-track queue: ~3.1 MB per poll → 57 B). Old clients keep the full responses.
+
+### Backend performance (measured on 80k tracks, 200k plays)
+- Narrow track selects drop `acoustidFingerprint`, `filePath` and pipeline columns from list/detail payloads (e.g. `/library/tracks?limit=100` 485 → 199 KB).
+- Playlist detail no longer sends items twice (`mergedItems` removed; 1,000 tracks 10.65 MB / 281 ms → 2.15 MB / 118 ms).
+- Postgres JIT disabled for the Kima database (migration with role fallback); `/library/genres` pre-aggregated and cached (402 → 73 ms, 3 ms cached); owned-album filter uses `EXISTS`; new indexes `Album(location, lastSynced DESC)` and `OwnedAlbum(rgMbid)`.
+- Stats walk plays once per request and cache the heavy sections for 5 minutes keyed by play count and latest play (≈2.5 s → ≈0.6–1 s first view, ≈0.2 s repeat).
+- OpenSubsonic: password checks share one bcrypt compare and a short-lived in-memory verified-credential cache (ping 85 → 3 ms); concurrent correct requests no longer trip the guess limiter; `getPlaylists`, `getPlaylist` and `getStarred2` are aggregated, access-checked first and narrowed.
+- Web playlist cover candidates use one LATERAL query (47 → 18 ms).
+
+### Fixes
+- Metadata editor sends only changed fields; blank overrides become null (migration normalizes existing blanks); a non-empty user genre list replaces enriched genres; one override-or-canonical helper is used across web, OpenSubsonic, sharing, party and smart playlists.
+- Cover pipeline: resized variants rebuild when the original changes; missing-cover recovery finds `albums/` covers; covers are served with their real content type; Artwork Studio files are cached for a day.
+- Dialogs portal to the document body and page entrance animations no longer leave a transform behind.
+- More Dutch translations, touch access to the mix page queue button, a labelled Save as Playlist button, and a self-clearing pending-download indicator.
+
+### Compatibility
+- Removed from responses: `mergedItems` on web playlist detail (use `items` + `pendingTracks`, ordered by `rank`), and `acoustidFingerprint`/`filePath`/raw analysis columns on web track lists. OpenSubsonic responses are unchanged.
+
+### Upgrade
+- Three additive or data-normalizing migrations (blank metadata overrides to null, JIT off, two indexes). Preserve the complete `/data` volume and media mounts, and verify a cold backup and independent restore before updating.
+
 ## OxygenGS fork v1.29.1 — released 2026-12-02
 
 Kima Hub v1.29.1 fixes the edit and artwork controls on artist and album pages. The stable image is `ghcr.io/oxygengs/kima-hub:v1.29.1` for native AMD64 and ARM64.

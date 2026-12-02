@@ -38,10 +38,61 @@ router.get("/limit", requireAuth, async (_req, res) => {
     res.json({ maxQueueLength: await queueLimit() });
 });
 
-// Get current playback state for the authenticated user
+/** The small fields of a saved state: everything but the (possibly very large) queue. */
+const SUMMARY_SELECT = {
+    playbackType: true,
+    trackId: true,
+    audiobookId: true,
+    podcastId: true,
+    currentIndex: true,
+    isShuffle: true,
+    updatedAt: true,
+} as const;
+
+/** A weak validator for one user's saved state; the user id keeps a shared browser cache apart. */
+function stateTag(userId: string, updatedAt: Date): string {
+    return `W/"pbs-${userId}-${updatedAt.getTime()}"`;
+}
+
+/** An ISO timestamp from the client (`since`, `baseUpdatedAt`); undefined when absent, null when malformed. */
+function parseTimestamp(value: unknown): Date | null | undefined {
+    if (value === undefined || value === null || value === "") return undefined;
+    if (typeof value !== "string" || value.length > 64) return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date : null;
+}
+
+// Get current playback state for the authenticated user.
+// `?since=<updatedAt>` (or If-None-Match with the ETag) answers with only
+// `{ unchanged: true, updatedAt }` (or 304) while nothing changed, so a poll
+// does not download the whole queue. Without either, the full state as before.
 router.get("/", requireAuth, async (req, res) => {
     try {
         const userId = req.user!.id;
+        const since = parseTimestamp(req.query.since);
+        if (since === null) {
+            return res.status(400).json({ error: "Invalid since timestamp" });
+        }
+        const conditional = since !== undefined || req.headers["if-none-match"] !== undefined;
+        res.set("Cache-Control", "private, no-cache");
+
+        if (conditional) {
+            const current = await prisma.playbackState.findUnique({
+                where: { userId },
+                select: { updatedAt: true },
+            });
+            if (!current) {
+                return res.json(null);
+            }
+            const tag = stateTag(userId, current.updatedAt);
+            res.set("ETag", tag);
+            if (req.headers["if-none-match"] === tag) {
+                return res.status(304).end();
+            }
+            if (since && since.getTime() === current.updatedAt.getTime()) {
+                return res.json({ unchanged: true, updatedAt: current.updatedAt });
+            }
+        }
 
         const playbackState = await prisma.playbackState.findUnique({
             where: { userId },
@@ -51,6 +102,7 @@ router.get("/", requireAuth, async (req, res) => {
             return res.json(null);
         }
 
+        res.set("ETag", stateTag(userId, playbackState.updatedAt));
         res.json(playbackState);
     } catch (error) {
         logger.error("Get playback state error:", error);
@@ -70,7 +122,15 @@ router.post("/", requireAuth, async (req, res) => {
             queue,
             currentIndex,
             isShuffle,
+            baseUpdatedAt,
         } = req.body;
+        // `?compact=1`: answer with the small fields only, not an echo of the
+        // whole queue. Clients that do not ask still get the full row.
+        const compact = req.query.compact === "1" || req.query.compact === "true";
+        const base = parseTimestamp(baseUpdatedAt);
+        if (base === null) {
+            return res.status(400).json({ error: "Invalid baseUpdatedAt" });
+        }
 
         if (!playbackType) {
             return res.status(400).json({ error: "playbackType is required" });
@@ -112,13 +172,24 @@ router.post("/", requireAuth, async (req, res) => {
         // the stored queue: only an explicit array replaces it. Same for the fields
         // below; an omitted field is left alone rather than reset to its default.
         const queueProvided = Array.isArray(queue);
+        const requestedIndex = Math.max(0, Math.floor(Number(currentIndex) || 0));
+
+        // A partial update's index points into the queue already stored, so it
+        // is clamped to that queue's length (read without loading the queue).
+        let storedQueueLength: number | null = null;
+        if (!queueProvided && typeof currentIndex === "number") {
+            const rows = await prisma.$queryRaw<Array<{ length: number | null }>>`
+                SELECT CASE WHEN jsonb_typeof("queue"::jsonb) = 'array'
+                            THEN jsonb_array_length("queue"::jsonb) ELSE 0 END AS length
+                FROM "PlaybackState" WHERE "userId" = ${userId}`;
+            storedQueueLength = rows.length ? Number(rows[0].length ?? 0) : null;
+        }
 
         const safeCurrentIndex = queueProvided
-            ? Math.min(
-                  Math.max(0, currentIndex || 0),
-                  safeQueue?.length ? safeQueue.length - 1 : 0
-              )
-            : Math.max(0, currentIndex || 0);
+            ? Math.min(requestedIndex, safeQueue?.length ? safeQueue.length - 1 : 0)
+            : storedQueueLength !== null
+              ? Math.min(requestedIndex, Math.max(0, storedQueueLength - 1))
+              : requestedIndex;
 
         const queueUpdate = queueProvided
             ? {
@@ -129,27 +200,65 @@ router.post("/", requireAuth, async (req, res) => {
               ? { currentIndex: safeCurrentIndex }
               : {};
 
+        const update = {
+            playbackType,
+            // Omitted fields are left alone: native clients send partial updates.
+            ...(trackId !== undefined ? { trackId: trackId || null } : {}),
+            ...(audiobookId !== undefined ? { audiobookId: audiobookId || null } : {}),
+            ...(podcastId !== undefined ? { podcastId: podcastId || null } : {}),
+            ...queueUpdate,
+            ...(typeof isShuffle === "boolean" ? { isShuffle } : {}),
+        };
+        const create = {
+            userId,
+            playbackType,
+            trackId: trackId || null,
+            audiobookId: audiobookId || null,
+            podcastId: podcastId || null,
+            queue: safeQueue === null ? Prisma.DbNull : safeQueue,
+            currentIndex: safeCurrentIndex,
+            isShuffle: isShuffle || false,
+        };
+
+        if (base) {
+            // Compare-and-set: the write lands only on the state the client last
+            // saw. A write from another device in between answers 409, and the
+            // client fetches that state and merges instead of overwriting it.
+            const written = await prisma.playbackState.updateMany({
+                where: { userId, updatedAt: base },
+                data: update,
+            });
+            if (written.count === 0) {
+                const current = await prisma.playbackState.findUnique({
+                    where: { userId },
+                    select: { updatedAt: true },
+                });
+                if (current) {
+                    return res.status(409).json({
+                        error: "Playback state changed on another device",
+                        updatedAt: current.updatedAt,
+                    });
+                }
+                // The row is gone (cleared elsewhere): this save starts it again.
+                await prisma.playbackState.upsert({ where: { userId }, update, create });
+            }
+            const saved = compact
+                ? await prisma.playbackState.findUnique({ where: { userId }, select: SUMMARY_SELECT })
+                : await prisma.playbackState.findUnique({ where: { userId } });
+            return res.json(saved);
+        }
+
+        if (compact) {
+            const saved = await prisma.playbackState.upsert({
+                where: { userId }, update, create, select: SUMMARY_SELECT,
+            });
+            return res.json(saved);
+        }
+
         const playbackState = await prisma.playbackState.upsert({
             where: { userId },
-            update: {
-                playbackType,
-                // Omitted fields are left alone: native clients send partial updates.
-                ...(trackId !== undefined ? { trackId: trackId || null } : {}),
-                ...(audiobookId !== undefined ? { audiobookId: audiobookId || null } : {}),
-                ...(podcastId !== undefined ? { podcastId: podcastId || null } : {}),
-                ...queueUpdate,
-                ...(typeof isShuffle === "boolean" ? { isShuffle } : {}),
-            },
-            create: {
-                userId,
-                playbackType,
-                trackId: trackId || null,
-                audiobookId: audiobookId || null,
-                podcastId: podcastId || null,
-                queue: safeQueue === null ? Prisma.DbNull : safeQueue,
-                currentIndex: safeCurrentIndex,
-                isShuffle: isShuffle || false,
-            },
+            update,
+            create,
         });
 
         res.json(playbackState);

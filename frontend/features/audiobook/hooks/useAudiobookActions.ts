@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useAudio } from "@/lib/audio-context";
 import { useAudioControls } from "@/lib/audio-controls-context";
 import { useAudioState } from "@/lib/audio-state-context";
+import { usePlaybackTime } from "@/lib/audio-playback-context";
 import { notify } from "@/lib/notify";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { api } from "@/lib/api";
@@ -21,10 +22,10 @@ export function useAudiobookActions(
     pause,
     resumeWithGesture,
     playAudiobook,
-    currentTime,
     updateCurrentTime,
     seek,
   } = useAudio();
+  const currentTime = usePlaybackTime();
   const { t } = useLanguage();
   const { playAudiobookAt } = useAudioControls();
   const { setCurrentAudiobook } = useAudioState();

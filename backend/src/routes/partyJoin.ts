@@ -12,7 +12,7 @@ import fs from "fs";
 import { createRateLimiter } from "../middleware/rateLimiter";
 import { GuessLimit } from "../services/users/guessLimits";
 import { logger } from "../utils/logger";
-import { getCanonicalCoverFilePath, getLocalImagePath, getResizedImagePath } from "../services/imageStorage";
+import { detectImageFileContentType, getCanonicalCoverFilePath, getLocalImagePath, getResizedImagePath } from "../services/imageStorage";
 import {
     GuestParty,
     PartyError,
@@ -169,7 +169,8 @@ router.get("/:token/cover/:trackId", coverLimiter, loadParty, async (req: Reques
                 }
             }
         }
-        res.setHeader("Content-Type", "image/jpeg");
+        // Originals can be PNG/WebP (e.g. embedded artwork); resized copies above are always JPEG.
+        res.setHeader("Content-Type", (await detectImageFileContentType(localPath).catch(() => null)) ?? "image/jpeg");
         return res.sendFile(localPath);
     } catch (error) {
         fail(res, error, "load cover");

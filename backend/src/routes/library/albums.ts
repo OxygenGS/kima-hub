@@ -12,6 +12,7 @@ import pLimit from "p-limit";
 import { toAudioFeaturesDTO } from "../../utils/audioFeatures";
 import { LIBRARY_LOCATION } from "../../services/libraryFilters";
 import { effectiveAlbumCover } from "../../utils/effectiveArtwork";
+import { TRACK_LIST_SELECT } from "../../utils/trackSelects";
 
 // Alphabetical sorts use `sortName` (article-stripped, unaccented,
 // lowercased), written wherever a title or displayTitle is written.
@@ -45,16 +46,22 @@ router.get("/albums", async (req, res) => {
     };
 
     if (filter === "owned") {
-      // Bounded so the query cannot fetch every row.
-      const ownedAlbumMbids = await prisma.ownedAlbum.findMany({
-        select: { rgMbid: true },
-        take: 20000,
-      });
-      const ownedMbids = ownedAlbumMbids.map((oa) => oa.rgMbid);
+      // Owned = in the library, or any album whose release group has an
+      // OwnedAlbum row. Library albums already match the first branch, so only
+      // the (few) non-library albums with an OwnedAlbum row are looked up here,
+      // by an EXISTS on OwnedAlbum(rgMbid), instead of binding every owned
+      // MBID into the query.
+      const ownedElsewhere = await prisma.$queryRaw<{ id: string }[]>`
+        SELECT a.id FROM "Album" a
+        WHERE a.location <> 'LIBRARY'
+          AND EXISTS (SELECT 1 FROM "OwnedAlbum" o WHERE o."rgMbid" = a."rgMbid")
+      `;
 
       where.OR = [
         { location: LIBRARY_LOCATION, tracks: { some: {} } },
-        { rgMbid: { in: ownedMbids }, tracks: { some: {} } },
+        ...(ownedElsewhere.length > 0
+          ? [{ id: { in: ownedElsewhere.map((row) => row.id) }, tracks: { some: {} } }]
+          : []),
       ];
     } else if (filter === "discovery") {
       where.location = "DISCOVER";
@@ -125,6 +132,7 @@ router.get("/albums/:id", async (req, res) => {
           },
         },
         tracks: {
+          select: TRACK_LIST_SELECT,
           orderBy: [
             { discNumber: { sort: Prisma.SortOrder.asc, nulls: "first" } },
             { trackNo: Prisma.SortOrder.asc },

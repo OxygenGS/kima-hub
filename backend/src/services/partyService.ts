@@ -14,6 +14,7 @@ import { prisma } from "../utils/db";
 import { eventBus } from "./eventBus";
 import { LIBRARY_LOCATION } from "./libraryFilters";
 import { effectiveAlbumCover } from "../utils/effectiveArtwork";
+import { overrideOr } from "../utils/metadataOverrides";
 
 export const PARTY_LIMITS = {
     nameMax: 60,
@@ -148,9 +149,9 @@ function hostRequest(row: HostRequestRow) {
         decidedAt: row.decidedAt,
         track: {
             id: t.id,
-            title: t.displayTitle || t.title,
-            artist: t.album.artist.displayName || t.album.artist.name,
-            album: t.album.displayTitle || t.album.title,
+            title: overrideOr(t.displayTitle, t.title),
+            artist: overrideOr(t.album.artist.displayName, t.album.artist.name),
+            album: overrideOr(t.album.displayTitle, t.album.title),
             duration: t.duration,
             coverUrl: effectiveAlbumCover(t.album),
         },
@@ -437,9 +438,9 @@ export async function guestView(party: GuestParty, guestId: string) {
             id: r.id,
             status: r.status,
             track: {
-                title: r.track.displayTitle || r.track.title,
-                artist: r.track.album.artist.displayName || r.track.album.artist.name,
-                album: r.track.album.displayTitle || r.track.album.title,
+                title: overrideOr(r.track.displayTitle, r.track.title),
+                artist: overrideOr(r.track.album.artist.displayName, r.track.album.artist.name),
+                album: overrideOr(r.track.album.displayTitle, r.track.album.title),
             },
         })),
     };

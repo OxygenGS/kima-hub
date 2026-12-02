@@ -19,6 +19,7 @@ import {
 import { notify } from "@/lib/notify";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
+import { DialogPortal } from "@/components/ui/DialogPortal";
 
 interface MoodMixerProps {
     isOpen: boolean;
@@ -165,6 +166,7 @@ export function MoodMixer({ isOpen, onClose }: MoodMixerProps) {
     if (!isVisible && !isOpen) return null;
 
     return (
+        <DialogPortal>
         <div
             className="fixed inset-0 z-(--z-modal) bg-black/80 flex items-center justify-center p-4 animate-fade-soft"
             onClick={onClose}
@@ -281,5 +283,6 @@ export function MoodMixer({ isOpen, onClose }: MoodMixerProps) {
                 </div>
             </div>
         </div>
+        </DialogPortal>
     );
 }

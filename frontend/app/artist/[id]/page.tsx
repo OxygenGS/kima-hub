@@ -21,6 +21,7 @@ import { useArtistActions } from "@/features/artist/hooks/useArtistActions";
 import { useDownloadActions } from "@/features/artist/hooks/useDownloadActions";
 import type { Track, Album } from "@/features/artist/types";
 import { usePreview } from "@/hooks/usePreview";
+import { useLatestCallback } from "@/hooks/useLatestCallback";
 
 import { ArtistHero } from "@/features/artist/components/ArtistHero";
 import { ArtistActionBar } from "@/features/artist/components/ArtistActionBar";
@@ -79,7 +80,9 @@ export default function ArtistPage() {
 
     const { colors } = useImageColor(lowResImage || rawImageUrl);
 
-    async function handlePlayAlbum(albumId: string) {
+    // Stable handlers keep the memoized track and album sections from
+    // re-rendering whenever this page does.
+    const handlePlayAlbum = useLatestCallback(async (albumId: string) => {
         try {
             // Reuse the same cached/in-flight request as hover/focus navigation.
             const albumData = await queryClient.fetchQuery(albumDetailQueryOptions(albumId));
@@ -98,9 +101,9 @@ export default function ArtistPage() {
         } catch {
             notify.error(t("Failed to play album"));
         }
-    }
+    });
 
-    function handlePlayTrack(track: Track) {
+    const handlePlayTrack = useLatestCallback((track: Track) => {
         if (!artist?.topTracks) return;
 
         const playableTracks = artist.topTracks.filter((t: Track) => t.album?.id);
@@ -120,11 +123,16 @@ export default function ArtistPage() {
             (t: { id: string }) => t.id === track.id,
         );
         playTracks(formattedTracks, Math.max(0, startIndex));
-    }
+    });
 
-    function handleDownloadAlbum(album: Album) {
+    const handleDownloadAlbum = useLatestCallback((album: Album) => {
         downloadAlbum(album, artist?.name || "");
-    }
+    });
+
+    const handlePreview = useLatestCallback((track: Track) => {
+        if (!artist) return;
+        preview.toggle(track.id, api.getTrackPreviewStreamUrl(artist.name, track.title));
+    });
 
     async function handleStartRadio() {
         if (!artist) return;
@@ -227,9 +235,7 @@ export default function ArtistPage() {
                             onPlayTrack={handlePlayTrack}
                             previewTrack={preview.previewId}
                             previewPlaying={preview.playing}
-                            onPreview={(track: Track) =>
-                                preview.toggle(track.id, api.getTrackPreviewStreamUrl(artist.name, track.title))
-                            }
+                            onPreview={handlePreview}
                         />
                     )}
 

@@ -230,7 +230,7 @@ export default function PlaylistDetailPage() {
             if (result.success && result.queued > 0) {
                 showRetryProgress(15000);
             } else {
-                notify.info("No tracks to retry", { message: result.message });
+                notify.info(t("No tracks to retry"), { message: result.message });
             }
         } catch (error) {
             console.error("Failed to retry all downloads:", error);
@@ -595,10 +595,14 @@ export default function PlaylistDetailPage() {
         }
     };
 
-    const rows: (PlaylistItem | PendingTrack)[] = useMemo(
-        () => (playlist?.mergedItems || playlist?.items || []) as (PlaylistItem | PendingTrack)[],
-        [playlist?.mergedItems, playlist?.items]
-    );
+    // Items and pending tracks share one rank space; the server sends each list once.
+    const rows: (PlaylistItem | PendingTrack)[] = useMemo(() => {
+        const items = (playlist?.items || []) as (PlaylistItem | PendingTrack)[];
+        const pending = (playlist?.pendingTracks || []) as PendingTrack[];
+        if (pending.length === 0) return items;
+        const rank = (row: PlaylistItem | PendingTrack) => (row as { rank?: string }).rank ?? "";
+        return [...items, ...pending].sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
+    }, [playlist?.items, playlist?.pendingTracks]);
 
     // The list's offset inside #main-content, re-measured whenever content above it reflows.
     useLayoutEffect(() => {

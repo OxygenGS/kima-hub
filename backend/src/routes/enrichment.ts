@@ -26,6 +26,11 @@ import {
   reassignArtistMbid,
 } from "../services/mbidReassign";
 import { artistSortName } from "../services/artistIdentity";
+import {
+  hasAnyOverride,
+  normalizeOverrideGenres,
+  normalizeOverrideText,
+} from "../utils/metadataOverrides";
 import artworkStudioRoutes from "./artworkStudio";
 import { isOwnUserArtwork, releaseUserArtworkFile } from "../services/artworkStudio";
 
@@ -70,6 +75,40 @@ async function acceptArtworkValue(
     return null;
   }
   return { store: trimmed };
+}
+
+/**
+ * Why a metadata override request is malformed, or null when it is fine. Text
+ * overrides are strings (blank clears) or null; genres a list of strings or null.
+ */
+function invalidOverrideField(text: Record<string, unknown>, genres: unknown): string | null {
+  for (const [field, value] of Object.entries(text)) {
+    if (value !== undefined && value !== null && typeof value !== "string") {
+      return `${field} must be a string or null`;
+    }
+  }
+  if (genres !== undefined && normalizeOverrideGenres(genres) === undefined) {
+    return "genres must be a list of strings or null";
+  }
+  return null;
+}
+
+/**
+ * Clear hasUserOverrides once an edit has cleared the last override, so the
+ * "Edited" mark and reset button disappear with it.
+ */
+async function settleOverrideFlag<T extends { hasUserOverrides: boolean }>(
+  kind: "artist" | "album" | "track",
+  id: string,
+  row: T,
+  overrides: Record<string, unknown>,
+): Promise<T> {
+  if (!row.hasUserOverrides || hasAnyOverride(overrides)) return row;
+  const data = { hasUserOverrides: false };
+  if (kind === "artist") await prisma.artist.update({ where: { id }, data });
+  else if (kind === "album") await prisma.album.update({ where: { id }, data });
+  else await prisma.track.update({ where: { id }, data });
+  return { ...row, hasUserOverrides: false };
 }
 
 /** Answer 404 when a Prisma update hit a row that was deleted meanwhile (P2025). */
@@ -254,7 +293,7 @@ router.post("/sync", requireAuth, requireAdmin, async (_req, res) => {
  * POST /enrichment/artist/:id
  * Enrich a single artist
  */
-router.post("/artist/:id", requireAuth, async (req, res) => {
+router.post("/artist/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
     const userId = req.user!.id;
     const settings = await enrichmentService.getSettings(userId);
@@ -293,7 +332,7 @@ router.post("/artist/:id", requireAuth, async (req, res) => {
  * POST /enrichment/album/:id
  * Enrich a single album
  */
-router.post("/album/:id", requireAuth, async (req, res) => {
+router.post("/album/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
     const userId = req.user!.id;
     const settings = await enrichmentService.getSettings(userId);
@@ -509,20 +548,25 @@ router.post("/retry", requireAuth, requireAdmin, async (req, res) => {
 router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { name, bio, genres, heroUrl, mbid } = req.body;
-  
+      const badField = invalidOverrideField({ name, bio }, genres);
+      if (badField) return res.status(400).json({ error: badField });
+
       const updateData: any = {};
       let hasOverrides = false;
-  
-      // Map user edits to override fields (non-destructive)
+
+      // Map user edits to override fields (non-destructive). Only the fields sent
+      // change; a blank value (or null, or an empty genre list) clears that override
+      // so enrichment shows through again.
       if (name !== undefined) {
-        updateData.displayName = name;
-        hasOverrides = true;
+        const displayName = normalizeOverrideText(name);
+        updateData.displayName = displayName;
+        if (displayName !== null) hasOverrides = true;
 
         // sortName follows displayName. Clearing the override files the artist under
         // its canonical name, fetched only in that case.
         const effectiveName =
-          typeof name === "string" && name.trim() !== ""
-            ? name
+          displayName !== null
+            ? displayName
             : ((
                 await prisma.artist.findUnique({
                   where: { id: req.params.id },
@@ -532,8 +576,8 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
         updateData.sortName = artistSortName(effectiveName);
       }
       if (bio !== undefined) {
-        updateData.userSummary = bio;
-        hasOverrides = true;
+        updateData.userSummary = normalizeOverrideText(bio);
+        if (updateData.userSummary !== null) hasOverrides = true;
       }
       let replacedHero: string | null = null;
       if (heroUrl !== undefined) {
@@ -546,19 +590,20 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
             await prisma.artist.findUnique({ where: { id: req.params.id }, select: { userHeroUrl: true } })
           )?.userHeroUrl ?? null;
           updateData.userHeroUrl = accepted.store;
-          hasOverrides = true;
+          if (accepted.store !== null) hasOverrides = true;
         }
       }
       if (genres !== undefined) {
-        updateData.userGenres = genres;
-        hasOverrides = true;
+        // A non-empty list is the artist's complete genre list; [] falls back to enrichment.
+        updateData.userGenres = normalizeOverrideGenres(genres);
+        if (updateData.userGenres.length > 0) hasOverrides = true;
       }
-  
+
       // Set override flag
       if (hasOverrides) {
         updateData.hasUserOverrides = true;
       }
-  
+
       // Reassign canonical MBID if provided (trim once; skip empty/whitespace/non-string)
       const trimmedMbid = typeof mbid === "string" ? mbid.trim() : "";
       if (trimmedMbid !== "") {
@@ -574,7 +619,7 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
         }
       }
   
-      const artist = await prisma.artist.update({
+      const updated = await prisma.artist.update({
         where: { id: req.params.id },
         data: updateData,
         include: {
@@ -588,7 +633,13 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
           },
         },
       });
-  
+      const artist = await settleOverrideFlag("artist", req.params.id, updated, {
+        displayName: updated.displayName,
+        userSummary: updated.userSummary,
+        userHeroUrl: updated.userHeroUrl,
+        userGenres: updated.userGenres,
+      });
+
       // Invalidate Redis cache for artist hero image
       try {
         await redisClient.del(`hero:${req.params.id}`);
@@ -613,20 +664,24 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
 router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { title, year, genres, coverUrl, rgMbid } = req.body;
-  
+      const badField = invalidOverrideField({ title }, genres);
+      if (badField) return res.status(400).json({ error: badField });
+
       const updateData: any = {};
       let hasOverrides = false;
-  
-      // Map user edits to override fields (non-destructive)
+
+      // Map user edits to override fields (non-destructive). Only the fields sent
+      // change; blank/null/[] clears that override.
       if (title !== undefined) {
-        updateData.displayTitle = title;
-        hasOverrides = true;
+        const displayTitle = normalizeOverrideText(title);
+        updateData.displayTitle = displayTitle;
+        if (displayTitle !== null) hasOverrides = true;
 
         // sortName follows displayTitle, like the artist override. artistSortName is
         // text-generic, so it serves albums too.
         const effectiveTitle =
-          typeof title === "string" && title.trim() !== ""
-            ? title
+          displayTitle !== null
+            ? displayTitle
             : ((
                 await prisma.album.findUnique({
                   where: { id: req.params.id },
@@ -643,7 +698,7 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
           return res.status(400).json({ error: "year must be a number" });
         }
         updateData.displayYear = parsedYear;
-        hasOverrides = true;
+        if (parsedYear !== null) hasOverrides = true;
       }
       let replacedCover: string | null = null;
       if (coverUrl !== undefined) {
@@ -656,12 +711,13 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
             await prisma.album.findUnique({ where: { id: req.params.id }, select: { userCoverUrl: true } })
           )?.userCoverUrl ?? null;
           updateData.userCoverUrl = accepted.store;
-          hasOverrides = true;
+          if (accepted.store !== null) hasOverrides = true;
         }
       }
       if (genres !== undefined) {
-        updateData.userGenres = genres;
-        hasOverrides = true;
+        // A non-empty list is the album's complete genre list; [] falls back to enrichment.
+        updateData.userGenres = normalizeOverrideGenres(genres);
+        if (updateData.userGenres.length > 0) hasOverrides = true;
       }
   
       // Set override flag
@@ -684,7 +740,7 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
         }
       }
   
-      const album = await prisma.album.update({
+      const updated = await prisma.album.update({
         where: { id: req.params.id },
         data: updateData,
         include: {
@@ -703,6 +759,12 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
             },
           },
         },
+      });
+      const album = await settleOverrideFlag("album", req.params.id, updated, {
+        displayTitle: updated.displayTitle,
+        displayYear: updated.displayYear,
+        userCoverUrl: updated.userCoverUrl,
+        userGenres: updated.userGenres,
       });
 
       try {
@@ -728,14 +790,16 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
 router.put("/tracks/:id/metadata", requireAuth, requireAdmin, async (req, res) => {
   try {
     const { title, trackNo } = req.body;
+    const badField = invalidOverrideField({ title }, undefined);
+    if (badField) return res.status(400).json({ error: badField });
 
     const updateData: any = {};
     let hasOverrides = false;
 
-    // Map user edits to override fields (non-destructive)
+    // Map user edits to override fields (non-destructive); blank/null clears one.
     if (title !== undefined) {
-      updateData.displayTitle = title;
-      hasOverrides = true;
+      updateData.displayTitle = normalizeOverrideText(title);
+      if (updateData.displayTitle !== null) hasOverrides = true;
     }
     if (trackNo !== undefined) {
       // Same as displayYear above: null clears the override, anything unparseable is the
@@ -745,7 +809,7 @@ router.put("/tracks/:id/metadata", requireAuth, requireAdmin, async (req, res) =
         return res.status(400).json({ error: "trackNo must be a number" });
       }
       updateData.displayTrackNo = parsedTrackNo;
-      hasOverrides = true;
+      if (parsedTrackNo !== null) hasOverrides = true;
     }
 
     // Set override flag
@@ -753,7 +817,7 @@ router.put("/tracks/:id/metadata", requireAuth, requireAdmin, async (req, res) =
       updateData.hasUserOverrides = true;
     }
 
-    const track = await prisma.track.update({
+    const updated = await prisma.track.update({
       where: { id: req.params.id },
       data: updateData,
       include: {
@@ -770,6 +834,10 @@ router.put("/tracks/:id/metadata", requireAuth, requireAdmin, async (req, res) =
           },
         },
       },
+    });
+    const track = await settleOverrideFlag("track", req.params.id, updated, {
+      displayTitle: updated.displayTitle,
+      displayTrackNo: updated.displayTrackNo,
     });
 
     res.json(track);

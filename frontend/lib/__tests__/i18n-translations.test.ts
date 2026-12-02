@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { dutch, english, translations, translate } from "../i18n/translations";
+import { translate, ENGLISH_OVERRIDES } from "../i18n/translations";
+import { dutch, english, translations } from "../i18n/translation-tables";
 
 describe("UI translations", () => {
+    it("ships exactly the English labels that differ from their key", () => {
+        // The full English catalog is type-only (never bundled); ENGLISH_OVERRIDES
+        // must hold every real rewrite so English output stays identical.
+        const expected = Object.fromEntries(Object.entries(english).filter(([key, value]) => key !== value));
+        expect(ENGLISH_OVERRIDES).toEqual(expected);
+        for (const [key, value] of Object.entries(english)) {
+            expect(translate("en", key)).toBe(value);
+        }
+    });
+
     it("translates action failure notifications while keeping media metadata intact", () => {
         expect(translate("nl", "Album data not available")).toBe("Albumgegevens niet beschikbaar");
         expect(translate("nl", "Can't download this album")).toBe("Dit album kan niet worden gedownload");

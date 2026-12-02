@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { memo, useState, useEffect, useRef } from "react";
 import { Album, ArtistSource } from "../types";
 import { MediaCard } from "@/components/cards/MediaCard";
 import { Disc3, Download } from "lucide-react";
@@ -158,7 +158,7 @@ function AlbumGrid({
     );
 }
 
-export function AvailableAlbums({
+function AvailableAlbumsView({
     albums,
     source,
     onDownloadAlbum,
@@ -208,3 +208,6 @@ export function AvailableAlbums({
         </>
     );
 }
+
+/** Memoized: the artist page re-renders on playback changes that do not affect these albums. */
+export const AvailableAlbums = memo(AvailableAlbumsView);

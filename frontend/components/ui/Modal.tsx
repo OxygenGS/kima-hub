@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
 import { Button } from "./Button";
 import { useDialog } from "@/hooks/useDialog";
+import { DialogPortal } from "@/components/ui/DialogPortal";
 
 export interface ModalProps {
     isOpen: boolean;
@@ -33,6 +34,7 @@ export function Modal({
     if (!isOpen) return null;
 
     return (
+        <DialogPortal>
         <div
             className="fixed inset-0 z-(--z-modal) flex items-center justify-center p-4 bg-black/60 transition-opacity duration-200"
             onClick={onClose}
@@ -66,5 +68,6 @@ export function Modal({
                 )}
             </div>
         </div>
+        </DialogPortal>
     );
 }

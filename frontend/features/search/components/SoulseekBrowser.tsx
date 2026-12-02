@@ -514,7 +514,7 @@ function GroupedView({
                             )}
                             <span className="text-sm font-medium text-white">{username}</span>
                             <span className="text-xs text-[var(--text-muted)]">
-                                ({userResults.length} {userResults.length === 1 ? "file" : "files"})
+                                ({userResults.length} {t(userResults.length === 1 ? "file" : "files")})
                             </span>
                         </button>
 

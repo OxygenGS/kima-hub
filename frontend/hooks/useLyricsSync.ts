@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { useAudioPlayback } from "@/lib/audio-playback-context";
+import { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from "react";
+import { usePlaybackTimeStore } from "@/lib/audio-playback-context";
 import { useAudioState } from "@/lib/audio-state-context";
 import { api } from "@/lib/api";
 import { parseLRC, type LyricLine } from "@/lib/lyrics-utils";
@@ -24,7 +24,7 @@ interface LyricsSyncState {
 }
 
 export function useLyricsSync(): LyricsSyncState {
-    const { currentTime } = useAudioPlayback();
+    const timeStore = usePlaybackTimeStore();
     const { currentTrack } = useAudioState();
 
     const trackId = currentTrack?.id ?? null;
@@ -84,11 +84,12 @@ export function useLyricsSync(): LyricsSyncState {
 
     const isSynced = lines.length > 0;
 
-    // Binary search for active line
-    const activeIndex = useMemo(() => {
+    // Binary search for the active line. Subscribed through a selector so a
+    // time tick re-renders the lyrics only when the active line changes.
+    const getActiveIndex = useCallback(() => {
         if (!isSynced || lines.length === 0) return -1;
 
-        const timeMs = currentTime * 1000;
+        const timeMs = timeStore.get() * 1000;
         if (timeMs < lines[0].time) return -1;
 
         let lo = 0;
@@ -104,7 +105,8 @@ export function useLyricsSync(): LyricsSyncState {
         }
 
         return hi;
-    }, [lines, isSynced, currentTime]);
+    }, [lines, isSynced, timeStore]);
+    const activeIndex = useSyncExternalStore(timeStore.subscribe, getActiveIndex, () => -1);
 
     const hasLyrics = isSynced || (plainLyrics !== null && plainLyrics.length > 0);
 

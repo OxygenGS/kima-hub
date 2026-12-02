@@ -1810,7 +1810,12 @@ class ApiClient {
         status: "idle" | "playing" | "paused";
         trackTitle: string | null;
     }) {
-        return this.request<{ command: ConnectCommand | null; ttlSeconds: number }>("/connect/heartbeat", {
+        // `handoffs` is absent from servers older than the folded heartbeat.
+        return this.request<{
+            command: ConnectCommand | null;
+            ttlSeconds: number;
+            handoffs?: { incoming: ConnectHandoff | null; outgoing: ConnectHandoff | null };
+        }>("/connect/heartbeat", {
             method: "POST",
             body: JSON.stringify(device),
         });
@@ -1880,8 +1885,14 @@ class ApiClient {
         return this.request<{ maxQueueLength: number }>("/playback-state/limit");
     }
 
-    async getPlaybackState() {
-        return this.request<ApiData>("/playback-state");
+    /**
+     * The saved playback state. With `since` (the server's updatedAt of the last
+     * sync) an unchanged state answers `{ unchanged: true, updatedAt }` only.
+     */
+    async getPlaybackState(since?: string | null) {
+        return this.request<ApiData>(
+            "/playback-state" + (since ? "?since=" + encodeURIComponent(since) : ""),
+        );
     }
 
     async savePlaybackState(state: {
@@ -1892,8 +1903,11 @@ class ApiClient {
         queue?: ApiData[];
         currentIndex?: number;
         isShuffle?: boolean;
+        /** The server's updatedAt this save is based on; a newer state answers 409. */
+        baseUpdatedAt?: string;
     }) {
-        return this.request<ApiData>("/playback-state", {
+        // compact: the answer carries the small fields, not an echo of the queue.
+        return this.request<ApiData>("/playback-state?compact=1", {
             method: "POST",
             body: JSON.stringify(state),
         });
@@ -2283,11 +2297,11 @@ class ApiClient {
     async updateArtistMetadata(
         artistId: string,
         data: {
-            name?: string;
-            bio?: string;
+            name?: string | null;
+            bio?: string | null;
             genres?: string[];
-            mbid?: string;
-            heroUrl?: string;
+            mbid?: string | null;
+            heroUrl?: string | null;
         }
     ) {
         return this.request<ApiData>(`/enrichment/artists/${artistId}/metadata`, {
@@ -2299,11 +2313,11 @@ class ApiClient {
     async updateAlbumMetadata(
         albumId: string,
         data: {
-            title?: string;
-            year?: number;
+            title?: string | null;
+            year?: number | null;
             genres?: string[];
-            rgMbid?: string;
-            coverUrl?: string;
+            rgMbid?: string | null;
+            coverUrl?: string | null;
         }
     ) {
         return this.request<ApiData>(`/enrichment/albums/${albumId}/metadata`, {

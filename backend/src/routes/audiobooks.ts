@@ -5,7 +5,7 @@ import { safeError, UserFacingError } from "../utils/errors";
 import { audiobookCacheService } from "../services/audiobookCache";
 import { audiobookshelfService } from "../services/audiobookshelf";
 import { prisma } from "../utils/db";
-import { requireAuthOrToken } from "../middleware/auth";
+import { requireAuthOrToken, requireAdmin } from "../middleware/auth";
 import { apiLimiter } from "../middleware/rateLimiter";
 import { getSystemSettings } from "../utils/systemSettings";
 import { config } from "../config";
@@ -141,7 +141,7 @@ router.get(
  * Manually trigger audiobook sync from Audiobookshelf
  * Fetches all audiobooks and caches metadata + cover images locally
  */
-router.post("/sync", requireAuthOrToken, apiLimiter, async (_req, res) => {
+router.post("/sync", requireAuthOrToken, requireAdmin, apiLimiter, async (_req, res) => {
     try {
         const settings = await getSystemSettings();
 

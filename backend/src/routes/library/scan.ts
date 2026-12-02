@@ -43,7 +43,7 @@ router.post("/scan", requireAdmin, async (req, res) => {
   }
 });
 
-router.get("/scan/status/:jobId", async (req, res) => {
+router.get("/scan/status/:jobId", requireAdmin, async (req, res) => {
   try {
     const job = await scanQueue.getJob(req.params.jobId);
 

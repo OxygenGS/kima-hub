@@ -167,6 +167,28 @@ export async function getOutgoingConnectHandoff(
     return offer && offer.sourceDeviceId === sourceDeviceId && now < offer.expiresAt ? offer : null;
 }
 
+/**
+ * Both directions for a device that has just sent its heartbeat, in one Redis
+ * round trip for the usual case of no transfer. The heartbeat itself proves the
+ * device is live, so the presence lookup of the single-direction reads is skipped.
+ */
+export async function getHeartbeatHandoffs(
+    userId: string, deviceId: string, now = Date.now(),
+): Promise<{ incoming: HandoffView | null; outgoing: HandoffView | null }> {
+    const [incomingId, outgoingId] = await redisClient.mget(
+        targetKey(userId, deviceId), sourceKey(userId, deviceId),
+    );
+    const [incomingOffer, outgoingOffer] = await Promise.all([
+        incomingId ? readOffer(userId, incomingId, now) : null,
+        outgoingId ? readOffer(userId, outgoingId, now) : null,
+    ]);
+    const incoming = incomingOffer && incomingOffer.targetDeviceId === deviceId &&
+        incomingOffer.status === "pending" && now < incomingOffer.expiresAt ? incomingOffer : null;
+    const outgoing = outgoingOffer && outgoingOffer.sourceDeviceId === deviceId &&
+        now < outgoingOffer.expiresAt ? outgoingOffer : null;
+    return { incoming, outgoing };
+}
+
 type Transition = "started" | "declined" | "cancelled" | "observed";
 
 /**

@@ -11,7 +11,7 @@ import { validateUrlForFetch } from "./ssrf";
 export type SafeFetchFailure = "blocked" | "redirects" | "http" | "not_image" | "too_large" | "timeout" | "network";
 
 export class SafeFetchError extends Error {
-    constructor(message: string, readonly reason: SafeFetchFailure) {
+    constructor(message: string, readonly reason: SafeFetchFailure, readonly status?: number) {
         super(message);
         this.name = "SafeFetchError";
     }
@@ -21,6 +21,17 @@ export interface SafeImageFetchOptions {
     timeoutMs?: number;
     maxBytes?: number;
     maxRedirects?: number;
+    /**
+     * An administrator-configured origin (e.g. a LAN Audiobookshelf) that may
+     * be private. Hops on exactly this origin skip the SSRF check; a redirect
+     * anywhere else is checked like any other untrusted address.
+     */
+    trustedOrigin?: string;
+    /**
+     * Extra request headers. They are sent only to the first request's origin
+     * and dropped once a redirect leaves it, so credentials never travel on.
+     */
+    headers?: Record<string, string>;
 }
 
 export async function fetchImageBytes(
@@ -33,13 +44,19 @@ export async function fetchImageBytes(
     const signal = AbortSignal.timeout(timeoutMs);
 
     let current = url;
+    const firstOrigin = originOf(url);
+    const trustedOrigin = options.trustedOrigin ? originOf(options.trustedOrigin) : null;
     try {
         for (let hop = 0; ; hop++) {
-            const blocked = await validateUrlForFetch(current);
-            if (blocked) throw new SafeFetchError(blocked, "blocked");
+            const origin = originOf(current);
+            if (origin === null || origin !== trustedOrigin) {
+                const blocked = await validateUrlForFetch(current);
+                if (blocked) throw new SafeFetchError(blocked, "blocked");
+            }
 
+            const extra = origin === firstOrigin ? options.headers : undefined;
             const response = await fetch(current, {
-                headers: { "User-Agent": USER_AGENT, Accept: "image/*" },
+                headers: { ...extra, "User-Agent": USER_AGENT, Accept: "image/*" },
                 redirect: "manual",
                 signal,
             });
@@ -55,7 +72,7 @@ export async function fetchImageBytes(
 
             if (!response.ok) {
                 await response.body?.cancel().catch(() => undefined);
-                throw new SafeFetchError(`HTTP ${response.status}`, "http");
+                throw new SafeFetchError(`HTTP ${response.status}`, "http", response.status);
             }
 
             const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
@@ -76,6 +93,16 @@ export async function fetchImageBytes(
         if (error instanceof SafeFetchError) throw error;
         if (signal.aborted) throw new SafeFetchError("Timed out", "timeout");
         throw new SafeFetchError(error instanceof Error ? error.message : String(error), "network");
+    }
+}
+
+/** The http(s) origin of a URL, or null for anything else. */
+function originOf(url: string): string | null {
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.origin : null;
+    } catch {
+        return null;
     }
 }
 

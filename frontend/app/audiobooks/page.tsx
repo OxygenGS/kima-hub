@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { useAuth } from "@/lib/auth-context";
 
 import { useEffect, useState, useMemo } from "react";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
@@ -75,6 +76,8 @@ function BookSection({
 
 export default function AudiobooksPage() {
     const { t, locale } = useLanguage();
+    // Syncing rewrites the shared audiobook cache, so only admins may start it.
+    const isAdmin = useAuth().user?.role === "admin";
     const router = useRouter();
     const { currentAudiobook } = useAudioState();
     const { pause } = useAudioControls();
@@ -409,7 +412,7 @@ export default function AudiobooksPage() {
                             <span className="hidden sm:inline">{t("Random")}</span>
                         </Button>
 
-                        <Button
+                        {isAdmin && <Button
                             variant="secondary"
                             size="sm"
                             onClick={handleSync}
@@ -418,7 +421,7 @@ export default function AudiobooksPage() {
                         >
                             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
                             <span className="hidden sm:inline">{isSyncing ? t("Syncing...") : t("Sync")}</span>
-                        </Button>
+                        </Button>}
 
                         <span className="hidden md:inline text-xs tabular-nums text-[var(--text-muted)] ml-auto">
                             {filteredBooks.length} {filteredBooks.length === 1 ? t("book") : t("books")}
@@ -486,7 +489,7 @@ export default function AudiobooksPage() {
                     </div>
 
                     <div className="md:hidden text-xs tabular-nums text-[var(--text-muted)]">
-                        {filteredBooks.length} {filteredBooks.length === 1 ? "book" : "books"}
+                        {filteredBooks.length} {t(filteredBooks.length === 1 ? "book" : "books")}
                     </div>
                 </div>
 

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { formatDuration, plural } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
 import { useAudioState, useAudioPlayback, useAudioControls } from "@/lib/audio-context";
 import { notify } from "@/lib/notify";
@@ -56,7 +56,7 @@ export default function SeriesDetailPage() {
 
         loadSeries();
         return () => { cancelled = true; };
-    }, [seriesName, isAuthenticated]);
+    }, [seriesName, isAuthenticated, t]);
 
     if (isLoading) {
         return <LoadingScreen />;
