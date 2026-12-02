@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { SettingsSection, SettingsRow, SettingsSelect, SettingsInput } from "../ui";
+import { SettingsSection, SettingsRow, SettingsSelect, SettingsInput, SettingsToggle } from "../ui";
 import { UserSettings } from "../../types";
 import { useTrackFormat } from "@/hooks/useTrackFormat";
 import { formatTrackDisplay } from "@/lib/track-format";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { SoundLabPanel } from "@/components/player/SoundLabPanel";
+import { useVolumeLeveling } from "@/components/player/VolumeLevelingToggle";
 
 interface PlaybackSectionProps {
     value: UserSettings["playbackQuality"];
@@ -82,6 +83,7 @@ export function QueueLimitInput({
 export function PlaybackSection({ value, onChange, maxQueueLength, onMaxQueueLength }: PlaybackSectionProps) {
     const { format, setFormat } = useTrackFormat();
     const { t } = useLanguage();
+    const leveling = useVolumeLeveling();
     const translatedQualityOptions = qualityOptions.map(option => ({
         ...option,
         label: t(option.label as "Original (Lossless)" | "High (320 kbps)" | "Medium (192 kbps)" | "Low (128 kbps)"),
@@ -129,6 +131,14 @@ export function PlaybackSection({ value, onChange, maxQueueLength, onMaxQueueLen
                     <QueueLimitInput value={maxQueueLength} onCommit={onMaxQueueLength} />
                 </SettingsRow>
             )}
+            <SettingsRow
+                label={t("Level volume between songs")}
+                description={t("Uses Kima's estimated loudness to lower loud tracks so songs play at a similar level. Never boosts. Not available on iPhone/iPad.")}
+                htmlFor="volume-leveling"
+            >
+                <SettingsToggle id="volume-leveling" label={t("Level volume between songs")}
+                    checked={leveling.enabled} disabled={!leveling.supported} onChange={leveling.setEnabled} />
+            </SettingsRow>
             <SoundLabPanel />
         </SettingsSection>
     );

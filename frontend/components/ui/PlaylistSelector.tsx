@@ -55,7 +55,7 @@ export function PlaylistSelector({
     const loadPlaylists = async () => {
         try {
             setIsLoading(true);
-            const data = await api.getPlaylists();
+            const data = await api.getPlaylists({ excludeSmart: true });
             setPlaylists(Array.isArray(data) ? data : []);
         } catch (error) {
             console.error("Failed to load playlists:", error);
@@ -69,7 +69,7 @@ export function PlaylistSelector({
     useEffect(() => {
         if (!isOpen) return;
         let cancelled = false;
-        api.getPlaylists()
+        api.getPlaylists({ excludeSmart: true })
             .then((data) => {
                 if (!cancelled) setPlaylists(Array.isArray(data) ? data : []);
             })

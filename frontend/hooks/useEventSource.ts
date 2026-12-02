@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { searchResultStore } from "@/lib/search-result-store";
 import { api, getApiBaseUrl } from "@/lib/api";
+import { PARTY_ACCEPTED_EVENT, PARTY_CHANGED_EVENT } from "@/lib/party";
 
 /** In proxy mode this is "", so events go through the streaming route in app/api/events. */
 function getSSEBaseUrl(): string {
@@ -175,6 +176,21 @@ export function useEventSource() {
                                     detail: { deviceId: data.deviceId },
                                 }));
                             }
+                            break;
+                        case "party:request-accepted":
+                            // A wake hint only: the party bridge claims the
+                            // request through the API before queueing anything.
+                            if (typeof data.requestId === "string" && typeof data.partyId === "string") {
+                                window.dispatchEvent(new CustomEvent(PARTY_ACCEPTED_EVENT, {
+                                    detail: { partyId: data.partyId, requestId: data.requestId, trackId: data.trackId },
+                                }));
+                            }
+                            void queryClient.invalidateQueries({ queryKey: ["party", "current"] });
+                            break;
+                        case "party:request-new":
+                        case "party:updated":
+                            window.dispatchEvent(new CustomEvent(PARTY_CHANGED_EVENT));
+                            void queryClient.invalidateQueries({ queryKey: ["party", "current"] });
                             break;
                         case "connected":
                             // Only refetch on reconnect (not initial connect) to avoid

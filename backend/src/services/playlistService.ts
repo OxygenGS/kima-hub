@@ -190,6 +190,32 @@ export async function addTracks(
     });
 }
 
+/**
+ * Replace every item of a playlist with `trackIds`, in that order. Runs inside
+ * the caller's transaction, which must already hold lockPlaylist. Ranks restart
+ * as a fresh spread block; `sort` follows the same order for legacy readers.
+ * Used by smart playlists, whose items are recomputed wholesale.
+ */
+export async function replaceItems(
+    tx: Pick<typeof prisma, "playlistItem">,
+    playlistId: string,
+    trackIds: string[]
+): Promise<number> {
+    const ordered = [...new Set(trackIds)].filter(Boolean);
+    await tx.playlistItem.deleteMany({ where: { playlistId } });
+    if (ordered.length === 0) return 0;
+    const ranks = rankSequence(ordered.length);
+    await tx.playlistItem.createMany({
+        data: ordered.map((trackId, i) => ({
+            playlistId,
+            trackId,
+            rank: ranks[i],
+            sort: i,
+        })),
+    });
+    return ordered.length;
+}
+
 /** Remove tracks from a playlist; returns how many were actually removed, so
  * removing something already gone is not an error. */
 export async function removeTracks(

@@ -11,6 +11,7 @@ import fs from "fs";
 import pLimit from "p-limit";
 import { toAudioFeaturesDTO } from "../../utils/audioFeatures";
 import { LIBRARY_LOCATION } from "../../services/libraryFilters";
+import { effectiveAlbumCover } from "../../utils/effectiveArtwork";
 
 // Alphabetical sorts use `sortName` (article-stripped, unaccented,
 // lowercased), written wherever a title or displayTitle is written.
@@ -90,7 +91,7 @@ router.get("/albums", async (req, res) => {
 
     const albums = albumsData.map((album) => ({
       ...album,
-      coverArt: album.coverUrl,
+      coverArt: effectiveAlbumCover(album),
     }));
 
     res.json({
@@ -193,7 +194,7 @@ router.get("/albums/:id", async (req, res) => {
       })),
       artist: artistData,
       owned: isOwned,
-      coverArt: album.coverUrl,
+      coverArt: effectiveAlbumCover(album),
       missingTracks,
     });
   } catch (error) {

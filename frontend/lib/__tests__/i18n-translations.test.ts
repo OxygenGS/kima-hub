@@ -274,4 +274,15 @@ describe("UI translations", () => {
         expect(translate("nl", "12mo")).toBe("12mo");
     });
 
+    it("translates the Artwork Studio and states that music files are never modified", () => {
+        expect(translate("nl", "Upload image")).toBe("Afbeelding uploaden");
+        expect(translate("nl", "Choose from sources")).toBe("Kiezen uit bronnen");
+        expect(translate("nl", "Reset to automatic")).toBe("Terug naar automatisch");
+        expect(translate("nl", "Embedded in file")).toBe("Ingebed in bestand");
+        expect(translate("nl", "Folder on disk")).toBe("Map op schijf");
+        expect(translate("nl", "Music files are never modified.")).toBe("Muziekbestanden worden nooit gewijzigd.");
+        expect(translate("en", "Artwork Studio")).toBe("Artwork Studio");
+        expect(translate("en", "Reset to automatic")).toBe("Reset to automatic");
+    });
+
 });

@@ -4,6 +4,7 @@ import { logger } from "../../utils/logger";
 import { isMbid } from "../../services/artistIdentity";
 import { getArtistDisplaySummary, getMergedGenres } from "../../utils/metadataOverrides";
 import { getEffectiveYear } from "../../utils/dateFilters";
+import { effectiveAlbumCover, effectiveArtistHero } from "../../utils/effectiveArtwork";
 
 const router = Router();
 
@@ -37,10 +38,10 @@ router.get("/artists/:id/overview", async (req, res) => {
       // Match the full artist endpoint's treatment of database albums.
       owned: true,
       source: "database",
-      coverArt: album.userCoverUrl || album.coverUrl,
+      coverArt: effectiveAlbumCover(album),
       tracks: album.tracks.map((track) => ({
         ...track,
-        album: { id: album.id, title: album.title, coverArt: album.userCoverUrl || album.coverUrl },
+        album: { id: album.id, title: album.title, coverArt: effectiveAlbumCover(album) },
       })),
     })).sort((a, b) =>
       (getEffectiveYear(b) ?? -1) - (getEffectiveYear(a) ?? -1) || a.title.localeCompare(b.title),
@@ -51,7 +52,7 @@ router.get("/artists/:id/overview", async (req, res) => {
     return res.json({
       ...artist,
       mbid: isMbid(artist.mbid) ? artist.mbid : null,
-      coverArt: artist.userHeroUrl || artist.heroUrl,
+      coverArt: effectiveArtistHero(artist),
       bio: getArtistDisplaySummary(artist),
       genres: getMergedGenres(artist),
       albums,

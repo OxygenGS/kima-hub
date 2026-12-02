@@ -50,6 +50,8 @@ The audio workspace is experimental and desktop-only. Beat guidance adjusts over
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.28.2`
 
+**Unpublished release candidate:** [v1.29.0](CHANGELOG.md) — Auto DJ, volume leveling, Artwork Studio, smart playlists and party mode in reviewed source only. This is **not** an available Docker image; new installations stay on v1.28.2.
+
 
 
 

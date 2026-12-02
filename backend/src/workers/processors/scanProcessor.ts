@@ -101,6 +101,15 @@ export async function processScan(
 
         await job.updateProgress(100);
 
+        // The library changed: rebuild smart playlists once the scan burst settles
+        // (debounced, sequential, never blocking this job).
+        try {
+            const { scheduleSmartPlaylistRefresh } = await import("../../services/smartPlaylists");
+            scheduleSmartPlaylistRefresh(`scan ${job.id}`);
+        } catch (error) {
+            logger.warn(`[ScanJob ${job.id}] Could not schedule smart playlist refresh:`, error);
+        }
+
         if (userId) {
             eventBus.emit({
                 type: "scan:complete",

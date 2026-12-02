@@ -41,7 +41,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Paths reachable without being signed in. "/onboarding" is the first-run
 // wizard, which runs before an account exists.
-const publicPaths = ["/login", "/onboarding", "/sync", "/share"];
+const publicPaths = ["/login", "/onboarding", "/sync", "/share", "/party"];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);

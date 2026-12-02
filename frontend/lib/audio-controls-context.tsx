@@ -1305,10 +1305,26 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                     method: "POST", body: JSON.stringify(pair), signal,
                 })
             );
+            ctrl.prepareAutoTransition(currentTrackRef.current.id, nextTrack.id, (pair, signal) =>
+                api.request<unknown>("/vibe/dj/auto-transition", {
+                    method: "POST", body: JSON.stringify(pair), signal,
+                })
+            );
         };
 
         ctrl.on("timeupdate", handleTimeUpdate);
         return () => ctrl.off("timeupdate", handleTimeUpdate);
+    }, [controller]);
+
+    // Volume leveling looks up estimated loudness lazily; the controller
+    // batches, caches and aborts these requests itself.
+    useEffect(() => {
+        const ctrl = controllerRef.current;
+        if (!ctrl) return;
+        ctrl.setLoudnessLoader((ids, signal) =>
+            api.request<unknown>("/library/tracks/loudness?ids=" + ids.map(encodeURIComponent).join(","), { signal })
+        );
+        return () => ctrl.setLoudnessLoader(null);
     }, [controller]);
 
     // -- Gapless-advance handler --

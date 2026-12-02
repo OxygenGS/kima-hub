@@ -1,4 +1,6 @@
 import type { MapTrack } from "@/features/vibe/types";
+import type { SmartPlaylistPreview, SmartRules } from "@/features/playlist/smartRules";
+import type { ArtworkCandidate, ArtworkCrop, ArtworkKind, ArtworkSaved, ArtworkSource } from "@/features/artwork/types";
 import { backendUrl } from "@/lib/backend-url";
 
 export interface ConnectDevice {
@@ -1127,8 +1129,8 @@ class ApiClient {
     }
 
     // Playlists
-    async getPlaylists() {
-        return this.request<ApiData[]>("/playlists");
+    async getPlaylists(options: { excludeSmart?: boolean } = {}) {
+        return this.request<ApiData[]>(options.excludeSmart ? "/playlists?excludeSmart=true" : "/playlists");
     }
 
     /** Browse the entire authorized playlist collection with server-side paging. */
@@ -1205,6 +1207,44 @@ class ApiClient {
             body: JSON.stringify(name ? { name } : {}),
         });
     }
+    // Smart (rule-based) playlists. Rules follow features/playlist/smartRules.
+    async previewSmartPlaylist(rules: SmartRules, signal?: AbortSignal) {
+        return this.request<SmartPlaylistPreview>("/playlists/smart/preview", {
+            method: "POST",
+            body: JSON.stringify({ rules }),
+            signal,
+        });
+    }
+
+    async createSmartPlaylist(name: string, rules: SmartRules, isPublic = false) {
+        return this.request<{ id: string; name: string; trackCount: number; isSmart: true }>(
+            "/playlists/smart",
+            { method: "POST", body: JSON.stringify({ name, isPublic, rules }) },
+        );
+    }
+
+    async updateSmartPlaylistRules(id: string, rules: SmartRules) {
+        return this.request<{ id: string; trackCount: number; smartRefreshedAt: string | null }>(
+            `/playlists/${encodeURIComponent(id)}/smart`,
+            { method: "PUT", body: JSON.stringify({ rules }) },
+        );
+    }
+
+    async refreshSmartPlaylist(id: string) {
+        return this.request<{ id: string; trackCount: number; smartRefreshedAt: string }>(
+            `/playlists/${encodeURIComponent(id)}/smart/refresh`,
+            { method: "POST" },
+        );
+    }
+
+    /** Keeps the current tracks and drops the rules. */
+    async convertSmartPlaylist(id: string) {
+        return this.request<{ id: string; isSmart: false }>(
+            `/playlists/${encodeURIComponent(id)}/smart`,
+            { method: "DELETE" },
+        );
+    }
+
     async updatePlaylist(id: string, data: { name?: string; isPublic?: boolean }) {
         return this.request<ApiData>(`/playlists/${id}`, {
             method: "PUT",
@@ -2291,6 +2331,59 @@ class ApiClient {
             `/enrichment/albums/${albumId}/reset`,
             { method: "POST" }
         );
+    }
+
+    // Artwork Studio (admin only): upload, choose or reset album/artist images.
+    async uploadArtwork(
+        kind: ArtworkKind,
+        id: string,
+        file: Blob,
+        crop?: ArtworkCrop
+    ): Promise<ArtworkSaved> {
+        const query = crop
+            ? `?${new URLSearchParams({
+                  x: String(crop.x),
+                  y: String(crop.y),
+                  w: String(crop.width),
+                  h: String(crop.height),
+              }).toString()}`
+            : "";
+        return this.request<ArtworkSaved>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork${query}`,
+            { method: "POST", headers: { "Content-Type": file.type }, body: file }
+        );
+    }
+
+    async listArtworkCandidates(kind: ArtworkKind, id: string, signal?: AbortSignal) {
+        return this.request<{ candidates: ArtworkCandidate[]; failedSources: ArtworkSource[] }>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork/candidates`,
+            { signal }
+        );
+    }
+
+    async selectArtworkCandidate(
+        kind: ArtworkKind,
+        id: string,
+        candidateId: string,
+        crop?: ArtworkCrop
+    ): Promise<ArtworkSaved> {
+        return this.request<ArtworkSaved>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork/select`,
+            { method: "POST", body: JSON.stringify(crop ? { candidateId, crop } : { candidateId }) }
+        );
+    }
+
+    async resetArtwork(kind: ArtworkKind, id: string) {
+        return this.request<{ effectiveUrl: string | null; updatedAt: string }>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork`,
+            { method: "DELETE" }
+        );
+    }
+
+    /** `<img>` cannot send headers, so the preview carries the access token like cover art does. */
+    getArtworkPreviewUrl(previewPath: string): string {
+        if (!previewPath.startsWith("/api/enrichment/artwork/candidates/")) return "";
+        return this.tokenizedUrl(previewPath);
     }
 
     async resetTrackMetadata(trackId: string) {

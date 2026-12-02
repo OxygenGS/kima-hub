@@ -44,6 +44,8 @@ import vibeRoutes from "./routes/vibe";
 import publicVibeRoutes from "./routes/publicVibe";
 import systemRoutes from "./routes/system";
 import shareRoutes from "./routes/share";
+import partyRoutes from "./routes/party";
+import partyJoinRoutes from "./routes/partyJoin";
 import eventsRoutes from "./routes/events";
 import eventsTicketRoutes from "./routes/eventsTicket";
 import { subsonicRouter } from "./routes/subsonic/index";
@@ -150,6 +152,11 @@ app.use("/api/onboarding", onboardingRoutes);
 
 // Public share routes (GET/stream are unauthenticated; POST/DELETE self-protect with requireAuth)
 app.use("/api/share", shareRoutes);
+
+// Party mode. The guest router is public with its own per-route limiters and
+// must be mounted before the host router, which requires a signed-in host.
+app.use("/api/party/join", partyJoinRoutes);
+app.use("/api/party", apiLimiter, partyRoutes);
 
 // Apply general API rate limiting to all API routes
 app.use("/api/api-keys", apiLimiter, apiKeysRoutes);

@@ -19,6 +19,8 @@ vi.mock("@/lib/audio-context", () => ({
     useAudioPlayback: () => ({ isPlaying: state.isPlaying }),
     useAudioControls: () => ({ playTracks: state.play, removeFromQueue: state.remove, clearQueue: state.clear, pause: state.pause, resumeWithGesture: state.resume }),
 }));
+// Party mode has its own tests; its panel needs a QueryClient this page test does not provide.
+vi.mock("@/features/party/PartyPanel", () => ({ PartyPanel: () => null }));
 vi.mock("@/features/queue/QueueSurface", () => ({ QueueSurface: (props: QueueSurfaceProps) => {
     state.surface = props;
     return <button type="button" data-clear onClick={props.onClear}>Clear</button>;

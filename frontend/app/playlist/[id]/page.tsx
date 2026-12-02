@@ -44,6 +44,9 @@ import {
     ChevronDown,
     ImagePlus,
     ImageOff,
+    Sparkles,
+    SlidersHorizontal,
+    Unlink,
 } from "lucide-react";
 import { useTrackFormat } from "@/hooks/useTrackFormat";
 import { formatTrackDisplay } from "@/lib/track-format";
@@ -55,6 +58,14 @@ import { PageMessage } from "@/components/ui/PageMessage";
 import { copyText } from "@/lib/clipboard";
 import { openActivityPanel } from "@/hooks/useActivityPanel";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { timeAgo } from "@/lib/relative-time";
+import { SmartPlaylistBuilder } from "@/features/playlist/SmartPlaylistBuilder";
+import type { SmartRules } from "@/features/playlist/smartRules";
+import {
+    useConvertSmartPlaylistMutation,
+    useRefreshSmartPlaylistMutation,
+    useUpdateSmartRulesMutation,
+} from "@/hooks/useQueries";
 
 interface Track {
     id: string;
@@ -112,7 +123,7 @@ const TRACK_GRID = "grid-cols-[64px_minmax(0,2fr)_minmax(0,1fr)_56px_160px]";
 const TRACK_GRID_MD = "md:grid-cols-[64px_minmax(0,2fr)_minmax(0,1fr)_56px_160px]";
 
 export default function PlaylistDetailPage() {
-    const { t } = useLanguage();
+    const { t, locale } = useLanguage();
     const params = useParams();
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -126,6 +137,11 @@ export default function PlaylistDetailPage() {
     const { mutateAsync: deletePlaylistMut } = useDeletePlaylistMutation();
     const { mutateAsync: updatePlaylist, isPending: isUpdatingPlaylist } = useUpdatePlaylistMutation();
     const { mutateAsync: moveTrack } = useMoveTrackInPlaylistMutation();
+    const { mutateAsync: updateSmartRules } = useUpdateSmartRulesMutation();
+    const { mutateAsync: refreshSmart, isPending: isRefreshingSmart } = useRefreshSmartPlaylistMutation();
+    const { mutateAsync: convertSmart, isPending: isConvertingSmart } = useConvertSmartPlaylistMutation();
+    const [showRulesEditor, setShowRulesEditor] = useState(false);
+    const [showConvertConfirm, setShowConvertConfirm] = useState(false);
     const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
     const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
     const [isEditingName, setIsEditingName] = useState(false);
@@ -243,6 +259,33 @@ export default function PlaylistDetailPage() {
     const { data: playlist, isLoading } = usePlaylistQuery(playlistId);
 
     const isShared = playlist?.isOwner === false;
+    const isSmart = playlist?.isSmart === true;
+    /** Manual reorder/remove: owners of regular playlists only. Smart playlists follow their rules. */
+    const canEditItems = Boolean(playlist?.isOwner) && !isSmart;
+
+    const handleRefreshSmart = async () => {
+        try {
+            const result = await refreshSmart(playlistId);
+            notify.info(t("Smart playlist refreshed"), {
+                message: `${result.trackCount} ${t(result.trackCount === 1 ? "song" : "songs")}`,
+            });
+        } catch (error) {
+            const status = (error as { status?: number })?.status;
+            notify.error(t(status === 429
+                ? "This smart playlist was refreshed moments ago. Try again shortly."
+                : "Failed to refresh smart playlist"));
+        }
+    };
+
+    const handleConvertSmart = async () => {
+        setShowConvertConfirm(false);
+        try {
+            await convertSmart(playlistId);
+            notify.info(t("Converted to a regular playlist"));
+        } catch {
+            notify.error(t("Failed to convert playlist"));
+        }
+    };
 
     const handleToggleHide = async () => {
         if (!playlist) return;
@@ -697,7 +740,7 @@ export default function PlaylistDetailPage() {
                 <div
                     key={playlistItem.id}
                     data-track-index={trackIndex}
-                    draggable={!!playlist?.isOwner}
+                    draggable={canEditItems}
                     onDragStart={(e) => {
                         e.dataTransfer.setData("text/plain", playlistItem.id);
                         e.dataTransfer.effectAllowed = "move";
@@ -745,7 +788,7 @@ export default function PlaylistDetailPage() {
                             </span>
                             <Play className="w-4 h-4 text-white hidden group-hover:block" />
                         </button>
-                        {playlist?.isOwner && (
+                        {canEditItems && (
                             <button
                                 draggable={false}
                                 onDragStart={(e) => {
@@ -830,7 +873,7 @@ export default function PlaylistDetailPage() {
                         >
                             <ListPlus className="w-4 h-4" />
                         </button>
-                        {playlist?.isOwner && (
+                        {canEditItems && (
                             <>
                                 <button
                                     aria-label={t("Move up")}
@@ -1065,11 +1108,33 @@ export default function PlaylistDetailPage() {
                                             <span className="text-[var(--text-muted)]">|</span>
                                         </>
                                     )}
+                                    {isSmart && (
+                                        <>
+                                            <span
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand/10 text-brand ring-1 ring-brand/20 font-medium"
+                                                title={t("Updates automatically from its rules")}
+                                            >
+                                                <Sparkles className="w-3 h-3" aria-hidden="true" />
+                                                {t("Smart")}
+                                            </span>
+                                            <span className="text-[var(--text-muted)]">|</span>
+                                        </>
+                                    )}
                                     <span>{plural(playlist.items?.length || 0, "song")}</span>
                                     {totalDuration > 0 && (
                                         <>
                                             <span className="text-[var(--text-muted)]">|</span>
                                             <span>{formatTotalDuration(totalDuration)}</span>
+                                        </>
+                                    )}
+                                    {isSmart && (
+                                        <>
+                                            <span className="text-[var(--text-muted)]">|</span>
+                                            <span>
+                                                {playlist.smartRefreshedAt
+                                                    ? `${t("Updated")} ${timeAgo(playlist.smartRefreshedAt, locale)}`
+                                                    : t("Not refreshed yet")}
+                                            </span>
                                         </>
                                     )}
                                 </div>
@@ -1106,6 +1171,43 @@ export default function PlaylistDetailPage() {
                     )}
 
                     <div className="flex-1" />
+
+                    {isSmart && playlist.isOwner && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => setShowRulesEditor(true)}
+                                aria-label={t("Edit rules")}
+                                title={t("Edit rules")}
+                                className="h-10 min-w-10 rounded-lg px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand transition-all"
+                            >
+                                <SlidersHorizontal className="w-5 h-5" />
+                                <span className="hidden lg:inline text-xs font-medium">{t("Edit rules")}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { void handleRefreshSmart(); }}
+                                disabled={isRefreshingSmart}
+                                aria-label={t("Refresh now")}
+                                title={t("Refresh now")}
+                                className="h-10 min-w-10 rounded-lg px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand transition-all disabled:opacity-50"
+                            >
+                                <RefreshCw className={cn("w-5 h-5", isRefreshingSmart && "animate-spin")} />
+                                <span className="hidden lg:inline text-xs font-medium">{t("Refresh now")}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowConvertConfirm(true)}
+                                disabled={isConvertingSmart}
+                                aria-label={t("Convert to regular playlist")}
+                                title={t("Convert to regular playlist")}
+                                className="h-10 min-w-10 rounded-lg px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand transition-all disabled:opacity-50"
+                            >
+                                <Unlink className="w-5 h-5" />
+                                <span className="hidden xl:inline text-xs font-medium">{t("Convert to regular playlist")}</span>
+                            </button>
+                        </>
+                    )}
 
                     <button
                         type="button"
@@ -1269,6 +1371,12 @@ export default function PlaylistDetailPage() {
 
             <div className="relative page-shell pb-32">
                 <div>
+                    {isSmart && playlist.isOwner && (
+                        <p className="mb-4 px-4 py-2 rounded-lg border border-brand/20 bg-brand/5 text-xs text-[var(--text-secondary)] flex items-start gap-2">
+                            <Sparkles className="w-4 h-4 text-brand shrink-0 mt-px" aria-hidden="true" />
+                            <span>{t("This smart playlist fills itself from its rules, so songs cannot be reordered or removed by hand. Edit the rules, or convert it to a regular playlist to edit tracks yourself.")}</span>
+                        </p>
+                    )}
                     {playlist.pendingCount > 0 && (
                         <div className="mb-4 px-4 py-2 bg-danger/10 border border-danger/20 rounded-lg flex items-center justify-between">
                             <div className="flex items-center gap-2">
@@ -1413,6 +1521,44 @@ export default function PlaylistDetailPage() {
                     </div>
                 </form>
             </Modal>
+
+            {isSmart && playlist.isOwner && (
+                <Modal
+                    isOpen={showRulesEditor}
+                    onClose={() => setShowRulesEditor(false)}
+                    title={t("Edit rules")}
+                    className="max-w-2xl max-h-[90vh] overflow-y-auto"
+                >
+                    {showRulesEditor && (
+                        <SmartPlaylistBuilder
+                            playlistId={playlistId}
+                            initialRules={playlist.smartRules as SmartRules | undefined}
+                            onCancel={() => setShowRulesEditor(false)}
+                            onUpdate={async (rules) => {
+                                const result = await updateSmartRules({ playlistId, rules });
+                                return { id: result.id, trackCount: result.trackCount };
+                            }}
+                            onSaved={({ trackCount }) => {
+                                setShowRulesEditor(false);
+                                notify.info(t("Smart playlist updated"), {
+                                    message: `${trackCount} ${t(trackCount === 1 ? "song" : "songs")}`,
+                                });
+                            }}
+                        />
+                    )}
+                </Modal>
+            )}
+
+            <ConfirmDialog
+                isOpen={showConvertConfirm}
+                onClose={() => setShowConvertConfirm(false)}
+                onConfirm={() => { void handleConvertSmart(); }}
+                title={t("Convert to a regular playlist?")}
+                message={t("The current songs stay. The rules are removed and the playlist no longer updates automatically.")}
+                confirmText={t("Convert")}
+                cancelText={t("Cancel")}
+                variant="warning"
+            />
 
             <ConfirmDialog
                 isOpen={showDeleteConfirm}

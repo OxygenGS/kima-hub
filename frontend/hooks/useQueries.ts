@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData, type QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { PlaylistPreview } from "@/features/home/types";
+import type { SmartRules } from "@/features/playlist/smartRules";
 
 export const queryKeys = {
     artist: (id: string) => ["artist", id] as const,
@@ -540,6 +541,42 @@ export function useMoveTrackInPlaylistMutation() {
             }),
         onError: (_err, variables, context) => rollbackPlaylistEdit(queryClient, variables.playlistId, context),
         onSettled: (_, __, variables) => invalidatePlaylist(queryClient, variables.playlistId),
+    });
+}
+
+// ── Smart playlists ─────────────────────────────────────────────────────────
+
+export function useCreateSmartPlaylistMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ name, rules, isPublic }: { name: string; rules: SmartRules; isPublic?: boolean }) =>
+            api.createSmartPlaylist(name, rules, isPublic),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.playlists() }),
+    });
+}
+
+export function useUpdateSmartRulesMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ playlistId, rules }: { playlistId: string; rules: SmartRules }) =>
+            api.updateSmartPlaylistRules(playlistId, rules),
+        onSettled: (_, __, variables) => invalidatePlaylist(queryClient, variables.playlistId),
+    });
+}
+
+export function useRefreshSmartPlaylistMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (playlistId: string) => api.refreshSmartPlaylist(playlistId),
+        onSettled: (_, __, playlistId) => invalidatePlaylist(queryClient, playlistId),
+    });
+}
+
+export function useConvertSmartPlaylistMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (playlistId: string) => api.convertSmartPlaylist(playlistId),
+        onSettled: (_, __, playlistId) => invalidatePlaylist(queryClient, playlistId),
     });
 }
 

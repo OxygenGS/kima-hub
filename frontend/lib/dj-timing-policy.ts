@@ -46,3 +46,33 @@ export function guidedStart(overlapS: number, remainingS: number): "wait" | "sta
     if (remainingS > overlapS) return "wait";
     return remainingS >= overlapS - DJ_START_TOLERANCE_S ? "start" : "missed";
 }
+
+export interface AutoTransitionPlan {
+    /** 0 means no crossfade for this pair. */
+    fadeSeconds: number;
+    outroSilenceSeconds: number;
+    introSilenceSeconds: number;
+    /** Beat timing; only offered when no edge silence is skipped, since the
+     * measured beats are relative to the real track edges. */
+    timing: DjTimingAdvice | null;
+}
+
+/** Used when the plan request fails or times out: a regular 4 s crossfade. */
+export const AUTO_FALLBACK_PLAN: AutoTransitionPlan = {
+    fadeSeconds: 4, outroSilenceSeconds: 0, introSilenceSeconds: 0, timing: null,
+};
+
+/** Validates an Auto-DJ plan for exactly this pair; null when anything is off. */
+export function readAutoTransition(value: unknown, outgoingId: string, incomingId: string): AutoTransitionPlan | null {
+    if (!value || typeof value !== "object") return null;
+    const response = value as Record<string, unknown>;
+    const { fadeSeconds, outroSilenceSeconds, introSilenceSeconds, targetSeconds } = response;
+    const seconds = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 8;
+    if (response.outgoingId !== outgoingId || response.incomingId !== incomingId ||
+        !seconds(fadeSeconds) || (fadeSeconds > 0 && fadeSeconds < 1) ||
+        !seconds(outroSilenceSeconds) || !seconds(introSilenceSeconds) ||
+        typeof targetSeconds !== "number" || ![2, 4, 6, 8].includes(targetSeconds)) return null;
+    const timing = !fadeSeconds || outroSilenceSeconds || introSilenceSeconds ? null
+        : readDjTiming(value, { outgoingId, incomingId, targetSeconds });
+    return { fadeSeconds, outroSilenceSeconds, introSilenceSeconds, timing };
+}

@@ -235,3 +235,29 @@ Open **Sound Lab** in Queue or **Settings > Playback**. Activate the experimenta
 Choose Off, 2, 4, 6 or 8 seconds of crossfade. The incoming track must be ready and both tracks must be suitable local music. Beat guidance optionally uses a current measured timing result and falls back on missing data, browser latency or drift. Pausing, seeking, changing the next track or leaving the foreground cancels an active overlap. No tempo change, phrase alignment or sample-accurate beat lock is provided. Mobile devices, podcasts and audiobooks do not use music crossfades.
 
 The cue profile is populated during normal or explicitly requested audio analysis. There is no forced whole-library reanalysis. A missing profile or unreliable beat estimate is normal; ordinary playback remains available.
+
+## Auto DJ crossfades (v1.29.0)
+
+In Sound Lab on a desktop browser, choose **Auto (DJ)** as the crossfade. For each song change Kima reads the measured end of the current song and the start of the next one. Songs that fade out get a longer blend (up to 8 seconds), abrupt endings a short one (2 seconds), and silence at the end and start is skipped. When beat measurements line up, the overlap follows them. Without usable measurements Kima uses a regular 4-second crossfade. Tempo and pitch are never changed, and phones and podcasts keep normal playback.
+
+## Volume leveling (v1.29.0)
+
+Turn on **Level volume between songs** in **Settings > Playback** (or below Sound Lab on the Queue page). Kima uses each song's estimated loudness to lower loud songs toward a common level, by at most 12 dB. Quiet songs are never boosted, so leveling cannot cause distortion. The estimate comes from the audio analysis of the last part of each file, so it is approximate. Leveling works in desktop and Android browsers; iPhone and iPad do not allow per-song volume.
+
+## Artwork Studio (v1.29.0)
+
+Administrators see an image button next to **Edit** on album and artist pages. In Artwork Studio you can:
+
+- **Upload** a JPEG, PNG or WebP image (up to 10 MB) and crop it. Album covers are square; artist images can be free, 16:9 or square.
+- **Choose from sources**: pictures embedded in your files, images in the album folder, Cover Art Archive, Fanart.tv (with an API key), Deezer and Wikidata.
+- **Reset to automatic** at any time.
+
+Kima stores a re-encoded copy in its own image folder; your music files are never modified. The chosen image is used across the app, in OpenSubsonic clients and on shared links.
+
+## Smart playlists (v1.29.0)
+
+On **Playlists**, choose **New smart playlist**. Combine up to 20 rules with **all rules** or **any rule**: genre, BPM, key, energy, danceability, mood, year, length, favorites, how often or when you last played a song, and how recently its album was added to the library. Set a track limit and sorting, and watch the live preview. Kima refreshes smart playlists when you save, when you press **Refresh now**, after library scans and once a day. Their songs cannot be reordered or removed by hand; choose **Convert to regular playlist** to edit freely. Play history rules always use the playlist owner's history.
+
+## Party mode (v1.29.0)
+
+On the **Queue** page, open **Party mode**, choose a name, how long the party lasts (1–12 hours), how many open requests each guest may have and whether you approve requests. Kima shows a QR code and link. Guests open it on their phone without an account, search the songs in your library and request them. Accepted songs are added after the current song in your open browser tab. Guests never play music themselves, cannot see other guests' requests and cannot reach anything else in Kima. Use **Make a new link** if the link spreads too far, and **End party** when you are done; the link also stops working at the end time.

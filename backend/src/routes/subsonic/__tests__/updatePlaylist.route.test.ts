@@ -125,4 +125,26 @@ describe("subsonic updatePlaylist on a real playlist", () => {
         );
         expect(new Set(items.map((item) => item.rank)).size).toBe(items.length);
     });
+
+    it("refuses track edits on a smart playlist but still renames it", async () => {
+        const { user, tracks, playlist } = await fixture(2);
+        await addTracks(playlist.id, [tracks[0].id]);
+        await prisma.playlist.update({
+            where: { id: playlist.id },
+            data: { smartRules: { version: 1, match: "all", conditions: [{ kind: "liked", value: true }] } },
+        });
+        const app = makeApp(user.id);
+
+        const add = await request(app).get(updateUrl(playlist.id, { add: [tracks[1].id] }));
+        expect(add.body["subsonic-response"].status).toBe("failed");
+        const create = await request(app).get(
+            `/rest/createPlaylist.view?f=json&playlistId=${playlist.id}&songId=${tracks[1].id}`,
+        );
+        expect(create.body["subsonic-response"].status).toBe("failed");
+        expect((await itemsInOrder(playlist.id)).map((item) => item.trackId)).toEqual([tracks[0].id]);
+
+        const rename = await request(app).get(`/rest/updatePlaylist.view?f=json&playlistId=${playlist.id}&name=Renamed`);
+        expect(rename.body["subsonic-response"].status).toBe("ok");
+        expect((await prisma.playlist.findUniqueOrThrow({ where: { id: playlist.id } })).name).toBe("Renamed");
+    });
 });

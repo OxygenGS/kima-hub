@@ -89,6 +89,33 @@ describe("dataCache asks every source, not just one", () => {
             expect(cover).toBe(FOUND);
         });
 
+        it("returns the admin-chosen cover without searching, and never caches it as the automatic one", async () => {
+            const { redisClient } = jest.requireMock("../../utils/redis");
+            mockAlbumFindUnique.mockResolvedValue({
+                coverUrl: "native:albums/a1.jpg",
+                userCoverUrl: "native:user/albums/a1-0123abcd.jpg",
+                title: "Reliance",
+                artist: { name: "Soen" },
+            });
+
+            expect(await dataCacheService.getAlbumCover("a1", "temp-123")).toBe("native:user/albums/a1-0123abcd.jpg");
+            expect(mockFindAlbumArtwork).not.toHaveBeenCalled();
+            expect(redisClient.setex).not.toHaveBeenCalledWith(
+                "album-cover:a1", expect.anything(), "native:user/albums/a1-0123abcd.jpg",
+            );
+        });
+
+        it("uses the admin-chosen cover for a track's album and ignores an empty choice", async () => {
+            mockAlbumFindUnique.mockResolvedValueOnce({
+                rgMbid: "temp-1", coverUrl: "native:albums/a1.jpg", userCoverUrl: "native:user/albums/a1-0123abcd.jpg",
+            });
+            expect(await dataCacheService.getTrackCover("t1", "a1")).toBe("native:user/albums/a1-0123abcd.jpg");
+            mockAlbumFindUnique.mockResolvedValueOnce({
+                rgMbid: "temp-1", coverUrl: "native:albums/a1.jpg", userCoverUrl: "",
+            });
+            expect(await dataCacheService.getTrackCover("t1", "a1")).toBe("native:albums/a1.jpg");
+        });
+
         it("gives up only when there is nothing at all to search on", async () => {
             mockAlbumFindUnique.mockResolvedValue(null);
 

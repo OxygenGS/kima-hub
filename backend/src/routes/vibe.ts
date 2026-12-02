@@ -9,7 +9,7 @@ import { UserFacingError } from "../utils/errors";
 import { findSimilarTracks } from "../services/hybridSimilarity";
 import { buildNovaFlow } from "../services/novaFlow";
 import { MAX_DJ_TRACKS, planDjSet } from "../services/djSet";
-import { currentDjCue, suggestDjTiming } from "../services/djCuePlanning";
+import { currentDjCue, nearestTimingTarget, planAutoTransition, suggestDjTiming } from "../services/djCuePlanning";
 import { LIBRARY_TRACK_WHERE } from "../services/libraryFilters";
 import { NOT_MISSING } from "../utils/libraryEligibility";
 import { buildNovaAlbumSpotlight, buildNovaDiscovery } from "../services/novaFlowDiscovery";
@@ -210,6 +210,51 @@ router.post("/dj/timing", requireAuth, async (req, res) => {
     } catch (error) {
         logger.error("DJ transition timing failed:", error);
         return res.status(500).json({ error: "Could not determine transition timing" });
+    }
+});
+
+const djAutoInput = z.object({
+    outgoingId: z.string().min(1).max(100),
+    incomingId: z.string().min(1).max(100),
+}).strict();
+
+/** Auto-DJ plan for the already selected next track: fade length from the
+ * measured outro, edge silence to skip, and beat timing when no silence is
+ * skipped (the measured beats are relative to the real track edges).
+ * Read-only; never suggests a tempo or pitch change.
+ */
+router.post("/dj/auto-transition", requireAuth, async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const input = djAutoInput.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ error: "Invalid DJ transition selection" });
+    const { outgoingId, incomingId } = input.data;
+    try {
+        const tracks = await prisma.track.findMany({
+            where: {
+                ...LIBRARY_TRACK_WHERE, ...NOT_MISSING, corrupt: false,
+                id: { in: [...new Set([outgoingId, incomingId])] },
+            },
+            select: { id: true, duration: true, ...djCueSelect },
+        });
+        const outgoing = tracks.find(track => track.id === outgoingId);
+        const incoming = tracks.find(track => track.id === incomingId);
+        if (!outgoing || !incoming) return res.status(404).json({ error: "Track not available" });
+        const outCue = currentDjCue(outgoing);
+        const inCue = currentDjCue(incoming);
+        const plan = planAutoTransition(outCue, inCue, outgoing.duration, incoming.duration);
+        const targetSeconds = nearestTimingTarget(plan.fadeSeconds);
+        const targetMs = targetSeconds * 1000;
+        const timing = plan.fadeSeconds > 0 && !plan.outroSilenceSeconds && !plan.introSilenceSeconds
+            ? suggestDjTiming(outCue, inCue, {
+                targetMs,
+                minMs: Math.max(2000, targetMs - 750),
+                maxMs: Math.min(8000, targetMs + 750, outgoing.duration * 250, incoming.duration * 250),
+            })
+            : null;
+        return res.json({ outgoingId, incomingId, ...plan, targetSeconds, timing });
+    } catch (error) {
+        logger.error("DJ auto transition failed:", error);
+        return res.status(500).json({ error: "Could not plan the transition" });
     }
 });
 

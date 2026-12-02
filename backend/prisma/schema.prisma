@@ -522,6 +522,11 @@ model Playlist {
   updatedAt          DateTime               @default(now()) @updatedAt
   spotifyPlaylistId  String?
   spotifyPlaylistUrl String?
+  /// Rule set of a smart playlist (versioned JSON, validated by services/smartPlaylists);
+  /// null for an ordinary playlist. Items are materialized into PlaylistItem on refresh.
+  smartRules         Json?
+  /// When the smart playlist's items were last recomputed from its rules.
+  smartRefreshedAt   DateTime?
   hiddenByUsers      HiddenPlaylist[]
   user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   items              PlaylistItem[]
@@ -945,6 +950,7 @@ model Track {
   djCue             TrackDjCue?
   playAuditIgnores  PlayAuditIgnore[]
   trackStages       TrackStage[]
+  partyRequests     PartyRequest[]
 
   @@index([analysisStatus])
   @@index([scanStatus])
@@ -1083,6 +1089,7 @@ model User {
   releaseAcks            ReleaseAcknowledgement[]
   releaseChoices         ReleaseChoice[]
   playAuditIgnores       PlayAuditIgnore[]
+  partySessions          PartySession[]
 }
 
 model UserDiscoverConfig {
@@ -1267,6 +1274,44 @@ model ShareLink {
   @@map("share_links")
 }
 
+/// A host's party: guests holding the join link (only its sha256 is stored) may
+/// search the playable library and request songs for the host's queue.
+model PartySession {
+  id                 String         @id @default(cuid())
+  hostUserId         String
+  /// sha256 hex of the random join token; the raw token is never stored.
+  tokenHash          String         @unique
+  name               String?
+  requireApproval    Boolean        @default(true)
+  maxPendingPerGuest Int            @default(3)
+  expiresAt          DateTime
+  closedAt           DateTime?
+  createdAt          DateTime       @default(now())
+  host               User           @relation(fields: [hostUserId], references: [id], onDelete: Cascade)
+  requests           PartyRequest[]
+
+  @@index([hostUserId, closedAt])
+  @@map("party_sessions")
+}
+
+/// One song a guest asked for. Guests are identified only by a random cookie id.
+model PartyRequest {
+  id        String             @id @default(cuid())
+  sessionId String
+  guestId   String
+  guestName String?
+  trackId   String
+  status    PartyRequestStatus @default(PENDING)
+  createdAt DateTime           @default(now())
+  decidedAt DateTime?
+  session   PartySession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  track     Track              @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, status])
+  @@index([sessionId, guestId])
+  @@map("party_requests")
+}
+
 model SubsonicBookmark {
   id       String   @id @default(cuid())
   userId   String
@@ -1292,6 +1337,13 @@ model SubsonicPlayQueue {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("subsonic_play_queue")
+}
+
+enum PartyRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  QUEUED
 }
 
 enum AlbumLocation {

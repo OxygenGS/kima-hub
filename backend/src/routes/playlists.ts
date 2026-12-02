@@ -1,8 +1,8 @@
-import { Router, raw } from "express";
+import { Router, raw, type Response } from "express";
 import sharp from "sharp";
 import { logger } from "../utils/logger";
 import { z } from "zod";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { requireAuthOrToken, requireMusicPermission } from "../middleware/auth";
 import { prisma } from "../utils/db";
 import { sessionLog } from "../utils/playlistLogger";
@@ -16,10 +16,36 @@ import * as playlistService from "../services/playlistService";
 import { eventBus } from "../services/eventBus";
 import { proxyPreviewStream } from "../utils/previewProxy";
 import { soulseekConfigured } from "../utils/soulseekConfigured";
+import {
+    smartRulesSchema,
+    previewSmartRules,
+    refreshSmartPlaylist,
+    takeManualRefreshSlot,
+} from "../services/smartPlaylists";
 
 const router = Router();
 
 router.use(requireAuthOrToken);
+
+/** Columns added for smart playlists; kept out of the pre-existing response shapes. */
+function withoutSmartColumns<T extends { smartRules?: unknown; smartRefreshedAt?: unknown }>(
+    playlist: T
+): Omit<T, "smartRules" | "smartRefreshedAt"> {
+    const { smartRules: _rules, smartRefreshedAt: _refreshed, ...rest } = playlist;
+    return rest;
+}
+
+const SMART_READ_ONLY = {
+    error: "Smart playlists are filled by their rules. Convert it to a regular playlist to edit its tracks.",
+    code: "SMART_PLAYLIST_READ_ONLY",
+} as const;
+
+/** 409 for manual item edits on a smart playlist; true when the response was sent. */
+function rejectSmartEdit(isSmart: boolean | undefined, res: Response): boolean {
+    if (!isSmart) return false;
+    res.status(409).json(SMART_READ_ONLY);
+    return true;
+}
 
 async function getOwnedPendingTrack(
     userId: string,
@@ -137,7 +163,7 @@ router.get("/studio", async (req, res) => {
                 take: limit,
                 select: {
                     id: true, name: true, userId: true, isPublic: true,
-                    createdAt: true, updatedAt: true,
+                    createdAt: true, updatedAt: true, smartRules: true,
                     user: { select: { username: true } },
                     customCover: { select: { updatedAt: true } },
                     _count: { select: { items: true } },
@@ -155,8 +181,9 @@ router.get("/studio", async (req, res) => {
         const total = scope === "hidden" ? hidden : visible;
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({
-            items: playlists.map(({ _count, customCover, ...playlist }) => ({
+            items: playlists.map(({ _count, customCover, smartRules, ...playlist }) => ({
                 ...playlist,
+                isSmart: smartRules !== null && smartRules !== undefined,
                 coverUpdatedAt: customCover?.updatedAt.toISOString() ?? null,
                 trackCount: _count.items,
                 isOwner: playlist.userId === userId,
@@ -180,6 +207,9 @@ router.get("/studio", async (req, res) => {
 const legacyPlaylistPageSchema = z.object({
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     limit: z.coerce.number().int().min(1).default(50),
+    // Optional: add-to-playlist pickers hide rule-based playlists, whose
+    // items are read-only. The response shape is unchanged either way.
+    excludeSmart: z.enum(["true", "false"]).optional(),
 });
 router.get("/", async (req, res) => {
     try {
@@ -189,7 +219,8 @@ router.get("/", async (req, res) => {
         const userId = req.user.id;
 
         if ((req.query.page !== undefined && typeof req.query.page !== "string")
-            || (req.query.limit !== undefined && typeof req.query.limit !== "string")) {
+            || (req.query.limit !== undefined && typeof req.query.limit !== "string")
+            || (req.query.excludeSmart !== undefined && typeof req.query.excludeSmart !== "string")) {
             return res.status(400).json({ error: "Invalid playlist pagination" });
         }
         const parsed = legacyPlaylistPageSchema.safeParse(req.query);
@@ -198,6 +229,7 @@ router.get("/", async (req, res) => {
         }
         const { page } = parsed.data;
         const limit = Math.min(parsed.data.limit, 100);
+        const excludeSmart = parsed.data.excludeSmart === "true";
 
         // Get user's hidden playlists
         const hiddenPlaylists = await prisma.hiddenPlaylist.findMany({
@@ -211,6 +243,7 @@ router.get("/", async (req, res) => {
         const playlists = await prisma.playlist.findMany({
             where: {
                 OR: [{ userId }, { isPublic: true }],
+                ...(excludeSmart ? { smartRules: { equals: Prisma.DbNull } } : {}),
             },
             orderBy: { createdAt: "desc" },
             skip: (page - 1) * limit,
@@ -243,7 +276,7 @@ router.get("/", async (req, res) => {
         });
 
         const playlistsWithCounts = playlists.map(({ customCover, ...playlist }) => ({
-            ...playlist,
+            ...withoutSmartColumns(playlist),
             coverUpdatedAt: customCover?.updatedAt.toISOString() ?? null,
             trackCount: playlist._count.items,
             isOwner: playlist.userId === userId,
@@ -275,7 +308,7 @@ router.post("/", async (req, res) => {
             },
         });
 
-        res.json(playlist);
+        res.json(withoutSmartColumns(playlist));
     } catch (error) {
         if (error instanceof z.ZodError) {
             return res
@@ -284,6 +317,160 @@ router.post("/", async (req, res) => {
         }
         logger.error("Create playlist error:", error);
         res.status(500).json({ error: "Failed to create playlist" });
+    }
+});
+
+// ── Smart (rule-based) playlists ────────────────────────────────────────────
+// Rules are validated by services/smartPlaylists; items are materialized into
+// the ordinary playlist items on every refresh, so all readers keep working.
+const createSmartPlaylistSchema = z.object({
+    name: z.string().trim().min(1).max(200),
+    isPublic: z.boolean().optional().default(false),
+    rules: smartRulesSchema,
+}).strict();
+const updateSmartRulesSchema = z.object({ rules: smartRulesSchema }).strict();
+
+const NOT_SMART = {
+    error: "This is not a smart playlist",
+    code: "NOT_A_SMART_PLAYLIST",
+} as const;
+
+function invalidRules(res: Response, error: z.ZodError) {
+    return res.status(400).json({
+        error: "Invalid smart playlist rules",
+        code: "INVALID_SMART_RULES",
+        details: error.issues,
+    });
+}
+
+// POST /playlists/smart/preview  { rules }  — evaluates without saving anything.
+router.post("/smart/preview", async (req, res) => {
+    const parsed = updateSmartRulesSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return invalidRules(res, parsed.error);
+    try {
+        const preview = await previewSmartRules(req.user!.id, parsed.data.rules);
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(preview);
+    } catch (error) {
+        logger.error("Smart playlist preview error:", error);
+        return res.status(500).json({ error: "Could not preview smart playlist" });
+    }
+});
+
+// POST /playlists/smart  { name, isPublic?, rules }  — creates and fills it.
+router.post("/smart", async (req, res) => {
+    const parsed = createSmartPlaylistSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+        const rulesIssue = parsed.error.issues.some((issue) => issue.path[0] === "rules");
+        return rulesIssue
+            ? invalidRules(res, parsed.error)
+            : res.status(400).json({ error: "Invalid request", details: parsed.error.issues });
+    }
+    const userId = req.user!.id;
+    const { name, isPublic, rules } = parsed.data;
+    let playlistId: string | null = null;
+    try {
+        const created = await prisma.playlist.create({
+            data: { userId, name, isPublic, smartRules: rules as Prisma.InputJsonValue },
+            select: { id: true },
+        });
+        playlistId = created.id;
+        const refreshed = await refreshSmartPlaylist(playlistId);
+        const playlist = await prisma.playlist.findUniqueOrThrow({
+            where: { id: playlistId },
+            select: {
+                id: true, name: true, userId: true, isPublic: true,
+                createdAt: true, updatedAt: true, smartRules: true, smartRefreshedAt: true,
+            },
+        });
+        return res.status(201).json({
+            ...playlist,
+            smartRefreshedAt: playlist.smartRefreshedAt?.toISOString() ?? null,
+            isSmart: true,
+            isOwner: true,
+            trackCount: refreshed?.trackCount ?? 0,
+        });
+    } catch (error) {
+        logger.error("Create smart playlist error:", error);
+        // Do not leave an empty half-built playlist behind.
+        if (playlistId) {
+            await prisma.playlist.delete({ where: { id: playlistId } }).catch(() => undefined);
+        }
+        return res.status(500).json({ error: "Failed to create smart playlist" });
+    }
+});
+
+// PUT /playlists/:id/smart  { rules }  — owner edits the rules; items are rebuilt.
+router.put("/:id/smart", requirePlaylistOwner, async (req, res) => {
+    if (!req.playlist?.isSmart) return res.status(409).json(NOT_SMART);
+    const parsed = updateSmartRulesSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return invalidRules(res, parsed.error);
+    try {
+        await prisma.playlist.update({
+            where: { id: req.params.id },
+            data: { smartRules: parsed.data.rules as Prisma.InputJsonValue },
+        });
+        const refreshed = await refreshSmartPlaylist(req.params.id);
+        return res.json({
+            id: req.params.id,
+            isSmart: true,
+            smartRules: parsed.data.rules,
+            smartRefreshedAt: refreshed?.refreshedAt.toISOString() ?? null,
+            trackCount: refreshed?.trackCount ?? 0,
+        });
+    } catch (error) {
+        logger.error("Update smart playlist rules error:", error);
+        return res.status(500).json({ error: "Failed to update smart playlist" });
+    }
+});
+
+// POST /playlists/:id/smart/refresh  — owner asks for a rebuild now (rate-limited).
+router.post("/:id/smart/refresh", requirePlaylistOwner, async (req, res) => {
+    if (!req.playlist?.isSmart) return res.status(409).json(NOT_SMART);
+    const waitMs = takeManualRefreshSlot(req.params.id);
+    if (waitMs > 0) {
+        res.setHeader("Retry-After", String(Math.ceil(waitMs / 1000)));
+        return res.status(429).json({
+            error: "This smart playlist was refreshed moments ago. Try again shortly.",
+            code: "SMART_REFRESH_RATE_LIMITED",
+            retryAfterSeconds: Math.ceil(waitMs / 1000),
+        });
+    }
+    try {
+        const refreshed = await refreshSmartPlaylist(req.params.id);
+        if (!refreshed) return res.status(409).json(NOT_SMART);
+        return res.json({
+            id: req.params.id,
+            trackCount: refreshed.trackCount,
+            smartRefreshedAt: refreshed.refreshedAt.toISOString(),
+        });
+    } catch (error) {
+        logger.error("Refresh smart playlist error:", error);
+        return res.status(500).json({ error: "Failed to refresh smart playlist" });
+    }
+});
+
+// DELETE /playlists/:id/smart  — convert to a regular playlist, keeping its current tracks.
+router.delete("/:id/smart", requirePlaylistOwner, async (req, res) => {
+    try {
+        if (req.playlist?.isSmart) {
+            await prisma.$transaction(async (tx) => {
+                await playlistService.lockPlaylist(tx, req.params.id);
+                await tx.playlist.update({
+                    where: { id: req.params.id },
+                    data: { smartRules: Prisma.DbNull, smartRefreshedAt: null },
+                });
+            });
+            eventBus.emit({
+                type: "playlist:updated",
+                userId: req.user!.id,
+                payload: { playlistId: req.params.id },
+            });
+        }
+        return res.json({ id: req.params.id, isSmart: false });
+    } catch (error) {
+        logger.error("Convert smart playlist error:", error);
+        return res.status(500).json({ error: "Failed to convert smart playlist" });
     }
 });
 
@@ -558,12 +745,18 @@ router.get("/:id", requirePlaylistReader, async (req, res) => {
             // Items and pending tracks share one rank space, so a string compare orders them.
         ].sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
 
-        const { customCover, ...playlistFields } = playlist;
+        const { customCover, smartRules, smartRefreshedAt, ...playlistFields } = playlist;
+        const isOwner = playlist.userId === userId;
+        const isSmart = smartRules !== null && smartRules !== undefined;
         res.setHeader("Cache-Control", "private, no-store");
         res.json({
             ...playlistFields,
             coverUpdatedAt: customCover?.updatedAt.toISOString() ?? null,
-            isOwner: playlist.userId === userId,
+            isSmart,
+            // The rules are the owner's; other readers only learn that it is smart.
+            ...(isOwner && isSmart ? { smartRules } : {}),
+            smartRefreshedAt: smartRefreshedAt ? smartRefreshedAt.toISOString() : null,
+            isOwner,
             isHidden: playlist.hiddenByUsers.length > 0,
             trackCount: playlist.items.length,
             pendingCount: playlist.pendingTracks.length,
@@ -593,7 +786,7 @@ router.put("/:id", requirePlaylistOwner, async (req, res) => {
             },
         });
 
-        res.json(playlist);
+        res.json(withoutSmartColumns(playlist));
     } catch (error) {
         if (error instanceof z.ZodError) {
             return res
@@ -672,6 +865,7 @@ router.delete("/:id", requirePlaylistOwner, async (req, res) => {
 // POST /playlists/:id/items
 // Takes { trackId } or { trackIds: [...] }; adding an album should send one bulk request.
 router.post("/:id/items", requirePlaylistOwner, async (req, res) => {
+    if (rejectSmartEdit(req.playlist?.isSmart, res)) return;
     try {
         const parsed = addTracksSchema.safeParse(req.body);
         if (!parsed.success) {
@@ -713,6 +907,7 @@ router.post("/:id/items", requirePlaylistOwner, async (req, res) => {
 
 // DELETE /playlists/:id/items  { trackIds: [...] }  — bulk removal
 router.delete("/:id/items", requirePlaylistOwner, async (req, res) => {
+    if (rejectSmartEdit(req.playlist?.isSmart, res)) return;
     try {
         const parsed = removeTracksSchema.safeParse(req.body);
         if (!parsed.success) {
@@ -760,7 +955,7 @@ router.post("/:id/items/batch", async (req, res) => {
         // Ownership check -- the service deliberately does not do this.
         const playlist = await prisma.playlist.findUnique({
             where: { id: req.params.id },
-            select: { id: true, userId: true },
+            select: { id: true, userId: true, smartRules: true },
         });
         if (!playlist) {
             return res.status(404).json({ error: "Playlist not found" });
@@ -768,6 +963,7 @@ router.post("/:id/items/batch", async (req, res) => {
         if (playlist.userId !== userId) {
             return res.status(403).json({ error: "Access denied" });
         }
+        if (rejectSmartEdit(playlist.smartRules !== null && playlist.smartRules !== undefined, res)) return;
 
         // addTracks assigns ranks under its advisory lock (rank is unique per
         // playlist, so an insert without one would drop the batch) and accepts only
@@ -805,6 +1001,7 @@ router.post("/:id/items/batch", async (req, res) => {
 // DELETE /playlists/:id/items/:trackId
 // 404 when the item is already gone.
 router.delete("/:id/items/:trackId", requirePlaylistOwner, async (req, res) => {
+    if (rejectSmartEdit(req.playlist?.isSmart, res)) return;
     try {
         const removed = await playlistService.removeTracks(req.params.id, [
             req.params.trackId,
@@ -822,6 +1019,7 @@ router.delete("/:id/items/:trackId", requirePlaylistOwner, async (req, res) => {
 // PATCH /playlists/:id/items/:itemId/move  { afterItemId: string | null }
 // Moves one item to sit directly after the anchor, or first when null.
 router.patch("/:id/items/:itemId/move", requirePlaylistOwner, async (req, res) => {
+    if (rejectSmartEdit(req.playlist?.isSmart, res)) return;
     try {
         const parsed = moveItemSchema.safeParse(req.body);
         if (!parsed.success) {

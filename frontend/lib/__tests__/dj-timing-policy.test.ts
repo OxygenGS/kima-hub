@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guidedStart, isMusicStream, readDjTiming } from "../dj-timing-policy";
+import { guidedStart, isMusicStream, readAutoTransition, readDjTiming } from "../dj-timing-policy";
 
 const pair = { outgoingId: "one", incomingId: "two", targetSeconds: 6 };
 const timing = { overlapMs: 6120, incomingFirstBeatMs: 370, outgoingBeatBeforeEndMs: 5750, matchedBeats: 11, maxDriftMs: 8 };
@@ -31,5 +31,29 @@ describe("beat-guided timing policy", () => {
         expect(isMusicStream("https://example.invalid/api/library/tracks/two/stream", "one")).toBe(false);
         expect(isMusicStream("/api/audiobooks/one/stream", "one")).toBe(false);
         expect(isMusicStream("/api/library/tracks/one/stream/extra", "one")).toBe(false);
+    });
+});
+
+describe("Auto-DJ plan policy", () => {
+    const plan = { outgoingId: "one", incomingId: "two", fadeSeconds: 6, outroSilenceSeconds: 0,
+        introSilenceSeconds: 0, targetSeconds: 6, timing };
+    it("binds a plan to the exact pair and keeps valid beat timing", () => {
+        expect(readAutoTransition(plan, "one", "two")).toEqual({
+            fadeSeconds: 6, outroSilenceSeconds: 0, introSilenceSeconds: 0, timing });
+        expect(readAutoTransition(plan, "two", "one")).toBeNull();
+        expect(readAutoTransition({ ...plan, timing: { ...timing, overlapMs: 9000 } }, "one", "two")?.timing).toBeNull();
+    });
+    it("drops beat timing when edge silence is skipped, since beats are measured from the real edges", () => {
+        expect(readAutoTransition({ ...plan, outroSilenceSeconds: 2.5 }, "one", "two")).toEqual({
+            fadeSeconds: 6, outroSilenceSeconds: 2.5, introSilenceSeconds: 0, timing: null });
+        expect(readAutoTransition({ ...plan, introSilenceSeconds: 1 }, "one", "two")?.timing).toBeNull();
+    });
+    it("accepts no-crossfade plans and rejects out-of-range values", () => {
+        expect(readAutoTransition({ ...plan, fadeSeconds: 0, targetSeconds: 2, timing: null }, "one", "two")?.fadeSeconds).toBe(0);
+        for (const patch of [
+            { fadeSeconds: 9 }, { fadeSeconds: 0.5 }, { fadeSeconds: -1 }, { fadeSeconds: "4" },
+            { outroSilenceSeconds: 8.5 }, { introSilenceSeconds: NaN }, { targetSeconds: 5 },
+        ]) expect(readAutoTransition({ ...plan, ...patch }, "one", "two")).toBeNull();
+        expect(readAutoTransition(null, "one", "two")).toBeNull();
     });
 });

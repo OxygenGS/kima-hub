@@ -32,6 +32,10 @@ import {
     startLibrarySyncCron,
     stopLibrarySyncCron,
 } from "./librarySyncCron";
+import {
+    startSmartPlaylistCron,
+    stopSmartPlaylistCron,
+} from "./smartPlaylistCron";
 import { runDataIntegrityCheck } from "./dataIntegrity";
 import { simpleDownloadManager } from "../services/simpleDownloadManager";
 import { sweepFailedDownloads } from "../services/lidarrFailures";
@@ -152,6 +156,9 @@ startDataCleanupCron();
 // Start library auto-sync cron (every 6h, gated on the autoSync setting)
 startLibrarySyncCron();
 
+// Start smart playlist refresh cron (daily at 04:23; play-history rules drift)
+startSmartPlaylistCron();
+
 // Running guards to prevent pile-up when tasks take longer than their interval
 let dataIntegrityRunning = false;
 let reconciliationRunning = false;
@@ -257,6 +264,9 @@ export async function shutdownWorkers(): Promise<void> {
 
     // Stop library auto-sync cron
     stopLibrarySyncCron();
+
+    // Stop smart playlist refresh cron (and any debounced post-scan refresh)
+    stopSmartPlaylistCron();
 
     // Clear all timeouts
     for (const timeout of timers.values()) {
