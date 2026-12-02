@@ -1,6 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
+import { cn } from "@/lib/cn";
+import { Toggle } from "@/components/ui/Toggle";
 import { useAudioController } from "@/lib/audio-controller-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { supportsVolumeLeveling } from "@/lib/volume-leveling-policy";
@@ -21,20 +23,20 @@ export function useVolumeLeveling() {
     };
 }
 
-/** Compact toggle for the player surfaces; Settings uses its own row. */
-export function VolumeLevelingToggle() {
+/** Compact switch row for Studio; Settings uses its own row. */
+export function VolumeLevelingToggle({ className }: { className?: string }) {
     const { t } = useLanguage();
+    const labelId = useId();
     const { supported, enabled, setEnabled } = useVolumeLeveling();
     return (
-        <section className="my-3 rounded-xl border border-white/10 bg-[var(--bg-secondary)] p-4" data-volume-leveling>
-            <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={enabled} disabled={!supported}
-                    onChange={event => setEnabled(event.target.checked)} />
-                {t("Level volume between songs")}
-            </label>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+        <div className={cn("rounded-control bg-white/[0.04] p-3", className)} data-volume-leveling>
+            <div className="flex items-center justify-between gap-3">
+                <span id={labelId} className="text-sm font-bold text-[var(--text-primary)]">{t("Level volume between songs")}</span>
+                <Toggle checked={enabled && supported} disabled={!supported} onChange={setEnabled} aria-labelledby={labelId} />
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                 {t("Uses Kima's estimated loudness to lower loud tracks so songs play at a similar level. Never boosts. Not available on iPhone/iPad.")}
             </p>
-        </section>
+        </div>
     );
 }

@@ -1,28 +1,19 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { useAudioController } from "@/lib/audio-controller-context";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { DEFAULT_SOUND_LAB, supportsSoundLab } from "@/lib/sound-lab-session";
-import { SOUND_PRESETS, sanitizeSoundLab, type SoundLabSettings, type SoundPreset } from "@/lib/sound-lab-policy";
+import type { SoundPreset } from "@/lib/sound-lab-policy";
+import { SOUND_LAB_BANDS as BANDS, SOUND_LAB_PRESETS as PRESETS, useSoundLab } from "./useSoundLab";
 
-const noopSubscribe = () => () => {};
-const defaultSnapshot = () => DEFAULT_SOUND_LAB;
-const serverSupport = () => false;
-const PRESETS: SoundPreset[] = ["flat", "bass", "voice", "warm", "custom"];
-const BANDS = ["lowDb", "midDb", "highDb"] as const;
-
-/** Device sound settings, shared by the queue and Playback settings. No server
- * preferences, account data or original audio files are modified.
+/** Device sound settings, shared by the queue and Playback settings (the Studio
+ * page uses the same useSoundLab hook). No server preferences, account data or
+ * original audio files are modified.
  */
 export function SoundLabPanel() {
-    const controller = useAudioController();
-    const session = controller?.soundLab;
     const { locale } = useLanguage();
     const nl = locale === "nl";
-    const supported = useSyncExternalStore(noopSubscribe, supportsSoundLab, serverSupport);
-    const { settings, status, crossfadeSeconds, beatGuided, autoDj, beatTimingStatus } = useSyncExternalStore(session?.subscribe ?? noopSubscribe, session?.getSnapshot ?? defaultSnapshot, defaultSnapshot);
+    const { session, supported, settings, status, crossfadeSeconds, beatGuided, autoDj, beatTimingStatus, apply, setPreset } = useSoundLab();
     const [open, setOpen] = useState(false);
     const [peak, setPeak] = useState(0);
     const measuring = open && (status === "active" || status === "bypass");
@@ -35,9 +26,6 @@ export function SoundLabPanel() {
         return () => clearInterval(timer);
     }, [measuring, session]);
 
-    const apply = (patch: Partial<SoundLabSettings>) => {
-        void session?.apply(sanitizeSoundLab({ ...settings, ...patch }));
-    };
     const presetLabels: Record<SoundPreset, string> = {
         flat: nl ? "Neutraal" : "Flat",
         bass: "Bass",
@@ -104,10 +92,7 @@ export function SoundLabPanel() {
                 </Button>
                 <label className="flex flex-col gap-1 text-sm">
                     {nl ? "Geluidsprofiel" : "Sound profile"}
-                    <select value={settings.preset} disabled={disabled} onChange={event => {
-                        const preset = event.target.value as SoundPreset;
-                        apply(preset === "custom" ? { preset } : { preset, ...SOUND_PRESETS[preset] });
-                    }} className="w-full rounded-lg border border-white/10 bg-[var(--bg-primary)] px-3 py-2">
+                    <select value={settings.preset} disabled={disabled} onChange={event => setPreset(event.target.value as SoundPreset)} className="w-full rounded-lg border border-white/10 bg-[var(--bg-primary)] px-3 py-2">
                         {PRESETS.map(preset => <option key={preset} value={preset}>{presetLabels[preset]}</option>)}
                     </select>
                 </label>

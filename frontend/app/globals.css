@@ -26,7 +26,8 @@
     --color-brand-hover: #e69200;
     --color-brand-light: #fcb84d;
     --color-brand-dark: #d48c00;
-    /* Glyphs and text that sit on an amber fill. */
+    /* Glyphs and text that sit on an accent fill. Follows the instance accent
+     * through --color-brand-contrast (see the :root tokens below). */
     --color-on-brand: #160a02;
 
     /* The violet cosmos bleed behind page headers and hero backdrops. */
@@ -38,7 +39,7 @@
     --color-type-album: oklch(0.63 0.07 195);
     --color-type-podcast: oklch(0.6 0.125 350);
     --color-type-audiobook: oklch(0.57 0.155 33);
-    --color-type-artist: #fca200;
+    --color-type-artist: var(--color-brand);
 
     /* Status: outcome of an action, never decoration. */
     --color-success: #22c55e;
@@ -108,6 +109,31 @@
     }
 }
 
+/* -- Redesign tokens as Tailwind utilities ---------------------------------
+ * `inline` makes each utility read the runtime variable directly, so every
+ * surface, tint and accent follows Settings > Branding (applyTheme sets the
+ * underlying variables on :root). Never add a fixed accent colour here. */
+@theme inline {
+    --color-surface-0: var(--surface-0);
+    --color-surface-1: var(--surface-1);
+    --color-surface-2: var(--surface-2);
+    --color-surface-3: var(--surface-3);
+    --color-hairline: var(--border-subtle);
+    --color-hairline-strong: var(--border-strong);
+    --color-brand-tint: var(--brand-tint-soft);
+    --color-brand-tint-strong: var(--brand-tint-strong);
+    --color-brand-fg: var(--color-brand-text);
+    --color-brand-ink: var(--color-brand-contrast);
+}
+
+/* Shape scale for the redesign: controls, cards, large tiles and pills. */
+@theme static {
+    --radius-control: 0.75rem;  /* 12px: nav items, inputs, small buttons */
+    --radius-card: 1.25rem;     /* 20px: panels and list cards */
+    --radius-tile: 1.5rem;      /* 24px: hero tiles, Studio tiles */
+    --radius-pill: 9999px;      /* chips, toggles, primary actions */
+}
+
 :root {
     /* Kima Design System - Dark Theme Only */
 
@@ -117,8 +143,10 @@
     --bg-tertiary: #141414; /* Nested content, wells */
     --bg-hover: #1a1a1a; /* Modals, dropdowns, hover */
 
-    /* Borders */
-    --border-subtle: #1c1c1c; /* Subtle borders (default) */
+    /* Borders. The subtle hairline is a white veil, so it sits correctly on any
+     * instance background (#1c1c1c on the default #0a0a0a ground). */
+    --border-subtle: rgb(255 255 255 / 0.07); /* Subtle borders (default) */
+    --border-strong: rgb(255 255 255 / 0.12); /* Panels that float: dock, popovers */
     --border-interactive: #262626; /* Interactive elements */
     --border-focus: #333333; /* Focus, selected states */
 
@@ -142,6 +170,41 @@
     --z-panel-backdrop: 75;    /* activity panel scrim */
     --z-panel: 76;             /* activity panel, below any dialog it opens */
     --z-overlay: 200;          /* full-screen player */
+
+    /* -- Redesign tokens -------------------------------------------------
+     * Everything below derives from the Branding variables that applyTheme
+     * (lib/branding-context.tsx) writes on :root: --color-brand*, and
+     * --bg-primary/secondary/tertiary/hover/active. Change the instance accent
+     * or background and every surface, tint and focus ring follows. */
+
+    /* Accent companions. applyTheme overrides both at runtime. */
+    --color-brand-contrast: #000000; /* text and glyphs on an accent fill */
+    --color-brand-text: #fdc359;     /* accent-tinted text, >= 4.5:1 on dark */
+
+    /* Surfaces: the page ground, then panels stepping up in lightness. */
+    --surface-0: var(--bg-primary);
+    --surface-1: var(--bg-secondary);   /* panels, cards, sidebar */
+    --surface-2: var(--bg-tertiary);    /* wells and controls inside a panel */
+    --surface-3: var(--bg-hover);       /* hover, popovers */
+    --surface-glass: color-mix(in srgb, var(--bg-primary) 84%, transparent);
+
+    /* Accent tints: the only way colour enters a surface. */
+    --brand-tint-soft: color-mix(in oklab, var(--color-brand) 14%, transparent);
+    --brand-tint-strong: color-mix(in oklab, var(--color-brand) 24%, transparent);
+    --brand-ring: color-mix(in oklab, var(--color-brand) 55%, transparent);
+
+    /* Layout */
+    --sidebar-w: 248px;
+    --sidebar-rail-w: 76px;
+    --utility-bar-h: 64px;
+
+    /* Ambient glow strength, 0% to 40%. AmbientGlow sets it from the per-device preference. */
+    --ambient-strength: 14%;
+}
+
+/* Text and glyphs on an accent fill always use the computed contrast colour. */
+:root {
+    --color-on-brand: var(--color-brand-contrast);
 }
 
 * {
@@ -733,7 +796,7 @@ body.tv-mode * {
 /* Card focus styling - visible ring around focused cards */
 body.tv-mode [data-tv-card]:focus {
     outline: none;
-    box-shadow: 0 0 0 3px var(--color-brand), 0 0 20px rgba(252, 162, 0, 0.4);
+    box-shadow: 0 0 0 3px var(--color-brand), 0 0 20px color-mix(in oklab, var(--color-brand) 40%, transparent);
     transform: scale(1.02);
     transition: box-shadow 0.15s ease, transform 0.15s ease;
     z-index: 10;
@@ -760,7 +823,7 @@ body.tv-mode [data-tv-card] {
 /* Filter buttons / tabs focus */
 body.tv-mode [data-tv-filter]:focus {
     outline: none;
-    background: rgba(252, 162, 0, 0.2);
+    background: color-mix(in oklab, var(--color-brand) 20%, transparent);
     color: var(--color-brand);
     box-shadow: 0 0 0 2px var(--color-brand);
 }
@@ -768,7 +831,7 @@ body.tv-mode [data-tv-filter]:focus {
 /* Track list items focus */
 body.tv-mode [data-tv-track]:focus {
     outline: none;
-    background: rgba(252, 162, 0, 0.15);
+    background: var(--brand-tint-soft);
     box-shadow: inset 0 0 0 2px var(--color-brand);
 }
 
@@ -961,8 +1024,8 @@ body.tv-mode .tv-content {
 
 /* Heights of the phone layout's top bar and bottom bar, and the space the floating mini player covers above the bar. */
 :root {
-    --topbar-h: 58px;
-    --nav-h: 56px;
+    --topbar-h: 60px;
+    --nav-h: 64px;
     --mini-clearance: 88px;
 }
 

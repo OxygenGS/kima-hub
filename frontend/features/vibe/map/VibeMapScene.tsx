@@ -23,6 +23,7 @@ import { buildSkyField } from "./skyField";
 import { computeMoodAnchors } from "./moodAnchors";
 import { ScreenPicker } from "./screenPick";
 import { createRingMaterial, fitRing, ringRadius, screenOf, type RingStar } from "./ringMark";
+import { useBrandColor } from "@/lib/brand-color";
 
 export interface VibeMapSceneProps {
     tracks: MapTrack[];
@@ -50,9 +51,8 @@ export interface VibeMapSceneProps {
 }
 
 const CAMERA_KEY = "kima_vibe_camera_v3";
-const AMBER = "#fca200";
 const OPERATION_RING: Partial<Record<VibeOperation["type"], string>> = {
-    drift: AMBER,
+    // drift uses the instance accent (useBrandColor) at render time.
     vibe: "#4fcf8a",
     similar: "#6f9be0",
 };
@@ -249,6 +249,7 @@ function QueueRings({ stars, avoid }: { stars: Array<{ order: number; star: Ring
 }
 
 function Scene(props: VibeMapSceneProps & { apiRef: MutableRefObject<SceneApi | null>; hoverId: string | null; locale: Locale }) {
+    const brand = useBrandColor();
     const {
         tracks, trackMap, highlightedIds, selectedTrackId, playingTrackId, queueTrackIds, activeOperation,
         showLabels, focusMood, resetSignal, flyTo, coveredRight, apiRef, hoverId,
@@ -492,10 +493,10 @@ function Scene(props: VibeMapSceneProps & { apiRef: MutableRefObject<SceneApi | 
         const id = activeOperation.type === "drift" ? activeOperation.startTrackId
             : activeOperation.type === "vibe" || activeOperation.type === "similar" ? activeOperation.sourceTrackId
             : null;
-        const color = OPERATION_RING[activeOperation.type];
+        const color = activeOperation.type === "drift" ? brand : OPERATION_RING[activeOperation.type];
         const star = fieldStar(field, trackStars.uniforms, id);
         return star && color && id ? { id, star, color } : null;
-    }, [activeOperation, field, trackStars]);
+    }, [activeOperation, field, trackStars, brand]);
 
     const queueChart = useMemo(() => {
         const stars = queueTrackIds.flatMap((id) => {
@@ -551,11 +552,11 @@ function Scene(props: VibeMapSceneProps & { apiRef: MutableRefObject<SceneApi | 
             <points geometry={field.geometry} material={trackStars.material} renderOrder={3} />
 
             {operationSource && <Ring star={operationSource.star} gap={GAP.operation} color={operationSource.color} opacity={0.5} />}
-            {playingStar && playingTrackId !== selectedTrackId && <Ring star={playingStar} gap={GAP.playing} color={AMBER} width={1.25} pulse />}
+            {playingStar && playingTrackId !== selectedTrackId && <Ring star={playingStar} gap={GAP.playing} color={brand} width={1.25} pulse />}
             {selectedStar && (
                 <>
                     <Ring star={selectedStar} gap={GAP.selectedInner} color="#ffffff" opacity={0.8} />
-                    <Ring star={selectedStar} gap={GAP.selectedOuter} color={AMBER} opacity={0.7} width={1.25} />
+                    <Ring star={selectedStar} gap={GAP.selectedOuter} color={brand} opacity={0.7} width={1.25} />
                 </>
             )}
             {hoverStar && hoverId !== selectedTrackId && <Ring star={hoverStar} gap={GAP.hover} color="#e8d6ad" opacity={0.55} />}

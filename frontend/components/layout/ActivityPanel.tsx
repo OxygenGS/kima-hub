@@ -177,7 +177,7 @@ export function ActivityPanelToggle() {
             aria-expanded={isPanelOpen}
             aria-controls="activity-panel"
             className={cn(
-                "relative p-2 rounded-full transition-all",
+                "relative grid h-11 w-11 place-items-center rounded-control transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-brand",
                 "text-[var(--text-secondary)] hover:text-white"
             )}
             title={t("Toggle activity panel")}
@@ -185,7 +185,7 @@ export function ActivityPanelToggle() {
         >
             <Bell className="w-5 h-5" />
             {hasActivity && (
-                <span className="absolute top-1.5 right-2 w-1 h-1 rounded-full bg-brand" />
+                <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-brand" />
             )}
         </button>
     );

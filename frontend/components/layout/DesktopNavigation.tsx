@@ -1,72 +1,78 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart3, BookOpen, CalendarDays, Compass, Download, Home, Library, ListMusic, Podcast, Radio, Search, Sparkles } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiPreferences } from "@/lib/ui-preferences";
+import { NAV_AREAS, areaCurrent, isNavigationActive, visibleChildren } from "@/lib/navigation";
+import { NavIcon } from "./NavIcon";
 import styles from "./DesktopNavigation.module.css";
 
-const navigation = [
-    { label: "Home", href: "/", Icon: Home, group: "library" },
-    { label: "Collection", href: "/collection", Icon: Library, group: "library" },
-    { label: "Queue", href: "/queue", Icon: ListMusic, group: "library" },
-    { label: "Download Manager", href: "/downloads", Icon: Download, group: "library" },
-    { label: "Radio", href: "/radio", Icon: Radio, group: "explore" },
-    { label: "Discovery", href: "/discover", Icon: Compass, group: "explore" },
-    { label: "Release Radar", href: "/releases", Icon: CalendarDays, group: "explore" },
-    { label: "Flow", href: "/flow", Icon: Sparkles, group: "explore" },
-    { label: "Vibe", href: "/vibe", Icon: Sparkles, group: "explore" },
-    { label: "Browse", href: "/browse/playlists", Icon: Search, group: "explore" },
-    { label: "Podcasts", href: "/podcasts", Icon: Podcast, group: "explore" },
-    { label: "Audiobooks", href: "/audiobooks", Icon: BookOpen, group: "explore" },
-    { label: "Stats", href: "/stats", Icon: BarChart3, group: "explore" },
-] as const;
+export { isNavigationActive };
 
-/** Segment boundaries prevent /radio-other from selecting /radio. */
-export function isNavigationActive(pathname: string, href: string): boolean {
-    const path = pathname.split(/[?#]/, 1)[0].replace(/\/$/, "") || "/";
-    if (href === "/") return path === "/";
-    if (href === "/collection" && /^\/(artist|album|track)\//.test(path)) return true;
-    if (href === "/browse/playlists") return path === "/browse" || path.startsWith("/browse/");
-    return path === href || path.startsWith(`${href}/`);
-}
-
+/**
+ * The four primary areas. The active area unfolds its secondary destinations
+ * underneath (Library: playlists, queue, podcasts...; Discover: Flow, Vibe,
+ * Radio...), so each page stays one click away without a long fixed list.
+ * In the collapsed rail only the area icons show.
+ */
 export function DesktopNavigation({
     pathname,
     audiobookshelfEnabled,
+    collapsed = false,
 }: {
     pathname: string;
     audiobookshelfEnabled: boolean;
+    collapsed?: boolean;
 }) {
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
     const { hideBrowse } = useUiPreferences();
-    const groups = [
-        { id: "library", label: locale === "nl" ? "Jouw muziek" : "Your music" },
-        { id: "explore", label: locale === "nl" ? "Verkennen" : "Explore" },
-    ];
+    const visibility = { audiobookshelfEnabled, hideBrowse };
 
     return (
-        <nav className={styles.navigation} aria-label={t("Main navigation")}>
-            {groups.map((group) => (
-                <div className={styles.group} key={group.id}>
-                    <p className={styles.label}>{group.label}</p>
-                    {navigation.filter((item) => item.group === group.id &&
-                        (item.href !== "/audiobooks" || audiobookshelfEnabled) &&
-                        (item.href !== "/browse/playlists" || !hideBrowse)).map(({ label, href, Icon }) => (
-                        <Link
-                            key={href}
-                            href={href}
-                            prefetch={false}
-                            aria-current={isNavigationActive(pathname, href) ? "page" : undefined}
-                            className={styles.link}
-                        >
-                            <Icon className={styles.icon} size={19} strokeWidth={1.75} aria-hidden="true" />
-                            <span>{t(label)}</span>
-                            <span className={styles.activeDot} aria-hidden="true" />
-                        </Link>
-                    ))}
-                </div>
-            ))}
+        <nav className={styles.navigation} aria-label={t("Main navigation")} data-collapsed={collapsed || undefined}>
+            <ul className={styles.list}>
+                {NAV_AREAS.map((area) => {
+                    const current = areaCurrent(area, pathname, visibility);
+                    const children = current && !collapsed ? visibleChildren(area, visibility) : [];
+                    const label = t(area.label);
+                    return (
+                        <li key={area.id}>
+                            <Link
+                                href={area.href}
+                                prefetch={false}
+                                aria-current={current}
+                                aria-label={collapsed ? label : undefined}
+                                title={collapsed ? label : undefined}
+                                className={styles.link}
+                                data-area={area.id}
+                            >
+                                <NavIcon name={area.icon} className={styles.icon} size={20} strokeWidth={1.9} />
+                                <span className={styles.label}>{label}</span>
+                                {area.id === "studio" && !collapsed && current === undefined && (
+                                    <span className={styles.badge}>{t("New")}</span>
+                                )}
+                            </Link>
+                            {children.length > 0 && (
+                                <ul className={styles.children} aria-label={label}>
+                                    {children.map((child) => (
+                                        <li key={child.href}>
+                                            <Link
+                                                href={child.href}
+                                                prefetch={false}
+                                                aria-current={isNavigationActive(pathname, child.href) ? "page" : undefined}
+                                                className={styles.childLink}
+                                            >
+                                                <NavIcon name={child.icon} className={styles.childIcon} size={16} strokeWidth={1.9} />
+                                                <span>{t(child.label)}</span>
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
         </nav>
     );
 }
