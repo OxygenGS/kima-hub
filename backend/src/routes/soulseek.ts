@@ -4,7 +4,7 @@ import { safeError } from "../utils/errors";
 /** Soulseek routes: UI searches and track downloads over the vendored soulseek-ts connection. */
 
 import { Router } from "express";
-import { requireAuth, requireMusicPermission } from "../middleware/auth";
+import { requireAuth, requireAdmin, requireMusicPermission } from "../middleware/auth";
 import { soulseekService } from "../services/soulseek";
 import { getSystemSettings } from "../utils/systemSettings";
 import { randomUUID } from "crypto";
@@ -120,6 +120,7 @@ router.get("/status", requireAuth, async (_req, res) => {
 router.post(
     "/connect",
     requireAuth,
+    requireAdmin,
     requireSoulseekConfigured,
     async (_req, res) => {
         try {
@@ -461,7 +462,7 @@ router.post(
  * POST /soulseek/disconnect
  * Disconnect from Soulseek network
  */
-router.post("/disconnect", requireAuth, async (_req, res) => {
+router.post("/disconnect", requireAuth, requireAdmin, async (_req, res) => {
     try {
         soulseekService.disconnect();
         res.json({ success: true, message: "Disconnected" });

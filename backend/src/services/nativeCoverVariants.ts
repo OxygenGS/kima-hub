@@ -41,12 +41,17 @@ async function withResizeSlot(work: () => Promise<string>): Promise<string> {
     }
 }
 
-async function isRegularCachedFile(filePath: string): Promise<boolean> {
+/**
+ * Whether `filePath` is a usable cached variant of an original last modified
+ * at `originalMtimeMs`. A variant older than its original is stale: the cover
+ * was replaced in place (enrichment and the scanner write fixed file names).
+ */
+async function isFreshCachedFile(filePath: string, originalMtimeMs: number): Promise<boolean> {
     try {
         const stat = await fs.promises.lstat(filePath);
         // A symlink is never an acceptable cache hit, even if it resolves to
         // an otherwise readable file.
-        return stat.isFile() && stat.size > 0;
+        return stat.isFile() && stat.size > 0 && stat.mtimeMs >= originalMtimeMs;
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
         throw error;
@@ -72,11 +77,12 @@ export async function getOrCreateNativeCoverVariant(
     if (existing) return existing;
 
     const task = (async () => {
-        if (await isRegularCachedFile(target)) return target;
+        const originalMtimeMs = (await fs.promises.stat(canonicalOriginalPath)).mtimeMs;
+        if (await isFreshCachedFile(target, originalMtimeMs)) return target;
 
         return withResizeSlot(async () => {
             // Another request may have completed while we were waiting.
-            if (await isRegularCachedFile(target)) return target;
+            if (await isFreshCachedFile(target, originalMtimeMs)) return target;
             const original = await fs.promises.readFile(canonicalOriginalPath);
             const resized = await resizeImageBuffer(original, width);
             const temporary = path.join(parsed.dir, `.${parsed.name}_w${width}.${randomUUID()}.tmp`);

@@ -56,10 +56,13 @@ jest.mock("../../services/audiobookCache", () => ({
 }));
 
 jest.mock("../../middleware/auth", () => ({
+    // Sync is admin-only; a test sends `x-test-role: user` to be a listener.
     requireAuthOrToken: (req: any, _res: any, next: any) => {
-        req.user = { id: "user-1", username: "tester", role: "user" };
+        const role = req.headers["x-test-role"] === "user" ? "user" : "admin";
+        req.user = { id: "user-1", username: "tester", role };
         next();
     },
+    requireAdmin: jest.requireActual("../../middleware/auth").requireAdmin,
 }));
 
 jest.mock("../../middleware/rateLimiter", () => ({
@@ -334,6 +337,12 @@ describe("GET /audiobooks/:id", () => {
 
 describe("POST /audiobooks/sync", () => {
     const app = createApp();
+
+    it("is refused to a non-admin before anything is synced", async () => {
+        const res = await request(app).post("/audiobooks/sync").set("x-test-role", "user");
+        expect(res.status).toBe(403);
+        expect(audiobookCacheService.syncAll).not.toHaveBeenCalled();
+    });
 
     beforeEach(() => {
         (getSystemSettings as jest.Mock).mockResolvedValue(enabledSettings);

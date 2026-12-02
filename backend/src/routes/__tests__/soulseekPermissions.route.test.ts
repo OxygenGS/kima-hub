@@ -41,6 +41,7 @@ jest.mock("../../middleware/auth", () => ({
         next();
     },
     requireMusicPermission: jest.requireActual("../../middleware/auth").requireMusicPermission,
+    requireAdmin: jest.requireActual("../../middleware/auth").requireAdmin,
 }));
 
 import express from "express";

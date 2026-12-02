@@ -293,7 +293,7 @@ router.post("/sync", requireAuth, requireAdmin, async (_req, res) => {
  * POST /enrichment/artist/:id
  * Enrich a single artist
  */
-router.post("/artist/:id", requireAuth, async (req, res) => {
+router.post("/artist/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
     const userId = req.user!.id;
     const settings = await enrichmentService.getSettings(userId);
@@ -332,7 +332,7 @@ router.post("/artist/:id", requireAuth, async (req, res) => {
  * POST /enrichment/album/:id
  * Enrich a single album
  */
-router.post("/album/:id", requireAuth, async (req, res) => {
+router.post("/album/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
     const userId = req.user!.id;
     const settings = await enrichmentService.getSettings(userId);

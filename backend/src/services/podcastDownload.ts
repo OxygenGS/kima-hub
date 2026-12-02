@@ -4,8 +4,7 @@ import { config, USER_AGENT } from "../config";
 import fs from "fs/promises";
 import { createWriteStream } from "fs";
 import path from "path";
-import axios from "axios";
-import { validateUrlForFetch } from "../utils/ssrf";
+import { safeAxiosGet, SafeHttpBlockedError } from "../utils/safeHttp";
 import { upstreamHeaderNumber } from "../utils/upstreamHeaders";
 
 /**
@@ -205,14 +204,9 @@ async function performDownload(
         // Clean up any partial temp files from previous attempts
         await fs.unlink(tempPath).catch(() => {});
         
-        // SSRF protection
-        const ssrfError = await validateUrlForFetch(audioUrl);
-        if (ssrfError) {
-            throw new Error(`SSRF blocked: ${ssrfError}`);
-        }
-
-        // Download the file with longer timeout for large podcasts
-        const response = await axios.get(audioUrl, {
+        // Download the file with longer timeout for large podcasts. Every
+        // redirect hop is SSRF-checked; the body is streamed, so not capped.
+        const response = await safeAxiosGet(audioUrl, {
             responseType: 'stream',
             timeout: 600000, // 10 minute timeout for large files (3+ hour podcasts)
             headers: {
@@ -373,7 +367,8 @@ async function performDownload(
         downloadProgress.delete(episodeId);
         
         // Retry on failure
-        if (attempt < maxAttempts) {
+        // A blocked address stays blocked; retrying only repeats the refusal.
+        if (attempt < maxAttempts && !(error instanceof SafeHttpBlockedError)) {
             logger.debug(`[PODCAST-DL] Download failed (attempt ${attempt}), retrying in 5s: ${error.message}`);
             await new Promise(resolve => setTimeout(resolve, 5000));
             return performDownload(episodeId, audioUrl, userId, attempt + 1);

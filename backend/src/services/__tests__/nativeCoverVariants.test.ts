@@ -83,6 +83,53 @@ describe("non-blocking native cover variants", () => {
         }
     });
 
+    it("rebuilds a variant once the original is replaced in place", async () => {
+        const original = path.join(covers, "replaced.jpg");
+        await fs.promises.writeFile(original, jpeg);
+        const target = await getOrCreateNativeCoverVariant(original, 64);
+        const before = await sharp(await fs.promises.readFile(target)).stats();
+        expect(before.dominant.b).toBeLessThan(150);
+
+        // Enrichment and the scanner overwrite `<id>.jpg` under the same name.
+        const replacement = await sharp({
+            create: { width: 320, height: 200, channels: 3, background: { r: 0, g: 0, b: 250 } },
+        }).jpeg().toBuffer();
+        await fs.promises.writeFile(original, replacement);
+        const later = new Date(Date.now() + 5000);
+        await fs.promises.utimes(original, later, later);
+
+        expect(await getOrCreateNativeCoverVariant(original, 64)).toBe(target);
+        // Read the bytes: sharp caches decoded files by name.
+        const after = await sharp(await fs.promises.readFile(target)).stats();
+        expect(after.dominant.b).toBeGreaterThan(200);
+    });
+
+    it("reuses a variant that is newer than its original", async () => {
+        const original = path.join(covers, "steady.jpg");
+        await fs.promises.writeFile(original, jpeg);
+        await getOrCreateNativeCoverVariant(original, 72);
+        const spy = jest.spyOn(imageStorage, "resizeImageBuffer");
+        try {
+            await getOrCreateNativeCoverVariant(original, 72);
+            expect(spy).not.toHaveBeenCalled();
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it("removeNativeCoverVariants deletes only that cover's resized copies", async () => {
+        const original = path.join(covers, "drop.jpg");
+        await fs.promises.writeFile(original, jpeg);
+        await getOrCreateNativeCoverVariant(original, 40);
+        await getOrCreateNativeCoverVariant(original, 50);
+        await fs.promises.writeFile(path.join(covers, "drop2_w40.jpg"), jpeg);
+        await imageStorage.removeNativeCoverVariants(original);
+        const names = await fs.promises.readdir(covers);
+        expect(names.filter((n) => n.startsWith("drop_w"))).toEqual([]);
+        expect(names).toContain("drop.jpg");
+        expect(names).toContain("drop2_w40.jpg");
+    });
+
     it("rejects invalid widths and never writes cache files for them", async () => {
         const original = path.join(covers, "invalid.jpg");
         await fs.promises.writeFile(original, jpeg);
