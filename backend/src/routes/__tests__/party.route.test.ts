@@ -16,6 +16,7 @@ jest.mock("../../services/imageStorage", () => ({
     getLocalImagePath: (id: string) => (id === "native:albums/party.jpg" ? mockCoverFile : null),
     getResizedImagePath: () => null,
     getCanonicalCoverFilePath: () => null,
+    detectImageFileContentType: jest.requireActual("../../services/imageStorage").detectImageFileContentType,
 }));
 
 import fs from "fs";

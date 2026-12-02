@@ -17,6 +17,7 @@ jest.mock("../../services/imageStorage", () => ({
     getLocalImagePath: jest.fn(),
     getResizedImagePath: jest.fn(),
     getCanonicalCoverFilePath: jest.fn(),
+    detectImageFileContentType: jest.requireActual("../../services/imageStorage").detectImageFileContentType,
 }));
 jest.mock("../../services/audioStreaming", () => ({
     getAudioStreamingService: jest.fn(),
