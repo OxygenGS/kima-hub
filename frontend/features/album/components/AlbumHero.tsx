@@ -64,6 +64,11 @@ export function AlbumHero({
                         _hasUserOverrides: displayData.hasUserOverrides,
                     }}
                     onSave={async () => { await onReload(); }}
+                    artwork={{
+                        name: displayData.title,
+                        currentValue: displayData.coverUrl ?? album.coverArt ?? null,
+                        hasOverride: !!album.userCoverUrl,
+                    }}
                 />
             }
             meta={

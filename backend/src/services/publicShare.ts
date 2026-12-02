@@ -2,6 +2,7 @@
 // stays private until it is added to a list below.
 
 import { prisma } from "../utils/db";
+import { effectiveAlbumCover } from "../utils/effectiveArtwork";
 
 const albumTrackFields = {
     id: true,
@@ -20,6 +21,8 @@ const trackFields = {
             title: true,
             displayTitle: true,
             coverUrl: true,
+            // Read only to compute the effective cover; never sent as its own field.
+            userCoverUrl: true,
             artist: { select: { name: true, displayName: true } },
         },
     },
@@ -39,7 +42,7 @@ function publicTrack(track: TrackRow) {
         discSubtitle: track.discSubtitle,
         album: {
             title: track.album.displayTitle || track.album.title,
-            coverUrl: track.album.coverUrl,
+            coverUrl: effectiveAlbumCover(track.album),
             artist: { name: track.album.artist.displayName || track.album.artist.name },
         },
     };
@@ -58,6 +61,8 @@ export async function loadPublicAlbum(id: string) {
             title: true,
             displayTitle: true,
             coverUrl: true,
+            // Read only to compute the effective cover; never sent as its own field.
+            userCoverUrl: true,
             artist: { select: { name: true, displayName: true } },
             tracks: {
                 orderBy: [{ discNumber: { sort: "asc", nulls: "first" } }, { trackNo: "asc" }],
@@ -69,7 +74,7 @@ export async function loadPublicAlbum(id: string) {
     return {
         id: album.id,
         title: album.displayTitle || album.title,
-        coverUrl: album.coverUrl,
+        coverUrl: effectiveAlbumCover(album),
         artist: { name: album.artist.displayName || album.artist.name },
         tracks: album.tracks.map((t) => ({
             id: t.id,

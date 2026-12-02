@@ -26,6 +26,7 @@ import pLimit from "p-limit";
 import { toAudioFeaturesDTO } from "../../utils/audioFeatures";
 import { LINKED_OUT_REFUSAL, isBehindLinkOut, resolveWithinMusicRoot } from "./trackPath";
 import { parseLimit } from "./paging";
+import { effectiveAlbumCover, effectiveArtistHero } from "../../utils/effectiveArtwork";
 import { findArtistArtwork, withAlbumArtwork } from "../../services/artwork";
 import { listenBrainzService } from "../../services/listenBrainz";
 import { deezerService } from "../../services/deezer";
@@ -117,7 +118,7 @@ async function resolveSimilarArtists(similar: SimilarArtistSource[]) {
 
       // A saved custom portrait takes precedence over automatic enrichment.
       // Matching a normalized local name avoids unnecessary remote art calls.
-      let image = libraryArtist?.userHeroUrl || libraryArtist?.heroUrl || null;
+      let image = effectiveArtistHero(libraryArtist);
       if (!image) {
         image =
           (await findArtistArtwork({ name: s.name, mbid: s.mbid || undefined }))
@@ -441,7 +442,7 @@ router.get("/artists/:id", async (req, res) => {
     const artistAlbums = artist.albums.map((album) => {
       // The initial overview already uses user-selected covers. Preserve
       // that choice when the full details replace the overview in the UI.
-      const displayCover = album.userCoverUrl || album.coverUrl;
+      const displayCover = effectiveAlbumCover(album);
       return {
         ...album,
         tracks: album.tracks.map((track) => ({
@@ -471,7 +472,7 @@ router.get("/artists/:id", async (req, res) => {
           audioFeatures: toAudioFeaturesDTO(t),
         })),
         owned: true,
-        coverArt: album.userCoverUrl || album.coverUrl,
+        coverArt: effectiveAlbumCover(album),
         source: "database" as const,
       }));
 
@@ -766,7 +767,7 @@ router.get("/artists/:id", async (req, res) => {
             // The legacy listen-count SQL returns an automatic cover. The
             // already loaded Album row also contains a manual override.
             const savedAlbum = albumById.get(t.albumId);
-            const displayCover = savedAlbum?.userCoverUrl || savedAlbum?.coverUrl || t.albumCoverUrl;
+            const displayCover = effectiveAlbumCover(savedAlbum) || t.albumCoverUrl;
             return {
               ...t,
               playCount: Number(t.playCount),
@@ -911,7 +912,7 @@ router.get("/artists/:id", async (req, res) => {
     // Artist and all of its scalar fields were loaded at the start of this
     // request. Do not query the same Artist a second time in dataCache when
     // an image is already saved; only missing artwork needs provider fallback.
-    const savedHero = artist.userHeroUrl ?? artist.heroUrl;
+    const savedHero = effectiveArtistHero(artist);
     const heroImage = savedHero
       ? Promise.resolve(savedHero)
       : dataCacheService.getArtistImage(artist.id, artist.name, effectiveMbid);

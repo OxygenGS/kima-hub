@@ -122,7 +122,7 @@ describe("shared cover art scope", () => {
         expect((await cover("native:albums/private.jpg")).status).toBe(403);
         expect(findAlbum).toHaveBeenCalledWith({
             where: { id: "album-1" },
-            select: { coverUrl: true },
+            select: { coverUrl: true, userCoverUrl: true },
         });
         expect(locateCover).not.toHaveBeenCalled();
     });
@@ -141,10 +141,42 @@ describe("shared cover art scope", () => {
         expect(findPlaylistItem).toHaveBeenCalledWith({
             where: {
                 playlistId: "playlist-1",
-                track: { album: { coverUrl: "native:albums/allowed.jpg" } },
+                track: {
+                    album: {
+                        OR: [
+                            { userCoverUrl: "native:albums/allowed.jpg" },
+                            {
+                                AND: [
+                                    { OR: [{ userCoverUrl: null }, { userCoverUrl: "" }] },
+                                    { coverUrl: "native:albums/allowed.jpg" },
+                                ],
+                            },
+                        ],
+                    },
+                },
             },
             select: { id: true },
         });
+    });
+
+    it("serves the admin-chosen cover of a shared album and refuses the replaced automatic one", async () => {
+        findLink.mockResolvedValue({ ...link, entityType: "album", entityId: "album-1" });
+        findAlbum.mockResolvedValue({
+            coverUrl: "native:albums/allowed.jpg",
+            userCoverUrl: "native:user/albums/album-1-abcd1234.jpg",
+        });
+        expect((await cover("native:user/albums/album-1-abcd1234.jpg")).status).toBe(200);
+        expect((await cover("native:albums/allowed.jpg")).status).toBe(403);
+    });
+
+    it("authorizes a shared track against its album's effective cover", async () => {
+        findTrack.mockResolvedValue({
+            album: { coverUrl: "native:albums/allowed.jpg", userCoverUrl: "native:user/albums/a-1.jpg" },
+        });
+        expect((await cover("native:user/albums/a-1.jpg")).status).toBe(200);
+        expect((await cover("native:albums/allowed.jpg")).status).toBe(403);
+        findTrack.mockResolvedValue({ album: { coverUrl: "native:albums/allowed.jpg", userCoverUrl: "" } });
+        expect((await cover("native:albums/allowed.jpg")).status).toBe(200);
     });
 
     it("rejects expired and exhausted share tokens before image lookups", async () => {

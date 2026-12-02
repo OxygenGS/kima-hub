@@ -16,7 +16,7 @@ const ALBUM_IMAGES_DIR = "albums";
 /**
  * Get the base covers directory path
  */
-function getCoversBasePath(): string {
+export function getCoversBasePath(): string {
     return path.join(config.music.transcodeCachePath, "../covers");
 }
 
