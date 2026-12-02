@@ -47,7 +47,8 @@ require_text Dockerfile 'DB_PASSWORD="$(cat /data/secrets/database_password)"' "
 require_text Dockerfile "ALTER ROLE kima WITH PASSWORD" "Legacy AIO role credential is rotated"
 require_text Dockerfile 'host all all 127.0.0.1/32 scram-sha-256' "Postgres loopback TCP uses SCRAM"
 require_text Dockerfile 'host all all 0.0.0.0/0 reject' "Non-loopback PostgreSQL access denied"
-require_text .github/workflows/upstream-v111-implementation-checks.yml 'dependency-security:' "Combined PR must run dependency and secret scan"
+require_text .github/workflows/security.yml 'dependency-audit:' "Every PR must run the dependency and secret scan"
+require_text .github/workflows/security.yml '--ignore-unfixed' "Dependency scan blocks fixable HIGH/CRITICAL findings"
 if grep -Fq -- 'postgresql://kima:kima@' Dockerfile; then
   echo "SECURITY CHECK FAILED: old hardcoded PostgreSQL credential in AIO Dockerfile" >&2
   exit 1
@@ -62,7 +63,7 @@ require_text Dockerfile 'chown -R kimaweb:kimaweb /app/frontend/.next' "Next run
 require_text Dockerfile 'redis-server --bind 127.0.0.1 -::1 --protected-mode yes' "Redis binds exclusively to AIO loopback"
 require_text Dockerfile 'postgres -D /data/postgres -c listen_addresses=localhost' "Persistent Postgres is restricted to loopback even on upgraded volumes"
 require_text Dockerfile 'pg_ctl -D /data/postgres -o "-c listen_addresses=localhost"' "Temporary Postgres migration server stays on loopback"
-require_text .github/ci/v111-aio-runtime-smoke.sh 'check-aio-service-boundaries.sh' "Fresh and restarted AIO runs real service boundary checks"
+require_text .github/ci/aio-runtime-smoke.sh 'check-aio-service-boundaries.sh' "Fresh and restarted AIO runs real service boundary checks"
 require_text .github/ci/aio-real-image-rehearsal.sh 'check-aio-service-boundaries.sh' "v1.10 upgrade checks backend, Redis, Postgres and Next runtime"
 require_text .github/ci/aio-v111-real-image-rehearsal.sh 'check-aio-service-boundaries.sh' "v1.11 upgrade checks backend, Redis, Postgres and Next runtime"
 require_text Dockerfile 'LICENSE.huggingface-transformers-apache-2.0 /app/audio-analyzer-clap/' "Runtime must contain vendored NumPy Apache license"

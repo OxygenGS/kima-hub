@@ -322,7 +322,7 @@ export const RELEASES: Release[] = [
     // release-candidate:1.26.0
     {
         "version": "1.26.0",
-        "title": "Kima Hub 1.26.0 \u2014 Project NOVA",
+        "title": "Kima Hub 1.26.0 \u2014 Kima Flow",
         "summary": "Listen with guided Flow, continuous local queues and private Music DNA feedback; explore new artists and albums on demand, and review possible duplicate recordings safely.",
         "date": "2026-11-17",
         "items": [

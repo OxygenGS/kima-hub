@@ -1,6 +1,6 @@
-# Project NOVA — Kima Flow
+# Kima Flow
 
-**Status: phases 1–6 shipped in published v1.26.0 on 18 November 2026.** Project NOVA is a
+**Status: phases 1–6 shipped in published v1.26.0 on 18 November 2026.** Kima Flow is a
 general-purpose improvement to the independent Kima Hub fork. It is designed
 for any self-hosted deployment, with no special LAN, NAS, mount or provider.
 
@@ -8,7 +8,7 @@ for any self-hosted deployment, with no special LAN, NAS, mount or provider.
 
 The existing Vibe map excels at exploring audio similarity, but its many
 operations and 3D interactions are not the easiest way to simply start a
-listening session. NOVA Flow provides a clear primary experience, keeping
+listening session. Flow provides a clear primary experience, keeping
 the existing map under **Vibe** as an optional advanced visual view.
 
 ## Phase 1 — Guided listening (merged to main in PR #263)
@@ -104,7 +104,7 @@ and **Less like this**. Press the selected option again to undo it.
 - **Bilingual and reversible:** thumbs-up/down controls on the Flow preview
   show the current value. A second click clears it. Failed writes display a
   clear message and do not claim success.
-- **One migration:** this is the first NOVA schema change. Back up the entire
+- **One migration:** this is the first Flow schema change. Back up the entire
   `/data` volume before updating an existing installation, including the
   PostgreSQL database. A database rollback may require restoring the backup.
 

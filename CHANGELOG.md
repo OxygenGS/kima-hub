@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.28.2 — release preparation (unpublished)
+## OxygenGS fork v1.28.2 — released 2026-12-02
 
-Kima Hub v1.28.2 is a security update for the audio analyzer.
+Kima Hub v1.28.2 is a security update for the audio analyzer. The stable image is `ghcr.io/oxygengs/kima-hub:v1.28.2` for native AMD64 and ARM64.
 
 ### Security
 - Every Python BullMQ release pins python-semver 3.1.0, which is affected by CVE-2026-140095 (super-quadratic ReDoS in version parsing, fixed in 3.1.3). The AIO and standalone CLAP images now install semver 3.1.3 after BullMQ, assert the version at build time, and the real-Redis BullMQ Worker integration test verifies the override. The analyzer only parses the version string of Kima's own loopback Redis, so external exposure was low.
@@ -12,6 +12,7 @@ Kima Hub v1.28.2 is a security update for the audio analyzer.
 
 ### Upgrade
 - No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46863212515), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46865534137) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46865774277) succeeded. The preflight recorded 471 HIGH / 17 CRITICAL (AMD64) and 470 HIGH / 17 CRITICAL (ARM64), one HIGH fewer than v1.28.1 per architecture, with zero scanner-listed fixes.
 
 ## OxygenGS fork v1.28.1 — released 2026-12-02
 
@@ -95,7 +96,7 @@ Kima Hub v1.26.0 adds guided local-library Flow mixes, private listening feedbac
 
 ## OxygenGS fork v1.25.0 — released 2026-11-16
 
-The published [v1.25.0 release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.25.0) introduces **Project ONE / Kima Connect** to the independent OxygenGS fork. The stable Docker image is `ghcr.io/oxygengs/kima-hub:v1.25.0` on native AMD64 and ARM64; the `:latest` alias is not automatically promoted.
+The published [v1.25.0 release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.25.0) introduces **Kima Connect** to the independent OxygenGS fork. The stable Docker image is `ghcr.io/oxygengs/kima-hub:v1.25.0` on native AMD64 and ARM64; the `:latest` alias is not automatically promoted.
 
 ### Kima Connect: devices, handoff and remote controls
 - PR #255: discover up to 12 short-lived authenticated Kima browser tabs per account and offer Pause, Previous and Next to another active browser.

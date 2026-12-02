@@ -16,7 +16,7 @@ type Prepared = { key: string; ownerId: string; preview: NovaFlowPreview };
 
 const COPY = {
     en: {
-        title: "Kima Flow", subtitle: "Press play. Let your own music surprise you.",
+        badge: "From your own library", title: "Kima Flow", subtitle: "Press play. Let your own music surprise you.",
         note: "A new way to listen, powered by your library and the Vibe engine.",
         familiar: "My favorites", balanced: "A bit of both", adventurous: "Surprise me",
         energy: "Energy", discovery: "Discovery",
@@ -37,7 +37,7 @@ const COPY = {
         running: "Continuous Flow is active", stop: "Stop automatic Flow",
     },
     nl: {
-        title: "Kima Flow", subtitle: "Druk op afspelen. Laat je eigen muziek je verrassen.",
+        badge: "Uit je eigen bibliotheek", title: "Kima Flow", subtitle: "Druk op afspelen. Laat je eigen muziek je verrassen.",
         note: "Een nieuwe manier om te luisteren, met je bibliotheek en de Vibe-engine.",
         familiar: "Mijn favorieten", balanced: "Van allebei wat", adventurous: "Verras me",
         energy: "Energie", discovery: "Ontdekken",
@@ -190,7 +190,7 @@ export default function FlowPage() {
                 <div className="relative flex items-start justify-between gap-4">
                     <div className="space-y-3">
                         <div className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs font-medium text-brand">
-                            <AudioLines size={14} aria-hidden="true" /> Project NOVA
+                            <AudioLines size={14} aria-hidden="true" /> {text.badge}
                         </div>
                         <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">{text.title}</h1>
                         <p className="max-w-2xl text-base text-[var(--text-secondary)]">{text.subtitle}</p>

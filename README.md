@@ -8,7 +8,7 @@
 
 A self-hosted music experience that combines your own library with intelligent discovery, a polished dark interface, flexible playback and practical tools for managing music. Run it on your own infrastructure, connect the services you choose, and keep control of your collection.
 
-[![Stable release](https://img.shields.io/badge/stable-v1.28.1-ffb000?style=flat-square)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.1)
+[![Stable release](https://img.shields.io/badge/stable-v1.28.2-ffb000?style=flat-square)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.2)
 [![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=flat-square&logo=docker&logoColor=white)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
 [![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-41434f?style=flat-square)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
 [![Languages](https://img.shields.io/badge/UI-English%20%2B%20Dutch-8150a1?style=flat-square)](docs/internationalization.md)
@@ -22,11 +22,14 @@ A self-hosted music experience that combines your own library with intelligent d
 
 </div>
 
+> [!NOTE]
+> **This is an independent community fork.** OxygenGS Kima Hub builds on [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub) but is not an official upstream release, and its version numbers follow their own line. The fork publishes its own image, `ghcr.io/oxygengs/kima-hub`. Moving an existing upstream installation to it is a deliberate switch: follow [safe updates](docs/safe-aio-updates.md) with a verified cold backup first.
+
 ---
 
 ## What's new in v1.28.0
 
-> **Latest update: [v1.28.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.1)** (2 December 2026) — requesting albums from Release Radar works again. No database migration.
+> **Latest updates:** [v1.28.2](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.2) (2 December 2026) patches an audio-analyzer dependency (CVE-2026-140095). [v1.28.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.1) made requesting albums from Release Radar work again. Neither adds a database migration.
 
 [**v1.28.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.0) Released on **1 December 2026** for native Linux AMD64 and ARM64.
 
@@ -43,11 +46,10 @@ The audio workspace is experimental and desktop-only. Beat guidance adjusts over
 
 ## Quick start
 
-**Current stable release:** [v1.28.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.1)
+**Current stable release:** [v1.28.2](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.2)
 
-**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.28.1`
+**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.28.2`
 
-**Unpublished release candidate:** [v1.28.2](CHANGELOG.md) — security update for an audio-analyzer dependency, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.28.1.
 
 
 
@@ -64,7 +66,7 @@ docker run -d \
   -p 3030:3030 \
   --mount type=bind,source=/absolute/path/to/music,target=/music \
   --mount type=volume,source=kima_data,target=/data \
-  ghcr.io/oxygengs/kima-hub:v1.28.1
+  ghcr.io/oxygengs/kima-hub:v1.28.2
 ```
 
 Replace the example music path with your existing library directory. Docker's bind-mount syntax rejects a missing source instead of creating an empty directory. On NAS or DAS storage, independently verify that the intended filesystem is mounted.
@@ -76,11 +78,11 @@ Open `http://localhost:3030` on the Docker host, or the appropriate server addre
 Use the [production Compose example](docker-compose.prod.yml) with an explicit image version and an existing music path:
 
 ```bash
-MUSIC_PATH=/absolute/path/to/music VERSION=v1.28.1 \
+MUSIC_PATH=/absolute/path/to/music VERSION=v1.28.2 \
   docker compose -f docker-compose.prod.yml up -d
 ```
 
-For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.28.1 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
+For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.28.2 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
 
 | Interface or mount | Purpose |
 | :--- | :--- |
@@ -97,7 +99,7 @@ For Dockge, use that production Compose file as your new stack and set the same 
 
 1. Record the current image version and configuration privately. Stop data writers and make a **complete cold backup of /data**.
 2. Verify restoration into a separate volume. Keep the original backup available for rollback.
-3. Select the versioned v1.28.1 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
+3. Select the versioned v1.28.2 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
 4. Verify login, playback, playlists, library data, downloads and integrations before retiring any old backup.
 
 Do not use `docker compose down -v` to update an existing installation. Reverting a Docker image does not reverse a database migration. If rollback requires the original schema, restore the pre-upgrade data into an independent volume before starting the older image.
@@ -172,7 +174,7 @@ Use responsive desktop and mobile layouts, install Kima as a PWA through a compa
 
 **Kima Connect** discovers active Kima browsers belonging to the same account. Use remote playback controls or offer a queue handoff; the receiving browser must explicitly choose **Play here**. Kima Connect is not synchronized multiroom audio or remote control of third-party OpenSubsonic clients.
 
-[Kima Connect guide](docs/project-one.md) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
+[Kima Connect guide](docs/kima-connect.md) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
 
 Repository screenshots illustrate existing product features and may not reflect every detail of the current release.
 
@@ -233,11 +235,11 @@ The experimental Downtify connector was retired in v1.21.0. Previously imported 
 
 ## Security and release quality
 
-The versioned v1.28.1 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46765051805), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46767937244) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46767989964).
+The versioned v1.28.2 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46863212515), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46865534137) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46865774277).
 
 The tested source also passed backend/frontend checks, Security E2E, real-browser EN/NL playback and DJ timing checks, database migration and recovery, and actual historical upstream-image upgrade and rollback on synthetic test data. These tests are not a guarantee for every real installation or external service.
 
-**Residual vulnerabilities remain:** the native v1.28.1 preflight reported **472 HIGH / 17 CRITICAL** findings on AMD64 and **471 HIGH / 17 CRITICAL** on ARM64, with no scanner-listed patched version. The same counts as v1.28.0; the increase from v1.27.0 comes from newly published advisories against unchanged Debian packages, mainly `CVE-2026-135736` in FFmpeg 5.1.9 (nine packages). The same advisories therefore also apply to v1.27.0. Publication and passing policy checks do not establish that the findings are safe or unreachable.
+**Residual vulnerabilities remain:** the native v1.28.2 preflight reported **471 HIGH / 17 CRITICAL** findings on AMD64 and **470 HIGH / 17 CRITICAL** on ARM64, with no scanner-listed patched version. The fixable python-semver finding is resolved; the increase from v1.27.0 comes from newly published advisories against unchanged Debian packages, mainly `CVE-2026-135736` in FFmpeg 5.1.9 (nine packages). The same advisories therefore also apply to v1.27.0. Publication and passing policy checks do not establish that the findings are safe or unreachable.
 
 Use a versioned image, restrict unnecessary public exposure, keep the host and reverse proxy updated, protect credentials, and verify separately restorable cold backups. Do not rely on the moving `:latest` alias; Kima does not promote it automatically. Publishing a release never upgrades existing installations on its own.
 
@@ -251,15 +253,13 @@ Use a versioned image, restrict unnecessary public exposure, keep the host and r
 | [Using Kima](docs/using-kima.md) | [Administration](docs/administration.md) |
 | [Integrations](docs/integrations.md) | [Library health and repairs](docs/library-doctor.md) |
 | [OpenSubsonic clients](docs/subsonic.md) | [Image security](docs/image-security.md) |
-| [Kima Connect](docs/project-one.md) | [Backup and rollback](docs/safe-aio-updates.md) |
+| [Kima Connect](docs/kima-connect.md) | [Backup and rollback](docs/safe-aio-updates.md) |
 | [English and Dutch](docs/internationalization.md) | [Redis recovery](docs/redis-recovery.md) |
 | [User permissions](docs/user-permissions.md) | [Optional GPU acceleration](docs/gpu.md) |
 | [Branding](docs/instance-branding.md) | [Development](docs/development.md) |
 | [Changelog](CHANGELOG.md) | [Upstream compatibility](docs/upstream-compatibility.md) |
 
-## About the fork
-
-OxygenGS Kima Hub is an independent community fork of [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub), not an official upstream release. The goal is a more polished and capable self-hosted listening experience while retaining practical compatibility with upstream improvements and independent installations.
+## Contributing and license
 
 Contributions and reproducible bug reports are welcome. See [contributing](CONTRIBUTING.md) and [issues](https://github.com/OxygenGS/kima-hub/issues). Do not include server addresses, credentials, database backups or private installation details in public reports.
 

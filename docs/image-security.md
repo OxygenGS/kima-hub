@@ -2,7 +2,20 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.28.1 — current published release (2 December 2026)
+## v1.28.2 — current published release (2 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46863212515) passed on source commit `35b902634c63216c7518706ace953f15952cf5c8`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46865534137) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46865774277) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.28.2`.
+
+| Native v1.28.2 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 471 | 17 | 0 |
+| linux/arm64 | 470 | 17 | 0 |
+
+v1.28.2 resolves the fixable python-semver finding `CVE-2026-140095` (ReDoS in version parsing). Every Python BullMQ release pins semver 3.1.0, so the image installs semver 3.1.3 after BullMQ, asserts the version at build time and verifies it in the real-Redis BullMQ Worker test. The CRITICAL advisory list is unchanged from v1.28.0, including `CVE-2026-135736` in Debian FFmpeg; the reachability review below still applies. These are preflight-image measurements, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/46863212515) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.2)
+
+## Historical: v1.28.1 — published 2 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46765051805) passed on source commit `649352b076b6414310b110d3424989d530fdc049`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46767937244) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46767989964) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.28.1`.
 

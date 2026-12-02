@@ -99,7 +99,7 @@ The published v1.27.0 source also passed the actual historical upstream `chevron
 
 ## Upgrading to v1.28.x
 
-v1.28.0 adds the additive `PlaylistCustomCover` and `TrackDjCue` tables; v1.28.1 adds no further migration. Keep the complete cold pre-upgrade data snapshot, the existing Compose/Dockge identity and media mounts. Both releases passed fresh-migration and actual-image upgrade/independent-rollback rehearsals on synthetic data in CI; that does not establish recovery of a particular real library, so verify your own restore before upgrading. Rolling back from v1.28.x to v1.27.0 requires restoring the pre-upgrade `/data` copy.
+v1.28.0 adds the additive `PlaylistCustomCover` and `TrackDjCue` tables; v1.28.1 and v1.28.2 add no further migration. Keep the complete cold pre-upgrade data snapshot, the existing Compose/Dockge identity and media mounts. Both releases passed fresh-migration and actual-image upgrade/independent-rollback rehearsals on synthetic data in CI; that does not establish recovery of a particular real library, so verify your own restore before upgrading. Rolling back from v1.28.x to v1.27.0 requires restoring the pre-upgrade `/data` copy.
 
 ## Login failure after disk exhaustion
 

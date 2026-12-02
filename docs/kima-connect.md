@@ -1,6 +1,6 @@
-# Project ONE — Kima Connect
+# Kima Connect
 
-Project ONE is a staged improvement to the **OxygenGS fork**, designed for any
+Kima Connect is a staged improvement to the **OxygenGS fork**, designed for any
 self-hosted Kima deployment. It does not assume a particular NAS, hostname,
 Docker volume, reverse proxy, IP address or external subscription service.
 

@@ -1,4 +1,4 @@
-name: Fork Compatibility and Native AIO Checks
+name: Native AIO Checks
 
 on:
   pull_request:
@@ -41,43 +41,13 @@ jobs:
             );
             core.setOutput('fast_ui', String(fast));
             core.info(fast ? 'Frontend-only UI: skip costly image jobs.' : 'Run full image validation.');
-  dependency-security:
-    name: Fixable dependency vulnerabilities and committed secrets
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install pinned Trivy scanner
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: v0.74.0
-          cache: true
-      - name: Block fixable HIGH/CRITICAL findings and secrets
-        run: |
-          trivy fs \
-            --scanners vuln,secret \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --ignorefile .trivyignore \
-            --exit-code 1 \
-            --format table \
-            .
-      - name: Report container configuration findings for human review
-        if: always()
-        run: |
-          trivy config \
-            --severity HIGH,CRITICAL \
-            --exit-code 0 \
-            --format table \
-            . >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
-
   fork-safety:
-    name: Verify fork guards survived v1.11 source merge
+    name: Fork security guards and release tooling
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Assert fork-specific security, branding and locale wiring
-        run: bash .github/ci/check-v111-security-guards.sh
+        run: bash .github/ci/check-fork-security-guards.sh
       - name: Validate proposed fork version and publishing guard
         run: |
           python3 .github/ci/check-release-metadata.py --self-test
@@ -86,186 +56,13 @@ jobs:
           python3 .github/ci/prepare-release-candidate.py --self-test
           python3 .github/ci/check-approved-preflight.py --self-test
 
-  frontend:
-    name: Updated v1.11 frontend typecheck lint and unit tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-      - name: TypeScript
-        working-directory: frontend
-        run: npm run typecheck
-      - name: ESLint
-        working-directory: frontend
-        run: npm run lint
-      - name: Unit and translation parity checks
-        working-directory: frontend
-        run: npx vitest run
-
-  backend:
-    name: Updated v1.11 backend Prisma and TypeScript
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      DATABASE_URL: postgresql://test:test@localhost:5435/isolated
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - name: Install backend
-        working-directory: backend
-        run: npm ci --no-audit --no-fund
-      - name: Verify fork and upstream Prisma types
-        working-directory: backend
-        run: |
-          npx prisma validate
-          npx prisma generate
-      - name: Typecheck v1.11 backend source (must be fixed before release)
-        working-directory: backend
-        run: npm run typecheck
-      - name: Verify compiled backend build
-        working-directory: backend
-        run: npm run build
-
-  language-browser:
-    name: EN/NL browser switching on v1.11 implementation
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend and Chromium
-        working-directory: frontend
-        run: |
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
-      - name: Verify login/onboarding and language preferences
-        working-directory: frontend
-        env:
-          CI: "true"
-          NEXT_TELEMETRY_DISABLED: "1"
-        run: npx playwright test --config playwright.public-locale.config.ts
-      - name: Attach browser failures
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: v111-implementation-language-errors
-          path: frontend/test-results/
-          retention-days: 7
-
-  music-permissions-http:
-    name: Real middleware and HTTP acquisition permission regression
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
-        env:
-          POSTGRES_USER: test
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: v111_music_tests
-        ports:
-          - 5437:5432
-        options: >-
-          --health-cmd "pg_isready -U test -d v111_music_tests"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 8
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-    env:
-      DATABASE_URL: postgresql://test:test@localhost:5437/v111_music_tests
-      REDIS_URL: redis://localhost:6379
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - name: Install backend and generate current Prisma Client
-        working-directory: backend
-        run: |
-          npm ci --no-audit --no-fund
-          npx prisma generate
-          npx prisma migrate deploy
-      - name: Verify actual role checks and request handling with Jest / Supertest
-        working-directory: backend
-        run: npm test -- --runInBand --runTestsByPath src/middleware/__tests__/musicPermissions.test.ts src/routes/__tests__/downloadsCreate.route.test.ts src/routes/__tests__/auth.route.test.ts src/routes/__tests__/discoverGenerateJobHash.route.test.ts src/routes/__tests__/discoverRetryUnavailable.route.test.ts src/routes/__tests__/soulseekPermissions.route.test.ts src/routes/__tests__/releasesDownloadPermissions.route.test.ts src/routes/__tests__/offlinePermissions.route.test.ts src/routes/subsonic/__tests__/downloadPermissions.route.test.ts src/routes/subsonic/__tests__/compatAlwaysAnswers.route.test.ts src/routes/__tests__/shareCoverPermissions.route.test.ts src/routes/__tests__/share.route.test.ts src/routes/__tests__/shareStreamContainment.route.test.ts src/services/__tests__/imageStorage.test.ts src/routes/library/__tests__/trackPath.test.ts src/routes/__tests__/canonicalMusicStreams.route.test.ts
-
-  all-backend-tests:
-    name: Full v1.11 backend Jest suite on disposable Postgres and Redis
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
-        env:
-          POSTGRES_USER: test
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: v111_full_backend
-        ports:
-          - 5438:5432
-        options: >-
-          --health-cmd "pg_isready -U test -d v111_full_backend"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 8
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-    env:
-      DATABASE_URL: postgresql://test:test@localhost:5438/v111_full_backend
-      REDIS_URL: redis://localhost:6379
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - name: Install and migrate disposable full-suite database
-        working-directory: backend
-        run: |
-          npm ci --no-audit --no-fund
-          npx prisma generate
-          npx prisma migrate deploy
-      - name: Provide Python and pip for verified FFmpeg test binary
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Ensure FFmpeg is available for real-audio canary
-        shell: bash
-        run: bash .github/ci/install-test-ffmpeg.sh
-      - name: Run all backend Jest tests with upstream v1.11 code
-        working-directory: backend
-        run: npm test -- --passWithNoTests --testPathIgnorePatterns="webhookEventStore"
-
   aio-image-build:
-    name: Build actual v1.11 AIO Docker image (strictly no push)
+    name: AMD64 AIO image, boot and browser smoke (strictly no push)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: read
-    # Image builds start alongside the frontend/backend suites; all remain required.
+    # Frontend, backend and browser suites run in PR Checks / Public Language UI.
     needs: [change-scope, fork-safety]
     if: needs.change-scope.outputs.fast_ui != 'true'
     steps:
@@ -282,7 +79,7 @@ jobs:
       - name: Start Playwright install in the background (overlaps the image build)
         run: bash .github/ci/playwright-prewarm.sh start
       - uses: docker/setup-buildx-action@v3
-      - name: Build full merged v1.11 image locally (no registry, no push)
+      - name: Build AIO image locally (no registry, no push)
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -295,15 +92,15 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Wait for background Playwright install
         run: bash .github/ci/playwright-prewarm.sh wait
-      - name: Boot and exercise disposable merged v1.11 AIO
+      - name: Boot and exercise disposable AIO
         shell: bash
         timeout-minutes: 35
-        run: AIO_SMOKE_WITH_CLAP=1 bash .github/ci/v111-aio-runtime-smoke.sh
+        run: AIO_SMOKE_WITH_CLAP=1 bash .github/ci/aio-runtime-smoke.sh
       - name: Retain actual application browser evidence (synthetic data only)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v113-application-browser-amd64
+          name: aio-browser-evidence-amd64
           path: frontend/test-results/release-ui/
           if-no-files-found: warn
           retention-days: 7
@@ -325,7 +122,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       # Same build inputs as the browser job: both load the identical image
       # from the shared cache, so the rehearsals and scans test the same build.
-      - name: Build full merged v1.11 image locally (no registry, no push)
+      - name: Build AIO image locally (no registry, no push)
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -356,11 +153,11 @@ jobs:
             --severity HIGH,CRITICAL \
             --exit-code 0 \
             --format json \
-            --output "$RUNNER_TEMP/v111-image-vulnerabilities-amd64.json" \
+            --output "$RUNNER_TEMP/aio-image-vulnerabilities-amd64.json" \
             kima-hub:aio-ci-smoke
           python3 .github/ci/evaluate-image-vulnerabilities.py --self-test
           python3 .github/ci/evaluate-image-vulnerabilities.py \
-            "$RUNNER_TEMP/v111-image-vulnerabilities-amd64.json" amd64
+            "$RUNNER_TEMP/aio-image-vulnerabilities-amd64.json" amd64
       - name: Scan assembled amd64 AIO for embedded secrets
         timeout-minutes: 15
         run: |
@@ -376,32 +173,32 @@ jobs:
           python3 .github/ci/inventory-critical-image-packages.py --self-test
           docker run --rm -i --entrypoint python3 kima-hub:aio-ci-smoke - \
             < .github/ci/inventory-critical-image-packages.py \
-            > "$RUNNER_TEMP/v111-critical-runtime-packages-amd64.json"
+            > "$RUNNER_TEMP/aio-critical-runtime-packages-amd64.json"
       - name: Retain amd64 critical-package dependency evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v111-critical-runtime-packages-amd64
-          path: ${{ runner.temp }}/v111-critical-runtime-packages-amd64.json
+          name: aio-critical-runtime-packages-amd64
+          path: ${{ runner.temp }}/aio-critical-runtime-packages-amd64.json
           if-no-files-found: warn
           retention-days: 14
       - name: Retain amd64 image scan evidence for manual release review
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v111-aio-image-vulnerabilities-amd64
-          path: ${{ runner.temp }}/v111-image-vulnerabilities-amd64.json
+          name: aio-image-vulnerabilities-amd64
+          path: ${{ runner.temp }}/aio-image-vulnerabilities-amd64.json
           if-no-files-found: warn
           retention-days: 14
 
 
   arm64-image-build:
-    name: Build v1.11 AIO linux/arm64 image (no push)
+    name: ARM64 AIO image and smoke (strictly no push)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 120
     permissions:
       contents: read
-    # Image builds start alongside the frontend/backend suites; all remain required.
+    # Frontend, backend and browser suites run in PR Checks / Public Language UI.
     needs: [change-scope, fork-safety]
     if: needs.change-scope.outputs.fast_ui != 'true'
     steps:
@@ -441,12 +238,12 @@ jobs:
         timeout-minutes: 35
         run: |
           test "$(docker image inspect kima-hub:aio-ci-smoke --format '{{.Architecture}}')" = arm64
-          AIO_SMOKE_WITH_CLAP=1 bash .github/ci/v111-aio-runtime-smoke.sh
+          AIO_SMOKE_WITH_CLAP=1 bash .github/ci/aio-runtime-smoke.sh
       - name: Retain actual application browser evidence (synthetic data only)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v113-application-browser-arm64
+          name: aio-browser-evidence-arm64
           path: frontend/test-results/release-ui/
           if-no-files-found: warn
           retention-days: 7
@@ -458,11 +255,11 @@ jobs:
             --severity HIGH,CRITICAL \
             --exit-code 0 \
             --format json \
-            --output "$RUNNER_TEMP/v111-image-vulnerabilities-arm64.json" \
+            --output "$RUNNER_TEMP/aio-image-vulnerabilities-arm64.json" \
             kima-hub:aio-ci-smoke
           python3 .github/ci/evaluate-image-vulnerabilities.py --self-test
           python3 .github/ci/evaluate-image-vulnerabilities.py \
-            "$RUNNER_TEMP/v111-image-vulnerabilities-arm64.json" arm64
+            "$RUNNER_TEMP/aio-image-vulnerabilities-arm64.json" arm64
       - name: Scan assembled arm64 AIO for embedded secrets
         timeout-minutes: 15
         run: |
@@ -478,20 +275,20 @@ jobs:
           python3 .github/ci/inventory-critical-image-packages.py --self-test
           docker run --rm -i --entrypoint python3 kima-hub:aio-ci-smoke - \
             < .github/ci/inventory-critical-image-packages.py \
-            > "$RUNNER_TEMP/v111-critical-runtime-packages-arm64.json"
+            > "$RUNNER_TEMP/aio-critical-runtime-packages-arm64.json"
       - name: Retain arm64 critical-package dependency evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v111-critical-runtime-packages-arm64
-          path: ${{ runner.temp }}/v111-critical-runtime-packages-arm64.json
+          name: aio-critical-runtime-packages-arm64
+          path: ${{ runner.temp }}/aio-critical-runtime-packages-arm64.json
           if-no-files-found: warn
           retention-days: 14
       - name: Retain arm64 image scan evidence for manual release review
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v111-aio-image-vulnerabilities-arm64
-          path: ${{ runner.temp }}/v111-image-vulnerabilities-arm64.json
+          name: aio-image-vulnerabilities-arm64
+          path: ${{ runner.temp }}/aio-image-vulnerabilities-arm64.json
           if-no-files-found: warn
           retention-days: 14
