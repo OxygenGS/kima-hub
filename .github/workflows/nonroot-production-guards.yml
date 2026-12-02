@@ -5,7 +5,7 @@ on:
     paths:
       - Dockerfile
       - runtime/**
-      - .github/ci/v111-aio-runtime-smoke.sh
+      - .github/ci/aio-runtime-smoke.sh
       - .github/ci/check-aio-service-boundaries.sh
       - .github/workflows/nonroot-production-guards.yml
 permissions:
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           test "$(grep -Fc 'python3 /app/nonroot-services.py configure' Dockerfile)" = 1
           grep -Fq 'COPY runtime/nonroot_services.py /app/nonroot-services.py' Dockerfile
-          grep -Fq 'docker exec "$name" python3 /app/nonroot-services.py audit' .github/ci/v111-aio-runtime-smoke.sh
+          grep -Fq 'docker exec "$name" python3 /app/nonroot-services.py audit' .github/ci/aio-runtime-smoke.sh
           if grep -nE 'KIMA_NONROOT_EXPERIMENT|nonroot-experiment\.py' runtime/nonroot_services.py Dockerfile; then
             echo 'Prototype activation leaked into production source' >&2
             exit 1

@@ -119,7 +119,7 @@ jobs:
               run: npm run lint
 
     typecheck:
-        name: TypeScript Typecheck
+        name: TypeScript Typecheck and backend build
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@v4
@@ -142,11 +142,14 @@ jobs:
                   cache: "npm"
                   cache-dependency-path: backend/package-lock.json
 
-            - name: Typecheck backend
+            - name: Validate Prisma schema, typecheck and build backend
               working-directory: backend
               run: |
                   npm ci
+                  npx prisma validate
+                  npx prisma generate
                   npm run typecheck
+                  npm run build
 
     unit-tests:
         name: Backend Unit Tests
@@ -253,40 +256,11 @@ jobs:
               timeout-minutes: 2
               run: python services/audio-analyzer-clap/test_bullmq_worker_integration.py
 
-    build-docker:
-        name: Docker Build Check
-        runs-on: ubuntu-24.04
-        # Builds run in parallel with lint/typecheck/unit tests: every job is
-        # still required, but the image no longer waits for unrelated checks.
-        needs: [change-scope]
-        if: needs.change-scope.outputs.fast_ui != 'true'
-        steps:
-            - uses: actions/checkout@v4
-
-            - name: Validate fork Compose installation and update examples
-              run: bash .github/ci/check-fork-compose.sh
-
-            - name: Set up Docker Buildx
-              uses: docker/setup-buildx-action@v3
-
-            - name: Build Docker image (no push)
-              uses: docker/build-push-action@v5
-              with:
-                  context: .
-                  push: false
-                  tags: kima:pr-check
-                  # Reuse a warm cache if available, but never export the very
-                  # large ML/image layers from a PR dry-build: a cache blob
-                  # upload failure must not obscure a successful Docker build.
-                  # Native AMD64/ARM64 and stable publish jobs keep their own
-                  # independent build/scan gates.
-                  cache-from: type=gha
-
     aio-smoke:
         name: All-in-One Fresh-Install Smoke Test
         runs-on: ubuntu-24.04
         timeout-minutes: 90
-        # Builds its own loadable image, so it does not wait for build-docker.
+        # Builds and loads its own image in parallel with the other checks.
         needs: [change-scope]
         if: needs.change-scope.outputs.fast_ui != 'true'
         permissions:

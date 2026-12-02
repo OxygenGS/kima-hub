@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Real but completely disposable v1.11 fork AIO runtime smoke.
+# Real but completely disposable fork AIO runtime smoke.
 # This script NEVER accepts a remote host, Docker registry, host data mount,
 # or production credentials. It runs only on GitHub-hosted CI.
 set -euo pipefail
@@ -83,7 +83,7 @@ wait_ready() {
     curl -fsS --max-time 25 "$url/onboarding" -o /dev/null
 }
 
-echo "---- Boot actual fresh merged v1.11 AIO with empty data and music ----"
+echo "---- Boot actual fresh AIO with empty data and music ----"
 start_aio
 wait_ready
 assert_clap_started
