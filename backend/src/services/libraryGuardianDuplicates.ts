@@ -1,5 +1,5 @@
 /**
- * Project NOVA Library Guardian — read-only duplicate-recording candidates.
+ * Library Guardian — read-only duplicate-recording candidates.
  *
  * This report uses indexed scan metadata and MusicBrainz recording identity.
  * Equal recording IDs, close durations and matching *acoustic fingerprints*

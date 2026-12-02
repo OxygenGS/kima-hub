@@ -166,7 +166,7 @@ const dutch: Record<string, VersionCopy> = {
     // release-candidate:1.26.0
     "1.26.0": {
         "titles": {
-            "Kima Hub 1.26.0 \u2014 Project NOVA": "Kima Hub 1.26.0 \u2014 Project NOVA"
+            "Kima Hub 1.26.0 \u2014 Kima Flow": "Kima Hub 1.26.0 \u2014 Kima Flow"
         },
         "summaries": {
             "Listen with guided Flow, continuous local queues and private Music DNA feedback; explore new artists and albums on demand, and review possible duplicate recordings safely.": "Luister met de vernieuwde Kima Flow, automatisch aangevulde lokale wachtrijen en persoonlijke Music DNA-voorkeuren. Ontdek artiesten en albums op aanvraag en controleer mogelijke dubbele opnamen veilig."

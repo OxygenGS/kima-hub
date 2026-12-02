@@ -95,7 +95,7 @@ Kima Hub v1.26.0 adds guided local-library Flow mixes, private listening feedbac
 
 ## OxygenGS fork v1.25.0 — released 2026-11-16
 
-The published [v1.25.0 release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.25.0) introduces **Project ONE / Kima Connect** to the independent OxygenGS fork. The stable Docker image is `ghcr.io/oxygengs/kima-hub:v1.25.0` on native AMD64 and ARM64; the `:latest` alias is not automatically promoted.
+The published [v1.25.0 release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.25.0) introduces **Kima Connect** to the independent OxygenGS fork. The stable Docker image is `ghcr.io/oxygengs/kima-hub:v1.25.0` on native AMD64 and ARM64; the `:latest` alias is not automatically promoted.
 
 ### Kima Connect: devices, handoff and remote controls
 - PR #255: discover up to 12 short-lived authenticated Kima browser tabs per account and offer Pause, Previous and Next to another active browser.

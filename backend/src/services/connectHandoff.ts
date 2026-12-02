@@ -1,5 +1,5 @@
 /**
- * Project ONE / stage 2: explicit, short-lived playback handoff.
+ * Kima Connect stage 2: explicit, short-lived playback handoff.
  *
  * A source offers only library track identifiers and an approximate seek position.
  * The target must explicitly press Play; the source stops only when the target

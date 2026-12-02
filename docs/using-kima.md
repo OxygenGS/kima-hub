@@ -73,7 +73,7 @@ make a complete cold backup of the AIO volume, and verify that it restores
 into a separate volume. Reverting only the image does not undo a migration.
 See [safe AIO updates](safe-aio-updates.md).
 
-[Flow technical documentation](project-nova.md).
+[Flow technical documentation](kima-flow.md).
 
 ## Library Guardian (v1.26.0)
 

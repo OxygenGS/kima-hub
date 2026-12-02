@@ -1,5 +1,5 @@
 /**
- * Project NOVA Discovery Radar: read-only, user-requested external discovery.
+ * Kima Flow Discovery Radar: read-only, user-requested external discovery.
  *
  * Only a playable indexed library track may be used as a seed. Every result
  * comes from existing ListenBrainz/Deezer artist-similarity sources; Kima
