@@ -117,7 +117,7 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                     >
                         {t("Skip to main content")}
                     </a>
-                    <div className="relative h-screen bg-surface-0 overflow-hidden flex flex-col">
+                    <div className="relative h-screen bg-surface-0 overflow-clip flex flex-col">
                         <NowPlayingGlow at="70% 0%" />
                         <MediaControlsHandler />
                     <WhatsNewGate />
@@ -168,7 +168,7 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                 {/* Sidebar on the left at full height; the right column holds the
                     utility bar, the page, the activity panel and the player dock. */}
                 <div
-                    className="h-screen bg-surface-0 overflow-hidden flex"
+                    className="h-screen bg-surface-0 overflow-clip flex"
                     style={{ paddingTop: "var(--titlebar-height, 0px)" }}
                 >
                     <MediaControlsHandler />
