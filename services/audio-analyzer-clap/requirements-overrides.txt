@@ -1,0 +1,6 @@
+# Security overrides installed with `pip install --no-deps` AFTER requirements.txt.
+# Every BullMQ release (up to 3.7.0) pins semver==3.1.0 exactly, which is affected
+# by CVE-2026-140095 (ReDoS in version parsing, fixed in 3.1.3). The patch release
+# keeps the same API; the BullMQ Worker integration test runs against it.
+# Remove this override once BullMQ pins a fixed semver.
+semver==3.1.3

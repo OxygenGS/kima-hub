@@ -141,8 +141,12 @@ RUN pip3 install --no-cache-dir --break-system-packages \
     'yt-dlp>=2024.12.0' \
     'msgpack==1.2.3'
 
-# Check both pins and the Worker import before shipping either architecture.
-RUN python3 -c "import importlib.metadata as m; from bullmq import Worker; assert m.version('msgpack') == '1.2.3'"
+# BullMQ pins semver==3.1.0 (CVE-2026-140095); install the patched 3.1.3 without
+# letting pip downgrade it. Keep aligned with services/audio-analyzer-clap/requirements-overrides.txt.
+RUN pip3 install --no-cache-dir --break-system-packages --no-deps 'semver==3.1.3'
+
+# Check the pins and the Worker import before shipping either architecture.
+RUN python3 -c "import importlib.metadata as m; from bullmq import Worker; assert m.version('msgpack') == '1.2.3'; assert m.version('semver') == '3.1.3'"
 
 # ML dependencies -- ONNX Runtime for CLAP (audio + text) and MusiCNN.
 # Exact versions: the sound vectors and the MusiCNN parity were validated on these, and a
