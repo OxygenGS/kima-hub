@@ -7,6 +7,7 @@ import { rssParserService } from "../services/rss-parser";
 import { parseRangeHeader } from "../utils/rangeParser";
 import { safeError } from "../utils/errors";
 import { validateUrlForFetch } from "../utils/ssrf";
+import { safeAxiosGet, safeAxiosHead, SafeHttpBlockedError } from "../utils/safeHttp";
 import { deezerService, mergeAndDedupePodcasts } from "../services/deezer";
 import axios from "axios";
 import fs from "fs";
@@ -1245,7 +1246,7 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
         let fileSize = episode.fileSize;
         if (!fileSize) {
             try {
-                const headResponse = await axios.head(episode.audioUrl);
+                const headResponse = await safeAxiosHead(episode.audioUrl, { timeout: 10000 });
                 fileSize = upstreamHeaderNumber(headResponse.headers["content-length"]);
                 if (Number.isFinite(fileSize) && fileSize > 0) {
                     await prisma.podcastEpisode.update({
@@ -1281,7 +1282,7 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
                 });
 
                 try {
-                    const response = await axios.get(episode.audioUrl, {
+                    const response = await safeAxiosGet(episode.audioUrl, {
                         headers: { Range: `bytes=${start}-${end}` },
                         responseType: "stream",
                         validateStatus: (status) =>
@@ -1315,6 +1316,10 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
                         logger.debug("    Request aborted by client");
                         return;
                     }
+                    if (rangeError instanceof SafeHttpBlockedError) {
+                        logger.warn(`[PODCAST STREAM] Redirect blocked: ${rangeError.message}`);
+                        return res.status(400).json({ error: "Invalid audio URL" });
+                    }
                     // Many podcast CDNs reject range requests; stream the whole file and the browser seeks locally.
                     logger.debug(
                         `    Range request failed (${
@@ -1322,7 +1327,7 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
                         }), falling back to full stream`
                     );
 
-                    const response = await axios.get(episode.audioUrl, {
+                    const response = await safeAxiosGet(episode.audioUrl, {
                         responseType: "stream",
                         timeout: 60000,
                         signal: controller.signal,
@@ -1349,7 +1354,7 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
         });
 
         try {
-            const response = await axios.get(episode.audioUrl, {
+            const response = await safeAxiosGet(episode.audioUrl, {
                 responseType: "stream",
                 signal: controller.signal,
             });
@@ -1366,6 +1371,10 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
             if (axios.isCancel(error)) {
                 logger.debug("    Request aborted by client");
                 return;
+            }
+            if (error instanceof SafeHttpBlockedError) {
+                logger.warn(`[PODCAST STREAM] Redirect blocked: ${error.message}`);
+                return res.status(400).json({ error: "Invalid audio URL" });
             }
             throw error;
         }

@@ -3,18 +3,24 @@ import { prisma } from "../../utils/db";
 import { redisClient } from "../../utils/redis";
 import { logger } from "../../utils/logger";
 import { imageLimiter } from "../../middleware/rateLimiter";
-import { config, USER_AGENT } from "../../config";
+import { config } from "../../config";
 import { findAlbumArtwork } from "../../services/artwork";
 import { musicBrainzService } from "../../services/musicbrainz";
 import { getSystemSettings } from "../../utils/systemSettings";
-import { validateUrlForFetch } from "../../utils/ssrf";
+import { fetchImageBytes, SafeFetchError } from "../../utils/safeImageFetch";
 import {
   extractColorsFromImage,
   FALLBACK_PALETTE,
 } from "../../utils/colorExtractor";
-import { resizeImageBuffer, getLocalImagePathAsync } from "../../services/imageStorage";
+import {
+  resizeImageBuffer,
+  getLocalImagePathAsync,
+  detectImageContentType,
+  detectImageFileContentType,
+} from "../../services/imageStorage";
 import { getOrCreateNativeCoverVariant } from "../../services/nativeCoverVariants";
 import crypto from "crypto";
+import fs from "fs";
 import path from "path";
 
 function validateCoverPath(basePath: string, userPath: string): string | null {
@@ -41,39 +47,89 @@ const applyCoverArtCorsHeaders = (res: Response, origin?: string) => {
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
 };
 
+/** A remote cover larger than this is refused rather than buffered. */
+const MAX_REMOTE_COVER_BYTES = 15 * 1024 * 1024;
+const REMOTE_COVER_TIMEOUT_MS = 10_000;
+/** Only covers up to this size are kept in Redis (as base64). */
+const MAX_CACHED_COVER_BYTES = 2 * 1024 * 1024;
+const COVER_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
+/** A remote 404 is remembered briefly; a cover may appear upstream later. */
+const COVER_NOT_FOUND_TTL_SECONDS = 10 * 60;
+/**
+ * Artwork Studio writes `user/<kind>/<id>-<random>.jpg`: a new cover gets a new
+ * name, so a browser may keep these (and their variants) for a day without
+ * asking. Every other native file is rewritten in place and must revalidate.
+ */
+const IMMUTABLE_NATIVE_COVER = /^user\/(albums|artists)\/[A-Za-z0-9_-]{1,128}-[a-f0-9]{8}\.jpg$/;
+const IMMUTABLE_COVER_CACHE_CONTROL = "private, max-age=86400";
+
+function remoteFetchOptions() {
+  return { timeoutMs: REMOTE_COVER_TIMEOUT_MS, maxBytes: MAX_REMOTE_COVER_BYTES, maxRedirects: 3 };
+}
+
+/**
+ * Fetch an untrusted cover with the SSRF check on every hop, a deadline and a
+ * byte cap. One retry for a dropped connection, never for a refusal.
+ */
+async function fetchRemoteCover(url: string) {
+  try {
+    return await fetchImageBytes(url, remoteFetchOptions());
+  } catch (error) {
+    if (error instanceof SafeFetchError && error.reason === "network") {
+      logger.warn(`[COVER-ART] Transient error (${error.message}), retrying once...`);
+      await new Promise((r) => setTimeout(r, 500));
+      return fetchImageBytes(url, remoteFetchOptions());
+    }
+    throw error;
+  }
+}
+
 async function serveNativeImage(
   canonicalCoverPath: string,
+  nativeRelativePath: string,
   size: string | undefined,
   req: any,
   res: any,
 ): Promise<void> {
   const requestOrigin = req.headers.origin;
-  const headers: Record<string, string> = {
-    "Content-Type": "image/jpeg",
-    "Cache-Control": "private, no-cache",
+  const immutable = IMMUTABLE_NATIVE_COVER.test(nativeRelativePath);
+  const baseHeaders: Record<string, string> = {
+    "Cache-Control": immutable ? IMMUTABLE_COVER_CACHE_CONTROL : "private, no-cache",
     "Cross-Origin-Resource-Policy": "cross-origin",
   };
   if (requestOrigin) {
-    headers["Access-Control-Allow-Origin"] = requestOrigin;
-    headers["Access-Control-Allow-Credentials"] = "true";
+    baseHeaders["Access-Control-Allow-Origin"] = requestOrigin;
+    baseHeaders["Access-Control-Allow-Credentials"] = "true";
   } else {
-    headers["Access-Control-Allow-Origin"] = "*";
+    baseHeaders["Access-Control-Allow-Origin"] = "*";
   }
+
+  // The ETag names the original's version (mtime and size) and the width, so
+  // a cover replaced in place is never answered with a stale 304.
+  const send = async (filePath: string, width: number) => {
+    const original = await fs.promises.stat(canonicalCoverPath);
+    const contentType = (await detectImageFileContentType(filePath)) ?? "image/jpeg";
+    const etag = `W/"${Math.floor(original.mtimeMs).toString(36)}-${original.size.toString(36)}-${width || "o"}"`;
+    return res.sendFile(filePath, {
+      headers: { ...baseHeaders, "Content-Type": contentType, ETag: etag },
+    });
+  };
 
   const width = size ? parseInt(size, 10) : 0;
   if (!width || width < 16 || width > 2048) {
-    return res.sendFile(canonicalCoverPath, { headers });
+    return send(canonicalCoverPath, 0);
   }
 
+  let resizedPath: string;
   try {
-    const resizedPath = await getOrCreateNativeCoverVariant(canonicalCoverPath, width);
-    return res.sendFile(resizedPath, { headers });
+    resizedPath = await getOrCreateNativeCoverVariant(canonicalCoverPath, width);
   } catch (err) {
     logger.warn(
       `[COVER-ART] Native resize failed, serving original: ${err instanceof Error ? err.message : String(err)}`,
     );
-    return res.sendFile(canonicalCoverPath, { headers });
+    return send(canonicalCoverPath, 0);
   }
+  return send(resizedPath, width);
 }
 
 async function serveAudiobookCover(
@@ -90,35 +146,35 @@ async function serveAudiobookCover(
     settings?.audiobookshelfUrl || process.env.AUDIOBOOKSHELF_URL || "";
   const audiobookshelfApiKey =
     settings?.audiobookshelfApiKey || process.env.AUDIOBOOKSHELF_API_KEY || "";
+  if (!audiobookshelfUrl) {
+    return res.status(404).json({ error: "Audiobook cover art not found" });
+  }
   const coverUrl = `${audiobookshelfUrl.replace(/\/$/, "")}/api/${audiobookPath}`;
 
   logger.debug(
     `[COVER-ART] Fetching audiobook cover: ${coverUrl.substring(0, 100)}...`,
   );
-  const imageResponse = await fetch(coverUrl, {
-    headers: {
-      Authorization: `Bearer ${audiobookshelfApiKey}`,
-      "User-Agent": USER_AGENT,
-    },
-  });
-
-  if (!imageResponse.ok) {
+  let image: { bytes: Buffer; contentType: string };
+  try {
+    // The configured Audiobookshelf may live on the LAN, so its own origin is
+    // trusted; a redirect anywhere else is SSRF-checked and loses the key.
+    image = await fetchImageBytes(coverUrl, {
+      ...remoteFetchOptions(),
+      trustedOrigin: audiobookshelfUrl,
+      headers: { Authorization: `Bearer ${audiobookshelfApiKey}` },
+    });
+  } catch (error) {
     logger.error(
-      `[COVER-ART] Failed to fetch audiobook cover: ${coverUrl} (${imageResponse.status} ${imageResponse.statusText})`,
+      `[COVER-ART] Failed to fetch audiobook cover: ${coverUrl} (${error instanceof Error ? error.message : String(error)})`,
     );
     return res.status(404).json({ error: "Audiobook cover art not found" });
   }
 
-  const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-  const contentType = imageResponse.headers.get("content-type");
-
-  if (contentType) {
-    res.setHeader("Content-Type", contentType);
-  }
+  res.setHeader("Content-Type", detectImageContentType(image.bytes) ?? image.contentType);
   applyCoverArtCorsHeaders(res, req.headers.origin as string | undefined);
   res.setHeader("Cache-Control", "private, no-cache");
 
-  return res.send(imageBuffer);
+  return res.send(image.bytes);
 }
 
 const router = Router();
@@ -165,6 +221,7 @@ router.get("/cover-art/:id?", imageLimiter, async (req, res) => {
 
         return serveNativeImage(
           canonicalCoverPath,
+          nativePath,
           size as string | undefined,
           req,
           res,
@@ -196,6 +253,7 @@ router.get("/cover-art/:id?", imageLimiter, async (req, res) => {
         if (canonicalCoverPath) {
           return serveNativeImage(
             canonicalCoverPath,
+            nativePath,
             size as string | undefined,
             req,
             res,
@@ -206,7 +264,8 @@ router.get("/cover-art/:id?", imageLimiter, async (req, res) => {
           `[COVER-ART] Native cover not found: ${coverCachePath}, trying Deezer fallback`,
         );
 
-        const albumId = nativePath.replace(".jpg", "");
+        // "albums/<id>.jpg" (or a legacy bare "<id>.jpg") names the album.
+        const albumId = path.basename(nativePath, path.extname(nativePath));
         try {
           const album = await prisma.album.findUnique({
             where: { id: albumId },
@@ -301,86 +360,66 @@ router.get("/cover-art/:id?", imageLimiter, async (req, res) => {
       logger.warn("[COVER-ART] Redis cache read error:", cacheError);
     }
 
-    const ssrfError = await validateUrlForFetch(coverUrl);
-    if (ssrfError) {
-      logger.warn(`[COVER-ART] SSRF blocked: ${ssrfError} for ${coverUrl.substring(0, 100)}`);
-      return res.status(400).json({ error: "Invalid cover art URL" });
-    }
-
     logger.debug(`[COVER-ART] Fetching: ${coverUrl.substring(0, 100)}...`);
-    let imageResponse: Awaited<ReturnType<typeof globalThis.fetch>>;
-    const fetchOpts = {
-      headers: { "User-Agent": USER_AGENT },
-    };
+    let fetched: { bytes: Buffer; contentType: string };
     try {
-      imageResponse = await fetch(coverUrl, fetchOpts);
-    } catch (fetchErr: unknown) {
-      const cause = fetchErr instanceof Error && "cause" in fetchErr ? (fetchErr.cause as { code?: string }) : null;
-      const code = cause?.code;
-      if (code === "ECONNRESET" || code === "ETIMEDOUT" || code === "UND_ERR_SOCKET") {
-        logger.warn(`[COVER-ART] Transient error (${code}), retrying once...`);
-        await new Promise(r => setTimeout(r, 500));
-        imageResponse = await fetch(coverUrl, fetchOpts);
-      } else {
-        throw fetchErr;
+      fetched = await fetchRemoteCover(coverUrl);
+    } catch (error) {
+      if (!(error instanceof SafeFetchError)) throw error;
+      if (error.reason === "blocked") {
+        logger.warn(`[COVER-ART] SSRF blocked: ${error.message} for ${coverUrl.substring(0, 100)}`);
+        return res.status(400).json({ error: "Invalid cover art URL" });
       }
-    }
-    if (!imageResponse.ok) {
-      logger.error(
-        `[COVER-ART] Failed to fetch: ${coverUrl} (${imageResponse.status} ${imageResponse.statusText})`,
-      );
-
-      if (imageResponse.status === 404) {
+      logger.warn(`[COVER-ART] Failed to fetch ${coverUrl.substring(0, 100)}: ${error.message}`);
+      if (error.status === 404) {
         try {
           await redisClient.setex(
             cacheKey,
-            60 * 60,
+            COVER_NOT_FOUND_TTL_SECONDS,
             JSON.stringify({ notFound: true }),
           );
-          logger.debug(`[COVER-ART] Cached 404 response for 1 hour`);
         } catch (cacheError) {
           logger.warn("[COVER-ART] Redis cache write error:", cacheError);
         }
       }
-
+      if (error.reason === "timeout" || error.reason === "network") {
+        return res.status(502).json({ error: "Cover art source unavailable" });
+      }
       return res.status(404).json({ error: "Cover art not found" });
     }
-    logger.debug(`[COVER-ART] Successfully fetched, caching...`);
 
-    const buffer = await imageResponse.arrayBuffer();
-    let imageBuffer: Buffer = Buffer.from(buffer);
-
+    let imageBuffer: Buffer = fetched.bytes;
     const requestedWidth = size ? parseInt(size as string, 10) : 0;
     if (requestedWidth > 0) {
       imageBuffer = await resizeImageBuffer(imageBuffer, requestedWidth);
     }
+    // Resizing re-encodes as JPEG (and is skipped for small images), so the
+    // bytes, not the upstream header, decide the type.
+    const contentType = detectImageContentType(imageBuffer) ?? fetched.contentType;
 
     const etag = crypto.createHash("md5").update(imageBuffer).digest("hex");
 
-    try {
-      const contentType = imageResponse.headers.get("content-type");
-      await redisClient.setex(
-        cacheKey,
-        7 * 24 * 60 * 60,
-        JSON.stringify({
-          etag,
-          contentType,
-          data: imageBuffer.toString("base64"),
-        }),
-      );
-    } catch (cacheError) {
-      logger.warn("Redis cache write error:", cacheError);
+    if (imageBuffer.byteLength <= MAX_CACHED_COVER_BYTES) {
+      try {
+        await redisClient.setex(
+          cacheKey,
+          COVER_CACHE_TTL_SECONDS,
+          JSON.stringify({
+            etag,
+            contentType,
+            data: imageBuffer.toString("base64"),
+          }),
+        );
+      } catch (cacheError) {
+        logger.warn("Redis cache write error:", cacheError);
+      }
     }
 
     if (req.headers["if-none-match"] === etag) {
       return res.status(304).end();
     }
 
-    const contentType = imageResponse.headers.get("content-type");
-    if (contentType) {
-      res.setHeader("Content-Type", contentType);
-    }
-
+    res.setHeader("Content-Type", contentType);
     applyCoverArtCorsHeaders(res, req.headers.origin as string | undefined);
     res.setHeader("Cache-Control", "private, no-cache");
     res.setHeader("ETag", etag);
@@ -467,28 +506,19 @@ router.get("/cover-art-colors", imageLimiter, async (req, res) => {
       logger.warn("[COLORS] Redis cache read error:", cacheError);
     }
 
-    const ssrfError = await validateUrlForFetch(imageUrl);
-    if (ssrfError) {
-      logger.warn(`[COLORS] SSRF blocked: ${ssrfError} for ${imageUrl.substring(0, 100)}`);
-      return res.status(400).json({ error: "Invalid image URL" });
-    }
-
     logger.debug(`[COLORS] Fetching image: ${imageUrl.substring(0, 100)}...`);
-    const imageResponse = await fetch(imageUrl, {
-      headers: {
-        "User-Agent": USER_AGENT,
-      },
-    });
-
-    if (!imageResponse.ok) {
-      logger.error(
-        `[COLORS] Failed to fetch image: ${imageUrl} (${imageResponse.status})`,
-      );
+    let imageBuffer: Buffer;
+    try {
+      imageBuffer = (await fetchImageBytes(imageUrl, remoteFetchOptions())).bytes;
+    } catch (error) {
+      if (!(error instanceof SafeFetchError)) throw error;
+      if (error.reason === "blocked") {
+        logger.warn(`[COLORS] SSRF blocked: ${error.message} for ${imageUrl.substring(0, 100)}`);
+        return res.status(400).json({ error: "Invalid image URL" });
+      }
+      logger.error(`[COLORS] Failed to fetch image: ${imageUrl} (${error.message})`);
       return res.status(404).json({ error: "Image not found" });
     }
-
-    const buffer = await imageResponse.arrayBuffer();
-    const imageBuffer = Buffer.from(buffer);
 
     const colors = await extractColorsFromImage(imageBuffer);
 

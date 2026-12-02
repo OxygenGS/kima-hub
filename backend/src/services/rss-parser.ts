@@ -1,5 +1,5 @@
 import Parser from "rss-parser";
-import axios from "axios";
+import { safeAxiosGet, MAX_FEED_BYTES } from "../utils/safeHttp";
 import { logger } from "../utils/logger";
 import { APP_VERSION } from "../config";
 
@@ -95,11 +95,15 @@ class RSSParserService {
                 headers["If-Modified-Since"] = options.lastModified;
             }
 
-            const response = await axios.get(feedUrl, {
+            // Every redirect hop is SSRF-checked and the body is capped, so a
+            // feed cannot bounce the server inward or exhaust its memory.
+            const response = await safeAxiosGet(feedUrl, {
                 headers,
                 timeout: 30000,
                 maxRedirects: 5,
-                validateStatus: (status) => status < 400 || status === 304,
+                maxContentLength: MAX_FEED_BYTES,
+                maxBodyLength: MAX_FEED_BYTES,
+                validateStatus: (status) => (status >= 200 && status < 300) || status === 304,
                 responseType: "text",
             });
 
