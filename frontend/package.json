@@ -35,7 +35,7 @@
     "dompurify": "3.4.17",
     "framer-motion": "^12.34.3",
     "lucide-react": "^0.552.0",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "postprocessing": "^6.38.3",
     "qrcode.react": "^4.2.0",
     "react": "19.2.0",
@@ -53,9 +53,9 @@
     "@types/three": "^0.183.1",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
-    "happy-dom": "^20.12.0",
+    "happy-dom": "^21.0.4",
     "tailwindcss": "^4.2.1",
     "typescript": "^5",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
   }
 }
