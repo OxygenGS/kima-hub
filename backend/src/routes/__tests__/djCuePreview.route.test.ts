@@ -29,13 +29,13 @@ beforeAll(async () => {
     token = generateToken(user);
     await prisma.artist.create({ data: { id: P + "artist", name: "DJ cue fixture", identityKey: P + "artist" } });
     await prisma.album.create({ data: { id: P + "album", artistId: P + "artist", rgMbid: P + "rg", title: "DJ cue fixture", primaryType: "Album", location: "LIBRARY" } });
-    for (const [i, suffix] of ["one", "two", "stale", "missing", "corrupt"].entries()) {
+    for (const [i, suffix] of ["one", "two", "stale", "missing", "corrupt", "quiet", "short"].entries()) {
         const id = P + suffix;
         const filePath = "ci-dj-cues/" + suffix + ".wav";
         await prisma.track.create({ data: {
             id, filePath, fileModified: modified, fileSize: 1000, analyzedAt: analyzed,
             analysisStatus: "completed", albumId: P + "album", title: suffix, trackNo: i + 1,
-            duration: 120, bpm: 120, key: "C", keyScale: "major", energy: 0.5,
+            duration: suffix === "short" ? 11 : 120, bpm: 120, key: "C", keyScale: "major", energy: 0.5,
             moodTags: [], essentiaGenres: [],
             ...(suffix === "missing" ? { missingSince: new Date() } : {}),
             ...(suffix === "corrupt" ? { corrupt: true } : {}),
@@ -43,7 +43,10 @@ beforeAll(async () => {
         await prisma.trackDjCue.create({ data: {
             trackId: id, sourcePath: filePath, sourceModified: modified,
             sourceSize: suffix === "stale" ? 999 : 1000, sourceAnalyzedAt: analyzed,
-            profile: { version: 1, head: edge(370), tail: edge(250) },
+            profile: suffix === "quiet"
+                ? { version: 1, head: { ...edge(370), rmsDb: [-70, -70, ...Array(22).fill(-16)] },
+                    tail: { ...edge(250), rmsDb: [...Array(14).fill(-16), -24, -26, -28, -30, ...Array(6).fill(-70)] } }
+                : { version: 1, head: edge(370), tail: edge(250) },
         } });
     }
 });
@@ -126,5 +129,48 @@ describe("authenticated ordered-pair DJ timing", () => {
         expect((await request(app).post("/api/vibe/dj/timing").send(input)).status).toBe(401);
         expect((await request(app).post("/api/vibe/dj/timing").set("Authorization", "Bearer " + token)
             .send({ ...input, skipIntro: true })).status).toBe(400);
+    });
+});
+
+describe("authenticated Auto-DJ transition plan", () => {
+    const plan = (outgoing: string, incoming: string) =>
+        request(app).post("/api/vibe/dj/auto-transition").set("Authorization", "Bearer " + token)
+            .send({ outgoingId: P + outgoing, incomingId: P + incoming });
+
+    it("plans an abrupt measured ending with beat timing and no source metadata", async () => {
+        const res = await plan("one", "two");
+        expect(res.status).toBe(200);
+        expect(res.headers["cache-control"]).toBe("private, no-store");
+        expect(res.body).toMatchObject({ outgoingId: P + "one", incomingId: P + "two", fadeSeconds: 2,
+            outroSilenceSeconds: 0, introSilenceSeconds: 0, targetSeconds: 2,
+            timing: { overlapMs: 2120, incomingFirstBeatMs: 370, maxDriftMs: 0 } });
+        expect(Object.keys(res.body).sort()).toEqual(["fadeSeconds", "incomingId", "introSilenceSeconds",
+            "outgoingId", "outroSilenceSeconds", "targetSeconds", "timing"]);
+        expect(JSON.stringify(res.body)).not.toContain("ci-dj-cues/");
+    });
+
+    it("skips measured edge silence and then gives no beat timing", async () => {
+        const res = await plan("quiet", "quiet");
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ fadeSeconds: 4, outroSilenceSeconds: 6, introSilenceSeconds: 2,
+            targetSeconds: 4, timing: null });
+    });
+
+    it("falls back to a default fade for a stale cue and never fades a short track", async () => {
+        const stale = await plan("stale", "two");
+        expect(stale.body).toMatchObject({ fadeSeconds: 4, outroSilenceSeconds: 0, introSilenceSeconds: 0 });
+        const short = await plan("one", "short");
+        expect(short.body).toMatchObject({ fadeSeconds: 0, outroSilenceSeconds: 0, introSilenceSeconds: 0, timing: null });
+    });
+
+    it.each(["missing", "corrupt", "absent"])("refuses a %s track", async suffix => {
+        expect((await plan("one", suffix)).status).toBe(404);
+    });
+
+    it("rejects extra input and anonymous requests", async () => {
+        const input = { outgoingId: P + "one", incomingId: P + "two" };
+        expect((await request(app).post("/api/vibe/dj/auto-transition").send(input)).status).toBe(401);
+        expect((await request(app).post("/api/vibe/dj/auto-transition").set("Authorization", "Bearer " + token)
+            .send({ ...input, targetSeconds: 4 })).status).toBe(400);
     });
 });

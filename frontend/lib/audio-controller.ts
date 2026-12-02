@@ -3,7 +3,11 @@
 import { STORAGE_KEYS } from "./storage-keys";
 import { SoundLabSession } from "./sound-lab-session";
 import { crossfadeGains, transitionSeconds } from "./sound-lab-policy";
-import { guidedStart, isMusicStream, readDjTiming, DJ_CLOCK_DRIFT_TOLERANCE_S, type DjTimingAdvice, type DjTimingPair } from "./dj-timing-policy";
+import {
+    guidedStart, isMusicStream, readAutoTransition, readDjTiming, AUTO_FALLBACK_PLAN, DJ_CLOCK_DRIFT_TOLERANCE_S,
+    type AutoTransitionPlan, type DjTimingAdvice, type DjTimingPair,
+} from "./dj-timing-policy";
+import { levelingGain, readLoudness, streamTrackId, supportsVolumeLeveling } from "./volume-leveling-policy";
 import type {
     EngineStatus,
     TimerId,
@@ -22,6 +26,10 @@ const TICKER_INTERVAL_MS = 1000;
 const FADE_TICK_MS = 50;
 const BEAT_START_TICK_MS = 20;
 const BEAT_REQUEST_TIMEOUT_MS = 5000;
+const LOUDNESS_CACHE_LIMIT = 500;
+
+type LoudnessLoader = (ids: string[], signal: AbortSignal) => Promise<unknown>;
+type AutoTransitionLoader = (pair: { outgoingId: string; incomingId: string }, signal: AbortSignal) => Promise<unknown>;
 
 interface DeckTransition {
     outgoing: HTMLAudioElement;
@@ -30,6 +38,10 @@ interface DeckTransition {
     trackId: string;
     requested: number;
     beatMode: boolean;
+    auto: boolean;
+    /** Outgoing media time where the fade reaches 0: its duration, or earlier
+     * when Auto mode skips measured outro silence. */
+    endAt: number;
     guidedOverlapS: number | null;
     outgoingStart: number;
     incomingStart: number;
@@ -42,6 +54,9 @@ interface DeckTransition {
 
 interface BeatRequest {
     pair: DjTimingPair;
+    /** An Auto-DJ plan request rather than a fixed-length beat timing lookup. */
+    auto: boolean;
+    plan: AutoTransitionPlan | null;
     generation: number;
     src: string | null;
     nextUrl: string | null;
@@ -73,6 +88,14 @@ export class AudioController {
     private unsubscribeSoundLab: (() => void) | null = null;
     private crossfadeVisibility: (() => void) | null = null;
     private audioSessionSet = false;
+
+    // Volume leveling: per-track factor from estimated loudness, multiplied
+    // into each deck's element volume. Off by default and never on iOS.
+    private leveling = false;
+    private levelingListeners = new Set<() => void>();
+    private loudnessLoader: LoudnessLoader | null = null;
+    private loudness = new Map<string, number | null>();
+    private loudnessRequest: { ids: string[]; abort: AbortController } | null = null;
 
     // State machine
     private snapshot: EngineSnapshot;
@@ -160,11 +183,11 @@ export class AudioController {
             const settings = this.soundLab.getSnapshot();
             if (this.crossfade && (!this.soundLab.hasRunningGraph() ||
                 settings.crossfadeSeconds !== this.crossfade.requested ||
-                settings.beatGuided !== this.crossfade.beatMode)) {
+                settings.beatGuided !== this.crossfade.beatMode ||
+                settings.autoDj !== this.crossfade.auto)) {
                 this.cancelCrossfade();
             }
-            if (this.beatRequest && (!settings.beatGuided || !this.soundLab.hasRunningGraph() ||
-                this.beatRequest.pair.targetSeconds !== settings.crossfadeSeconds)) this.clearBeatTiming();
+            if (this.beatRequest && (!this.soundLab.hasRunningGraph() || !this.requestMode(this.beatRequest))) this.clearBeatTiming();
         });
         if (typeof document !== "undefined") {
             this.crossfadeVisibility = () => {
@@ -363,6 +386,8 @@ export class AudioController {
                     this.lastAnalyserCurrentTime = this.audio.currentTime;
                     this.audio.src = effect.src;
                     this.audio.load();
+                    this.applyDeckVolumes();
+                    this.requestLoudness();
                     break;
                 }
                 case "seek": {
@@ -605,9 +630,9 @@ export class AudioController {
         this.audioNext = this.createOwnedElement("next");
         this.attachNativeListeners(this.audio, this.nativeListeners);
         this.attachIdleListeners(this.audioNext, this.nativeListenersNext);
-        this.audio.volume = this.isMuted ? 0 : this.volume;
+        this.audio.volume = this.deckVolume(this.audio);
         this.audio.muted = this.isMuted;
-        this.audioNext.volume = this.isMuted ? 0 : this.volume;
+        this.audioNext.volume = this.deckVolume(this.audioNext);
         this.audioNext.muted = this.isMuted;
         this.audio.playbackRate = this.playbackRate;
         this.audioNext.playbackRate = this.playbackRate;
@@ -776,19 +801,13 @@ export class AudioController {
     prepareDjTiming(outgoingId: string, incomingId: string,
         load: (pair: DjTimingPair, signal: AbortSignal) => Promise<unknown>): void {
         const { beatGuided, crossfadeSeconds } = this.soundLab.getSnapshot();
-        if (!beatGuided || !crossfadeSeconds || !this.soundLab.hasRunningGraph() ||
-            document.visibilityState !== "visible" || this.crossfade ||
-            this.crossfadeAttemptGeneration === this.snapshot.generation ||
-            incomingId !== this.expectedNextTrackId ||
-            !isMusicStream(this.snapshot.src, outgoingId) ||
-            !isMusicStream(this.audio.src, outgoingId) ||
-            !isMusicStream(this.expectedNextUrl, incomingId)) return;
+        if (!beatGuided || !crossfadeSeconds || !this.canPrepareTransition(outgoingId, incomingId)) return;
         const previous = this.beatRequest;
         if (previous && this.currentBeatRequest(previous) &&
             previous.pair.outgoingId === outgoingId && previous.pair.incomingId === incomingId) return;
         this.clearBeatTiming();
         const pending: BeatRequest = {
-            pair: { outgoingId, incomingId, targetSeconds: crossfadeSeconds },
+            pair: { outgoingId, incomingId, targetSeconds: crossfadeSeconds }, auto: false, plan: null,
             generation: this.snapshot.generation, src: this.snapshot.src, nextUrl: this.expectedNextUrl,
             abort: new AbortController(), timeout: null, advice: null,
         };
@@ -815,12 +834,68 @@ export class AudioController {
         }
     }
 
-    private currentBeatRequest(pending: BeatRequest): boolean {
+    /** Auto-DJ counterpart of prepareDjTiming, with the same guards: one
+     * request per exact pair, 5 s timeout, late answers ignored. A failed or
+     * timed-out plan becomes a regular 4 s crossfade.
+     */
+    prepareAutoTransition(outgoingId: string, incomingId: string, load: AutoTransitionLoader): void {
+        if (!this.soundLab.getSnapshot().autoDj || !this.canPrepareTransition(outgoingId, incomingId)) return;
+        const previous = this.beatRequest;
+        if (previous && this.currentBeatRequest(previous) &&
+            previous.pair.outgoingId === outgoingId && previous.pair.incomingId === incomingId) return;
+        this.clearBeatTiming();
+        const pending: BeatRequest = {
+            pair: { outgoingId, incomingId, targetSeconds: 0 }, auto: true, plan: null,
+            generation: this.snapshot.generation, src: this.snapshot.src, nextUrl: this.expectedNextUrl,
+            abort: new AbortController(), timeout: null, advice: null,
+        };
+        this.beatRequest = pending;
+        this.soundLab.reportBeatTiming("checking");
+        const decide = (plan: AutoTransitionPlan | null) => {
+            pending.plan = plan ?? AUTO_FALLBACK_PLAN;
+            pending.advice = pending.plan.timing;
+            this.soundLab.reportBeatTiming(plan ? "ready" : "fallback");
+            this.considerCrossfade();
+        };
+        pending.timeout = setTimeout(() => {
+            pending.timeout = null;
+            pending.abort.abort();
+            if (this.currentBeatRequest(pending) && !this.crossfade) decide(null);
+        }, BEAT_REQUEST_TIMEOUT_MS);
+        const settle = (value: unknown) => {
+            if (pending.timeout !== null) clearTimeout(pending.timeout);
+            pending.timeout = null;
+            if (pending.abort.signal.aborted || !this.currentBeatRequest(pending) || this.crossfade ||
+                this.crossfadeAttemptGeneration === this.snapshot.generation) return;
+            decide(readAutoTransition(value, outgoingId, incomingId));
+        };
+        try {
+            void load({ outgoingId, incomingId }, pending.abort.signal).then(settle, () => settle(null));
+        } catch {
+            settle(null);
+        }
+    }
+
+    private canPrepareTransition(outgoingId: string, incomingId: string): boolean {
+        return this.soundLab.hasRunningGraph() && document.visibilityState === "visible" && !this.crossfade &&
+            this.crossfadeAttemptGeneration !== this.snapshot.generation &&
+            incomingId === this.expectedNextTrackId &&
+            isMusicStream(this.snapshot.src, outgoingId) &&
+            isMusicStream(this.audio.src, outgoingId) &&
+            isMusicStream(this.expectedNextUrl, incomingId);
+    }
+
+    /** Whether the current Sound Lab mode still wants this request. */
+    private requestMode(pending: BeatRequest): boolean {
         const settings = this.soundLab.getSnapshot();
+        return pending.auto ? settings.autoDj
+            : settings.beatGuided && pending.pair.targetSeconds === settings.crossfadeSeconds;
+    }
+
+    private currentBeatRequest(pending: BeatRequest): boolean {
         return this.beatRequest === pending && pending.generation === this.snapshot.generation &&
             pending.src === this.snapshot.src && pending.nextUrl === this.expectedNextUrl &&
-            pending.pair.incomingId === this.expectedNextTrackId &&
-            pending.pair.targetSeconds === settings.crossfadeSeconds && settings.beatGuided;
+            pending.pair.incomingId === this.expectedNextTrackId && this.requestMode(pending);
     }
 
     private clearBeatStartTimer(): void {
@@ -854,11 +929,17 @@ export class AudioController {
             this.audio.seeking || this.playbackRate !== 1 ||
             !this.expectedNextTrackId || this.preloadedTrackId !== this.expectedNextTrackId ||
             !this.idleReady || !this.audioNext.paused || this.audioNext.readyState < 3) return;
-        const { crossfadeSeconds: requested, beatGuided: beatMode } = this.soundLab.getSnapshot();
+        const { crossfadeSeconds: requested, beatGuided: beatMode, autoDj: auto } = this.soundLab.getSnapshot();
+        const pending = this.beatRequest;
+        const current = !!pending && this.currentBeatRequest(pending);
+        // Auto without a settled plan (yet) behaves like the 4 s fallback.
+        const plan = auto ? (current && pending?.plan) || AUTO_FALLBACK_PLAN : null;
+        if (plan && !plan.fadeSeconds) return;
         const duration = this.audio.duration;
         const incomingDuration = this.audioNext.duration;
-        const window = transitionSeconds(requested, duration, incomingDuration);
-        const remaining = duration - this.audio.currentTime;
+        const window = transitionSeconds(plan ? plan.fadeSeconds : requested, duration, incomingDuration);
+        const endAt = duration - (plan?.outroSilenceSeconds ?? 0);
+        const remaining = endAt - this.audio.currentTime;
         if (window < 1 || !Number.isFinite(remaining) || remaining < 1) return;
         // Ignore implausible/truncated durations and stale or previously played
         // buffers. An uncertain boundary must use the ordinary playback path.
@@ -867,9 +948,8 @@ export class AudioController {
             Math.abs(incomingDuration - this.expectedNextDurationS) > 3 ||
             this.audioNext.currentTime > 0.15 || this.audioNext.seeking) return;
 
-        const pending = this.beatRequest;
         let guidedOverlapS: number | null = null;
-        if (beatMode && pending?.advice && this.currentBeatRequest(pending) &&
+        if ((beatMode || auto) && endAt === duration && pending?.advice && current &&
             isMusicStream(this.audio.src, pending.pair.outgoingId) &&
             isMusicStream(this.audioNext.src, pending.pair.incomingId) &&
             this.audioNext.currentTime <= 0.025 &&
@@ -891,15 +971,16 @@ export class AudioController {
         // start beyond the regular overlap window.
         if (guidedOverlapS === null && remaining > window) return;
         this.clearBeatStartTimer();
+        if (plan) this.skipIntroSilence(this.audioNext, plan.introSilenceSeconds);
         const fade: DeckTransition = {
             outgoing: this.audio, incoming: this.audioNext, generation: this.snapshot.generation,
-            trackId: this.expectedNextTrackId, requested, beatMode, guidedOverlapS,
+            trackId: this.expectedNextTrackId, requested, beatMode, auto, endAt, guidedOverlapS,
             outgoingStart: this.audio.currentTime, incomingStart: this.audioNext.currentTime,
             seconds: remaining, startedAt: Date.now(), ready: false, progress: 0, timer: null,
         };
         this.crossfadeAttemptGeneration = this.snapshot.generation;
         this.crossfade = fade;
-        if (beatMode && guidedOverlapS === null) this.soundLab.reportBeatTiming("fallback");
+        if ((beatMode || (auto && pending?.advice)) && guidedOverlapS === null) this.soundLab.reportBeatTiming("fallback");
         this.applyDeckVolumes();
         try {
             const play = fade.incoming.play();
@@ -918,12 +999,30 @@ export class AudioController {
         }
     }
 
+    /** Start the incoming deck after its measured leading silence, only when
+     * that point is already seekable; otherwise it simply starts at 0. */
+    private skipIntroSilence(el: HTMLAudioElement, seconds: number): void {
+        if (!(seconds > 0 && seconds <= 8)) return;
+        try {
+            const ranges = el.seekable;
+            for (let i = 0; i < (ranges?.length ?? 0); i++) {
+                if (ranges.start(i) <= seconds && ranges.end(i) >= seconds) {
+                    el.currentTime = seconds;
+                    return;
+                }
+            }
+        } catch {
+            // Not seekable yet: keep the start.
+        }
+    }
+
     private validCrossfade(fade: DeckTransition): boolean {
         return fade.generation === this.snapshot.generation &&
             fade.outgoing === this.audio && fade.incoming === this.audioNext &&
             fade.trackId === this.expectedNextTrackId && fade.trackId === this.preloadedTrackId &&
             this.soundLab.hasRunningGraph() && this.soundLab.getSnapshot().crossfadeSeconds === fade.requested &&
             this.soundLab.getSnapshot().beatGuided === fade.beatMode &&
+            this.soundLab.getSnapshot().autoDj === fade.auto &&
             document.visibilityState === "visible" && this.playbackRate === 1;
     }
 
@@ -963,6 +1062,13 @@ export class AudioController {
         }
         fade.progress = Math.max(fade.progress, progress);
         this.applyDeckVolumes();
+        // Skipped outro silence: the outgoing deck reached 0 at its effective
+        // end, so promote the incoming deck now instead of at the media end.
+        if (this.skipsOutro(fade) && fade.outgoing.currentTime >= fade.endAt) this.completeCrossfade();
+    }
+
+    private skipsOutro(fade: DeckTransition): boolean {
+        return fade.auto && fade.endAt < fade.outgoing.duration - 0.25;
     }
 
     private checkBeatClock(fade: DeckTransition): void {
@@ -979,16 +1085,28 @@ export class AudioController {
         }
     }
 
+    /** Leveling factor for whatever music track an element holds; 1 when off or unknown. */
+    private deckLevel(el: HTMLAudioElement): number {
+        if (!this.leveling) return 1;
+        const id = streamTrackId(el.src);
+        return id ? levelingGain(this.loudness.get(id) ?? null) : 1;
+    }
+
+    private deckVolume(el: HTMLAudioElement): number {
+        return this.isMuted ? 0 : this.volume * this.deckLevel(el);
+    }
+
     private applyDeckVolumes(): void {
         const fade = this.crossfade;
         if (fade) {
+            // Leveling is applied per deck after the constant-sum split, so
+            // the envelope itself is unchanged.
             const gains = crossfadeGains(fade.progress, this.volume, this.isMuted);
-            fade.outgoing.volume = gains.outgoing;
-            fade.incoming.volume = gains.incoming;
+            fade.outgoing.volume = gains.outgoing * this.deckLevel(fade.outgoing);
+            fade.incoming.volume = gains.incoming * this.deckLevel(fade.incoming);
         } else {
-            const volume = this.isMuted ? 0 : this.volume;
-            this.audio.volume = volume;
-            this.audioNext.volume = volume;
+            this.audio.volume = this.deckVolume(this.audio);
+            this.audioNext.volume = this.deckVolume(this.audioNext);
         }
     }
 
@@ -1005,7 +1123,7 @@ export class AudioController {
         fade.incoming.load();
         this.preloadedTrackId = null;
         this.idleReady = false;
-        if (fade.beatMode) this.soundLab.reportBeatTiming("fallback");
+        if (fade.beatMode || fade.auto) this.soundLab.reportBeatTiming("fallback");
         this.applyDeckVolumes();
     }
 
@@ -1016,7 +1134,7 @@ export class AudioController {
         if (!this.validCrossfade(fade) || !fade.ready || fade.incoming.paused ||
             fade.incoming.ended || fade.incoming.seeking || fade.incoming.readyState < 2 ||
             !Number.isFinite(incomingTime) || incomingTime - fade.incomingStart < 0.1 ||
-            !fade.outgoing.ended || fade.outgoing.currentTime < fade.outgoing.duration - 0.25) {
+            !(fade.outgoing.ended || this.skipsOutro(fade)) || fade.outgoing.currentTime < fade.endAt - 0.25) {
             this.cancelCrossfade();
             return false;
         }
@@ -1025,7 +1143,7 @@ export class AudioController {
         if (fade.timer !== null) clearInterval(fade.timer);
         // No second play() call, no seek back to zero. Carry the actual
         // already-audible incoming position into queue/player bookkeeping.
-        fade.incoming.volume = this.isMuted ? 0 : this.volume;
+        fade.incoming.volume = this.deckVolume(fade.incoming);
         this.onSwapCommitted(fade.generation, incomingTime);
         return true;
     }
@@ -1143,7 +1261,7 @@ export class AudioController {
         this.audioNext.load();
         // Sync volume/mute onto the reused idle element so the NEXT
         // swap carries no jump even if setVolume/setMuted fired in between.
-        this.audioNext.volume = this.isMuted ? 0 : this.volume;
+        this.audioNext.volume = this.deckVolume(this.audioNext);
         this.audioNext.muted = this.isMuted;
         this.audioNext.playbackRate = this.playbackRate;
 
@@ -1342,6 +1460,8 @@ export class AudioController {
         this.discardElement(this.audioNext);
         this.unsubscribeSoundLab?.();
         this.unsubscribeSoundLab = null;
+        this.abortLoudness();
+        this.levelingListeners.clear();
         if (this.crossfadeVisibility) document.removeEventListener("visibilitychange", this.crossfadeVisibility);
         this.crossfadeVisibility = null;
         this.soundLab.destroy();
@@ -1391,6 +1511,7 @@ export class AudioController {
         this.expectedNextTrackId = trackId;
         this.expectedNextUrl = url;
         this.expectedNextDurationS = durationS ?? null;
+        this.requestLoudness();
     }
 
     preloadNext(): void {
@@ -1399,6 +1520,7 @@ export class AudioController {
         this.idleReady = false;
         this.audioNext.src = this.expectedNextUrl;
         this.audioNext.load();
+        this.audioNext.volume = this.deckVolume(this.audioNext);
         this.preloadedTrackId = this.expectedNextTrackId;
     }
 
@@ -1447,6 +1569,72 @@ export class AudioController {
         if (this.crossfade || !muted) this.applyDeckVolumes();
     }
 
+    /** Per-device preference; stays off where element volume is read-only (iOS). */
+    setVolumeLeveling(enabled: boolean): void {
+        try {
+            localStorage.setItem(STORAGE_KEYS.VOLUME_LEVELING, enabled ? "true" : "false");
+        } catch { /* Browser storage is optional. */ }
+        const next = enabled && supportsVolumeLeveling();
+        if (next === this.leveling) return;
+        this.leveling = next;
+        if (!next) this.abortLoudness();
+        this.requestLoudness();
+        this.applyDeckVolumes();
+        this.levelingListeners.forEach(listener => listener());
+    }
+
+    getVolumeLeveling = (): boolean => this.leveling;
+
+    subscribeVolumeLeveling = (listener: () => void): (() => void) => {
+        this.levelingListeners.add(listener);
+        return () => { this.levelingListeners.delete(listener); };
+    };
+
+    /** How loudness is fetched; the React layer owns the API client. */
+    setLoudnessLoader(load: LoudnessLoader | null): void {
+        this.loudnessLoader = load;
+        if (!load) this.abortLoudness();
+        this.requestLoudness();
+    }
+
+    /** One batched lookup for the current and expected next music track,
+     * cached per track id. A changed selection aborts the older request and
+     * a late answer to an aborted request is ignored.
+     */
+    private requestLoudness(): void {
+        if (!this.leveling || !this.loudnessLoader) return;
+        const ids = [...new Set([streamTrackId(this.audio.src), streamTrackId(this.expectedNextUrl)])]
+            .filter((id): id is string => !!id && !this.loudness.has(id));
+        const previous = this.loudnessRequest;
+        if (previous && ids.length && ids.every(id => previous.ids.includes(id))) return;
+        this.abortLoudness();
+        if (!ids.length) return;
+        const request = { ids, abort: new AbortController() };
+        this.loudnessRequest = request;
+        const settle = (value: unknown, ok: boolean) => {
+            if (this.loudnessRequest !== request || request.abort.signal.aborted) return;
+            this.loudnessRequest = null;
+            if (!ok) return;
+            for (const [id, lufs] of readLoudness(value, ids)) {
+                if (this.loudness.size >= LOUDNESS_CACHE_LIMIT) {
+                    this.loudness.delete(this.loudness.keys().next().value as string);
+                }
+                this.loudness.set(id, lufs);
+            }
+            this.applyDeckVolumes();
+        };
+        try {
+            void this.loudnessLoader(ids, request.abort.signal).then(value => settle(value, true), () => settle(null, false));
+        } catch {
+            settle(null, false);
+        }
+    }
+
+    private abortLoudness(): void {
+        this.loudnessRequest?.abort.abort();
+        this.loudnessRequest = null;
+    }
+
     initializeVolume(): void {
         if (typeof window === "undefined") return;
 
@@ -1463,6 +1651,7 @@ export class AudioController {
             if (savedMuted === "true") {
                 this.isMuted = true;
             }
+            this.leveling = localStorage.getItem(STORAGE_KEYS.VOLUME_LEVELING) === "true" && supportsVolumeLeveling();
 
             this.audio.volume = this.isMuted ? 0 : this.volume;
             this.audioNext.volume = this.isMuted ? 0 : this.volume;

@@ -73,6 +73,7 @@ function fakeController(): AudioController {
         setMuted: vi.fn(),
         notifyForeground: vi.fn(),
         clearExpectedNext: vi.fn(),
+        setLoudnessLoader: vi.fn(),
         getState: () => ({ currentSrc: null, volume: 1, isMuted: false }),
         isPlaying: () => false,
         hasEnded: () => false,

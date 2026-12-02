@@ -372,16 +372,16 @@ describe("AudioController -- opt-in crossfade", () => {
         vi.useRealTimers();
     });
 
-    function setup(seconds = 6, beatGuided = false) {
+    function setup(seconds = 6, beatGuided = false, autoDj = false, music = beatGuided || autoDj) {
         vi.useFakeTimers();
         const state = newController();
         active = state.controller;
         const { controller, audio, audioNext } = state;
         vi.spyOn(controller.soundLab, "hasRunningGraph").mockReturnValue(true);
         const sound = vi.spyOn(controller.soundLab, "getSnapshot").mockReturnValue({
-            ...controller.soundLab.getSnapshot(), crossfadeSeconds: seconds, beatGuided,
+            ...controller.soundLab.getSnapshot(), crossfadeSeconds: seconds, beatGuided, autoDj,
         });
-        controller.load(beatGuided ? "http://x.com/api/library/tracks/track-1/stream" : "http://x.com/a.mp3",
+        controller.load(music ? "http://x.com/api/library/tracks/track-1/stream" : "http://x.com/a.mp3",
             { autoplay: true, expectedDurationS: 120 });
         audio.duration = 120;
         audio.currentTime = 114;
@@ -390,7 +390,7 @@ describe("AudioController -- opt-in crossfade", () => {
         audio.__fire("canplay");
         audio.__fire("playing");
         makeEligible(controller, audioNext, "track-2",
-            beatGuided ? "http://x.com/api/library/tracks/track-2/stream" : "http://x.com/b.mp3", 120);
+            music ? "http://x.com/api/library/tracks/track-2/stream" : "http://x.com/b.mp3", 120);
         audioNext.readyState = 4;
         audioNext.play.mockImplementation(async () => { audioNext.paused = false; });
         audioNext.pause.mockImplementation(() => { audioNext.paused = true; });
@@ -633,6 +633,224 @@ describe("AudioController -- opt-in crossfade", () => {
         await flushMicrotasks();
         expect(audioNext.pause).toHaveBeenCalled();
         expect(advance).not.toHaveBeenCalled();
+        expect(audio.volume).toBe(1);
+    });
+
+    // --- Volume leveling -------------------------------------------------
+
+    const LEVEL_10 = Math.pow(10, -6 / 20); // -10 LUFS against the -16 target
+    const loudnessAnswer = async (ids: string[]) => ({
+        tracks: ids.map(id => ({ id, loudness: id === "track-1" ? -10 : -20 })),
+    });
+
+    it("batches one loudness lookup for the current and next music track and only lowers the loud one", async () => {
+        const { controller, audio, audioNext } = setup(0, false, false, true);
+        const loader = vi.fn(loudnessAnswer);
+        controller.setVolumeLeveling(true);
+        controller.setLoudnessLoader(loader);
+        expect(loader).toHaveBeenCalledExactlyOnceWith(["track-1", "track-2"], expect.any(AbortSignal));
+        await flushMicrotasks();
+        expect(audio.volume).toBeCloseTo(LEVEL_10);
+        expect(audioNext.volume).toBe(1);
+        controller.setVolume(0.5);
+        expect(audio.volume).toBeCloseTo(0.5 * LEVEL_10);
+        // Cached: no second request for the same tracks.
+        controller.setExpectedNext("http://x.com/api/library/tracks/track-2/stream", "track-2", 120);
+        expect(loader).toHaveBeenCalledOnce();
+        controller.setVolumeLeveling(false);
+        expect(audio.volume).toBe(0.5);
+    });
+
+    it("aborts and ignores a late loudness answer after the selection changes", async () => {
+        const { controller, audio } = setup(0, false, false, true);
+        const answers: Array<(value: unknown) => void> = [];
+        const signals: AbortSignal[] = [];
+        controller.setVolumeLeveling(true);
+        controller.setLoudnessLoader((_ids, signal) => {
+            signals.push(signal);
+            return new Promise(resolve => { answers.push(resolve); });
+        });
+        controller.load("http://x.com/api/library/tracks/track-9/stream");
+        expect(signals[0].aborted).toBe(true);
+        answers[0]({ tracks: [{ id: "track-1", loudness: -4 }] });
+        await flushMicrotasks();
+        expect(audio.volume).toBe(1);
+        answers[1]({ tracks: [{ id: "track-9", loudness: -10 }] });
+        await flushMicrotasks();
+        expect(audio.volume).toBeCloseTo(LEVEL_10);
+    });
+
+    it("applies leveling per deck after the constant-sum crossfade split", async () => {
+        const { controller, audio, audioNext } = setup(6, false, false, true);
+        controller.setVolumeLeveling(true);
+        controller.setLoudnessLoader(async () => ({ tracks: [{ id: "track-1", loudness: -10 }, { id: "track-2", loudness: -16 }] }));
+        await flushMicrotasks();
+        audio.__fire("timeupdate");
+        await flushMicrotasks();
+        audio.currentTime = 117;
+        audioNext.currentTime = 3;
+        vi.advanceTimersByTime(50);
+        expect(audio.volume).toBeCloseTo(0.5 * LEVEL_10);
+        expect(audioNext.volume).toBeCloseTo(0.5);
+        expect(audio.volume / LEVEL_10 + audioNext.volume).toBeCloseTo(1);
+        audio.currentTime = 120;
+        audio.ended = true;
+        audio.paused = true;
+        audioNext.currentTime = 6;
+        audio.__fire("ended");
+        expect(internals(controller).audio).toBe(audioNext);
+        expect(audioNext.volume).toBe(1);
+    });
+
+    it("stays off where element volume is read-only (iPhone/iPad)", () => {
+        const { controller, audio } = setup(0, false, false, true);
+        vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)", maxTouchPoints: 5, standalone: false });
+        const loader = vi.fn(loudnessAnswer);
+        controller.setLoudnessLoader(loader);
+        controller.setVolumeLeveling(true);
+        expect(controller.getVolumeLeveling()).toBe(false);
+        expect(loader).not.toHaveBeenCalled();
+        expect(audio.volume).toBe(1);
+    });
+
+    // --- Auto-DJ ------------------------------------------------------------
+
+    const autoPlan = (patch: Record<string, unknown> = {}) => ({
+        outgoingId: "track-1", incomingId: "track-2", fadeSeconds: 4, outroSilenceSeconds: 0,
+        introSilenceSeconds: 0, targetSeconds: 4, timing: null, ...patch,
+    });
+
+    async function autoSetup(answer: () => Promise<unknown>) {
+        const state = setup(4, false, true);
+        state.audio.currentTime = 100;
+        const report = vi.spyOn(state.controller.soundLab, "reportBeatTiming");
+        const loader = vi.fn((_pair: { outgoingId: string; incomingId: string }, _signal: AbortSignal) => answer());
+        state.controller.prepareAutoTransition("track-1", "track-2", loader);
+        await flushMicrotasks();
+        return { ...state, report, loader };
+    }
+
+    it("skips measured outro and intro silence and promotes the incoming deck at the effective end", async () => {
+        const { controller, audio, audioNext, loader } = await autoSetup(async () =>
+            autoPlan({ outroSilenceSeconds: 3, introSilenceSeconds: 2 }));
+        expect(loader).toHaveBeenCalledExactlyOnceWith({ outgoingId: "track-1", incomingId: "track-2" }, expect.any(AbortSignal));
+        Object.assign(audioNext, { seekable: { length: 1, start: () => 0, end: () => 30 } });
+        const onAdvance = vi.fn();
+        const ended = vi.fn();
+        controller.on("gapless-advance", onAdvance);
+        controller.on("ended", ended);
+        audio.currentTime = 112.5;
+        audio.__fire("timeupdate");
+        expect(audioNext.play).not.toHaveBeenCalled();
+        audio.currentTime = 113;
+        audio.__fire("timeupdate");
+        await flushMicrotasks();
+        expect(audioNext.play).toHaveBeenCalledOnce();
+        expect(audioNext.currentTime).toBe(2);
+        audio.currentTime = 115;
+        audioNext.currentTime = 4;
+        vi.advanceTimersByTime(50);
+        expect(audio.volume).toBeCloseTo(0.5);
+        expect(audio.volume + audioNext.volume).toBeCloseTo(1);
+        audio.currentTime = 117;
+        audioNext.currentTime = 6;
+        vi.advanceTimersByTime(50);
+        expect(onAdvance).toHaveBeenCalledExactlyOnceWith({ durationS: 120, trackId: "track-2", currentTimeS: 6 });
+        expect(ended).not.toHaveBeenCalled();
+        expect(internals(controller).audio).toBe(audioNext);
+        expect(audio.pause).toHaveBeenCalled();
+        expect(audioNext.volume).toBe(1);
+        expect(audioNext.playbackRate).toBe(1);
+    });
+
+    it("starts the incoming deck at 0 when the silence point is not seekable yet", async () => {
+        const { audio, audioNext } = await autoSetup(async () => autoPlan({ introSilenceSeconds: 2 }));
+        audio.currentTime = 116;
+        audio.__fire("timeupdate");
+        expect(audioNext.play).toHaveBeenCalledOnce();
+        expect(audioNext.currentTime).toBe(0);
+    });
+
+    it.each(["rejects", "is malformed", "times out"] as const)("uses a regular 4 s crossfade when the plan request %s", async (failure) => {
+        const { controller, audio, audioNext, report, loader } = await autoSetup(() =>
+            failure === "rejects" ? Promise.reject(new Error("offline"))
+                : failure === "is malformed" ? Promise.resolve(autoPlan({ fadeSeconds: 30 }))
+                    : new Promise(() => {}));
+        if (failure === "times out") {
+            vi.advanceTimersByTime(5000);
+            expect(loader.mock.calls[0][1].aborted).toBe(true);
+        }
+        expect(report).toHaveBeenLastCalledWith("fallback");
+        controller.prepareAutoTransition("track-1", "track-2", loader);
+        expect(loader).toHaveBeenCalledOnce();
+        audio.currentTime = 115.9;
+        audio.__fire("timeupdate");
+        expect(audioNext.play).not.toHaveBeenCalled();
+        audio.currentTime = 116;
+        audio.__fire("timeupdate");
+        expect(audioNext.play).toHaveBeenCalledOnce();
+        expect(audioNext.currentTime).toBe(0);
+    });
+
+    it("keeps the ordinary gapless boundary when the plan says no crossfade", async () => {
+        const { audio, audioNext } = await autoSetup(async () => autoPlan({ fadeSeconds: 0, targetSeconds: 2 }));
+        audio.currentTime = 119;
+        audio.__fire("timeupdate");
+        expect(audioNext.play).not.toHaveBeenCalled();
+        expect(audio.volume).toBe(1);
+    });
+
+    it("uses valid measured beat timing in Auto mode without changing tempo", async () => {
+        const { audio, audioNext, report } = await autoSetup(async () => autoPlan({
+            fadeSeconds: 6, targetSeconds: 6, timing: timing.timing }));
+        expect(report).toHaveBeenLastCalledWith("ready");
+        audio.currentTime = 113;
+        audio.__fire("timeupdate");
+        expect(audioNext.play).not.toHaveBeenCalled();
+        audio.currentTime = 113.9;
+        vi.advanceTimersByTime(20);
+        await flushMicrotasks();
+        expect(audioNext.play).toHaveBeenCalledOnce();
+        audio.currentTime = 114.4;
+        audioNext.currentTime = 0.52;
+        vi.advanceTimersByTime(50);
+        expect(report).toHaveBeenCalledWith("guided");
+        expect(audioNext.playbackRate).toBe(1);
+    });
+
+    it("aborts and ignores a plan after the next track changes", async () => {
+        const state = setup(4, false, true);
+        state.audio.currentTime = 100;
+        let resolve: (value: unknown) => void = () => {};
+        let signal: AbortSignal | undefined;
+        state.controller.prepareAutoTransition("track-1", "track-2", (_pair, requestSignal) => {
+            signal = requestSignal;
+            return new Promise(done => { resolve = done; });
+        });
+        state.controller.setExpectedNext("http://x.com/api/library/tracks/track-3/stream", "track-3", 120);
+        expect(signal?.aborted).toBe(true);
+        resolve(autoPlan({ outroSilenceSeconds: 8 }));
+        await flushMicrotasks();
+        state.audio.currentTime = 111;
+        state.audio.__fire("timeupdate");
+        expect(state.audioNext.play).not.toHaveBeenCalled();
+    });
+
+    it.each(["pause", "mode-change"] as const)("cancels an Auto overlap on %s", async (action) => {
+        const { controller, audio, audioNext, sound } = await autoSetup(async () => autoPlan());
+        audio.currentTime = 116;
+        audio.__fire("timeupdate");
+        await flushMicrotasks();
+        audio.currentTime = 118;
+        audioNext.currentTime = 2;
+        vi.advanceTimersByTime(50);
+        expect(audio.volume).toBeCloseTo(0.5);
+        if (action === "pause") controller.pause();
+        else {
+            sound.mockReturnValue({ ...controller.soundLab.getSnapshot(), crossfadeSeconds: 4, autoDj: false });
+            vi.advanceTimersByTime(50);
+        }
+        expect(audioNext.removeAttribute).toHaveBeenCalledWith("src");
         expect(audio.volume).toBe(1);
     });
 });

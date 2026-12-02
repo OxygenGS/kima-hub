@@ -22,7 +22,7 @@ export function SoundLabPanel() {
     const { locale } = useLanguage();
     const nl = locale === "nl";
     const supported = useSyncExternalStore(noopSubscribe, supportsSoundLab, serverSupport);
-    const { settings, status, crossfadeSeconds, beatGuided, beatTimingStatus } = useSyncExternalStore(session?.subscribe ?? noopSubscribe, session?.getSnapshot ?? defaultSnapshot, defaultSnapshot);
+    const { settings, status, crossfadeSeconds, beatGuided, autoDj, beatTimingStatus } = useSyncExternalStore(session?.subscribe ?? noopSubscribe, session?.getSnapshot ?? defaultSnapshot, defaultSnapshot);
     const [open, setOpen] = useState(false);
     const [peak, setPeak] = useState(0);
     const measuring = open && (status === "active" || status === "bypass");
@@ -124,20 +124,29 @@ export function SoundLabPanel() {
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
                     {nl ? "Crossfade (muziek)" : "Crossfade (music)"}
-                    <select aria-label={nl ? "Crossfade (muziek)" : "Crossfade (music)"} value={crossfadeSeconds}
+                    <select aria-label={nl ? "Crossfade (muziek)" : "Crossfade (music)"} value={autoDj ? "auto" : crossfadeSeconds}
                         disabled={!supported || !session || (status !== "active" && status !== "bypass")}
-                        onChange={event => session?.setCrossfadeSeconds(Number(event.target.value))}
+                        onChange={event => event.target.value === "auto"
+                            ? session?.setAutoDj()
+                            : session?.setCrossfadeSeconds(Number(event.target.value))}
                         className="w-full rounded-lg border border-white/10 bg-[var(--bg-primary)] px-3 py-2">
                         {[0, 2, 4, 6, 8].map(seconds => <option key={seconds} value={seconds}>{seconds ? seconds + " s" : nl ? "Uit" : "Off"}</option>)}
+                        <option value="auto">{nl ? "Automatisch (DJ)" : "Auto (DJ)"}</option>
                     </select>
                     <span className="text-xs text-[var(--text-secondary)]">
                         {nl ? "Optionele overlap bij een natuurlijke nummerovergang. Activeer eerst Sound Lab; werkt ook in bypass. Alleen op de voorgrond." : "Optional overlap at natural song boundaries. Activate Sound Lab first; also works in bypass. Foreground only."}
                     </span>
                 </label>
+                {autoDj && <div className="space-y-1" data-auto-dj>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                        {nl ? "Automatisch kiest per nummer een overgangsduur op basis van de gemeten intro en outro, slaat stilte aan begin en eind over en laat tempo en toonhoogte ongewijzigd." : "Auto picks a fade length per song from Kima's measured intro and outro, skips silence at the start and end, and keeps tempo and pitch unchanged."}
+                    </p>
+                    <p className="text-xs font-medium" role="status" data-beat-timing-status={beatTimingStatus}>{timingLabels[beatTimingStatus]}</p>
+                </div>}
                 <div className="space-y-1 rounded-lg border border-white/10 p-3">
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={beatGuided}
-                            disabled={!supported || !session || crossfadeSeconds === 0 || (status !== "active" && status !== "bypass")}
+                            disabled={!supported || !session || crossfadeSeconds === 0 || autoDj || (status !== "active" && status !== "bypass")}
                             onChange={event => session?.setBeatGuided(event.target.checked)} />
                         {nl ? "Beatgestuurde crossfade" : "Beat-guided crossfade"}
                     </label>
