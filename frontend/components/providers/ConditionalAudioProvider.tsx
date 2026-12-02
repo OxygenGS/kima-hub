@@ -6,6 +6,7 @@ import { AudioStateProvider } from "@/lib/audio-state-context";
 import { AudioPlaybackProvider } from "@/lib/audio-playback-context";
 import { AudioControlsProvider } from "@/lib/audio-controls-context";
 import { ConnectDeviceBridge } from "@/components/player/ConnectDeviceBridge";
+import { PartyQueueBridge } from "@/components/player/PartyQueueBridge";
 import { AudioControllerContext } from "@/lib/audio-controller-context";
 import { AudioController } from "@/lib/audio-controller";
 import { useAuth } from "@/lib/auth-context";
@@ -33,6 +34,7 @@ function AudioProviderInner({ children }: { children: React.ReactNode }) {
                 <AudioPlaybackProvider>
                     <AudioControlsProvider>
                         <ConnectDeviceBridge />
+                        <PartyQueueBridge />
                         {children}
                     </AudioControlsProvider>
                 </AudioPlaybackProvider>
@@ -49,7 +51,8 @@ export function ConditionalAudioProvider({
     const pathname = usePathname();
     const { isAuthenticated, isLoading } = useAuth();
 
-    const publicPages = ["/login", "/onboarding"];
+    // /party is the public guest page: guests never get an audio engine there.
+    const publicPages = ["/login", "/onboarding", "/party"];
     const isPublicPage = publicPages.some(p => pathname === p || pathname.startsWith(p + "/"));
 
     // Public pages: render children directly without audio providers

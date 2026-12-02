@@ -25,7 +25,7 @@ import { useActivityPanel, type ActivityPanelTab } from "@/hooks/useActivityPane
 // Paths that render without the sidebar, top bar and player. Not the same list
 // as auth-context's (no login) or ConditionalAudioProvider's (no audio): /share
 // needs audio but no chrome.
-const publicPaths = ["/login", "/onboarding", "/sync", "/share"];
+const publicPaths = ["/login", "/onboarding", "/sync", "/share", "/party"];
 
 export function AuthenticatedLayout({ children }: { children: ReactNode }) {
     const { locale } = useLanguage();
