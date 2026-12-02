@@ -101,6 +101,80 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.29.0
+    {
+        "version": "1.29.0",
+        "title": "Kima Hub 1.29.0 \u2014 Auto DJ, Artwork Studio, smart playlists and party mode",
+        "summary": "Smarter transitions, even volume, your own artwork, self-updating playlists and a party queue for your guests.",
+        "date": "2026-12-02",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.129.autodj",
+                "title": "Auto DJ crossfades",
+                "summary": "Let Kima choose how long each transition should be.",
+                "body": "Choose Auto (DJ) in Sound Lab on a desktop browser. For every song change Kima looks at the measured outro and intro: abrupt endings get a short blend, songs that fade out get a longer one, up to 8 seconds. Silence at the end and start of songs is skipped. Tempo and pitch are never changed. Without measurements Kima uses a regular 4-second crossfade.",
+                "links": [
+                    {
+                        "label": "Open queue",
+                        "href": "/queue"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.129.leveling",
+                "title": "Even volume between songs",
+                "summary": "Loud tracks are lowered so songs play at a similar level.",
+                "body": "Turn on volume leveling in Settings > Playback. Kima uses each track's estimated loudness to lower loud tracks toward a common level. It never boosts quiet songs, so nothing distorts. Works in desktop and Android browsers; iPhone and iPad do not allow per-track volume.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.129.artwork",
+                "title": "Artwork Studio",
+                "summary": "Upload, crop or pick artist and album images.",
+                "body": "Administrators can open Artwork Studio from an album or artist page. Upload your own image and crop it, choose from images Kima finds in your files, folders, Cover Art Archive, Fanart.tv, Deezer or Wikidata, or reset to automatic at any time. Your music files are never modified, and the chosen image also appears in shared links.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.129.smart",
+                "title": "Smart playlists",
+                "summary": "Playlists that keep themselves up to date with your rules.",
+                "body": "Create a smart playlist and combine rules such as genre, BPM, key, energy, mood, year, length, favorites, play count, last played and recently added. A live preview shows what matches. Kima refreshes the playlist after library scans, daily and on request. Only playable songs from your own library are included.",
+                "links": [
+                    {
+                        "label": "Open playlists",
+                        "href": "/playlists"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.129.party",
+                "title": "Party mode",
+                "summary": "Guests request songs from their phone with a QR code.",
+                "body": "Start a party from the Queue page and show the QR code. Guests search your library on their phone without an account and request songs. You accept or decline, or let requests in automatically, and accepted songs are added after the current song. Guests never stream music themselves. Limits per guest, a new link button and an end time keep it under control.",
+                "links": [
+                    {
+                        "label": "Open queue",
+                        "href": "/queue"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.28.2
     {
         "version": "1.28.2",

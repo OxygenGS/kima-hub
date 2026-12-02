@@ -1,5 +1,30 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.29.0 — release preparation (unpublished)
+
+Kima Hub v1.29.0 adds five new capabilities and several fixes.
+
+### Auto DJ and volume
+- **Auto (DJ) crossfades** (desktop Sound Lab): `POST /api/vibe/dj/auto-transition` plans each transition from the stored DJ cue profile. Fade length follows how the outro decays (2–8 s; abrupt endings 2 s), trailing and leading silence is skipped (1 s resolution, capped), and valid beat timing is used when no silence is skipped. Failures fall back to a regular 4 s crossfade. Tempo and pitch are never changed.
+- **Volume leveling** (opt-in, per device): lowers loud tracks toward −16 LUFS (at most 12 dB) using the analyzer's EBU R128 estimate, which is measured on the last ≤90 s of each file. It never boosts. Not available on iOS, where element volume is read-only. New endpoint `GET /api/library/tracks/loudness`.
+
+### Artwork Studio
+- Administrators can upload and crop artist and album images, choose from candidates (embedded pictures, folder images, Cover Art Archive, Fanart.tv, Deezer, Wikidata) or reset to automatic. Images are re-encoded (JPEG, metadata stripped) to new files under the covers directory; music files are never modified.
+- Remote candidates are fetched server-side only, with redirect-by-redirect SSRF checks, size and time limits. `validateUrlForFetch` now checks every resolved address and blocks IPv6 ULA/link-local, 100.64/10 and related ranges.
+- Fixes: album lists/details, Subsonic artist art, caches and share links now use the admin-chosen image; metadata reset routes require admin; metadata image URLs are validated.
+
+### Smart playlists
+- Rule-based playlists (genre, BPM, key, energy, danceability, valence, mood, year, duration, liked, play count, last played, added to library) with match-all/any, limit and sort. Items are materialized so detail pages, sharing and OpenSubsonic keep working; manual edits return 409 until converted to a regular playlist. Refreshes on create/edit, on request, after library scans and daily. Additive migration `20261202120000_smart_playlists`.
+
+### Party mode
+- Hosts start an expiring party and share a QR link. Guests without an account search playable library tracks and request songs; hosts accept or decline (or auto-accept), and accepted songs are added after the current track in the host's browser. Tokens are stored only as SHA-256 hashes; guest cookies, per-guest, per-address and per-party limits apply; guest responses use explicit allow-lists. Additive migration `20261202130000_party_mode`.
+
+### Other
+- The Flow page badge no longer shows an internal codename; workflows lost duplicate jobs (no checks removed).
+
+### Upgrade
+- Two additive migrations (smart playlist columns, party tables). Preserve the existing complete `/data` volume and media mounts and verify a cold backup and independent restore before updating. Rollback uses the pre-upgrade data copy.
+
 ## OxygenGS fork v1.28.2 — released 2026-12-02
 
 Kima Hub v1.28.2 is a security update for the audio analyzer. The stable image is `ghcr.io/oxygengs/kima-hub:v1.28.2` for native AMD64 and ARM64.

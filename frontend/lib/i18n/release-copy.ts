@@ -49,6 +49,42 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.29.0
+    "1.29.0": {
+        "titles": {
+            "Kima Hub 1.29.0 \u2014 Auto DJ, Artwork Studio, smart playlists and party mode": "Kima Hub 1.29.0 \u2014 Auto-DJ, Artwork Studio, slimme afspeellijsten en feestmodus"
+        },
+        "summaries": {
+            "Smarter transitions, even volume, your own artwork, self-updating playlists and a party queue for your guests.": "Slimmere overgangen, gelijk volume, eigen afbeeldingen, afspeellijsten die zichzelf bijwerken en een wachtrij voor je gasten."
+        },
+        "items": {
+            "fork.129.autodj": {
+                "title": "Automatische DJ-overgangen",
+                "summary": "Laat Kima per overgang de juiste lengte kiezen.",
+                "body": "Kies Automatisch (DJ) in Sound Lab in een desktopbrowser. Bij elke wissel kijkt Kima naar de gemeten outro en intro: een abrupt einde krijgt een korte overgang, een uitfadend nummer een langere, tot 8 seconden. Stilte aan het eind en begin van nummers wordt overgeslagen. Tempo en toonhoogte veranderen nooit. Zonder metingen gebruikt Kima een gewone crossfade van 4 seconden."
+            },
+            "fork.129.leveling": {
+                "title": "Gelijk volume tussen nummers",
+                "summary": "Harde nummers gaan zachter zodat alles ongeveer even hard klinkt.",
+                "body": "Zet volume gelijk trekken aan via Instellingen > Afspelen. Kima gebruikt de geschatte luidheid van elk nummer om harde nummers naar een gelijk niveau te brengen. Zachte nummers worden nooit versterkt, dus er ontstaat geen vervorming. Werkt in desktop- en Android-browsers; iPhone en iPad staan volume per nummer niet toe."
+            },
+            "fork.129.artwork": {
+                "title": "Artwork Studio",
+                "summary": "Upload, snijd bij of kies afbeeldingen voor artiesten en albums.",
+                "body": "Beheerders openen Artwork Studio vanaf een album- of artiestenpagina. Upload een eigen afbeelding en snijd die bij, kies uit afbeeldingen die Kima vindt in je bestanden, mappen, Cover Art Archive, Fanart.tv, Deezer of Wikidata, of ga altijd terug naar automatisch. Je muziekbestanden worden nooit gewijzigd en de gekozen afbeelding verschijnt ook in gedeelde links."
+            },
+            "fork.129.smart": {
+                "title": "Slimme afspeellijsten",
+                "summary": "Afspeellijsten die zichzelf bijwerken met jouw regels.",
+                "body": "Maak een slimme afspeellijst en combineer regels zoals genre, BPM, toonsoort, energie, stemming, jaar, duur, favorieten, aantal keer gespeeld, laatst gespeeld en recent toegevoegd. Een live voorbeeld laat zien wat er past. Kima ververst de lijst na bibliotheekscans, dagelijks en op verzoek. Alleen afspeelbare nummers uit je eigen bibliotheek komen erin."
+            },
+            "fork.129.party": {
+                "title": "Feestmodus",
+                "summary": "Gasten vragen nummers aan vanaf hun telefoon via een QR-code.",
+                "body": "Start een feest vanaf de Wachtrij-pagina en toon de QR-code. Gasten doorzoeken je bibliotheek op hun telefoon zonder account en vragen nummers aan. Jij accepteert of weigert, of laat aanvragen automatisch toe, en geaccepteerde nummers komen na het huidige nummer. Gasten streamen zelf nooit muziek. Limieten per gast, een knop voor een nieuwe link en een eindtijd houden het overzichtelijk."
+            }
+        }
+    },
     // release-candidate:1.28.2
     "1.28.2": {
         "titles": {
