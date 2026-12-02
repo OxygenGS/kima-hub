@@ -64,6 +64,11 @@ export function ArtistHero({
                         _hasUserOverrides: displayData.hasUserOverrides,
                     }}
                     onSave={async () => { await onReload(); }}
+                    artwork={{
+                        name: displayData.name,
+                        currentValue: displayData.heroUrl,
+                        hasOverride: !!artist.userHeroUrl,
+                    }}
                 />
             }
             meta={

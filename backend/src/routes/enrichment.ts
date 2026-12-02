@@ -26,8 +26,51 @@ import {
   reassignArtistMbid,
 } from "../services/mbidReassign";
 import { artistSortName } from "../services/artistIdentity";
+import artworkStudioRoutes from "./artworkStudio";
+import { isOwnUserArtwork, releaseUserArtworkFile } from "../services/artworkStudio";
 
 const router = Router();
+
+// Artwork Studio: upload or choose album and artist images (admin only).
+router.use(artworkStudioRoutes);
+
+const MAX_IMAGE_URL_LENGTH = 2048;
+
+/**
+ * A manually entered artwork value: empty/null clears the override, an
+ * http(s) URL (no spaces, at most 2048 characters) or a file this feature
+ * wrote for this very entity is accepted. Anything else (other native: paths,
+ * javascript:, data: ...) is refused. Returns the value to store, "unchanged"
+ * when the editor merely sent back what is already shown, or null if invalid.
+ */
+async function acceptArtworkValue(
+  kind: "album" | "artist",
+  id: string,
+  value: unknown,
+): Promise<{ store: string | null } | "unchanged" | null> {
+  if (value === null || value === "") return { store: null };
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed === "") return { store: null };
+  const current =
+    kind === "album"
+      ? await prisma.album.findUnique({ where: { id }, select: { coverUrl: true, userCoverUrl: true } })
+          .then((a) => (a ? { automatic: a.coverUrl, user: a.userCoverUrl } : null))
+      : await prisma.artist.findUnique({ where: { id }, select: { heroUrl: true, userHeroUrl: true } })
+          .then((a) => (a ? { automatic: a.heroUrl, user: a.userHeroUrl } : null));
+  // The editor form sends the displayed image back on every save.
+  if (current && (trimmed === current.user || trimmed === current.automatic)) return "unchanged";
+  if (isOwnUserArtwork(kind, id, trimmed)) return { store: trimmed };
+  if (trimmed.length > MAX_IMAGE_URL_LENGTH || /\s/.test(trimmed)) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (url.username || url.password) return null;
+  } catch {
+    return null;
+  }
+  return { store: trimmed };
+}
 
 /** Answer 404 when a Prisma update hit a row that was deleted meanwhile (P2025). */
 function respondIfDeleted(res: Response, error: unknown, entity: string): boolean {
@@ -492,9 +535,19 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
         updateData.userSummary = bio;
         hasOverrides = true;
       }
+      let replacedHero: string | null = null;
       if (heroUrl !== undefined) {
-        updateData.userHeroUrl = heroUrl;
-        hasOverrides = true;
+        const accepted = await acceptArtworkValue("artist", req.params.id, heroUrl);
+        if (accepted === null) {
+          return res.status(400).json({ error: "heroUrl must be an http(s) URL of at most 2048 characters" });
+        }
+        if (accepted !== "unchanged") {
+          replacedHero = (
+            await prisma.artist.findUnique({ where: { id: req.params.id }, select: { userHeroUrl: true } })
+          )?.userHeroUrl ?? null;
+          updateData.userHeroUrl = accepted.store;
+          hasOverrides = true;
+        }
       }
       if (genres !== undefined) {
         updateData.userGenres = genres;
@@ -541,6 +594,9 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
         await redisClient.del(`hero:${req.params.id}`);
       } catch (err) {
         logger.warn("Failed to invalidate Redis cache:", err);
+      }
+      if (replacedHero && replacedHero !== artist.userHeroUrl) {
+        await releaseUserArtworkFile(replacedHero);
       }
   
       res.json(artist);
@@ -589,9 +645,19 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
         updateData.displayYear = parsedYear;
         hasOverrides = true;
       }
+      let replacedCover: string | null = null;
       if (coverUrl !== undefined) {
-        updateData.userCoverUrl = coverUrl;
-        hasOverrides = true;
+        const accepted = await acceptArtworkValue("album", req.params.id, coverUrl);
+        if (accepted === null) {
+          return res.status(400).json({ error: "coverUrl must be an http(s) URL of at most 2048 characters" });
+        }
+        if (accepted !== "unchanged") {
+          replacedCover = (
+            await prisma.album.findUnique({ where: { id: req.params.id }, select: { userCoverUrl: true } })
+          )?.userCoverUrl ?? null;
+          updateData.userCoverUrl = accepted.store;
+          hasOverrides = true;
+        }
       }
       if (genres !== undefined) {
         updateData.userGenres = genres;
@@ -638,6 +704,15 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
           },
         },
       });
+
+      try {
+        await redisClient.del(`album-cover:${req.params.id}`);
+      } catch (err) {
+        logger.warn("Failed to invalidate Redis cache:", err);
+      }
+      if (replacedCover && replacedCover !== album.userCoverUrl) {
+        await releaseUserArtworkFile(replacedCover);
+      }
   
       res.json(album);
     } catch (error) {
@@ -707,12 +782,12 @@ router.put("/tracks/:id/metadata", requireAuth, requireAdmin, async (req, res) =
  * POST /enrichment/artists/:id/reset
  * Reset artist metadata to canonical values (clear all user overrides)
  */
-router.post("/artists/:id/reset", requireAuth, async (req, res) => {
+router.post("/artists/:id/reset", requireAuth, requireAdmin, async (req, res) => {
   try {
     // Check if artist exists first
     const existingArtist = await prisma.artist.findUnique({
       where: { id: req.params.id },
-      select: { id: true, name: true },
+      select: { id: true, name: true, userHeroUrl: true },
     });
 
     if (!existingArtist) {
@@ -753,6 +828,7 @@ router.post("/artists/:id/reset", requireAuth, async (req, res) => {
     } catch (err) {
       logger.warn("Failed to invalidate Redis cache:", err);
     }
+    await releaseUserArtworkFile(existingArtist.userHeroUrl);
 
     res.json({
       message: "Artist metadata reset to original values",
@@ -769,12 +845,12 @@ router.post("/artists/:id/reset", requireAuth, async (req, res) => {
  * POST /enrichment/albums/:id/reset
  * Reset album metadata to canonical values (clear all user overrides)
  */
-router.post("/albums/:id/reset", requireAuth, async (req, res) => {
+router.post("/albums/:id/reset", requireAuth, requireAdmin, async (req, res) => {
   try {
     // Check if album exists first
     const existingAlbum = await prisma.album.findUnique({
       where: { id: req.params.id },
-      select: { id: true, title: true },
+      select: { id: true, title: true, userCoverUrl: true },
     });
 
     if (!existingAlbum) {
@@ -815,6 +891,13 @@ router.post("/albums/:id/reset", requireAuth, async (req, res) => {
       },
     });
 
+    try {
+      await redisClient.del(`album-cover:${req.params.id}`);
+    } catch (err) {
+      logger.warn("Failed to invalidate Redis cache:", err);
+    }
+    await releaseUserArtworkFile(existingAlbum.userCoverUrl);
+
     res.json({
       message: "Album metadata reset to original values",
       album,
@@ -830,7 +913,7 @@ router.post("/albums/:id/reset", requireAuth, async (req, res) => {
  * POST /enrichment/tracks/:id/reset
  * Reset track metadata to canonical values (clear all user overrides)
  */
-router.post("/tracks/:id/reset", requireAuth, async (req, res) => {
+router.post("/tracks/:id/reset", requireAuth, requireAdmin, async (req, res) => {
   try {
     // Check if track exists first
     const existingTrack = await prisma.track.findUnique({

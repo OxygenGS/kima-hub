@@ -11,6 +11,7 @@ import { getLocalImagePath, getResizedImagePath, getCanonicalCoverFilePath } fro
 import { getAudioStreamingService } from "../services/audioStreaming";
 import { config } from "../config";
 import { resolveWithinMusicRoot } from "./library/trackPath";
+import { albumEffectiveCoverWhere, effectiveAlbumCover } from "../utils/effectiveArtwork";
 
 const router = Router();
 
@@ -77,25 +78,27 @@ async function shareContainsCover(
     shareLink: { entityType: string; entityId: string },
     coverArtId: string,
 ): Promise<boolean> {
+    // Authorize against the cover the share page actually shows (an admin's
+    // chosen artwork wins), never against a replaced automatic one.
     if (shareLink.entityType === "track") {
         const track = await prisma.track.findUnique({
             where: { id: shareLink.entityId },
-            select: { album: { select: { coverUrl: true } } },
+            select: { album: { select: { coverUrl: true, userCoverUrl: true } } },
         });
-        return track?.album?.coverUrl === coverArtId;
+        return effectiveAlbumCover(track?.album) === coverArtId;
     }
     if (shareLink.entityType === "album") {
         const album = await prisma.album.findUnique({
             where: { id: shareLink.entityId },
-            select: { coverUrl: true },
+            select: { coverUrl: true, userCoverUrl: true },
         });
-        return album?.coverUrl === coverArtId;
+        return effectiveAlbumCover(album) === coverArtId;
     }
     if (shareLink.entityType === "playlist") {
         const item = await prisma.playlistItem.findFirst({
             where: {
                 playlistId: shareLink.entityId,
-                track: { album: { coverUrl: coverArtId } },
+                track: { album: albumEffectiveCoverWhere(coverArtId) },
             },
             select: { id: true },
         });

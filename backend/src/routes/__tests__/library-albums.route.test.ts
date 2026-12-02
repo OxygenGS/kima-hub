@@ -135,6 +135,22 @@ describe('GET /albums -- list albums', () => {
         expect(res.body.albums[0].coverArt).toBe('/covers/ok-computer.jpg');
     });
 
+    it('uses the admin-chosen cover for coverArt, and the automatic one when the choice is empty', async () => {
+        (prisma.ownedAlbum.findMany as jest.Mock).mockResolvedValue([]);
+        (prisma.album.findMany as jest.Mock).mockResolvedValue([
+            { ...BASE_ALBUM, id: 'a', coverUrl: 'native:albums/a.jpg', userCoverUrl: 'native:user/albums/a-0123abcd.jpg' },
+            { ...BASE_ALBUM, id: 'b', coverUrl: 'native:albums/b.jpg', userCoverUrl: '' },
+        ]);
+        (prisma.album.count as jest.Mock).mockResolvedValue(2);
+
+        const res = await request(app).get('/albums');
+        expect(res.status).toBe(200);
+        expect(res.body.albums.map((a: any) => a.coverArt)).toEqual([
+            'native:user/albums/a-0123abcd.jpg',
+            'native:albums/b.jpg',
+        ]);
+    });
+
     it('filters by artistId when provided', async () => {
         (prisma.ownedAlbum.findMany as jest.Mock).mockResolvedValue([]);
         (prisma.album.findMany as jest.Mock).mockResolvedValue([BASE_ALBUM]);
@@ -283,6 +299,17 @@ describe('GET /albums/:id -- album detail', () => {
         const res = await request(app).get('/albums/album-1');
         expect(res.status).toBe(200);
         expect(res.body.coverArt).toBe('/covers/ok.jpg');
+    });
+
+    it('uses the admin-chosen cover for coverArt on the detail page', async () => {
+        (prisma.album.findFirst as jest.Mock).mockResolvedValue({
+            ...BASE_ALBUM, coverUrl: 'native:albums/ok.jpg', userCoverUrl: 'native:user/albums/album-1-0123abcd.jpg', tracks: [],
+        });
+        (prisma.ownedAlbum.findUnique as jest.Mock).mockResolvedValue(null);
+
+        const res = await request(app).get('/albums/album-1');
+        expect(res.status).toBe(200);
+        expect(res.body.coverArt).toBe('native:user/albums/album-1-0123abcd.jpg');
     });
 
     it('returns missingTracks=[] when album has no rgMbid', async () => {

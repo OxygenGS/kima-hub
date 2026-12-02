@@ -1,3 +1,4 @@
+import { firstArtwork } from "@/lib/effectiveArtwork";
 /**
  * Hook for computing display values from override/canonical fields
  * Pattern: displayValue = userOverride ?? canonicalValue
@@ -69,7 +70,7 @@ export function getArtistDisplayData(artist: ArtistMetadata | null): ArtistDispl
     return {
         name: artist.displayName ?? artist.name ?? "Unknown Artist",
         summary: artist.userSummary ?? artist.summary ?? artist.bio ?? null,
-        heroUrl: artist.userHeroUrl ?? artist.heroUrl ?? artist.image ?? null,
+        heroUrl: firstArtwork(artist.userHeroUrl, artist.heroUrl, artist.image),
         genres: mergeGenres(artist.userGenres, artist.genres ?? artist.tags),
         hasUserOverrides: artist.hasUserOverrides ?? false,
         originalName: artist.displayName ? artist.name : undefined,
@@ -96,7 +97,7 @@ export function getAlbumDisplayData(album: AlbumMetadata | null): AlbumDisplayDa
     return {
         title: album.displayTitle ?? album.title ?? "Unknown Album",
         year: album.displayYear ?? album.year ?? null,
-        coverUrl: album.userCoverUrl ?? album.coverUrl ?? null,
+        coverUrl: firstArtwork(album.userCoverUrl, album.coverUrl),
         genres: mergeGenres(album.userGenres, album.genres),
         hasUserOverrides: album.hasUserOverrides ?? false,
         originalTitle: album.displayTitle ? album.title : undefined,

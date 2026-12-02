@@ -12,6 +12,7 @@ import { bitrateToQuality, firstArtistGenre, mapSong, wrap } from "./mappers";
 import { normalizeArtistName } from "../../services/artistIdentity";
 import { resolveExistingMusicFile } from "../library/trackPath";
 import { recordPlay } from "../../services/playRecording";
+import { effectiveAlbumCover, effectiveArtistHero } from "../../utils/effectiveArtwork";
 import { requireSubsonicDownloadRight } from "./userHelpers";
 import { getLiveState, publicUserId, reportLive } from "../../services/liveListening";
 
@@ -231,7 +232,7 @@ playbackRouter.all("/getCoverArt.view", wrap(async (req, res) => {
             select: { coverUrl: true, userCoverUrl: true },
         });
         if (album) {
-            coverUrl = album.userCoverUrl || album.coverUrl;
+            coverUrl = effectiveAlbumCover(album);
         }
     }
 
@@ -239,10 +240,10 @@ playbackRouter.all("/getCoverArt.view", wrap(async (req, res) => {
     if (!coverUrl) {
         const artist = await prisma.artist.findUnique({
             where: { id },
-            select: { heroUrl: true },
+            select: { heroUrl: true, userHeroUrl: true },
         });
         if (artist) {
-            coverUrl = artist.heroUrl;
+            coverUrl = effectiveArtistHero(artist);
         }
     }
 
@@ -253,7 +254,7 @@ playbackRouter.all("/getCoverArt.view", wrap(async (req, res) => {
             include: { album: { select: { coverUrl: true, userCoverUrl: true } } },
         });
         if (track?.album) {
-            coverUrl = track.album.userCoverUrl || track.album.coverUrl;
+            coverUrl = effectiveAlbumCover(track.album);
         }
     }
 

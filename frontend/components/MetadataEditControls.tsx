@@ -6,15 +6,23 @@ import { useLanguage } from "@/lib/i18n/language-context";
 
 // The editor is a modal opened on demand, so it loads only when a page can show it.
 const MetadataEditor = lazy(() => import("@/components/MetadataEditor").then((mod) => ({ default: mod.MetadataEditor })));
+const ArtworkStudio = lazy(() => import("@/features/artwork/ArtworkStudio").then((mod) => ({ default: mod.ArtworkStudio })));
 
 type MetadataEditControlsProps = ComponentProps<typeof Editor> & {
     edited: boolean;
     editable: boolean;
+    /** Album or artist artwork, for the admin-only Artwork Studio. */
+    artwork?: {
+        name: string;
+        currentValue?: string | null;
+        hasOverride: boolean;
+    };
 };
 
 /** The "edited" mark and the edit button beside an album or artist title. */
-export function MetadataEditControls({ edited, editable, ...editor }: MetadataEditControlsProps) {
+export function MetadataEditControls({ edited, editable, artwork, ...editor }: MetadataEditControlsProps) {
     const { t } = useLanguage();
+    const artworkKind = editor.type === "album" || editor.type === "artist" ? editor.type : null;
     return (
         <>
             {edited && (
@@ -25,6 +33,16 @@ export function MetadataEditControls({ edited, editable, ...editor }: MetadataEd
             {editable && (
                 <Suspense fallback={null}>
                     <MetadataEditor {...editor} />
+                    {artwork && artworkKind && (
+                        <ArtworkStudio
+                            kind={artworkKind}
+                            id={editor.id}
+                            name={artwork.name}
+                            currentValue={artwork.currentValue}
+                            hasOverride={artwork.hasOverride}
+                            onChanged={() => editor.onSave?.(null)}
+                        />
+                    )}
                 </Suspense>
             )}
         </>

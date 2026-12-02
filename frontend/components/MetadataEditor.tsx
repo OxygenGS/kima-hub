@@ -36,6 +36,17 @@ interface MetadataEditorProps {
     onSave?: (updatedData: Record<string, unknown> | null) => void;
 }
 
+/** An http(s) address of at most 2048 characters without spaces, as the server requires. */
+export function isHttpImageUrl(value: string): boolean {
+    if (value.length > 2048 || /\s/.test(value)) return false;
+    try {
+        const url = new URL(value);
+        return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
+    } catch {
+        return false;
+    }
+}
+
 /** A pencil button that opens a dialog for editing artist, album or track metadata. */
 export function MetadataEditor({
     type,
@@ -91,14 +102,26 @@ export function MetadataEditor({
         }
     };
 
+    const imageField = type === "artist" ? "heroUrl" : type === "album" ? "coverUrl" : null;
+    const imageValue = imageField ? (formData[imageField] ?? "").trim() : "";
+    const imageChanged = !!imageField && imageValue !== (currentData[imageField] ?? "").trim();
+    // The server accepts only http(s) addresses here; uploads go through the Artwork Studio.
+    const imageInvalid = imageChanged && imageValue !== "" && !isHttpImageUrl(imageValue);
+
     const handleSave = async () => {
+        if (imageInvalid) return;
         setIsSaving(true);
         try {
+            // Only send the image when it was edited, so saving a name never
+            // turns the automatic picture into a manual override.
+            const payload = { ...formData };
+            if (imageField && !imageChanged) delete payload[imageField];
+            else if (imageField) payload[imageField] = imageValue;
             let response;
             if (type === "artist") {
-                response = await api.updateArtistMetadata(id, formData);
+                response = await api.updateArtistMetadata(id, payload);
             } else if (type === "album") {
-                response = await api.updateAlbumMetadata(id, formData);
+                response = await api.updateAlbumMetadata(id, payload);
             } else {
                 response = await api.updateTrackMetadata(id, formData);
             }
@@ -343,8 +366,15 @@ export function MetadataEditor({
                                         )
                                     }
                                     placeholder="https://..."
+                                    aria-invalid={imageInvalid}
+                                    aria-describedby={imageInvalid ? "metadata-image-url-error" : undefined}
                                     className="w-full px-4 py-2 bg-[#181818] border border-white/10 rounded text-white focus:border-white/30 focus:outline-none text-sm"
                                 />
+                                {imageInvalid && (
+                                    <p id="metadata-image-url-error" role="alert" className="mt-1 text-xs text-red-400">
+                                        {t("Enter a valid http(s) image URL.")}
+                                    </p>
+                                )}
                                 {type === "artist" &&
                                     currentData._originalHeroUrl &&
                                     currentData._originalHeroUrl !==
@@ -363,7 +393,7 @@ export function MetadataEditor({
                                             {currentData._originalCoverUrl}
                                         </p>
                                     )}
-                                {(formData.heroUrl || formData.coverUrl) && (
+                                {(formData.heroUrl || formData.coverUrl) && !imageInvalid && (
                                     <div className="mt-2">
                                         <CachedImage
                                             src={
@@ -408,7 +438,7 @@ export function MetadataEditor({
                             <Button
                                 variant="primary"
                                 onClick={handleSave}
-                                disabled={isSaving}
+                                disabled={isSaving || imageInvalid}
                             >
                                 {isSaving ? (
                                     <>

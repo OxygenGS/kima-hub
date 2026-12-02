@@ -1,7 +1,7 @@
 import axios from "axios";
 import { logger } from "../utils/logger";
 import { redisClient } from "../utils/redis";
-import { rateLimiter } from "./rateLimiter";
+import { INTERACTIVE_PRIORITY, rateLimiter } from "./rateLimiter";
 
 class CoverArtService {
     private readonly baseUrl = "https://coverartarchive.org";
@@ -59,6 +59,52 @@ class CoverArtService {
 
         return null;
     }
+
+    /**
+     * Every image the Cover Art Archive holds for a release group, front
+     * covers first, for an admin choosing artwork. Rate-limited like
+     * getCoverArt; a 404 is an empty list, any other failure throws.
+     */
+    async listReleaseGroupImages(rgMbid: string): Promise<CoverArtArchiveImage[]> {
+        const cacheKey = `caa:list:${rgMbid}`;
+        try {
+            const cached = await redisClient.get(cacheKey);
+            if (cached) return JSON.parse(cached) as CoverArtArchiveImage[];
+        } catch {
+            // A cache miss costs one request.
+        }
+
+        let images: any[] = [];
+        try {
+            const response = await rateLimiter.execute(
+                "coverart",
+                () => axios.get(`${this.baseUrl}/release-group/${rgMbid}`, { timeout: 8000 }),
+                { priority: INTERACTIVE_PRIORITY },
+            );
+            images = Array.isArray(response.data?.images) ? response.data.images : [];
+        } catch (error: any) {
+            if (error.response?.status !== 404) throw error;
+        }
+
+        const listed: CoverArtArchiveImage[] = images
+            .filter((img) => typeof img?.image === "string")
+            .map((img) => ({
+                url: img.image as string,
+                previewUrl: (img.thumbnails?.["500"] || img.thumbnails?.large || img.image) as string,
+                front: img.front === true,
+                types: Array.isArray(img.types) ? img.types.filter((t: unknown) => typeof t === "string") : [],
+            }))
+            .sort((a, b) => Number(b.front) - Number(a.front));
+        await this.cacheResult(cacheKey, 24 * 60 * 60, JSON.stringify(listed));
+        return listed;
+    }
+}
+
+export interface CoverArtArchiveImage {
+    url: string;
+    previewUrl: string;
+    front: boolean;
+    types: string[];
 }
 
 export const coverArtService = new CoverArtService();

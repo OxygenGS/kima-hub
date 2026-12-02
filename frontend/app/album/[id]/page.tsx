@@ -21,6 +21,7 @@ import { AlbumActionBar } from "@/features/album/components/AlbumActionBar";
 import { TrackList } from "@/features/album/components/TrackList";
 import { SimilarAlbums } from "@/features/album/components/SimilarAlbums";
 import { PageMessage } from "@/components/ui/PageMessage";
+import { firstArtwork } from "@/lib/effectiveArtwork";
 
 interface AlbumPageProps {
     params: Promise<{
@@ -116,7 +117,8 @@ export default function AlbumPage({ params }: AlbumPageProps) {
         return [...merged, ...unnumberedMissing];
     }, [album?.tracks, album?.missingTracks]);
 
-    const rawCoverUrl = album?.coverUrl || album?.coverArt || null;
+    // An admin's chosen cover wins; the API's coverArt already applies that rule.
+    const rawCoverUrl = firstArtwork(album?.userCoverUrl, album?.coverArt, album?.coverUrl);
     const coverUrl = rawCoverUrl ? api.getCoverArtUrl(rawCoverUrl, 1200) : null;
     const colorExtractionUrl = rawCoverUrl ? api.getCoverArtUrl(rawCoverUrl, 300, true) : null;
 

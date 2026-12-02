@@ -1,4 +1,5 @@
 import type { MapTrack } from "@/features/vibe/types";
+import type { ArtworkCandidate, ArtworkCrop, ArtworkKind, ArtworkSaved, ArtworkSource } from "@/features/artwork/types";
 import { backendUrl } from "@/lib/backend-url";
 
 export interface ConnectDevice {
@@ -2291,6 +2292,59 @@ class ApiClient {
             `/enrichment/albums/${albumId}/reset`,
             { method: "POST" }
         );
+    }
+
+    // Artwork Studio (admin only): upload, choose or reset album/artist images.
+    async uploadArtwork(
+        kind: ArtworkKind,
+        id: string,
+        file: Blob,
+        crop?: ArtworkCrop
+    ): Promise<ArtworkSaved> {
+        const query = crop
+            ? `?${new URLSearchParams({
+                  x: String(crop.x),
+                  y: String(crop.y),
+                  w: String(crop.width),
+                  h: String(crop.height),
+              }).toString()}`
+            : "";
+        return this.request<ArtworkSaved>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork${query}`,
+            { method: "POST", headers: { "Content-Type": file.type }, body: file }
+        );
+    }
+
+    async listArtworkCandidates(kind: ArtworkKind, id: string, signal?: AbortSignal) {
+        return this.request<{ candidates: ArtworkCandidate[]; failedSources: ArtworkSource[] }>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork/candidates`,
+            { signal }
+        );
+    }
+
+    async selectArtworkCandidate(
+        kind: ArtworkKind,
+        id: string,
+        candidateId: string,
+        crop?: ArtworkCrop
+    ): Promise<ArtworkSaved> {
+        return this.request<ArtworkSaved>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork/select`,
+            { method: "POST", body: JSON.stringify(crop ? { candidateId, crop } : { candidateId }) }
+        );
+    }
+
+    async resetArtwork(kind: ArtworkKind, id: string) {
+        return this.request<{ effectiveUrl: string | null; updatedAt: string }>(
+            `/enrichment/${kind}s/${encodeURIComponent(id)}/artwork`,
+            { method: "DELETE" }
+        );
+    }
+
+    /** `<img>` cannot send headers, so the preview carries the access token like cover art does. */
+    getArtworkPreviewUrl(previewPath: string): string {
+        if (!previewPath.startsWith("/api/enrichment/artwork/candidates/")) return "";
+        return this.tokenizedUrl(previewPath);
     }
 
     async resetTrackMetadata(trackId: string) {

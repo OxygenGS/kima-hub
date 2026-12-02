@@ -201,6 +201,74 @@ class FanartService {
             throw error;
         }
     }
+
+    /**
+     * Every artist thumbnail and background fanart.tv has, for an admin
+     * choosing artwork. [] without an API key; a 404 is []; other failures throw.
+     */
+    async listArtistImages(mbid: string): Promise<FanartImage[]> {
+        await this.ensureInitialized();
+        if (!this.apiKey) return [];
+        const data = await this.fetchListing(`fanart:artist-list:${mbid}`, `/music/${mbid}`);
+        if (!data) return [];
+        return [
+            ...listKind(data.artistthumb, "artistthumb", mbid),
+            ...listKind(data.artistbackground, "artistbackground", mbid),
+        ];
+    }
+
+    /** The same for an album's covers and disc art. */
+    async listAlbumImages(rgMbid: string): Promise<FanartImage[]> {
+        await this.ensureInitialized();
+        if (!this.apiKey) return [];
+        const data = await this.fetchListing(`fanart:album-list:${rgMbid}`, `/music/albums/${rgMbid}`);
+        const album = data?.albums?.[rgMbid];
+        if (!album) return [];
+        return [
+            ...listKind(album.albumcover, "albumcover", rgMbid),
+            ...listKind(album.cdart, "cdart", rgMbid),
+        ];
+    }
+
+    private async fetchListing(cacheKey: string, url: string): Promise<any | null> {
+        const cached = await this.cacheGet(cacheKey);
+        if (cached) {
+            try {
+                return JSON.parse(cached);
+            } catch {
+                // Refetch below.
+            }
+        }
+        try {
+            const response = await this.fanartGet(url, { params: { api_key: this.apiKey }, timeout: 8000 }, INTERACTIVE_PRIORITY);
+            const data = response.data ?? null;
+            if (data) await this.cacheSet(cacheKey, JSON.stringify(data));
+            return data;
+        } catch (error: any) {
+            if (error.response?.status === 404) return null;
+            throw error;
+        }
+    }
+}
+
+export interface FanartImage {
+    url: string;
+    kind: "artistthumb" | "artistbackground" | "albumcover" | "cdart";
+    likes: number;
+}
+
+function listKind(entries: unknown, kind: FanartImage["kind"], mbid: string): FanartImage[] {
+    if (!Array.isArray(entries)) return [];
+    return entries
+        .filter((entry) => typeof entry?.url === "string" && entry.url)
+        .map((entry) => {
+            let url: string = entry.url;
+            if (!url.startsWith("http")) {
+                url = `https://assets.fanart.tv/fanart/music/${mbid}/${kind}/${url}`;
+            }
+            return { url, kind, likes: Number(entry.likes) || 0 };
+        })
+        .sort((a, b) => b.likes - a.likes);
 }
 
 export const fanartService = new FanartService();

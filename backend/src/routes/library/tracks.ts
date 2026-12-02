@@ -16,6 +16,7 @@ import { NOT_MISSING } from "../../utils/libraryEligibility";
 import { toAudioFeaturesDTO, AUDIO_FEATURE_SELECT } from "../../utils/audioFeatures";
 import { LINKED_OUT_REFUSAL, isBehindLinkOut, resolveWithinMusicRoot } from "./trackPath";
 import { parseLimit } from "./paging";
+import { effectiveArtistHero } from "../../utils/effectiveArtwork";
 import fs from "fs";
 
 const TRACK_SORT_MAP: Record<string, any> = {
@@ -182,7 +183,7 @@ router.get("/recently-listened", async (req, res) => {
       if (item.type === "audiobook" || item.type === "podcast") {
         return item;
       } else {
-        const coverArt = item.userHeroUrl ?? item.heroUrl ?? null;
+        const coverArt = effectiveArtistHero(item);
         return {
           ...item,
           coverArt,
@@ -246,7 +247,7 @@ router.get("/recently-added", async (req, res) => {
     );
 
     const artistsWithImages = Array.from(artistsMap.values()).map((artist) => {
-      const coverArt = artist.userHeroUrl ?? artist.heroUrl ?? null;
+      const coverArt = effectiveArtistHero(artist);
       return {
         ...artist,
         coverArt,

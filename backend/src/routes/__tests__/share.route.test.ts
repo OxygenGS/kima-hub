@@ -384,6 +384,37 @@ describe('GET /share/:token -- public metadata projection', () => {
             artist: { select: { name: true } },
             tracks: { select: { id: true, title: true, duration: true } },
         });
-        expect(JSON.stringify(select)).not.toMatch(/filePath|userId|userCoverUrl|acoustidFingerprint/);
+        // userCoverUrl is read only to compute the effective cover.
+        expect(JSON.stringify(select)).not.toMatch(/filePath|userId|acoustidFingerprint/);
+        // No raw override field leaks into the public payload.
+        expect(JSON.stringify(res.body)).not.toMatch(/userCoverUrl|hasUserOverrides/);
+        expect(res.body.entity.coverUrl).toBe('native:albums/ok.jpg');
+    });
+
+    it('shows the admin-chosen album cover in the existing coverUrl field, never the raw override', async () => {
+        (prisma.shareLink.findUnique as jest.Mock).mockResolvedValue({
+            ...BASE_SHARE_LINK, entityType: 'album', entityId: 'album-1',
+        });
+        (prisma.album.findUnique as jest.Mock).mockResolvedValue({
+            id: 'album-1', title: 'OK Computer', coverUrl: 'native:albums/ok.jpg',
+            userCoverUrl: 'native:user/albums/album-1-abcd1234.jpg',
+            artist: { name: 'Radiohead' }, tracks: [],
+        });
+        const res = await request(app).get('/share/valid-token-abc');
+        expect(res.status).toBe(200);
+        expect(res.body.entity.coverUrl).toBe('native:user/albums/album-1-abcd1234.jpg');
+        expect(Object.keys(res.body.entity)).not.toContain('userCoverUrl');
+        expect(JSON.stringify(res.body)).not.toMatch(/userCoverUrl/);
+    });
+
+    it('treats an empty override as no override on a shared track', async () => {
+        (prisma.track.findUnique as jest.Mock).mockResolvedValue({
+            id: 'track-id-1', title: 'Karma Police', duration: 261,
+            album: { title: 'OK Computer', coverUrl: 'native:albums/ok.jpg', userCoverUrl: '', artist: { name: 'Radiohead' } },
+        });
+        const res = await request(app).get('/share/valid-token-abc');
+        expect(res.status).toBe(200);
+        expect(res.body.entity.album.coverUrl).toBe('native:albums/ok.jpg');
+        expect(JSON.stringify(res.body)).not.toMatch(/userCoverUrl/);
     });
 });

@@ -12,6 +12,8 @@ export interface Album {
     genre?: string;
     coverArt?: string;
     coverUrl?: string;
+    /** An admin's chosen cover (Artwork Studio or metadata editor); wins over coverUrl. */
+    userCoverUrl?: string | null;
     duration?: number;
     trackCount?: number;
     playCount?: number;

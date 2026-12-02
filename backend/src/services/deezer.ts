@@ -110,6 +110,13 @@ function mapDeezerPodcast(podcast: any): DeezerPodcast {
     };
 }
 
+export interface DeezerArtworkHit {
+    url: string;
+    previewUrl: string;
+    label: string;
+    size: number;
+}
+
 class DeezerService {
     private readonly cachePrefix = "deezer:";
     private readonly cacheTTL = 86400; // 24 hours
@@ -338,6 +345,56 @@ class DeezerService {
             logger.warn(`Deezer album cover error for ${artistName} - ${albumName}:`, error.message);
             throw error;
         }
+    }
+
+    /**
+     * Album search hits with artwork, for an admin choosing a cover. Unlike
+     * getAlbumCover nothing is verified: the admin sees the title and artist
+     * of each hit and decides. Throws on a failed request.
+     */
+    async searchAlbumCovers(artistName: string, albumName: string): Promise<DeezerArtworkHit[]> {
+        const cacheKey = `album-covers:${artistName.toLowerCase()}:${albumName.toLowerCase()}`;
+        const hits = await this.cachedRequest(cacheKey, async () => {
+            const body = await this.deezerGet<any>("/search/album", {
+                params: { q: `${artistName} ${albumName}`, limit: 5 },
+                timeout: 5000,
+            });
+            const albums: any[] = Array.isArray(body?.data) ? body.data : [];
+            return albums
+                .filter((a) => a?.cover_xl || a?.cover_big)
+                .slice(0, 5)
+                .map((a) => ({
+                    url: (a.cover_xl || a.cover_big) as string,
+                    previewUrl: (a.cover_big || a.cover_xl) as string,
+                    label: [a?.artist?.name, a?.title].filter(Boolean).join(" - "),
+                    size: a.cover_xl ? 1000 : 500,
+                }));
+        });
+        return hits ?? [];
+    }
+
+    /** Artist search hits whose name agrees with `artistName`, most fans first. */
+    async searchArtistImages(artistName: string): Promise<DeezerArtworkHit[]> {
+        const cacheKey = `artist-images:${artistName.toLowerCase()}`;
+        const hits = await this.cachedRequest(cacheKey, async () => {
+            const body = await this.deezerGet<any>("/search/artist", {
+                params: { q: artistName, limit: 25 },
+                timeout: 5000,
+            });
+            const artists: any[] = Array.isArray(body?.data) ? body.data : [];
+            return artists
+                .filter((hit) => typeof hit?.name === "string" && namesAgree(hit.name, artistName))
+                .filter((hit) => hit.picture_xl || hit.picture_big)
+                .sort((left, right) => (Number(right.nb_fan) || 0) - (Number(left.nb_fan) || 0))
+                .slice(0, 5)
+                .map((hit) => ({
+                    url: (hit.picture_xl || hit.picture_big) as string,
+                    previewUrl: (hit.picture_big || hit.picture_xl) as string,
+                    label: hit.name as string,
+                    size: hit.picture_xl ? 1000 : 500,
+                }));
+        });
+        return hits ?? [];
     }
 
     /**

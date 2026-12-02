@@ -6,6 +6,7 @@ import { redisClient } from "../utils/redis";
 import { findAlbumArtwork, findArtistArtwork } from "./artwork";
 import { isMbid } from "./artistIdentity";
 import { downloadAndStoreImage } from "./imageStorage";
+import { effectiveAlbumCover, effectiveArtistHero } from "../utils/effectiveArtwork";
 
 // Cache TTLs
 const ARTIST_IMAGE_TTL = 7 * 24 * 60 * 60; // 7 days
@@ -30,12 +31,13 @@ class DataCacheService {
                 where: { id: artistId },
                 select: { heroUrl: true, userHeroUrl: true },
             });
-            const displayHeroUrl = artist?.userHeroUrl ?? artist?.heroUrl;
-            if (displayHeroUrl) {
-                // Also populate Redis for faster future reads
-                this.setRedisCache(cacheKey, displayHeroUrl, ARTIST_IMAGE_TTL);
-                return displayHeroUrl;
+            const displayHeroUrl = effectiveArtistHero(artist);
+            // Redis only ever holds the automatic image: step 2 writes a
+            // cached value back into heroUrl, which must never be the admin's.
+            if (artist?.heroUrl) {
+                this.setRedisCache(cacheKey, artist.heroUrl, ARTIST_IMAGE_TTL);
             }
+            if (displayHeroUrl) return displayHeroUrl;
         } catch (err) {
             logger.warn("[DataCache] DB lookup failed for artist:", artistId);
         }
@@ -86,14 +88,18 @@ class DataCacheService {
                 where: { id: albumId },
                 select: {
                     coverUrl: true,
+                    userCoverUrl: true,
                     title: true,
                     artist: { select: { name: true } },
                 },
             });
+            // An admin's choice wins. Redis only ever holds the automatic
+            // cover: step 2 writes a cached value back into coverUrl.
+            const chosen = effectiveAlbumCover(album);
             if (album?.coverUrl) {
                 this.setRedisCache(cacheKey, album.coverUrl, ALBUM_COVER_TTL);
-                return album.coverUrl;
             }
+            if (chosen) return chosen;
             artistName = album?.artist?.name ?? "";
             albumTitle = album?.title ?? "";
         } catch (err) {
@@ -144,9 +150,10 @@ class DataCacheService {
             // Try to get album's rgMbid from DB
             const album = await prisma.album.findUnique({
                 where: { id: albumId },
-                select: { rgMbid: true, coverUrl: true },
+                select: { rgMbid: true, coverUrl: true, userCoverUrl: true },
             });
-            if (album?.coverUrl) return album.coverUrl;
+            const chosen = effectiveAlbumCover(album);
+            if (chosen) return chosen;
             if (album?.rgMbid) rgMbid = album.rgMbid;
         }
 
@@ -166,7 +173,7 @@ class DataCacheService {
 
         // First, use any heroUrls/userHeroUrls already in the data (with override pattern)
         for (const artist of artists) {
-            const displayHeroUrl = artist.userHeroUrl ?? artist.heroUrl;
+            const displayHeroUrl = effectiveArtistHero(artist);
             if (displayHeroUrl) {
                 results.set(artist.id, displayHeroUrl);
             }
