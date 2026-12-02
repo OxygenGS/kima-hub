@@ -275,7 +275,8 @@ for (const locale of ["en", "nl"] as const) {
         if (!isMobile) {
             // Use the real seek control; no forced media time or network mocks.
             // The first fixture track lasts 120 s, giving the idle deck time to
-            // buffer before the 8-second overlap.
+            // buffer before the 8-second overlap. Sound Lab is in Settings.
+            await openPlaybackSettings(page, t);
             const lab = page.getByRole("region", { name: "Sound Lab", exact: true });
             await lab.getByRole("button", { name: locale === "nl" ? "Geluid instellen" : "Sound controls", exact: true }).click();
             await lab.getByRole("combobox", { name: locale === "nl" ? "Crossfade (muziek)" : "Crossfade (music)", exact: true }).selectOption("8");
@@ -300,8 +301,10 @@ for (const locale of ["en", "nl"] as const) {
             await expect.poll(async () => (await readPlayer(page)).src).toContain("ci-ui-track-two");
             expect((await readPlayer(page)).t).toBeGreaterThan(0.1);
             expect(await audio!.evaluate(node => (node as HTMLAudioElement).paused)).toBe(true);
-            await expect(queue.getByRole("heading", { name: "CI Interface Track Two", exact: true })).toBeVisible();
             await advance(page);
+            await smallPlayer.getByRole("button", { name: t("Expand player"), exact: true }).click();
+            await overlay.getByRole("link", { name: t("Queue"), exact: true }).click();
+            await expect(queue.getByRole("heading", { name: "CI Interface Track Two", exact: true })).toBeVisible();
             await smallPlayer.getByRole("button", { name: t("Pause"), exact: true }).click();
             await expect.poll(async () => (await readPlayer(page)).paused).toBe(true);
         }
