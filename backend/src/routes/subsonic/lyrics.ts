@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { wrap } from "./mappers";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export const lyricsRouter = Router();
 
@@ -29,7 +30,7 @@ lyricsRouter.all("/getLyricsBySongId.view", wrap(async (req, res) => {
         return subsonicOk(req, res, { lyricsList: {} });
     }
 
-    const displayArtist = track.album.artist.displayName || track.album.artist.name;
+    const displayArtist = overrideOr(track.album.artist.displayName, track.album.artist.name);
     const displayTitle = track.title;
 
     const structuredLyrics: Array<Record<string, unknown>> = [];

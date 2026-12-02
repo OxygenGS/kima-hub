@@ -486,7 +486,7 @@ export default function AudiobooksPage() {
                     </div>
 
                     <div className="md:hidden text-xs tabular-nums text-[var(--text-muted)]">
-                        {filteredBooks.length} {filteredBooks.length === 1 ? "book" : "books"}
+                        {filteredBooks.length} {t(filteredBooks.length === 1 ? "book" : "books")}
                     </div>
                 </div>
 

@@ -3,19 +3,21 @@ import { MediaCard } from "@/components/cards/MediaCard";
 import { cascadeStyle } from "@/lib/motion";
 import { Podcast } from "../types";
 import { api } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface LibraryPodcastsGridProps {
     podcasts: Podcast[];
 }
 
 export function LibraryPodcastsGrid({ podcasts }: LibraryPodcastsGridProps) {
+    const { t } = useLanguage();
     return (
         <div className="grid-media" data-tv-section="search-results-podcasts" style={cascadeStyle(Math.min(podcasts.length, 6))}>
             {podcasts.slice(0, 6).map((podcast, index) => {
                 const subtitle =
                     podcast.episodeCount && podcast.episodeCount > 0
-                        ? `${podcast.author || "Podcast"} • ${podcast.episodeCount} ${podcast.episodeCount === 1 ? "episode" : "episodes"}`
-                        : podcast.author || "Podcast";
+                        ? `${podcast.author || t("Podcast")} • ${podcast.episodeCount} ${t(podcast.episodeCount === 1 ? "episode" : "episodes")}`
+                        : podcast.author || t("Podcast");
 
                 return (
                     <MediaCard

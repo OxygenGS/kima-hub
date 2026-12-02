@@ -11,7 +11,7 @@ import { useAudioPlayback } from "@/lib/audio-playback-context";
 
 /** A small account-scoped remote-control surface. Playback stays on the target browser. */
 export function ConnectButton({ className = "", placement = "above" }: { className?: string; placement?: "above" | "below" }) {
-    const { locale } = useLanguage();
+    const { t } = useLanguage();
     const { user } = useAuth();
     const audio = useAudioState();
     const playback = useAudioPlayback();
@@ -25,10 +25,9 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
     const [pendingOffer, setPendingOffer] = useState<{ id: string; sourceDeviceId: string; ownerId: string } | null>(null);
     const [commandReceipt, setCommandReceipt] = useState<{
         ownerId: string; deviceId: string; id: string;
-        status: ConnectCommandStatus; sentAt: number;
+        status: ConnectCommandStatus;
     } | null>(null);
 
-    const nl = locale === "nl";
     const userId = user?.id ?? null;
     const refresh = useCallback(async () => {
         if (!userId) return;
@@ -39,11 +38,11 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
         } catch {
             setDevices([]);
             setDevicesOwnerId(null);
-            setMessage(nl ? "Apparaten niet bereikbaar." : "Unable to reach devices.");
+            setMessage(t("Unable to reach devices."));
         } finally {
             setLoading(false);
         }
-    }, [nl, userId]);
+    }, [t, userId]);
 
     useEffect(() => {
         if (!open || !userId) return;
@@ -71,13 +70,9 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                 if (!handoff || handoff.id !== offer.id) {
                     setPendingOffer(current =>
                         current?.id === offer.id && current.ownerId === offer.ownerId ? null : current);
-                    setMessage(nl
-                        ? "De overdracht is niet meer actief (afgerond, geweigerd of verlopen)."
-                        : "Transfer is no longer active (completed, declined or expired).");
+                    setMessage(t("Transfer is no longer active (completed, declined or expired)."));
                 } else if (handoff.status === "started") {
-                    setMessage(nl
-                        ? "Het andere apparaat speelt af. De bron controleert de overdracht."
-                        : "The other device is playing. The source is verifying the transfer.");
+                    setMessage(t("The other device is playing. The source is verifying the transfer."));
                 }
             } catch {
                 // Keep the cancel action available during a temporary API outage.
@@ -92,7 +87,7 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
             active = false;
             window.clearInterval(interval);
         };
-    }, [pendingOffer, userId, nl]);
+    }, [pendingOffer, userId, t]);
 
     // Follow only the latest command, and never show another account's receipt.
     // A temporary network failure leaves the command unconfirmed, not "handled".
@@ -101,6 +96,8 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
         if (!tracked || tracked.ownerId !== userId || tracked.status !== "queued") return;
         let active = true;
         let inFlight = false;
+        // The command was sent just before this effect started following it.
+        const sentAt = Date.now();
         const check = async () => {
             if (!active || inFlight) return;
             inFlight = true;
@@ -113,7 +110,7 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                             ? { ...current, status: command.status } : current);
                 }
             } catch {
-                if (active && Date.now() - tracked.sentAt > 25_000) {
+                if (active && Date.now() - sentAt > 25_000) {
                     setCommandReceipt(current =>
                         current?.id === tracked.id && current.ownerId === tracked.ownerId &&
                         current.status === "queued" ? { ...current, status: "expired" } : current);
@@ -149,13 +146,9 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                     Math.max(0, (audio.currentTrack?.duration ?? 0) - 0.5)),
             });
             setPendingOffer({ id: offered.id, sourceDeviceId, ownerId: userId! });
-            setMessage(nl
-                ? "Overdracht aangeboden. Bevestig afspelen op het andere apparaat."
-                : "Transfer offered. Confirm playback on the other device.");
+            setMessage(t("Transfer offered. Confirm playback on the other device."));
         } catch {
-            setMessage(nl
-                ? "Overdracht niet mogelijk. Controleer of beide spelers actief zijn en er geen verzoek openstaat."
-                : "Transfer unavailable. Check both players are online and no other request is pending.");
+            setMessage(t("Transfer unavailable. Check both players are online and no other request is pending."));
         } finally {
             setBusy(null);
         }
@@ -167,10 +160,9 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
         try {
             await api.updateConnectHandoff(pendingOffer.id, pendingOffer.sourceDeviceId, "cancelled");
             setPendingOffer(null);
-            setMessage(nl ? "Overdracht geannuleerd." : "Transfer cancelled.");
+            setMessage(t("Transfer cancelled."));
         } catch {
-            setMessage(nl ? "Annuleren niet mogelijk; het verzoek is mogelijk al afgerond." :
-                "Cannot cancel; the transfer may have completed already.");
+            setMessage(t("Cannot cancel; the transfer may have completed already."));
             setPendingOffer(null);
         } finally {
             setBusy(null);
@@ -186,10 +178,10 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
             const sent = await api.sendConnectCommand(id, type);
             setCommandReceipt({
                 id: sent.commandId, deviceId: id, ownerId: userId,
-                status: "queued", sentAt: Date.now(),
+                status: "queued",
             });
         } catch {
-            setMessage(nl ? "Bediening mislukt. Vernieuw de apparatenlijst." : "Command failed. Refresh the device list.");
+            setMessage(t("Command failed. Refresh the device list."));
         } finally {
             setBusy(null);
         }
@@ -217,15 +209,15 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                         <div>
                             <h3 className="text-sm font-semibold">Kima Connect</h3>
                             <p className="mt-1 text-xs text-white/60">
-                                {nl ? "Bedien je andere actieve Kima-spelers." : "Control your other active Kima players."}
+                                {t("Control your other active Kima players.")}
                             </p>
                         </div>
                         <div className="flex items-center">
                             <button
                                 type="button"
                                 onClick={() => { setLoading(true); void refresh(); }}
-                                aria-label={nl ? "Vernieuw apparaten" : "Refresh devices"}
-                                title={nl ? "Vernieuwen" : "Refresh"}
+                                aria-label={t("Refresh devices")}
+                                title={t("Refresh")}
                                 className="rounded-lg p-1.5 text-white/70 hover:text-white"
                             >
                                 {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
@@ -233,7 +225,7 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                aria-label={nl ? "Sluiten" : "Close"}
+                                aria-label={t("Close")}
                                 className="rounded-lg p-1.5 text-white/70 hover:text-white"
                             >
                                 <X size={15} />
@@ -243,8 +235,8 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                     {(devicesOwnerId === userId ? devices : []).length === 0 ? (
                         <p className="rounded-lg bg-white/5 p-3 text-xs text-white/70">
                             {loading
-                                ? (nl ? "Apparaten laden..." : "Loading devices...")
-                                : (nl ? "Nog geen actieve Kima-spelers gevonden." : "No active Kima players found.")}
+                                ? t("Loading devices...")
+                                : t("No active Kima players found.")}
                         </p>
                     ) : (
                         <ul className="max-h-60 space-y-2 overflow-y-auto">
@@ -255,19 +247,19 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="truncate text-sm font-medium">{device.name}</span>
                                             <span className="shrink-0 text-[11px] text-amber-300">
-                                                {local ? (nl ? "Dit apparaat" : "This device")
-                                                    : device.status === "playing" ? (nl ? "Speelt af" : "Playing")
-                                                    : device.status === "paused" ? (nl ? "Gepauzeerd" : "Paused")
-                                                    : (nl ? "Gereed" : "Ready")}
+                                                {local ? t("This device")
+                                                    : device.status === "playing" ? t("Playing")
+                                                    : device.status === "paused" ? t("Paused")
+                                                    : t("Ready")}
                                             </span>
                                         </div>
                                         {device.trackTitle && <p className="mt-1 truncate text-xs text-white/65" title={device.trackTitle}>{device.trackTitle}</p>}
                                         {!local && (
-                                            <div className="mt-3 flex gap-2" aria-label={nl ? "Bediening op afstand" : "Remote controls"}>
+                                            <div className="mt-3 flex gap-2" aria-label={t("Remote controls")}>
                                                 {([
-                                                    ["previous", SkipBack, nl ? "Vorige nummer" : "Previous track"],
-                                                    ["pause", Pause, nl ? "Pauzeren" : "Pause"],
-                                                    ["next", SkipForward, nl ? "Volgende nummer" : "Next track"],
+                                                    ["previous", SkipBack, t("Previous track")],
+                                                    ["pause", Pause, t("Pause")],
+                                                    ["next", SkipForward, t("Next track")],
                                                 ] as const).map(([type, Icon, label]) => (
                                                     <button
                                                         key={type}
@@ -288,11 +280,11 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                                                 type="button"
                                                 onClick={() => { void offerHandoff(device.id); }}
                                                 disabled={busy !== null || !canHandoff}
-                                                title={nl ? "Bied overdracht van muziek aan op dit apparaat" : "Offer playback transfer to this device"}
+                                                title={t("Offer playback transfer to this device")}
                                                 className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2 py-2 text-xs font-medium text-amber-200 hover:bg-amber-400/20 disabled:opacity-40"
                                             >
                                                 <ArrowRightLeft size={15} aria-hidden="true" />
-                                                {nl ? "Muziek hierheen overzetten" : "Transfer playback here"}
+                                                {t("Transfer playback here")}
                                             </button>
                                         )}
                                     </li>
@@ -302,34 +294,29 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                     )}
                     {audio.queue.length > 50 && playback.isPlaying && (
                         <p className="mt-3 text-[11px] text-white/60">
-                            {nl ? "Overdracht ondersteunt maximaal 50 nummers per wachtrij." :
-                                "Transfer currently supports queues of up to 50 tracks."}
+                            {t("Transfer currently supports queues of up to 50 tracks.")}
                         </p>
                     )}
                     {pendingOffer?.ownerId === userId && (
                         <button type="button" onClick={() => { void cancelHandoff(); }} disabled={busy !== null}
                             className="mt-3 w-full rounded-lg border border-white/20 px-3 py-2 text-xs text-white/70 hover:text-white disabled:opacity-40">
-                            {nl ? "Openstaande overdracht annuleren" : "Cancel pending transfer"}
+                            {t("Cancel pending transfer")}
                         </button>
                     )}
                     {commandReceipt?.ownerId === userId && (
                         <p role="status" data-testid="connect-command-status" className="mt-3 text-xs text-white/75">
                             {commandReceipt.status === "queued"
-                                ? (nl ? "Opdracht in wachtrij; wacht op ontvangstbevestiging." : "Command queued; awaiting browser receipt.")
+                                ? t("Command queued; awaiting browser receipt.")
                                 : commandReceipt.status === "handled"
-                                  ? (nl ? "Browser heeft de opdracht verwerkt. Afspeelresultaat niet gegarandeerd."
-                                      : "Browser handled the command. Playback outcome is not guaranteed.")
+                                  ? t("Browser handled the command. Playback outcome is not guaranteed.")
                                   : commandReceipt.status === "ignored"
-                                    ? (nl ? "Browser heeft de opdracht genegeerd: speler was niet actief."
-                                        : "Browser ignored the command: player was not active.")
-                                    : (nl ? "Niet bevestigd binnen 20 seconden; apparaat mogelijk offline of opdracht vervangen."
-                                        : "Not confirmed within 20 seconds; device may be offline or command replaced.")}
+                                    ? t("Browser ignored the command: player was not active.")
+                                    : t("Not confirmed within 20 seconds; device may be offline or command replaced.")}
                         </p>
                     )}
                     {message && <p role="status" className="mt-3 text-xs text-white/75">{message}</p>}
                     <p className="mt-3 text-[11px] text-white/50">
-                        {nl ? "Alleen apparaten van je eigen account. Overdracht vereist bevestiging op het ontvangende apparaat."
-                            : "Your account's devices only. Transfer requires confirmation on the receiving device."}
+                        {t("Your account's devices only. Transfer requires confirmation on the receiving device.")}
                     </p>
                 </div>
             )}

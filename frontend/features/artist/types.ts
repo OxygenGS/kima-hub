@@ -12,6 +12,8 @@ export interface Artist {
     url?: string;
     listeners?: number;
     genres?: string[];
+    /** The enriched genres alone (library artists); `genres` is the displayed list. */
+    canonicalGenres?: string[];
     tags?: string[];
     albums?: Album[];
     topTracks?: Track[];

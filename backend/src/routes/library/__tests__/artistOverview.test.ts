@@ -11,6 +11,7 @@ jest.mock("../../../services/artistIdentity", () => ({ isMbid: (id: string | nul
 jest.mock("../../../utils/metadataOverrides", () => ({
     getArtistDisplaySummary: (artist: { userSummary?: string; summary: string }) => artist.userSummary || artist.summary,
     getMergedGenres: (artist: { genres: string[] }) => artist.genres,
+    getCanonicalGenres: (artist: { genres: string[] }) => artist.genres,
 }));
 
 const app = express();

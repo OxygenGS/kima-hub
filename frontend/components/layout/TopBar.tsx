@@ -20,6 +20,7 @@ import { useDownloadContext } from "@/lib/download-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
 import { useActivityPanelOpen } from "@/hooks/useActivityPanel";
+import { useIsRecent } from "@/hooks/useIsRecent";
 import { useAuth } from "@/lib/auth-context";
 import { APP_VERSION } from "@/lib/version";
 import { openWhatsNew } from "@/components/whats-new/WhatsNewGate";
@@ -81,9 +82,11 @@ export function TopBar() {
     // pendingDownloads is optimistic local state that can become stale
     const hasActiveDownloads = downloadStatus.hasActiveDownloads;
 
-    const hasPendingUploads =
-        pendingDownloads.length > 0 &&
-        pendingDownloads.some((p) => Date.now() - p.timestamp < 30000); // Only count recent pending
+    // Only count recent pending (the newest one in the last 30 s); clears on its own.
+    const newestPending = pendingDownloads.length > 0
+        ? Math.max(...pendingDownloads.map((p) => p.timestamp))
+        : null;
+    const hasPendingUploads = useIsRecent(newestPending, 30000);
 
     const handleSync = async () => {
         if (isPolling) return;

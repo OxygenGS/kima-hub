@@ -4,7 +4,7 @@ import { Music } from "lucide-react";
 import { Artist, ArtistSource, Album } from "../types";
 import { ReactNode } from "react";
 import { MetadataEditControls } from "@/components/MetadataEditControls";
-import { getArtistDisplayData } from "@/hooks/useMetadataDisplay";
+import { artistCanonicalGenres, getArtistDisplayData } from "@/hooks/useMetadataDisplay";
 import type { ColorPalette } from "@/hooks/useImageColor";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatStatsCount } from "@/features/stats/locale-format";
@@ -59,9 +59,14 @@ export function ArtistHero({
                         heroUrl: displayData.heroUrl ?? undefined,
                         _originalName: artist.name,
                         _originalBio: artist.summary ?? artist.bio,
-                        _originalGenres: artist.genres ?? artist.tags ?? [],
+                        _originalGenres: artistCanonicalGenres(artist),
                         _originalHeroUrl: artist.heroUrl ?? artist.image,
                         _hasUserOverrides: displayData.hasUserOverrides,
+                        _overrides: {
+                            name: artist.displayName ?? null,
+                            bio: artist.userSummary ?? null,
+                            genres: artist.userGenres ?? null,
+                        },
                     }}
                     onSave={async () => { await onReload(); }}
                     artwork={{

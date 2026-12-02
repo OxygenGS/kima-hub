@@ -56,12 +56,18 @@ export function AlbumHero({
                         year: displayData.year ?? undefined,
                         genres: displayData.genres,
                         mbid: album.mbid,
+                        rgMbid: album.rgMbid,
                         coverUrl: displayData.coverUrl ?? undefined,
                         _originalTitle: album.title,
                         _originalYear: album.year,
-                        _originalGenres: album.genre ? [album.genre] : [],
+                        _originalGenres: album.genres ?? (album.genre ? [album.genre] : []),
                         _originalCoverUrl: album.coverUrl,
                         _hasUserOverrides: displayData.hasUserOverrides,
+                        _overrides: {
+                            title: album.displayTitle ?? null,
+                            year: album.displayYear ?? null,
+                            genres: album.userGenres ?? null,
+                        },
                     }}
                     onSave={async () => { await onReload(); }}
                     artwork={{

@@ -4,6 +4,7 @@ import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicRe
 import { mapArtist, mapAlbum, mapSong, firstArtistGenre, wrap } from "./mappers";
 import { LEADING_ARTICLES } from "../../services/pgTextRules";
 import { LIBRARY_LOCATION } from "../../services/libraryFilters";
+import { getMergedGenres, overrideOr } from "../../utils/metadataOverrides";
 
 export const libraryRouter = Router();
 
@@ -79,7 +80,7 @@ libraryRouter.all("/getArtist.view", wrap(async (req, res) => {
         return subsonicError(req, res, SubsonicError.NOT_FOUND, "Artist not found");
     }
 
-    const artistName = artist.displayName || artist.name;
+    const artistName = overrideOr(artist.displayName, artist.name);
     const genre = firstArtistGenre(artist.genres, artist.userGenres);
     subsonicOk(req, res, {
         artist: {
@@ -113,7 +114,7 @@ libraryRouter.all("/getMusicDirectory.view", wrap(async (req, res) => {
                 ...(artists.length > 0
                     ? {
                           child: artists.map((artist) => {
-                              const artistName = artist.displayName || artist.name;
+                              const artistName = overrideOr(artist.displayName, artist.name);
                               return {
                                   "@_id": artist.id,
                                   "@_parent": "1",
@@ -145,7 +146,7 @@ libraryRouter.all("/getMusicDirectory.view", wrap(async (req, res) => {
     });
 
     if (artist) {
-        const artistName = artist.displayName || artist.name;
+        const artistName = overrideOr(artist.displayName, artist.name);
         return subsonicOk(req, res, {
             directory: {
                 "@_id": artist.id,
@@ -157,8 +158,8 @@ libraryRouter.all("/getMusicDirectory.view", wrap(async (req, res) => {
                               "@_id": album.id,
                               "@_parent": artist.id,
                               "@_isDir": true,
-                              "@_title": album.displayTitle || album.title,
-                              "@_album": album.displayTitle || album.title,
+                              "@_title": overrideOr(album.displayTitle, album.title),
+                              "@_album": overrideOr(album.displayTitle, album.title),
                               "@_artist": artistName,
                               "@_artistId": artist.id,
                               "@_coverArt": album.id,
@@ -191,14 +192,14 @@ libraryRouter.all("/getMusicDirectory.view", wrap(async (req, res) => {
         return subsonicError(req, res, SubsonicError.NOT_FOUND, "Directory not found");
     }
 
-    const artistName = album.artist.displayName || album.artist.name;
+    const artistName = overrideOr(album.artist.displayName, album.artist.name);
     const genre = firstArtistGenre(album.artist.genres, album.artist.userGenres);
 
     return subsonicOk(req, res, {
         directory: {
             "@_id": album.id,
             "@_parent": album.artist.id,
-            "@_name": album.displayTitle || album.title,
+            "@_name": overrideOr(album.displayTitle, album.title),
             ...(album.tracks.length > 0
                 ? {
                       child: album.tracks.map((track) =>
@@ -232,7 +233,7 @@ libraryRouter.all("/getAlbum.view", wrap(async (req, res) => {
         return subsonicError(req, res, SubsonicError.NOT_FOUND, "Album not found");
     }
 
-    const artistName = album.artist.displayName || album.artist.name;
+    const artistName = overrideOr(album.artist.displayName, album.artist.name);
     const genre = firstArtistGenre(album.artist.genres, album.artist.userGenres);
     const totalDuration = album.tracks.reduce((sum, t) => sum + (t.duration ?? 0), 0);
 
@@ -268,7 +269,7 @@ libraryRouter.all("/getSong.view", wrap(async (req, res) => {
         return subsonicError(req, res, SubsonicError.NOT_FOUND, "Song not found");
     }
 
-    const artistName = track.album.artist.displayName || track.album.artist.name;
+    const artistName = overrideOr(track.album.artist.displayName, track.album.artist.name);
     const genre = firstArtistGenre(track.album.artist.genres, track.album.artist.userGenres);
     subsonicOk(req, res, {
         song: mapSong(track, track.album, artistName, track.album.artist.id, genre),
@@ -473,7 +474,7 @@ libraryRouter.all(["/getAlbumList2.view", "/getAlbumList.view"], wrap(async (req
     }
 
     const albumList = albums.map((a) => {
-        const artistName = a.artist.displayName || a.artist.name;
+        const artistName = overrideOr(a.artist.displayName, a.artist.name);
         const genre = firstArtistGenre(a.artist.genres, a.artist.userGenres);
         const songCount = a._count?.tracks
             ?? (a as unknown as { songCount?: number }).songCount
@@ -504,7 +505,7 @@ libraryRouter.all("/getGenres.view", wrap(async (req, res) => {
 
     const genreCounts: Record<string, { albums: number; songs: number }> = {};
     for (const artist of artists) {
-        const genres = ((artist.userGenres ?? artist.genres) as string[] | null) || [];
+        const genres = getMergedGenres(artist);
         for (const g of genres) {
             if (!g || g.startsWith("_")) continue;
             if (!genreCounts[g]) genreCounts[g] = { albums: 0, songs: 0 };

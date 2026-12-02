@@ -57,7 +57,7 @@ function oneOf<T extends string | number>(raw: string | null, choices: readonly 
 }
 
 export default function LibraryPage() {
-    const { locale } = useLanguage();
+    const { locale, t } = useLanguage();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { playTracks } = useAudioControls();
@@ -473,7 +473,7 @@ export default function LibraryPage() {
                         className="flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 mb-6 -mt-6"
                     >
                         <p className="text-sm text-[var(--text-secondary)]">
-                            Couldn&apos;t load this page.
+                            {t("Couldn't load this page.")}
                         </p>
                         <button
                             type="button"
@@ -481,7 +481,7 @@ export default function LibraryPage() {
                             disabled={activeQuery.isFetching}
                             className="text-sm font-medium text-white underline underline-offset-4 hover:text-[var(--text-secondary)] disabled:opacity-50 whitespace-nowrap"
                         >
-                            {activeQuery.isFetching ? "Retrying…" : "Retry"}
+                            {activeQuery.isFetching ? t("Retrying...") : t("Retry")}
                         </button>
                     </div>
                 )}

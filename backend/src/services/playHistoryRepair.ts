@@ -9,6 +9,7 @@ import { prisma } from "../utils/db";
 import { logger } from "../utils/logger";
 import { requiredListenSeconds } from "./playRecording";
 import { MIN_LISTEN_WINDOW_SECONDS } from "./stats/listens";
+import { overrideOr } from "../utils/metadataOverrides";
 
 /*
  * Rows are grouped into listens first: rows for one track closer together than
@@ -107,8 +108,8 @@ export async function listensOf(userId: string): Promise<Listen[]> {
         } else {
             const listen: Listen = {
                 trackId: p.trackId,
-                title: p.track.displayTitle ?? p.track.title,
-                artist: p.track.album.artist.displayName ?? p.track.album.artist.name,
+                title: overrideOr(p.track.displayTitle, p.track.title),
+                artist: overrideOr(p.track.album.artist.displayName, p.track.album.artist.name),
                 durationSeconds: p.track.duration,
                 requiredSeconds: requiredListenSeconds(p.track.duration),
                 rows: 1,
@@ -261,8 +262,8 @@ export async function auditFalseStarts(userId: string): Promise<FalseStartAudit>
         tracks,
         ignored: ignoredRows.map((r) => ({
             trackId: r.trackId,
-            title: r.track.displayTitle ?? r.track.title,
-            artist: r.track.album.artist.displayName ?? r.track.album.artist.name,
+            title: overrideOr(r.track.displayTitle, r.track.title),
+            artist: overrideOr(r.track.album.artist.displayName, r.track.album.artist.name),
             ignoredAt: r.ignoredAt,
         })),
     };

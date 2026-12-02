@@ -57,11 +57,17 @@
     /* ── Animation primitives ─────────────────────────────────────────────
      * Stagger with [animation-delay:calc(var(--i)*var(--stagger))] on each item
      * and cascadeStyle(count) on the container, so any list lands in one window.
-     * Reduced motion is zeroed globally; exits run at ~3/4 of their entrance. */
-    --animate-rise: rise 300ms cubic-bezier(0.25, 1, 0.5, 1) both;
+     * Reduced motion is zeroed globally; exits run at ~3/4 of their entrance.
+     *
+     * Entrances that move (rise, pop, panel-up) fill only `backwards` and name
+     * only their `from` frame: they hold the start frame through a stagger delay,
+     * end on the element's own styles, and leave no transform behind. A lingering
+     * `transform` makes the element the containing block of every position:fixed
+     * descendant, which pins dialogs inside page wrappers. */
+    --animate-rise: rise 300ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
     --animate-fade-soft: fade-soft 200ms cubic-bezier(0.25, 1, 0.5, 1) both;
-    --animate-pop: pop 200ms cubic-bezier(0.25, 1, 0.5, 1) both;
-    --animate-panel-up: panel-up 300ms cubic-bezier(0.25, 1, 0.5, 1) both;
+    --animate-pop: pop 200ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
+    --animate-panel-up: panel-up 300ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
     --animate-panel-down: panel-down 220ms cubic-bezier(0.25, 1, 0.5, 1) both;
     --animate-slide-in: slide-in 280ms cubic-bezier(0.25, 1, 0.5, 1) both;
     --animate-sweep: sweep 1600ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -69,7 +75,6 @@
 
     @keyframes rise {
         from { opacity: 0; transform: translateY(8px); }
-        to { opacity: 1; transform: translateY(0); }
     }
     @keyframes fade-soft {
         from { opacity: 0; }
@@ -77,11 +82,9 @@
     }
     @keyframes pop {
         from { opacity: 0; transform: scale(0.96); }
-        to { opacity: 1; transform: scale(1); }
     }
     @keyframes panel-up {
         from { opacity: 0; transform: translateY(16px); }
-        to { opacity: 1; transform: translateY(0); }
     }
     @keyframes panel-down {
         from { opacity: 1; transform: translateY(0); }

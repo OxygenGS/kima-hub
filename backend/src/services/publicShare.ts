@@ -3,6 +3,7 @@
 
 import { prisma } from "../utils/db";
 import { effectiveAlbumCover } from "../utils/effectiveArtwork";
+import { overrideOr } from "../utils/metadataOverrides";
 
 const albumTrackFields = {
     id: true,
@@ -35,15 +36,15 @@ const findTrack = (id: string) => prisma.track.findUnique({ where: { id }, selec
 function publicTrack(track: TrackRow) {
     return {
         id: track.id,
-        title: track.displayTitle || track.title,
+        title: overrideOr(track.displayTitle, track.title),
         duration: track.duration,
         trackNo: track.trackNo,
         discNumber: track.discNumber,
         discSubtitle: track.discSubtitle,
         album: {
-            title: track.album.displayTitle || track.album.title,
+            title: overrideOr(track.album.displayTitle, track.album.title),
             coverUrl: effectiveAlbumCover(track.album),
-            artist: { name: track.album.artist.displayName || track.album.artist.name },
+            artist: { name: overrideOr(track.album.artist.displayName, track.album.artist.name) },
         },
     };
 }
@@ -73,12 +74,12 @@ export async function loadPublicAlbum(id: string) {
     if (!album) return null;
     return {
         id: album.id,
-        title: album.displayTitle || album.title,
+        title: overrideOr(album.displayTitle, album.title),
         coverUrl: effectiveAlbumCover(album),
-        artist: { name: album.artist.displayName || album.artist.name },
+        artist: { name: overrideOr(album.artist.displayName, album.artist.name) },
         tracks: album.tracks.map((t) => ({
             id: t.id,
-            title: t.displayTitle || t.title,
+            title: overrideOr(t.displayTitle, t.title),
             duration: t.duration,
             trackNo: t.trackNo,
             discNumber: t.discNumber,

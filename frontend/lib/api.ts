@@ -2283,11 +2283,11 @@ class ApiClient {
     async updateArtistMetadata(
         artistId: string,
         data: {
-            name?: string;
-            bio?: string;
+            name?: string | null;
+            bio?: string | null;
             genres?: string[];
-            mbid?: string;
-            heroUrl?: string;
+            mbid?: string | null;
+            heroUrl?: string | null;
         }
     ) {
         return this.request<ApiData>(`/enrichment/artists/${artistId}/metadata`, {
@@ -2299,11 +2299,11 @@ class ApiClient {
     async updateAlbumMetadata(
         albumId: string,
         data: {
-            title?: string;
-            year?: number;
+            title?: string | null;
+            year?: number | null;
             genres?: string[];
-            rgMbid?: string;
-            coverUrl?: string;
+            rgMbid?: string | null;
+            coverUrl?: string | null;
         }
     ) {
         return this.request<ApiData>(`/enrichment/albums/${albumId}/metadata`, {

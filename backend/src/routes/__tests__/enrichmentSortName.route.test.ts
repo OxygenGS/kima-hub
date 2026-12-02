@@ -100,7 +100,7 @@ describe('PUT /enrichment/artists/:id/metadata -- sortName follows displayName',
         expect(prisma.artist.findUnique).not.toHaveBeenCalled();
     });
 
-    it('reverts sortName to the canonical name when the override is cleared to an empty string', async () => {
+    it('reverts sortName to the canonical name when the override is cleared to an empty string (stored as no override)', async () => {
         (prisma.artist.findUnique as jest.Mock).mockResolvedValue({ name: 'The Beatles' });
 
         await request(makeApp())
@@ -114,7 +114,7 @@ describe('PUT /enrichment/artists/:id/metadata -- sortName follows displayName',
         });
         expect(prisma.artist.update).toHaveBeenCalledWith(expect.objectContaining({
             data: expect.objectContaining({
-                displayName: '',
+                displayName: null,
                 sortName: 'beatles',
             }),
         }));
@@ -191,7 +191,7 @@ describe('PUT /enrichment/albums/:id/metadata -- sortName follows displayTitle',
         expect(prisma.album.findUnique).not.toHaveBeenCalled();
     });
 
-    it('reverts sortName to the canonical title when the override is cleared to an empty string', async () => {
+    it('reverts sortName to the canonical title when the override is cleared to an empty string (stored as no override)', async () => {
         (prisma.album.findUnique as jest.Mock).mockResolvedValue({ title: 'Los Angeles' });
 
         await request(makeApp())
@@ -205,7 +205,7 @@ describe('PUT /enrichment/albums/:id/metadata -- sortName follows displayTitle',
         });
         expect(prisma.album.update).toHaveBeenCalledWith(expect.objectContaining({
             data: expect.objectContaining({
-                displayTitle: '',
+                displayTitle: null,
                 sortName: 'angeles',
             }),
         }));

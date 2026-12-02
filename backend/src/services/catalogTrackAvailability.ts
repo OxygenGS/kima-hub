@@ -9,6 +9,7 @@ import { artistIdentityKey, isMbid } from "./artistIdentity";
 import { recordingAgrees } from "./recordingMatch";
 import { NOT_MISSING } from "../utils/libraryEligibility";
 import { LIBRARY_LOCATION } from "./libraryFilters";
+import { overrideOr } from "../utils/metadataOverrides";
 
 export interface CatalogTrack {
     id: string;
@@ -137,7 +138,7 @@ function candidateArtist(candidate: LocalCandidate, expectedArtist: string): str
 }
 
 function candidateTitle(candidate: LocalCandidate, expectedArtist: string): string {
-    const original = candidate.displayTitle || candidate.title;
+    const original = overrideOr(candidate.displayTitle, candidate.title);
     const evidence = pathArtistEvidence(candidate, expectedArtist);
     if (!evidence) return original;
 

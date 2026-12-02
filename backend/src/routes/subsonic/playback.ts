@@ -15,6 +15,7 @@ import { recordPlay } from "../../services/playRecording";
 import { effectiveAlbumCover, effectiveArtistHero } from "../../utils/effectiveArtwork";
 import { requireSubsonicDownloadRight } from "./userHelpers";
 import { getLiveState, publicUserId, reportLive } from "../../services/liveListening";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export const playbackRouter = Router();
 
@@ -103,7 +104,7 @@ playbackRouter.all("/getNowPlaying.view", wrap(async (req, res) => {
         const track = trackById.get(state.trackId);
         if (!track) return [];
 
-        const artistName = track.album.artist.displayName || track.album.artist.name;
+        const artistName = overrideOr(track.album.artist.displayName, track.album.artist.name);
         const genre = firstArtistGenre(track.album.artist.genres, track.album.artist.userGenres);
         const minutesAgo = Math.max(0, Math.floor((Date.now() - state.updatedAt.getTime()) / 60000));
 
@@ -357,7 +358,7 @@ playbackRouter.all("/getBookmarks.view", wrap(async (req, res) => {
             entry: mapSong(
                 track,
                 album,
-                artist.displayName || artist.name,
+                overrideOr(artist.displayName, artist.name),
                 artist.id,
                 firstArtistGenre(artist.genres, artist.userGenres),
             ),
@@ -437,7 +438,7 @@ playbackRouter.all("/getLyrics.view", wrap(async (req, res) => {
     const lyricsText = track.trackLyrics.plain_lyrics || track.trackLyrics.synced_lyrics || undefined;
     const result: Record<string, unknown> = {
         // Prefer the user-facing name, matching every other Subsonic mapper.
-        "@_artist": track.album.artist.displayName || track.album.artist.name,
+        "@_artist": overrideOr(track.album.artist.displayName, track.album.artist.name),
         "@_title": track.title,
     };
     if (lyricsText) {

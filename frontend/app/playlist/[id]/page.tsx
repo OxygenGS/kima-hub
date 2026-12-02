@@ -230,7 +230,7 @@ export default function PlaylistDetailPage() {
             if (result.success && result.queued > 0) {
                 showRetryProgress(15000);
             } else {
-                notify.info("No tracks to retry", { message: result.message });
+                notify.info(t("No tracks to retry"), { message: result.message });
             }
         } catch (error) {
             console.error("Failed to retry all downloads:", error);

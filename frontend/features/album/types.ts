@@ -10,6 +10,13 @@ export interface Album {
     };
     year?: number;
     genre?: string;
+    /** Enriched genres; `userGenres` (when non-empty) replaces them. */
+    genres?: string[];
+    // User overrides (non-destructive edits)
+    displayTitle?: string | null;
+    displayYear?: number | null;
+    userGenres?: string[] | null;
+    hasUserOverrides?: boolean;
     coverArt?: string;
     coverUrl?: string;
     /** An admin's chosen cover (Artwork Studio or metadata editor); wins over coverUrl. */

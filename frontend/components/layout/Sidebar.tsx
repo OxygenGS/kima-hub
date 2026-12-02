@@ -28,7 +28,7 @@ interface Playlist {
 
 export function Sidebar() {
     const pathname = usePathname();
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
     const router = useRouter();
     const queryClient = useQueryClient();
     const { isAuthenticated } = useAuth();
@@ -118,7 +118,7 @@ export function Sidebar() {
                     <div ref={createPopoverRef} className="flex-1 min-h-32 flex flex-col overflow-hidden pb-3 normal-case">
                         <div className="flex items-center justify-between px-5 mb-2">
                             <Link href="/playlists" prefetch={false} className="text-xs font-semibold text-[var(--text-secondary)] hover:text-white focus-visible:outline-2 focus-visible:outline-brand">
-                                {locale === "nl" ? "Je afspeellijsten" : "Your playlists"}
+                                {t("Your playlists")}
                             </Link>
                             <div>
                                 <button
@@ -176,15 +176,15 @@ export function Sidebar() {
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-xs font-semibold truncate" title={playlist.name}>{playlist.name}</span>
                                             <span className="block text-micro text-[var(--text-muted)] truncate mt-1">
-                                                {playlist.trackCount} {locale === "nl" ? (playlist.trackCount === 1 ? "nummer" : "nummers") : (playlist.trackCount === 1 ? "track" : "tracks")}
-                                                {isShared && ` / ${playlist.user?.username || (locale === "nl" ? "Gedeeld" : "Shared")}`}
+                                                {playlist.trackCount} {t(playlist.trackCount === 1 ? "track" : "tracks")}
+                                                {isShared && ` / ${playlist.user?.username || t("Shared")}`}
                                             </span>
                                         </span>
                                     </Link>
                                 );
                             }) : (
                                 <p className="px-2 py-4 text-xs leading-relaxed text-[var(--text-muted)]">
-                                    {locale === "nl" ? "Maak je eerste afspeellijst met de plusknop." : "Make your first playlist with the plus button."}
+                                    {t("Make your first playlist with the plus button.")}
                                 </p>
                             )}
                         </div>

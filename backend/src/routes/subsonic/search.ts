@@ -5,6 +5,7 @@ import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicRe
 import { searchService } from "../../services/search";
 import { wrap, clamp, parseIntParam, firstArtistGenre, mapSong } from "./mappers";
 import { LIBRARY_LOCATION } from "../../services/libraryFilters";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export const searchRouter = Router();
 
@@ -60,20 +61,20 @@ searchRouter.all(["/search3.view", "/search2.view", "/search.view"], wrap(async 
         ]);
         return subsonicOk(req, res, { searchResult3: {
             ...(artists.length ? { artist: artists.map(a => ({
-                "@_id": a.id, "@_name": a.displayName || a.name, "@_coverArt": `ar-${a.id}`,
+                "@_id": a.id, "@_name": overrideOr(a.displayName, a.name), "@_coverArt": `ar-${a.id}`,
             })) } : {}),
             ...(albums.length ? { album: albums.map(a => ({
-                "@_id": a.id, "@_name": a.displayTitle || a.title,
-                "@_artist": a.artist.displayName || a.artist.name, "@_artistId": a.artistId,
+                "@_id": a.id, "@_name": overrideOr(a.displayTitle, a.title),
+                "@_artist": overrideOr(a.artist.displayName, a.artist.name), "@_artistId": a.artistId,
                 "@_coverArt": a.id, "@_year": a.year || undefined,
             })) } : {}),
             ...(tracks.length ? { song: tracks.map(t => mapSong(
-                { id: t.id, title: t.displayTitle || t.title, trackNo: t.trackNo,
+                { id: t.id, title: overrideOr(t.displayTitle, t.title), trackNo: t.trackNo,
                   discNumber: t.discNumber, duration: t.duration, filePath: null,
                   mime: t.mime, fileSize: t.fileSize },
                 { id: t.albumId, title: t.album.title, displayTitle: t.album.displayTitle,
                   year: t.album.year },
-                t.album.artist.displayName || t.album.artist.name, t.album.artistId,
+                overrideOr(t.album.artist.displayName, t.album.artist.name), t.album.artistId,
             )) } : {}),
         } });
     }
@@ -379,7 +380,7 @@ searchRouter.all("/getTopSongs.view", wrap(async (req, res) => {
         LIMIT ${count}
     `;
 
-    const artistName = artist.displayName || artist.name;
+    const artistName = overrideOr(artist.displayName, artist.name);
     const genre = firstArtistGenre(artist.genres, artist.userGenres);
 
     const songs = rows.map((row) =>
