@@ -108,3 +108,69 @@ export function suggestDjTiming(outgoing: DjCueProfile | null, incoming: DjCuePr
     }
     return best;
 }
+
+export interface AutoTransitionPlan {
+    /** Requested overlap; 0 means "no crossfade" (a track is too short). */
+    fadeSeconds: number;
+    outroSilenceSeconds: number;
+    introSilenceSeconds: number;
+}
+
+const SILENCE_DB = -48;
+const MAX_SILENCE_S = 8;
+const DECAY_DROP_DB = 6;
+const FALLBACK_FADE_S = 4;
+
+function leadingQuiet(bins: readonly number[]): number {
+    let count = 0;
+    while (count < bins.length && bins[count] < SILENCE_DB) count++;
+    return count;
+}
+
+const trailingQuiet = (bins: readonly number[]) => leadingQuiet([...bins].reverse());
+
+function median(values: readonly number[]): number {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Seconds the audible outro decays: trailing 1 s bins at least 6 dB below
+ * the median level of the first half of the non-silent tail. Abrupt endings
+ * get the 2 s minimum; a missing or unusable tail the 4 s default.
+ */
+function outroFadeSeconds(tail: DjCueEdge | null): number {
+    if (!tail) return FALLBACK_FADE_S;
+    const audible = tail.rmsDb.slice(0, tail.rmsDb.length - trailingQuiet(tail.rmsDb));
+    if (audible.length < 2) return FALLBACK_FADE_S;
+    const reference = median(audible.slice(0, Math.floor(audible.length / 2)));
+    let decay = 0;
+    for (let i = audible.length - 1; i >= 0 && audible[i] <= reference - DECAY_DROP_DB; i--) decay++;
+    return Math.min(8, Math.max(2, Math.round(decay)));
+}
+
+/** Per-pair Auto-DJ plan. Callers pass fresh cues only (currentDjCue), so a
+ * stale or missing measurement means no silence skipping and a default fade.
+ * Edge silence is capped at 8 s and a quarter of the track; the fade follows
+ * the regular crossfade bounds (≤ 8 s, ≤ duration/4, none below 12 s).
+ */
+export function planAutoTransition(outgoing: DjCueProfile | null, incoming: DjCueProfile | null,
+    outDurationS: number, inDurationS: number): AutoTransitionPlan {
+    if (!Number.isFinite(outDurationS) || !Number.isFinite(inDurationS) || outDurationS < 12 || inDurationS < 12) {
+        return { fadeSeconds: 0, outroSilenceSeconds: 0, introSilenceSeconds: 0 };
+    }
+    const tail = outgoing?.tail ?? null;
+    const head = incoming?.head ?? null;
+    return {
+        fadeSeconds: Math.min(outroFadeSeconds(tail), outDurationS / 4, inDurationS / 4),
+        outroSilenceSeconds: tail ? Math.min(MAX_SILENCE_S, outDurationS / 4, trailingQuiet(tail.rmsDb)) : 0,
+        introSilenceSeconds: head ? Math.min(MAX_SILENCE_S, inDurationS / 4, leadingQuiet(head.rmsDb)) : 0,
+    };
+}
+
+/** The supported beat-timing target closest to a fade length (ties go shorter). */
+export function nearestTimingTarget(fadeSeconds: number): 2 | 4 | 6 | 8 {
+    const targets = [2, 4, 6, 8] as const;
+    return targets.reduce<2 | 4 | 6 | 8>((best, target) =>
+        Math.abs(target - fadeSeconds) < Math.abs(best - fadeSeconds) ? target : best, 2);
+}

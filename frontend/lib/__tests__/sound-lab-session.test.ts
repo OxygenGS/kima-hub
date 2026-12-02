@@ -187,6 +187,29 @@ describe("Sound Lab desktop session", () => {
         next.destroy();
         session.destroy();
     });
+    it("offers Auto-DJ only with a running graph, session-only and instead of beat-guided mode", async () => {
+        const { session } = newSession();
+        session.setAutoDj();
+        expect(session.getSnapshot().autoDj).toBe(false);
+        await session.apply(settings());
+        session.setCrossfadeSeconds(6);
+        session.setBeatGuided(true);
+        session.setAutoDj();
+        expect(session.getSnapshot()).toMatchObject({ autoDj: true, crossfadeSeconds: 4, beatGuided: false });
+        session.setBeatGuided(true);
+        expect(session.getSnapshot().beatGuided).toBe(false);
+        session.reportBeatTiming("ready");
+        expect(session.getSnapshot().beatTimingStatus).toBe("ready");
+        session.setCrossfadeSeconds(4);
+        expect(session.getSnapshot()).toMatchObject({ autoDj: false, crossfadeSeconds: 4, beatTimingStatus: "idle" });
+        session.setAutoDj();
+        session.setCrossfadeSeconds(0);
+        expect(session.getSnapshot()).toMatchObject({ autoDj: false, crossfadeSeconds: 0 });
+        const next = newSession().session;
+        expect(next.getSnapshot().autoDj).toBe(false);
+        next.destroy();
+        session.destroy();
+    });
     it("does not allocate or attach on mobile/iOS", async () => {
         vi.stubGlobal("navigator", { userAgent: "iPhone Mobile", maxTouchPoints: 5 });
         const { session } = newSession();

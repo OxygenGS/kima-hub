@@ -322,6 +322,42 @@ router.get("/tracks", async (req, res) => {
   }
 });
 
+const MAX_LOUDNESS_IDS = 50;
+
+/** Comma-separated ids from `?ids=`, deduplicated; null when invalid or too many. */
+function loudnessIds(value: unknown): string[] | null {
+  if (typeof value !== "string") return null;
+  const ids = [...new Set(value.split(",").map((id) => id.trim()).filter(Boolean))];
+  if (!ids.length || ids.length > MAX_LOUDNESS_IDS || ids.some((id) => id.length > 100)) return null;
+  return ids;
+}
+
+/**
+ * Estimated integrated loudness (LUFS) for browser volume leveling. Only
+ * playable library tracks are answered; unknown ids are simply omitted.
+ * The analyzer measures part of each file, so this is an estimate.
+ */
+router.get("/tracks/loudness", async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  const ids = loudnessIds(req.query.ids);
+  if (!ids) return res.status(400).json({ error: `Provide 1 to ${MAX_LOUDNESS_IDS} track ids` });
+  try {
+    const rows = await prisma.track.findMany({
+      where: { ...LIBRARY_TRACK_WHERE, ...NOT_MISSING, corrupt: false, id: { in: ids } },
+      select: { id: true, loudness: true },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row.loudness]));
+    const tracks = ids.filter((id) => byId.has(id)).map((id) => {
+      const loudness = byId.get(id);
+      return { id, loudness: typeof loudness === "number" && Number.isFinite(loudness) ? loudness : null };
+    });
+    return res.json({ tracks });
+  } catch (error) {
+    logger.error("Get track loudness error:", error);
+    return res.status(500).json({ error: "Failed to fetch track loudness" });
+  }
+});
+
 router.get("/tracks/shuffle", async (req, res) => {
   try {
     const { limit: limitParam = "100" } = req.query;

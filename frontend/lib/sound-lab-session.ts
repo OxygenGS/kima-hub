@@ -8,12 +8,16 @@ export interface SoundLabSnapshot {
     status: SoundLabStatus;
     crossfadeSeconds: number;
     beatGuided: boolean;
+    /** Auto-DJ: per-pair fade length and edge-silence skipping from measured
+     * cues. crossfadeSeconds then holds the 4 s fallback window. */
+    autoDj: boolean;
     beatTimingStatus: BeatTimingStatus;
 }
 type Graph = ReturnType<typeof createSoundLabGraph>;
 const KEY = "kima-sound-lab-device-v1";
 const START_TIMEOUT_MS = 2500;
-export const DEFAULT_SOUND_LAB: SoundLabSnapshot = { settings: { ...FLAT_SOUND }, status: "off", crossfadeSeconds: 0, beatGuided: false, beatTimingStatus: "idle" };
+export const AUTO_DJ_FALLBACK_SECONDS = 4;
+export const DEFAULT_SOUND_LAB: SoundLabSnapshot = { settings: { ...FLAT_SOUND }, status: "off", crossfadeSeconds: 0, beatGuided: false, autoDj: false, beatTimingStatus: "idle" };
 
 function readSettings(): SoundLabSettings {
     try {
@@ -50,7 +54,7 @@ function closeContext(context: AudioContext): void {
  * detached back into native output). Do not close an attached context on disable.
  */
 export class SoundLabSession {
-    private snapshot: SoundLabSnapshot = { settings: readSettings(), status: "off", crossfadeSeconds: 0, beatGuided: false, beatTimingStatus: "idle" };
+    private snapshot: SoundLabSnapshot = { settings: readSettings(), status: "off", crossfadeSeconds: 0, beatGuided: false, autoDj: false, beatTimingStatus: "idle" };
     private listeners = new Set<() => void>();
     private context: AudioContext | null = null;
     private graph: Graph | null = null;
@@ -82,14 +86,22 @@ export class SoundLabSession {
         if (this.destroyed) return;
         const next = [0, 2, 4, 6, 8].includes(seconds) ? seconds : 0;
         if (next !== 0 && (!supportsSoundLab() || !this.hasRunningGraph())) return;
-        if (next === this.snapshot.crossfadeSeconds) return;
-        this.snapshot = { ...this.snapshot, crossfadeSeconds: next, beatGuided: next > 0 && this.snapshot.beatGuided, beatTimingStatus: "idle" };
+        if (next === this.snapshot.crossfadeSeconds && !this.snapshot.autoDj) return;
+        this.snapshot = { ...this.snapshot, crossfadeSeconds: next, beatGuided: next > 0 && this.snapshot.beatGuided && !this.snapshot.autoDj, autoDj: false, beatTimingStatus: "idle" };
+        this.listeners.forEach(listener => listener());
+    }
+
+    /** Session-only like the fixed lengths. Replaces beat-guided mode, which
+     * Auto applies by itself when the measured timing allows it. */
+    setAutoDj(): void {
+        if (this.destroyed || this.snapshot.autoDj || !supportsSoundLab() || !this.hasRunningGraph()) return;
+        this.snapshot = { ...this.snapshot, crossfadeSeconds: AUTO_DJ_FALLBACK_SECONDS, beatGuided: false, autoDj: true, beatTimingStatus: "idle" };
         this.listeners.forEach(listener => listener());
     }
 
     /** Also session-only: no timing requests until explicitly opted in. */
     setBeatGuided(enabled: boolean): void {
-        if (this.destroyed || (enabled && (!this.hasRunningGraph() || this.snapshot.crossfadeSeconds === 0))) return;
+        if (this.destroyed || (enabled && (!this.hasRunningGraph() || this.snapshot.crossfadeSeconds === 0 || this.snapshot.autoDj))) return;
         if (enabled === this.snapshot.beatGuided) return;
         this.snapshot = { ...this.snapshot, beatGuided: enabled, beatTimingStatus: "idle" };
         this.listeners.forEach(listener => listener());
@@ -97,7 +109,7 @@ export class SoundLabSession {
 
     /** Controller reports only a current timing request or actual overlap. */
     reportBeatTiming(status: BeatTimingStatus): void {
-        if (this.destroyed || !this.snapshot.beatGuided || this.snapshot.beatTimingStatus === status) return;
+        if (this.destroyed || !(this.snapshot.beatGuided || this.snapshot.autoDj) || this.snapshot.beatTimingStatus === status) return;
         this.snapshot = { ...this.snapshot, beatTimingStatus: status };
         this.listeners.forEach(listener => listener());
     }
