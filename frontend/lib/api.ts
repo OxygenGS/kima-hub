@@ -1,4 +1,5 @@
 import type { MapTrack } from "@/features/vibe/types";
+import type { SmartPlaylistPreview, SmartRules } from "@/features/playlist/smartRules";
 import { backendUrl } from "@/lib/backend-url";
 
 export interface ConnectDevice {
@@ -1205,6 +1206,44 @@ class ApiClient {
             body: JSON.stringify(name ? { name } : {}),
         });
     }
+    // Smart (rule-based) playlists. Rules follow features/playlist/smartRules.
+    async previewSmartPlaylist(rules: SmartRules, signal?: AbortSignal) {
+        return this.request<SmartPlaylistPreview>("/playlists/smart/preview", {
+            method: "POST",
+            body: JSON.stringify({ rules }),
+            signal,
+        });
+    }
+
+    async createSmartPlaylist(name: string, rules: SmartRules, isPublic = false) {
+        return this.request<{ id: string; name: string; trackCount: number; isSmart: true }>(
+            "/playlists/smart",
+            { method: "POST", body: JSON.stringify({ name, isPublic, rules }) },
+        );
+    }
+
+    async updateSmartPlaylistRules(id: string, rules: SmartRules) {
+        return this.request<{ id: string; trackCount: number; smartRefreshedAt: string | null }>(
+            `/playlists/${encodeURIComponent(id)}/smart`,
+            { method: "PUT", body: JSON.stringify({ rules }) },
+        );
+    }
+
+    async refreshSmartPlaylist(id: string) {
+        return this.request<{ id: string; trackCount: number; smartRefreshedAt: string }>(
+            `/playlists/${encodeURIComponent(id)}/smart/refresh`,
+            { method: "POST" },
+        );
+    }
+
+    /** Keeps the current tracks and drops the rules. */
+    async convertSmartPlaylist(id: string) {
+        return this.request<{ id: string; isSmart: false }>(
+            `/playlists/${encodeURIComponent(id)}/smart`,
+            { method: "DELETE" },
+        );
+    }
+
     async updatePlaylist(id: string, data: { name?: string; isPublic?: boolean }) {
         return this.request<ApiData>(`/playlists/${id}`, {
             method: "PUT",

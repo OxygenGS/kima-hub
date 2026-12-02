@@ -7,6 +7,9 @@ import { mapSong, wrap } from "./mappers";
 
 export const playlistRouter = Router();
 
+const SMART_PLAYLIST_READ_ONLY =
+    "Smart playlists are filled by their rules; convert it to a regular playlist to edit its tracks";
+
 // ===================== PLAYLISTS =====================
 
 playlistRouter.all("/getPlaylists.view", wrap(async (req, res) => {
@@ -117,6 +120,9 @@ playlistRouter.all("/createPlaylist.view", wrap(async (req, res) => {
         if (playlist.userId !== userId) {
             return subsonicError(req, res, SubsonicError.NOT_AUTHORIZED, "Access denied");
         }
+        if (playlist.smartRules !== null && playlist.smartRules !== undefined) {
+            return subsonicError(req, res, SubsonicError.NOT_AUTHORIZED, SMART_PLAYLIST_READ_ONLY);
+        }
 
         await prisma.$transaction([
             prisma.playlistItem.deleteMany({ where: { playlistId } }),
@@ -206,6 +212,11 @@ playlistRouter.all("/updatePlaylist.view", wrap(async (req, res) => {
     }
     if (playlist.userId !== req.user!.id) {
         return subsonicError(req, res, SubsonicError.NOT_AUTHORIZED, "Access denied");
+    }
+    // A smart playlist's tracks belong to its rules; renaming and visibility stay allowed.
+    const editsTracks = req.query.songIdToAdd !== undefined || req.query.songIndexToRemove !== undefined;
+    if (editsTracks && playlist.smartRules !== null && playlist.smartRules !== undefined) {
+        return subsonicError(req, res, SubsonicError.NOT_AUTHORIZED, SMART_PLAYLIST_READ_ONLY);
     }
 
     const updateData: { name?: string; isPublic?: boolean } = {};

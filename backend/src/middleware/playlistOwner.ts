@@ -12,16 +12,21 @@ declare global {
                 userId: string;
                 isPublic: boolean;
                 name: string;
+                /** Rule-based playlist: items are recomputed, not edited by hand. */
+                isSmart: boolean;
             };
         }
     }
 }
 
-async function loadPlaylist(id: string) {
-    return prisma.playlist.findUnique({
+async function loadPlaylist(id: string): Promise<PlaylistRow | null> {
+    const row = await prisma.playlist.findUnique({
         where: { id },
-        select: { id: true, userId: true, isPublic: true, name: true },
+        select: { id: true, userId: true, isPublic: true, name: true, smartRules: true },
     });
+    if (!row) return null;
+    const { smartRules, ...playlist } = row;
+    return { ...playlist, isSmart: smartRules !== null && smartRules !== undefined };
 }
 
 type PlaylistRow = NonNullable<Express.Request["playlist"]>;
