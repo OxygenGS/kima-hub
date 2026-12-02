@@ -17,6 +17,7 @@ import { z } from "zod";
 import { prisma } from "../utils/db";
 import { logger } from "../utils/logger";
 import { eventBus } from "./eventBus";
+import { effectiveAlbumCover } from "../utils/effectiveArtwork";
 import { lockPlaylist, replaceItems } from "./playlistService";
 import { spellingsOf } from "./stats/playable";
 
@@ -400,7 +401,7 @@ export async function previewSmartRules(ownerId: string, rules: SmartRules): Pro
             album: {
                 id: t.album.id,
                 title: t.album.displayTitle ?? t.album.title,
-                coverArt: t.album.userCoverUrl ?? t.album.coverUrl,
+                coverArt: effectiveAlbumCover(t.album),
             },
         }];
     });

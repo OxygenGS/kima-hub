@@ -13,6 +13,7 @@ import { Prisma, PartyRequestStatus } from "@prisma/client";
 import { prisma } from "../utils/db";
 import { eventBus } from "./eventBus";
 import { LIBRARY_LOCATION } from "./libraryFilters";
+import { effectiveAlbumCover } from "../utils/effectiveArtwork";
 
 export const PARTY_LIMITS = {
     nameMax: 60,
@@ -120,6 +121,7 @@ const hostTrackSelect = {
             title: true,
             displayTitle: true,
             coverUrl: true,
+            userCoverUrl: true,
             artist: { select: { name: true, displayName: true } },
         },
     },
@@ -150,7 +152,7 @@ function hostRequest(row: HostRequestRow) {
             artist: t.album.artist.displayName || t.album.artist.name,
             album: t.album.displayTitle || t.album.title,
             duration: t.duration,
-            coverUrl: t.album.coverUrl,
+            coverUrl: effectiveAlbumCover(t.album),
         },
     };
 }
@@ -495,7 +497,7 @@ export async function guestSearch(token: string, query: string) {
                    COALESCE(ar."displayName", ar.name) AS artist,
                    COALESCE(a."displayTitle", a.title) AS album,
                    t.duration,
-                   COALESCE(a."coverUrl" LIKE 'native:%', false) AS "nativeCover"
+                   COALESCE(COALESCE(NULLIF(BTRIM(a."userCoverUrl"), ''), a."coverUrl") LIKE 'native:%', false) AS "nativeCover"
             FROM "Track" t
             JOIN "Album" a ON a.id = t."albumId"
             JOIN "Artist" ar ON ar.id = a."artistId"
@@ -523,7 +525,7 @@ export async function guestSearch(token: string, query: string) {
                    COALESCE(ar."displayName", ar.name) AS artist,
                    COALESCE(a."displayTitle", a.title) AS album,
                    t.duration,
-                   COALESCE(a."coverUrl" LIKE 'native:%', false) AS "nativeCover"
+                   COALESCE(COALESCE(NULLIF(BTRIM(a."userCoverUrl"), ''), a."coverUrl") LIKE 'native:%', false) AS "nativeCover"
             FROM "Track" t
             JOIN "Album" a ON a.id = t."albumId"
             JOIN "Artist" ar ON ar.id = a."artistId"
@@ -551,9 +553,9 @@ export async function playableTrackCover(trackId: string): Promise<string | null
     if (typeof trackId !== "string" || trackId.length > 64) return null;
     const track = await prisma.track.findFirst({
         where: playableTrackWhere(trackId),
-        select: { album: { select: { coverUrl: true } } },
+        select: { album: { select: { coverUrl: true, userCoverUrl: true } } },
     });
-    const cover = track?.album.coverUrl;
+    const cover = effectiveAlbumCover(track?.album);
     return cover && cover.startsWith("native:") ? cover : null;
 }
 
