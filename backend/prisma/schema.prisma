@@ -522,6 +522,11 @@ model Playlist {
   updatedAt          DateTime               @default(now()) @updatedAt
   spotifyPlaylistId  String?
   spotifyPlaylistUrl String?
+  /// Rule set of a smart playlist (versioned JSON, validated by services/smartPlaylists);
+  /// null for an ordinary playlist. Items are materialized into PlaylistItem on refresh.
+  smartRules         Json?
+  /// When the smart playlist's items were last recomputed from its rules.
+  smartRefreshedAt   DateTime?
   hiddenByUsers      HiddenPlaylist[]
   user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   items              PlaylistItem[]

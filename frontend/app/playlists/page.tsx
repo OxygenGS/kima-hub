@@ -22,6 +22,7 @@ import {
     Search,
     ArrowLeft,
     ArrowRight,
+    Sparkles,
 } from "lucide-react";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { api } from "@/lib/api";
@@ -35,8 +36,10 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MediaCard } from "@/components/cards/MediaCard";
 import { mosaicCovers } from "@/features/playlist/coverMosaic";
+import { SmartPlaylistBuilder } from "@/features/playlist/SmartPlaylistBuilder";
+import { useCreateSmartPlaylistMutation } from "@/hooks/useQueries";
 
-type ActionPanel = "create" | "importUrl" | "importFile" | null;
+type ActionPanel = "create" | "smart" | "importUrl" | "importFile" | null;
 
 interface PlaylistItem {
     id: string;
@@ -54,6 +57,7 @@ interface Playlist {
     items?: PlaylistItem[];
     isOwner?: boolean;
     isHidden?: boolean;
+    isSmart?: boolean;
     coverUpdatedAt?: string | null;
     user?: {
         username: string;
@@ -99,7 +103,7 @@ function PlaylistCard({
         <MediaCard
             href={`/playlist/${playlist.id}`}
             title={playlist.name}
-            subtitle={`${isShared && playlist.user?.username ? `${playlist.user.username} · ` : ""}${playlist.trackCount || 0} ${t((playlist.trackCount || 0) === 1 ? "song" : "songs")}`}
+            subtitle={`${playlist.isSmart ? `${t("Smart")} · ` : ""}${isShared && playlist.user?.username ? `${playlist.user.username} · ` : ""}${playlist.trackCount || 0} ${t((playlist.trackCount || 0) === 1 ? "song" : "songs")}`}
             imageUrl={playlist.coverUpdatedAt
                 ? api.getPlaylistCoverUrl(playlist.id, playlist.coverUpdatedAt)
                 : imageUrl}
@@ -223,6 +227,24 @@ function CreatePanel({ onClose }: { onClose: () => void }) {
                 <p className="w-full text-xs tabular-nums text-danger-light mt-1">{translate(locale, error)}</p>
             )}
         </form>
+    );
+}
+
+function SmartCreatePanel({ onClose }: { onClose: () => void }) {
+    const router = useRouter();
+    const { mutateAsync: createSmart } = useCreateSmartPlaylistMutation();
+    return (
+        <SmartPlaylistBuilder
+            onCancel={onClose}
+            onCreate={async ({ name, isPublic, rules }) => {
+                const created = await createSmart({ name, isPublic, rules });
+                return { id: created.id, trackCount: created.trackCount };
+            }}
+            onSaved={({ id }) => {
+                onClose();
+                router.push(`/playlist/${id}`);
+            }}
+        />
     );
 }
 
@@ -413,6 +435,8 @@ function ActionButton({
     return (
         <button
             onClick={onClick}
+            aria-label={label}
+            aria-expanded={active}
             className={cn(
                 "flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-all",
                 primary
@@ -500,6 +524,15 @@ function GettingStarted({
                     onClick={() => toggle("create")}
                 >
                     {activeAction === "create" && <CreatePanel onClose={close} />}
+                </ActionRow>
+
+                <ActionRow
+                    icon={Sparkles}
+                    title={t("New smart playlist")}
+                    subtitle={t("Fills itself from rules and stays up to date")}
+                    onClick={() => toggle("smart")}
+                >
+                    {activeAction === "smart" && <SmartCreatePanel onClose={close} />}
                 </ActionRow>
 
                 <ActionRow
@@ -676,6 +709,12 @@ export default function PlaylistsPage() {
                         primary
                     />
                     <ActionButton
+                        icon={Sparkles}
+                        label={t("New smart playlist")}
+                        active={activeAction === "smart"}
+                        onClick={() => toggleAction("smart")}
+                    />
+                    <ActionButton
                         icon={Link2}
                         label={t("Import URL")}
                         active={activeAction === "importUrl"}
@@ -702,6 +741,9 @@ export default function PlaylistsPage() {
                     <div className="mt-4 p-4 rounded-lg bg-white/[0.02] border border-white/10">
                         {activeAction === "create" && (
                             <CreatePanel onClose={() => setActiveAction(null)} />
+                        )}
+                        {activeAction === "smart" && (
+                            <SmartCreatePanel onClose={() => setActiveAction(null)} />
                         )}
                         {activeAction === "importUrl" && (
                             <ImportUrlPanel onClose={() => setActiveAction(null)} />
