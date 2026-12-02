@@ -256,7 +256,8 @@ function rgbToHex(r: number, g: number, b: number): string {
     );
 }
 
-const PLACEHOLDER_PALETTE: ColorPalette = {
+/** Returned when no colour could be extracted; callers can compare by reference. */
+export const PLACEHOLDER_PALETTE: ColorPalette = {
     vibrant: "#1db954",
     darkVibrant: "#121212",
     lightVibrant: "#181818",

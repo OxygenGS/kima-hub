@@ -1,0 +1,93 @@
+{
+  "release": {
+    "version": "1.31.0",
+    "title": "Kima Hub 1.31.0 — A new look",
+    "summary": "A redesigned app: calm dark design in your own Branding color, simpler navigation, a Studio area, quick search with ⌘K and a new player.",
+    "date": "2026-12-02",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.131.look",
+        "title": "A calmer, modern design in your color",
+        "summary": "Near-black surfaces with one accent color that follows your Branding settings.",
+        "body": "The whole app uses one consistent set of surfaces, borders and rounded corners. The accent color everywhere, including the new player and Studio, comes from the color you choose in Branding settings, and the player shows only a faint glow from the current album art.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.131.nav",
+        "title": "Simpler navigation and quick search",
+        "summary": "Home, Library, Discover and Studio, plus a command palette.",
+        "body": "The sidebar and the mobile tab bar now have four clear areas: Home, Library, Discover and Studio. Press ⌘K or Ctrl+K (or /) anywhere to search music or jump straight to an action such as starting Party mode or opening Sound Lab.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.131.studio",
+        "title": "Studio: all sound and DJ tools together",
+        "summary": "Sound Lab, transitions, DJ Studio and Party mode in one place.",
+        "body": "The equalizer and night mode, Auto DJ transitions, DJ Studio and Party mode are no longer hidden in menus. The new Studio area shows them side by side with their current state.",
+        "links": [
+          {
+            "label": "Open Studio",
+            "href": "/studio"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.131.player",
+        "title": "New player and Now Playing",
+        "summary": "A floating player with Studio buttons and a Now Playing view with tabs.",
+        "body": "The desktop player floats above the page and has quick buttons for Sound Lab, Auto DJ, Party mode, the queue and devices. Now Playing has Queue, Lyrics, Sound and DJ tabs and shows the next transition. On phones the mini player is smaller and Now Playing has quick buttons for the queue, lyrics, sound and Auto DJ.",
+        "links": [
+          {
+            "label": "Open Studio",
+            "href": "/studio"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.31.0 — A new look": "Kima Hub 1.31.0 — Een nieuwe look"
+    },
+    "summaries": {
+      "A redesigned app: calm dark design in your own Branding color, simpler navigation, a Studio area, quick search with ⌘K and a new player.": "Een vernieuwde app: rustig donker ontwerp in je eigen Branding-kleur, eenvoudigere navigatie, een Studio-gebied, snel zoeken met ⌘K en een nieuwe speler."
+    },
+    "items": {
+      "fork.131.look": {
+        "title": "Een rustiger, modern ontwerp in jouw kleur",
+        "summary": "Bijna zwarte vlakken met één accentkleur die je Branding-instellingen volgt.",
+        "body": "De hele app gebruikt nu één consistente set vlakken, randen en afgeronde hoeken. De accentkleur overal, ook in de nieuwe speler en Studio, komt uit de kleur die je kiest in de Branding-instellingen, en de speler toont alleen een zachte gloed van de huidige albumhoes."
+      },
+      "fork.131.nav": {
+        "title": "Eenvoudigere navigatie en snel zoeken",
+        "summary": "Home, Bibliotheek, Ontdekken en Studio, plus een opdrachtpalet.",
+        "body": "De zijbalk en de tabbalk op mobiel hebben nu vier duidelijke onderdelen: Home, Bibliotheek, Ontdekken en Studio. Druk overal op ⌘K of Ctrl+K (of /) om muziek te zoeken of direct een actie te kiezen, zoals Feestmodus starten of Sound Lab openen."
+      },
+      "fork.131.studio": {
+        "title": "Studio: alle geluid- en DJ-tools bij elkaar",
+        "summary": "Sound Lab, overgangen, DJ Studio en Feestmodus op één plek.",
+        "body": "De equalizer en nachtmodus, Auto DJ-overgangen, DJ Studio en Feestmodus zitten niet meer verstopt in menu's. Het nieuwe Studio-gebied toont ze naast elkaar, met hun huidige status."
+      },
+      "fork.131.player": {
+        "title": "Nieuwe speler en Nu afspelen",
+        "summary": "Een zwevende speler met Studio-knoppen en een Nu afspelen-scherm met tabbladen.",
+        "body": "De speler op desktop zweeft boven de pagina en heeft snelknoppen voor Sound Lab, Auto DJ, Feestmodus, de wachtrij en apparaten. Nu afspelen heeft de tabbladen Wachtrij, Songtekst, Geluid en DJ en toont de volgende overgang. Op telefoons is de minispeler kleiner en heeft Nu afspelen snelknoppen voor de wachtrij, songtekst, geluid en Auto DJ."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.31.0 is a frontend redesign. There are no database migrations and no API changes.\n\n### Design system\n- New surface, border, radius and brand-tint tokens with matching Tailwind utilities and shared primitives (Surface, Chip, IconButton, Toggle, AmbientGlow).\n- Every accent is derived from the Branding accent color at runtime; a guard test rejects hard-coded accent colors outside the Branding defaults.\n\n### Navigation\n- Sidebar and mobile tab bar reduced to Home, Library, Discover and Studio, with playlists and settings in the sidebar.\n- Command palette (⌘K / Ctrl+K or /) for music search and actions, with keyboard navigation and a search fallback.\n\n### Studio\n- New `/studio` area with Sound Lab, transitions (Auto DJ), DJ Studio and Party mode tiles; the queue page links to it.\n\n### Player\n- Floating desktop dock with Sound Lab popover, Auto DJ toggle, Party mode status, queue and devices.\n- Now Playing with faint album-art glow and accessible Queue / Lyrics / Sound / DJ tabs, including a next-transition label.\n- Mobile: smaller floating mini player above the tab bar, and Now Playing chips that open the same panels in a sheet.\n\n### Upgrade\n- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating."
+}

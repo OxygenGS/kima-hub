@@ -107,3 +107,21 @@ afterAll(async () => {
         await Promise.all(open.map(reap));
     }
 });
+
+// Every test file loads utils/db afresh in its own module registry, so each
+// file gets a new PrismaClient with its own pool. Idle pools pile up per worker
+// until Postgres refuses new clients. A file's own afterAll hooks run after
+// this setup file's, and may still query, so a client is only remembered when
+// its file ends and closed when the next file in the same worker starts.
+const prismaClients = net.__testPrismaClients || (net.__testPrismaClients = new Set());
+
+beforeAll(async () => {
+    const previous = [...prismaClients];
+    prismaClients.clear();
+    await Promise.all(previous.map((client) => client.$disconnect().catch(() => undefined)));
+});
+
+afterAll(() => {
+    const prisma = globalThis.__kimaTestPrisma;
+    if (prisma && typeof prisma.$disconnect === 'function') prismaClients.add(prisma);
+});

@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
     Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Maximize2,
     Shuffle, Repeat, Repeat1, RotateCcw, RotateCw, Loader2, AudioWaveform,
-    RefreshCw, MicVocal, ListMusic,
+    RefreshCw, MicVocal, ListMusic, SlidersVertical, Blend, PartyPopper,
 } from "lucide-react";
 import { useMediaInfo } from "@/hooks/useMediaInfo";
 import { usePlayerControls } from "@/hooks/usePlayerControls";
@@ -23,6 +23,8 @@ import { VibeToggleButton } from "./VibeToggleButton";
 import { ConnectButton } from "./ConnectButton";
 import { PlayerCover } from "./PlayerCover";
 import { AudiobookSpeedSelect } from "./AudiobookSpeedSelect";
+import { SoundQuickControls } from "./PlayerStudioPanels";
+import { usePlayerStudio } from "./usePlayerStudio";
 import styles from "./PlayerDock.module.css";
 
 /** A presentation-only control. It never owns audio state or handles shortcuts. */
@@ -40,6 +42,76 @@ function DockButton({ label, title = label, onClick, disabled, pressed, children
             disabled={disabled} aria-label={label} title={title} aria-pressed={pressed}>
             {children}
         </button>
+    );
+}
+
+/**
+ * Sound Lab quick access: a small non-modal popover with the device's sound
+ * profile. Shows the active profile (or night mode) on the button itself.
+ */
+function SoundLabButton({ activeLabel }: { activeLabel: string | null }) {
+    const { t } = useLanguage();
+    const [open, setOpen] = useState(false);
+    const popoverId = useId();
+    const anchor = useRef<HTMLDivElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (!open) return;
+        const onPointerDown = (event: PointerEvent) => {
+            if (!anchor.current?.contains(event.target as Node)) setOpen(false);
+        };
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+            event.preventDefault();
+            setOpen(false);
+            trigger.current?.focus();
+        };
+        document.addEventListener("pointerdown", onPointerDown);
+        document.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", onPointerDown);
+            document.removeEventListener("keydown", onKeyDown);
+        };
+    }, [open]);
+    const label = activeLabel ? `${t("Sound Lab")}: ${activeLabel}` : t("Sound Lab");
+    return (
+        <div className={styles.anchor} ref={anchor}>
+            <button ref={trigger} type="button" className={cn(styles.button, activeLabel && styles.labelled)}
+                onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={open ? popoverId : undefined}
+                aria-haspopup="dialog" aria-label={label} title={label} data-active={!!activeLabel || undefined}
+                data-dock-studio="sound">
+                <SlidersVertical size={17} aria-hidden="true" />
+                {activeLabel && <span aria-hidden="true">{activeLabel}</span>}
+            </button>
+            {open && <div id={popoverId} role="dialog" aria-label={t("Sound Lab")} className={styles.popover}>
+                <SoundQuickControls onNavigate={() => setOpen(false)} />
+            </div>}
+        </div>
+    );
+}
+
+/** The dock's Studio row: Sound Lab, Auto DJ, Party mode, Queue and Kima Connect devices. */
+function StudioQuickButtons() {
+    const { t } = useLanguage();
+    const { soundLabel, autoDjActive, transitionsReady, toggleAutoDj, partyActive } = usePlayerStudio();
+    const partyLabel = t(partyActive ? "Party mode is on" : "Party mode");
+    return (
+        <div className={styles.studioRow} role="group" aria-label="Studio" data-dock-studio-row>
+            <SoundLabButton activeLabel={soundLabel ? t(soundLabel) : null} />
+            <DockButton onClick={toggleAutoDj} pressed={autoDjActive} disabled={!transitionsReady}
+                label={t("Auto DJ")} title={transitionsReady ? t("Auto DJ") : t("Turn on Sound Lab first. Transitions keep working when you switch it to bypass.")}>
+                <Blend size={17} aria-hidden="true" />
+            </DockButton>
+            <Link href="/studio#party" prefetch={false} className={styles.button} aria-label={partyLabel} title={partyLabel}
+                data-active={partyActive || undefined} data-dock-studio="party">
+                <PartyPopper size={17} aria-hidden="true" />
+                {partyActive && <span className={styles.liveDot} aria-hidden="true" />}
+            </Link>
+            <Link href="/queue" prefetch={false} className={styles.button} aria-label={t("Queue")} title={t("Queue")}>
+                <ListMusic size={18} aria-hidden="true" />
+            </Link>
+            <ConnectButton className={styles.button} />
+        </div>
     );
 }
 
@@ -62,10 +134,9 @@ export function FullPlayer() {
     const repeatHint = t(repeatMode === "off" ? "repeat: off" : repeatMode === "all" ? "repeat: all (loop queue)" : "repeat: one (loop this track)");
     const playLabel = t(audioError ? "Retry playback" : isBuffering ? "Buffering..." : isPlaying ? "Pause" : "Play");
     const playHint = t(audioError ? "retry playback" : isBuffering ? "buffering..." : isPlaying ? "pause" : "play");
-    const status = !hasMedia
-        ? (locale === "nl" ? "Kies iets om te luisteren" : "Choose something to listen to")
+    const status = !hasMedia ? t("Choose something to listen to")
         : audioError ? t("Retry playback") : isBuffering ? t("Buffering...")
-        : isPlaying ? t("Now Playing") : (locale === "nl" ? "Gepauzeerd" : "Paused");
+        : isPlaying ? t("Now Playing") : t("Paused");
     const volumePercent = Math.round(volume * 100);
 
     return (
@@ -135,27 +206,23 @@ export function FullPlayer() {
                 </div>
 
                 <div className={styles.tools}>
+                    <StudioQuickButtons />
                     <div className={styles.toolRow}>
-                        <ConnectButton className={styles.button} />
                         {playbackType === "audiobook" && <AudiobookSpeedSelect compact />}
                         <VibeToggleButton unavailable={!hasMedia || playbackType !== "track"}
                             className={styles.button} iconClassName="w-4 h-4"
                             idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />
                         {playbackType === "track" && <DockButton onClick={handleLyricsToggle}
                             disabled={!hasMedia} pressed={isLyricsActive} label={t("Toggle lyrics")} title={t("show lyrics")}>
-                            <MicVocal size={18} aria-hidden="true" />
+                            <MicVocal size={17} aria-hidden="true" />
                         </DockButton>}
-                        <Link href="/queue" prefetch={false} className={styles.button} aria-label={t("Queue")} title={t("Queue")}>
-                            <ListMusic size={18} aria-hidden="true" />
-                        </Link>
                         <DockButton onClick={() => setPlayerMode("overlay")} disabled={!hasMedia}
                             label={t("Expand player")} title={t("expand to full screen")}>
-                            <Maximize2 size={17} aria-hidden="true" />
+                            <Maximize2 size={16} aria-hidden="true" />
                         </DockButton>
-                    </div>
-                    <div className={styles.volumeRow}>
+                        <span className={styles.divider} aria-hidden="true" />
                         <DockButton onClick={toggleMute} label={t(isMuted || volume === 0 ? "Unmute" : "Mute")}>
-                            {isMuted || volume === 0 ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
+                            {isMuted || volume === 0 ? <VolumeX size={17} aria-hidden="true" /> : <Volume2 size={17} aria-hidden="true" />}
                         </DockButton>
                         <input type="range" min="0" max="100" value={volume * 100}
                             onChange={(event) => setVolume(Number(event.target.value) / 100)}

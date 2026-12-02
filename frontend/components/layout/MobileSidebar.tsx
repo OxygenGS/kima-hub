@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Settings, RefreshCw, LogOut, Compass, CalendarDays, Download, X, Radio, ChartNoAxesColumn } from "lucide-react";
+import { Settings, RefreshCw, LogOut, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -13,20 +13,36 @@ import { useBranding } from "@/lib/branding-context";
 import { APP_VERSION } from "@/lib/version";
 import { openWhatsNew } from "@/components/whats-new/WhatsNewGate";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { useUiPreferences } from "@/lib/ui-preferences";
+import { NAV_AREAS, isNavigationActive, visibleChildren } from "@/lib/navigation";
+import type { Locale } from "@/lib/i18n/translations";
+import { useDialog } from "@/hooks/useDialog";
+import { NavIcon } from "./NavIcon";
 
 interface MobileSidebarProps {
     isOpen: boolean;
     onClose: () => void;
+    audiobookshelfEnabled?: boolean;
 }
 
-export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
+const LOCALES: Locale[] = ["en", "nl"];
+
+/**
+ * The phone "menu" drawer: every secondary destination grouped under its
+ * area (the tab bar holds the four areas), plus sync, settings, language,
+ * What's new and sign-out.
+ */
+export function MobileSidebar({ isOpen, onClose, audiobookshelfEnabled = false }: MobileSidebarProps) {
     const pathname = usePathname();
-    const { t } = useLanguage();
+    const { t, locale, setLocale } = useLanguage();
     const { branding } = useBranding();
+    const { hideBrowse } = useUiPreferences();
     const { logout } = useAuth();
     const [isSyncing, setIsSyncing] = useState(false);
     const isFirstRender = useRef(true);
     const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useDialog(dialogRef, isOpen, onClose);
 
     // Close on route change (skip initial mount)
     useEffect(() => {
@@ -68,203 +84,127 @@ export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
 
     if (!isOpen) return null;
 
+    const rowClass = (active: boolean) => cn(
+        "flex min-h-11 items-center gap-3 rounded-control px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-brand",
+        active ? "bg-brand-tint text-brand-fg" : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]",
+    );
+    const visibility = { audiobookshelfEnabled, hideBrowse };
+    const settingsActive = pathname === "/settings";
+
     return (
         <>
             <div
-                className="fixed inset-0 bg-black/60 z-(--z-drawer-backdrop) transition-opacity duration-200"
+                className="fixed inset-0 z-(--z-drawer-backdrop) bg-black/60 transition-opacity duration-200"
                 onClick={onClose}
                 aria-hidden="true"
             />
 
             <div
-                className="fixed inset-y-0 left-0 w-[280px] bg-[var(--bg-primary)] z-(--z-drawer) flex flex-col overflow-hidden transform transition-transform duration-300 border-r border-white/[0.06]"
-                style={{
-                    paddingTop: "var(--standalone-safe-area-top, 0px)",
-                }}
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={t("Mobile menu")}
+                className="fixed inset-y-0 left-0 z-(--z-drawer) flex w-[300px] max-w-[86vw] flex-col overflow-hidden border-r border-hairline bg-surface-0 normal-case"
+                style={{ paddingTop: "var(--standalone-safe-area-top, 0px)" }}
             >
-                <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
-                    <Link
-                        href="/"
-                        className="flex items-center gap-3"
-                        onClick={onClose}
-                    >
+                <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
+                    <Link href="/" className="flex min-w-0 items-center gap-3 rounded-control" onClick={onClose}>
                         <KimaMark size={32} />
-                        <span className="text-lg font-bold text-white tracking-tight">
+                        <span className="truncate text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                             {branding.name}
                         </span>
                     </Link>
                     <button
+                        type="button"
                         onClick={onClose}
-                className="w-9 h-9 flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-colors duration-200 rounded-full hover:bg-white/10"
+                        className="grid h-11 w-11 place-items-center rounded-control text-[var(--text-muted)] transition-colors hover:bg-white/10 hover:text-[var(--text-primary)]"
                         aria-label={t("Close menu")}
                     >
-                        <X className="w-5 h-5" />
+                        <X className="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
 
-                <nav
-                    className="flex-1 overflow-y-auto py-4"
-                    role="navigation"
-                    aria-label={t("Mobile menu")}
-                >
-                    <div className="px-3 mb-6">
-                        <div className="text-xs font-semibold text-[var(--text-muted)] px-3 mb-2">
-                            {t("Quick Links")}
+                <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label={t("Mobile menu")}>
+                    {NAV_AREAS.filter((area) => area.children.length > 0).map((area) => (
+                        <div key={area.id} className="mb-5">
+                            <Link
+                                href={area.href}
+                                className="mb-1 block px-3 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            >
+                                {t(area.label)}
+                            </Link>
+                            <ul className="space-y-0.5">
+                                {visibleChildren(area, visibility).map((child) => {
+                                    const active = isNavigationActive(pathname, child.href);
+                                    return (
+                                        <li key={child.href}>
+                                            <Link href={child.href} aria-current={active ? "page" : undefined} className={rowClass(active)}>
+                                                <NavIcon name={child.icon} className="h-5 w-5 shrink-0" />
+                                                <span>{t(child.label)}</span>
+                                            </Link>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
                         </div>
+                    ))}
 
-                        <Link
-                            href="/discover"
-                            aria-current={
-                                pathname === "/discover" ? "page" : undefined
-                            }
-                            aria-label={t("Discover")}
-                            className={cn(
-                                "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-200",
-                                pathname === "/discover" ?
-                                    "bg-white/10 text-white"
-                                :   "text-[var(--text-secondary)] hover:text-white hover:bg-white/5",
-                            )}
-                        >
-                            <Compass className="w-5 h-5" />
-                            <span className="text-sm font-medium">
-                                {t("Discover")}
-                            </span>
-                        </Link>
-
-                        <Link
-                            href="/releases"
-                            aria-current={pathname === "/releases" ? "page" : undefined}
-                            aria-label={t("Release Radar")}
-                            className={cn(
-                                "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-200",
-                                pathname === "/releases"
-                                    ? "bg-white/10 text-white"
-                                    : "text-[var(--text-secondary)] hover:text-white hover:bg-white/5",
-                            )}
-                        >
-                            <CalendarDays className="w-5 h-5" aria-hidden="true" />
-                            <span className="text-sm font-medium">{t("Release Radar")}</span>
-                        </Link>
-
-                        <Link
-                            href="/downloads"
-                            aria-current={pathname === "/downloads" ? "page" : undefined}
-                            aria-label={t("Download Manager")}
-                            className={cn(
-                                "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-200",
-                                pathname === "/downloads"
-                                    ? "bg-white/10 text-white"
-                                    : "text-[var(--text-secondary)] hover:text-white hover:bg-white/5",
-                            )}
-                        >
-                            <Download className="w-5 h-5" aria-hidden="true" />
-                            <span className="text-sm font-medium">{t("Download Manager")}</span>
-                        </Link>
-
-                        <Link
-                            href="/radio"
-                            aria-current={
-                                pathname === "/radio" ? "page" : undefined
-                            }
-                            aria-label={t("Radio")}
-                            className={cn(
-                                "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-200",
-                                pathname === "/radio" ?
-                                    "bg-white/10 text-white"
-                                :   "text-[var(--text-secondary)] hover:text-white hover:bg-white/5",
-                            )}
-                        >
-                            <Radio className="w-5 h-5" />
-                            <span className="text-sm font-medium">
-                                {t("Radio")}
-                            </span>
-                        </Link>
-
-                        <Link
-                            href="/stats"
-                            aria-current={
-                                pathname === "/stats" ? "page" : undefined
-                            }
-                            aria-label={t("Stats")}
-                            className={cn(
-                                "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-200",
-                                pathname === "/stats" ?
-                                    "bg-white/10 text-white"
-                                :   "text-[var(--text-secondary)] hover:text-white hover:bg-white/5",
-                            )}
-                        >
-                            <ChartNoAxesColumn className="w-5 h-5" />
-                            <span className="text-sm font-medium">
-                                {t("Stats")}
-                            </span>
-                        </Link>
-                    </div>
-
-                    <div className="px-3">
-                        <div className="text-xs font-semibold text-[var(--text-muted)] px-3 mb-2">
-                            {t("Actions")}
-                        </div>
-
+                    <div className="border-t border-hairline pt-4">
                         <button
+                            type="button"
                             onClick={handleSync}
                             disabled={isSyncing}
-                            className={cn(
-                                "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-200 text-left",
-                                isSyncing ? "text-brand" : (
-                                    "text-[var(--text-secondary)] hover:text-white hover:bg-white/5"
-                                ),
-                            )}
+                            className={cn(rowClass(false), "w-full text-left", isSyncing && "text-brand-fg")}
                         >
-                            <RefreshCw
-                                className={cn(
-                                    "w-5 h-5",
-                                    isSyncing && "animate-spin",
-                                )}
-                            />
-                            <span className="text-sm font-medium">
-                                {isSyncing ? t("Syncing...") : t("Sync Library")}
-                            </span>
+                            <RefreshCw className={cn("h-5 w-5", isSyncing && "motion-safe:animate-spin")} aria-hidden="true" />
+                            <span>{isSyncing ? t("Syncing...") : t("Sync Library")}</span>
                         </button>
-
-                        <Link
-                            href="/settings"
-                            aria-current={
-                                pathname === "/settings" ? "page" : undefined
-                            }
-                            className={cn(
-                                "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-200",
-                                pathname === "/settings" ?
-                                    "bg-white/10 text-white"
-                                :   "text-[var(--text-secondary)] hover:text-white hover:bg-white/5",
-                            )}
-                        >
-                            <Settings className="w-5 h-5" />
-                            <span className="text-sm font-medium">
-                                {t("Settings")}
-                            </span>
-                        </Link>
+                        <div role="group" aria-label={t("Language")} className="mt-2 flex items-center gap-2 px-3">
+                            <span className="flex-1 text-sm font-semibold text-[var(--text-secondary)]">{t("Language")}</span>
+                            {LOCALES.map((code) => (
+                                <button
+                                    key={code}
+                                    type="button"
+                                    lang={code}
+                                    aria-pressed={locale === code}
+                                    onClick={() => setLocale(code)}
+                                    className={cn(
+                                        "h-11 min-w-11 rounded-pill px-3 text-xs font-bold uppercase transition-colors",
+                                        locale === code ? "bg-brand-tint text-brand-fg" : "bg-white/[0.05] text-[var(--text-muted)]",
+                                    )}
+                                >
+                                    {code}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </nav>
 
-                <div className="border-t border-white/[0.06] p-3">
+                <div className="border-t border-hairline p-3" style={{ paddingBottom: "calc(0.75rem + var(--standalone-safe-area-bottom, 0px))" }}>
+                    <Link href="/settings" aria-current={settingsActive ? "page" : undefined} className={rowClass(settingsActive)}>
+                        <Settings className="h-5 w-5" aria-hidden="true" />
+                        <span>{t("Settings")}</span>
+                    </Link>
                     <button
                         type="button"
                         onClick={() => {
                             onClose();
                             openWhatsNew();
                         }}
-                        className="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 transition-colors duration-200"
+                        className={cn(rowClass(false), "w-full text-left font-medium")}
                     >
-                        <span className="text-sm">
-                            {t("What\u0027s new in")} <span className="text-brand/80">v{APP_VERSION}</span>
+                        <Sparkles className="h-5 w-5" aria-hidden="true" />
+                        <span>
+                            {t("What's new in")} <span className="text-brand-fg">v{APP_VERSION}</span>
                         </span>
                     </button>
                     <button
+                        type="button"
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-danger-light hover:brightness-125 hover:bg-danger/10 transition-colors duration-200"
+                        className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-sm font-semibold text-danger-light transition-colors duration-200 hover:bg-danger/10"
                     >
-                        <LogOut className="w-5 h-5" />
-                        <span className="text-sm font-medium">{t("Logout")}</span>
+                        <LogOut className="h-5 w-5" aria-hidden="true" />
+                        <span>{t("Logout")}</span>
                     </button>
                 </div>
             </div>

@@ -26,6 +26,13 @@ interface SectionHeaderProps {
     showAllHref?: string;
     action?: ReactNode;
     size?: "md" | "sm";
+    /** bar: the classic accent bar and rule; plain: the calm redesign header
+     * (title, optional action link in accent text, no decoration). */
+    variant?: "bar" | "plain";
+    /** Heading level for the title. */
+    as?: "h2" | "h3";
+    /** Label for the showAllHref link; defaults to "Show all". */
+    showAllLabel?: string;
     className?: string;
 }
 
@@ -37,9 +44,32 @@ export const SectionHeader = memo(function SectionHeader({
     showAllHref,
     action,
     size = "md",
+    variant = "bar",
+    as: Heading = "h2",
+    showAllLabel,
     className,
 }: SectionHeaderProps) {
     const { t } = useLanguage();
+    if (variant === "plain") {
+        return (
+            <div className={cn("flex items-baseline justify-between gap-4", size === "md" ? "mb-4" : "mb-3", className)}>
+                <Heading className={cn("min-w-0 font-extrabold tracking-tight text-[var(--text-primary)]", size === "md" ? "text-xl sm:text-[22px]" : "text-lg")}>
+                    {title}
+                    {count !== undefined && <span className="t-meta ml-3 font-normal">{count}</span>}
+                </Heading>
+                {action ? (
+                    <span className="shrink-0">{action}</span>
+                ) : showAllHref ? (
+                    <Link
+                        href={showAllHref}
+                        className="-my-3 inline-flex min-h-11 shrink-0 items-center rounded-control px-1 text-sm font-semibold text-brand-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+                    >
+                        {showAllLabel ?? t("Show all")}
+                    </Link>
+                ) : null}
+            </div>
+        );
+    }
     return (
         <div className={cn("flex items-center gap-3", size === "md" ? "mb-6" : "mb-4", className)}>
             <span

@@ -8,17 +8,14 @@ import { useAudioState, useAudioControls, useAudioPlayback } from "@/lib/audio-c
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { QueueSurface } from "@/features/queue/QueueSurface";
-import { DjStudio } from "@/features/queue/DjStudio";
-import { SoundLabPanel } from "@/components/player/SoundLabPanel";
-import { VolumeLevelingToggle } from "@/components/player/VolumeLevelingToggle";
+import { StudioShortcut } from "@/features/studio/StudioShortcut";
 import { moveUpcomingTrack } from "@/features/queue/queuePresentation";
-import { PartyPanel } from "@/features/party/PartyPanel";
 
 export default function QueuePage() {
     const router = useRouter();
     const { t, locale } = useLanguage();
     const { isAuthenticated, user } = useAuth();
-    const { queue, currentTrack, currentIndex, playbackType, activeOperation, setActiveOperation, setQueue, setIsShuffle, setRepeatMode } = useAudioState();
+    const { queue, currentTrack, currentIndex, playbackType, activeOperation, setActiveOperation, setQueue } = useAudioState();
     const { playTracks, removeFromQueue, clearQueue, pause, resumeWithGesture } = useAudioControls();
     const { isPlaying } = useAudioPlayback();
     const [confirmClear, setConfirmClear] = useState(false);
@@ -42,20 +39,9 @@ export default function QueuePage() {
                     </Button>
                 </div>
             )}
-            {user?.id && playbackType === "track" && <DjStudio
-                key={user.id}
-                queue={queue}
-                currentIndex={currentIndex}
-                onPlay={(tracks) => {
-                    setActiveOperation({ type: "idle" });
-                    setIsShuffle(false);
-                    setRepeatMode("off");
-                    playTracks(tracks, 0);
-                }}
-            />}
-            <SoundLabPanel />
-            <VolumeLevelingToggle />
-            <PartyPanel />
+            <div className="page-shell pt-4">
+                <StudioShortcut />
+            </div>
             <QueueSurface
                 queue={queue} currentIndex={currentIndex} currentIsActive={currentIsActive} isPlaying={isPlaying}
                 onToggleCurrent={() => {

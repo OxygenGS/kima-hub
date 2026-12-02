@@ -108,8 +108,10 @@ describe("desktop navigation", () => {
     it("translates visible navigation text, not only accessibility attributes", () => {
         state.locale = "nl";
         act(() => root.render(<DesktopNavigation pathname="/" audiobookshelfEnabled={false} />));
-        expect(host.textContent).toContain("Jouw muziek");
-        expect(host.querySelector('a[href="/collection"]')?.textContent).toContain(translate("nl", "Collection"));
+        // The redesign's four areas replace the "Your music" / "Explore" groups.
+        expect(host.textContent).toContain("Ontdekken");
+        expect(host.querySelector('a[href="/collection"]')?.textContent).toContain(translate("nl", "Library"));
+        expect(host.querySelector('a[href="/"]')?.textContent).toContain(translate("nl", "Home"));
         expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe(translate("nl", "Main navigation"));
     });
 });

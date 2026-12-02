@@ -30,6 +30,7 @@ import { DEFAULT_REFINE, PER_PAGE_OPTIONS, sortOptionsFor } from "@/features/lib
 import { Pagination } from "@/components/ui/Pagination";
 import { latchTotal, parsePageParam } from "@/lib/pagination";
 import { scrollMainToTop } from "@/lib/scroll";
+import { AreaHub } from "@/components/layout/AreaHub";
 
 const FILTERS: LibraryFilter[] = ["owned", "discovery", "all"];
 
@@ -404,6 +405,7 @@ export default function LibraryPage() {
             />
 
             <div className="relative page-shell pb-24">
+                <AreaHub area="library" className="mb-6" />
                 <div className="mb-6">
                     <LibraryTabs
                         activeTab={activeTab}

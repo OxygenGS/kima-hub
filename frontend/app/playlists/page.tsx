@@ -38,6 +38,7 @@ import { MediaCard } from "@/components/cards/MediaCard";
 import { mosaicCovers } from "@/features/playlist/coverMosaic";
 import { SmartPlaylistBuilder } from "@/features/playlist/SmartPlaylistBuilder";
 import { useCreateSmartPlaylistMutation } from "@/hooks/useQueries";
+import { PLAYLIST_CREATE_EVENT, type PlaylistCreateKind } from "@/lib/command-palette";
 
 type ActionPanel = "create" | "smart" | "importUrl" | "importFile" | null;
 
@@ -611,6 +612,27 @@ export default function PlaylistsPage() {
     useEffect(() => {
         if (!isPlaceholderData && studio && page > studio.pages) setPage(studio.pages);
     }, [isPlaceholderData, studio, page]);
+
+    // ?new=playlist|smart, or the create-playlist event when already here (both
+    // from the command palette), opens that create form. The parameter is dropped
+    // so a reload does not reopen it.
+    useEffect(() => {
+        const openForm = (kind: unknown) => {
+            if (kind === "smart") setActiveAction("smart");
+            else if (kind === "playlist") setActiveAction("create");
+        };
+        const params = new URLSearchParams(window.location.search);
+        const requested = params.get("new");
+        if (requested) {
+            params.delete("new");
+            const rest = params.toString();
+            window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+            openForm(requested);
+        }
+        const onCreate = (event: Event) => openForm((event as CustomEvent<PlaylistCreateKind>).detail);
+        window.addEventListener(PLAYLIST_CREATE_EVENT, onCreate);
+        return () => window.removeEventListener(PLAYLIST_CREATE_EVENT, onCreate);
+    }, []);
 
     useEffect(() => {
         const handlePlaylistEvent = () => {

@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
     IS_MUTED: "kima_muted",
     VOLUME_LEVELING: "kima_volume_leveling",
     PODCAST_EPISODE_QUEUE: "kima_podcast_episode_queue",
+    /** Recently opened command palette items (music titles are account data). */
+    COMMAND_PALETTE_RECENT: "kima-command-palette-recent-v1",
 } as const;
 
 
@@ -25,6 +27,7 @@ export function clearAccountMediaStorage(): void {
         STORAGE_KEYS.PLAYBACK_TYPE,
         STORAGE_KEYS.CURRENT_INDEX,
         STORAGE_KEYS.PODCAST_EPISODE_QUEUE,
+        STORAGE_KEYS.COMMAND_PALETTE_RECENT,
     ]) {
         try { window.localStorage.removeItem(key); }
         catch { /* Private browsing and sandboxed frames may block storage. */ }

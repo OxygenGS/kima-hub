@@ -27,6 +27,11 @@ export const prisma = new PrismaClient({
     },
 });
 
+// Tests load this module once per file; the Jest teardown closes the pool.
+if (process.env.NODE_ENV === "test") {
+    (globalThis as { __kimaTestPrisma?: PrismaClient }).__kimaTestPrisma = prisma;
+}
+
 // Log pool configuration on startup
 logger.info(
     `Database connection pool configured: limit=${connectionLimit}, timeout=${poolTimeout}s`,

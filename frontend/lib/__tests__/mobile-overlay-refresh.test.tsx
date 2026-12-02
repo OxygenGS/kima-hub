@@ -14,6 +14,8 @@ const state = vi.hoisted(() => ({
     lyrics: false, muted: false, shuffled: false, repeat: "off", operation: "idle", progress: 25,
     pause: vi.fn(), resume: vi.fn(), next: vi.fn(), previous: vi.fn(), mode: vi.fn(), close: vi.fn(),
     seek: vi.fn(), forward: vi.fn(), back: vi.fn(), shuffle: vi.fn(), toggleRepeat: vi.fn(), lyricsToggle: vi.fn(),
+    autoDj: false, soundLabel: null as string | null, playIndex: vi.fn(),
+    transition: null as null | { mode: "crossfade" | "auto"; seconds: number; title: string },
 }));
 // Kima Connect has its own authenticated-player tests; transport tests stay presentation-only.
 vi.mock("@/components/player/ConnectButton", () => ({ ConnectButton: () => null }));
@@ -44,6 +46,19 @@ vi.mock("@/components/player/VibeToggleButton", () => ({ VibeToggleButton: ({ un
 ) }));
 vi.mock("@/components/player/SleepTimer", () => ({ SleepTimer: () => <button type="button" data-timer>Timer</button> }));
 vi.mock("@/components/lyrics/LyricsView", () => ({ LyricsView: () => <div data-lyrics>Lyrics</div> }));
+vi.mock("@/components/layout/NowPlayingGlow", () => ({ NowPlayingGlow: () => <div data-glow /> }));
+vi.mock("@/components/player/usePlayerStudio", () => ({
+    usePlayerStudio: () => ({ soundLabel: state.soundLabel, soundActive: !!state.soundLabel, autoDjActive: state.autoDj,
+        transitionsReady: true, toggleAutoDj: vi.fn(), partyActive: false, nextTransition: state.transition, sound: {} }),
+    usePlayerQueue: () => ({ playbackType: state.type, currentIndex: 1, playIndex: state.playIndex, queue: [
+        { id: "previous", title: "Earlier Song", artist: { name: "A" }, album: { title: "X" }, duration: 200 },
+        { id: state.id, title: state.title, artist: { name: state.subtitle }, album: { title: "X" }, duration: 240 },
+        { id: "next", title: "Next Song", artist: { name: "B" }, album: { title: "Y" }, duration: 180 },
+    ] }),
+}));
+// The Sound and DJ panels reuse the Studio tiles, which have their own tests.
+vi.mock("@/features/studio/SoundLabTile", () => ({ SoundLabTile: () => <section data-sound-tile /> }));
+vi.mock("@/features/studio/TransitionsTile", () => ({ TransitionsTile: () => <section data-transitions-tile /> }));
 vi.mock("@/components/player/SeekSlider", () => ({ SeekSlider: ({ onSeek }: { onSeek: (time: number) => void }) => <button type="button" data-seek onClick={() => onSeek(120)}>Seek</button> }));
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,7 +82,8 @@ beforeEach(() => {
     vi.clearAllMocks();
     Object.assign(state, { locale: "en", hasMedia: true, type: "track", id: "sample-track", title: "Original Song",
         subtitle: "Original Artist", cover: "/sample-cover.jpg", playing: false, buffering: false, error: false,
-        mobile: true, tablet: false, lyrics: false, shuffled: false, repeat: "off", operation: "idle", progress: 25 });
+        mobile: true, tablet: false, lyrics: false, shuffled: false, repeat: "off", operation: "idle", progress: 25,
+        autoDj: false, soundLabel: null, transition: null });
     trigger = document.createElement("button"); document.body.appendChild(trigger); trigger.focus();
     host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
 });
@@ -191,6 +207,77 @@ describe("full-screen player", () => {
     });
     it("does not mount or lock scroll when there is no current media", () => {
         state.hasMedia = false; render(true); expect(host.textContent).toBe(""); expect(document.body.style.overflow).not.toBe("hidden");
+    });
+});
+
+describe("Now Playing panels", () => {
+    const tabs = () => Array.from(host.querySelectorAll('[role="tab"]')) as HTMLButtonElement[];
+    const key = (node: Element, k: string) => act(() => node.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
+    it("gives desktop an accessible Queue / Lyrics / Sound / DJ tablist with arrow-key selection", () => {
+        state.mobile = false; render(true);
+        const list = host.querySelector('[role="tablist"]')!;
+        expect(tabs().map((tab) => tab.textContent)).toEqual(["Queue", "Lyrics", "Sound", "DJ"]);
+        expect(tabs().map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1]);
+        const panel = host.querySelector('[role="tabpanel"]')!;
+        expect(panel.getAttribute("aria-labelledby")).toBe(tabs()[0].id); expect(tabs()[0].getAttribute("aria-controls")).toBe(panel.id);
+        tabs()[0].focus(); key(list, "ArrowRight");
+        expect(tabs()[1].getAttribute("aria-selected")).toBe("true"); expect(document.activeElement).toBe(tabs()[1]);
+        expect(host.querySelector("[data-player-panel=lyrics] [data-lyrics]")).not.toBeNull();
+        key(list, "End"); expect(tabs()[3].getAttribute("aria-selected")).toBe("true");
+        key(list, "ArrowRight"); expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
+        key(list, "ArrowLeft"); expect(document.activeElement).toBe(tabs()[3]);
+        // Desktop keeps the artwork beside the panel and needs no chip row.
+        expect(host.querySelector("[data-overlay-artwork]")).not.toBeNull(); expect(host.querySelector("[data-chip]")).toBeNull();
+        expect(state.pause).not.toHaveBeenCalled(); expect(state.resume).not.toHaveBeenCalled();
+    });
+    it("highlights the current track in the queue and plays an upcoming row from its index", () => {
+        state.mobile = false; state.transition = { mode: "crossfade", seconds: 6, title: "Next Song" }; render(true);
+        const current = host.querySelector('[data-player-panel=queue] [aria-current="true"]')!;
+        expect(current.textContent).toContain("Original Song"); expect(host.textContent).not.toContain("Earlier Song");
+        const label = host.querySelector("[data-next-transition=crossfade]")!;
+        expect(label.textContent).toContain("Next transition: "); expect(label.textContent).toContain("Crossfade 6 s"); expect(label.textContent).toContain("Next Song");
+        click(host.querySelector('button[aria-label="Play: Next Song"]') as HTMLElement);
+        expect(state.playIndex).toHaveBeenCalledWith(2);
+        const full = host.querySelector('[data-player-panel=queue] a[href="/queue"]') as HTMLElement; click(full);
+        expect(state.close).toHaveBeenCalledOnce();
+    });
+    it("labels the next Auto DJ transition on the DJ tab and hides it without data", () => {
+        state.mobile = false; state.transition = { mode: "auto", seconds: 4, title: "Next Song" }; render(true);
+        click(tabs()[3]); expect(host.querySelector("[data-transitions-tile]")).not.toBeNull();
+        expect(host.querySelector("[data-next-transition=auto]")?.textContent).toContain("Auto DJ");
+        state.transition = null; render(true); expect(host.querySelector("[data-next-transition]")).toBeNull();
+    });
+    it("offers only the Sound panel for spoken media", () => {
+        state.mobile = false; state.type = "podcast"; render(true);
+        expect(tabs().map((tab) => tab.textContent)).toEqual(["Sound"]); expect(host.querySelector("[data-sound-tile]")).not.toBeNull();
+    });
+    it("shows four mobile chips with active Sound and Auto DJ states", () => {
+        state.soundLabel = "Bass"; state.autoDj = true; state.lyrics = true; render(true);
+        const chips = Array.from(host.querySelectorAll("[data-chip]")) as HTMLButtonElement[];
+        expect(chips.map((chip) => chip.dataset.chip)).toEqual(["queue", "lyrics", "sound", "dj"]);
+        expect(chips[2].textContent).toBe("Bass"); expect(chips[2].getAttribute("aria-label")).toBe("Sound: Bass");
+        expect(chips[2].dataset.active).toBe("true"); expect(chips[3].dataset.active).toBe("true");
+        expect(chips[3].getAttribute("aria-label")).toBe("Auto DJ: On"); expect(chips[0].dataset.active).toBeUndefined();
+        expect(chips[1].getAttribute("aria-pressed")).toBe("true"); expect(host.querySelector('[role="tablist"]')).toBeNull();
+    });
+    it("opens a chip's panel as a sheet that Escape closes without leaving Now Playing", () => {
+        render(true); const chip = host.querySelector("[data-chip=queue]") as HTMLButtonElement; click(chip);
+        const sheet = host.querySelector("[data-player-sheet=queue]")!;
+        expect(sheet.getAttribute("role")).toBe("dialog"); expect(chip.getAttribute("aria-expanded")).toBe("true");
+        expect(sheet.querySelector("[data-player-panel=queue]")).not.toBeNull();
+        expect(document.activeElement).toBe(button("Close panel"));
+        expect(host.querySelector("[data-overlay-artwork]")!.closest("[inert]")).not.toBeNull();
+        act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+        expect(host.querySelector("[data-player-sheet]")).toBeNull(); expect(state.close).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(chip); expect(host.querySelector("[inert]")).toBeNull();
+        click(host.querySelector("[data-chip=dj]") as HTMLElement); expect(host.querySelector("[data-player-sheet=dj] [data-transitions-tile]")).not.toBeNull();
+        click(button("Close panel")); expect(host.querySelector("[data-player-sheet]")).toBeNull();
+    });
+    it("keeps only the Sound chip for spoken media and translates the chips", () => {
+        state.type = "audiobook"; state.locale = "nl"; render(true);
+        expect(Array.from(host.querySelectorAll("[data-chip]")).map((chip) => chip.textContent)).toEqual(["Geluid"]);
+        state.type = "track"; render(true);
+        expect(Array.from(host.querySelectorAll("[data-chip]")).map((chip) => chip.textContent)).toEqual(["Wachtrij", "Songtekst", "Geluid", "Auto DJ"]);
     });
 });
 

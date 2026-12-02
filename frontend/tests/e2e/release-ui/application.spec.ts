@@ -25,6 +25,15 @@ async function advance(page: Page) {
     expect((await readPlayer(page)).ready).toBeGreaterThanOrEqual(2);
 }
 
+/** Desktop only: Settings > Playback through the sidebar, without a reload. */
+async function openPlaybackSettings(page: Page, t: (key: string) => string) {
+    await page.getByRole("complementary", { name: t("Sidebar"), exact: true })
+        .getByRole("link", { name: t("Settings"), exact: true }).click();
+    await expect(page).toHaveURL(/\/settings/);
+    await page.getByRole("button", { name: t("Playback"), exact: true }).first().click();
+    await expect(page.getByRole("region", { name: "Sound Lab", exact: true })).toBeVisible();
+}
+
 async function closeFixtureNotices(page: Page) {
     const token = await getAuthToken(page);
     expect(token).not.toBe("");
@@ -182,19 +191,29 @@ for (const locale of ["en", "nl"] as const) {
         await advance(page);
         expect((await readPlayer(page)).src).toBe(source);
         expect(await audio!.evaluate((node) => node.isConnected)).toBe(true);
-        // DJ preview is a real server query on the owned fixture. It must
-        // not restart playback or change the active queue.
-        const dj = page.getByRole("region", { name: "DJ Studio", exact: true });
-        await dj.getByRole("button", { name: locale === "nl" ? "Set voorbereiden" : "Prepare set", exact: true }).click();
+        // DJ Studio lives in Studio. Reach it through the queue page's Studio
+        // row (client-side, same audio node). The preview is a real server
+        // query on the owned fixture and must not restart playback or change
+        // the active queue.
+        await page.locator("[data-studio-shortcut]").click();
+        await expect(page.locator("[data-studio-page]")).toBeVisible();
+        expect(await audio!.evaluate((node) => node.isConnected)).toBe(true);
+        await page.locator('[data-studio-tile="dj-studio"]').getByRole("button", { name: t("Open DJ Studio"), exact: true }).click();
+        const djDialog = page.getByRole("dialog", { name: "DJ Studio", exact: true });
+        const dj = djDialog.getByRole("region", { name: "DJ Studio", exact: true });
         await dj.getByRole("button", { name: locale === "nl" ? "Bekijk set" : "Preview set", exact: true }).click();
         await expect(dj.locator("ol li")).toHaveCount(3);
-        await expect(queue.locator("[data-queue-index]")).toHaveCount(2);
+        await advance(page);
         expect((await readPlayer(page)).src).toBe(source);
-        await dj.getByRole("button", { name: locale === "nl" ? "Sluiten" : "Close", exact: true }).click();
+        await djDialog.getByRole("button", { name: t("Close"), exact: true }).click();
+        await expect(djDialog).toHaveCount(0);
 
         if (!isMobile) {
+            // The full Sound Lab with its level meter is in Settings > Playback.
             // The disposable fixture is a real low-amplitude 440 Hz WAV.
             // Check its actual post-DSP samples, not only a moving playhead.
+            await openPlaybackSettings(page, t);
+            expect(await audio!.evaluate((node) => node.isConnected)).toBe(true);
             const lab = page.getByRole("region", { name: "Sound Lab", exact: true });
             await lab.getByRole("button", { name: locale === "nl" ? "Geluid instellen" : "Sound controls", exact: true }).click();
             const profile = lab.getByRole("combobox", { name: locale === "nl" ? "Geluidsprofiel" : "Sound profile", exact: true });
@@ -225,6 +244,15 @@ for (const locale of ["en", "nl"] as const) {
             await lab.getByRole("button", { name: locale === "nl" ? "Sluiten" : "Close", exact: true }).click();
         }
 
+        // Back to the queue through Now Playing, still without a reload.
+        await smallPlayer.getByRole("button", { name: t("Expand player"), exact: true }).click();
+        await expect(overlay).toBeVisible();
+        await overlay.getByRole("link", { name: t("Queue"), exact: true }).click();
+        await expect(overlay).toHaveCount(0);
+        await expect(queue).toBeVisible();
+        await expect(queue.locator("[data-queue-index]")).toHaveCount(2);
+        expect((await readPlayer(page)).src).toBe(source);
+
         await queue.getByRole("button", { name: `${t("Move up")}: CI Interface Track Three`, exact: true }).click();
         await expect(queue.locator('[data-queue-index="1"] h3')).toHaveText("CI Interface Track Three");
         expect((await readPlayer(page)).src).toBe(source);
@@ -247,7 +275,8 @@ for (const locale of ["en", "nl"] as const) {
         if (!isMobile) {
             // Use the real seek control; no forced media time or network mocks.
             // The first fixture track lasts 120 s, giving the idle deck time to
-            // buffer before the 8-second overlap.
+            // buffer before the 8-second overlap. Sound Lab is in Settings.
+            await openPlaybackSettings(page, t);
             const lab = page.getByRole("region", { name: "Sound Lab", exact: true });
             await lab.getByRole("button", { name: locale === "nl" ? "Geluid instellen" : "Sound controls", exact: true }).click();
             await lab.getByRole("combobox", { name: locale === "nl" ? "Crossfade (muziek)" : "Crossfade (music)", exact: true }).selectOption("8");
@@ -272,8 +301,10 @@ for (const locale of ["en", "nl"] as const) {
             await expect.poll(async () => (await readPlayer(page)).src).toContain("ci-ui-track-two");
             expect((await readPlayer(page)).t).toBeGreaterThan(0.1);
             expect(await audio!.evaluate(node => (node as HTMLAudioElement).paused)).toBe(true);
-            await expect(queue.getByRole("heading", { name: "CI Interface Track Two", exact: true })).toBeVisible();
             await advance(page);
+            await smallPlayer.getByRole("button", { name: t("Expand player"), exact: true }).click();
+            await overlay.getByRole("link", { name: t("Queue"), exact: true }).click();
+            await expect(queue.getByRole("heading", { name: "CI Interface Track Two", exact: true })).toBeVisible();
             await smallPlayer.getByRole("button", { name: t("Pause"), exact: true }).click();
             await expect.poll(async () => (await readPlayer(page)).paused).toBe(true);
         }
@@ -299,8 +330,9 @@ for (const locale of ["en", "nl"] as const) {
         const dock = page.locator("[data-player-dock]");
         // Use the same already-proven overlay navigation as the ordinary
         // release acceptance, rather than assume a link exists in the dock.
-        await dock.getByRole("button", { name: t("Expand player"), exact: true }).click();
-        await page.locator("[data-overlay-player]").getByRole("link", { name: t("Queue"), exact: true }).click();
+        // The full Sound Lab is in Settings > Playback; navigate client-side so
+        // the playing audio element is kept.
+        await openPlaybackSettings(page, t);
         const lab = page.getByRole("region", { name: "Sound Lab", exact: true });
         await lab.getByRole("button", { name: locale === "nl" ? "Geluid instellen" : "Sound controls", exact: true }).click();
         await lab.getByRole("combobox", { name: locale === "nl" ? "Geluidsprofiel" : "Sound profile", exact: true }).selectOption("flat");

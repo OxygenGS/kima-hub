@@ -52,7 +52,7 @@ export function SettingsLayout({
 
             <div className="page-shell">
                 <div className="relative mb-6 overflow-hidden rounded-[25px] border border-white/[0.09] bg-[var(--bg-secondary)] p-5 md:px-7 md:py-6">
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_88%_5%,rgba(252,162,0,0.10),transparent_50%),radial-gradient(ellipse_at_5%_95%,rgba(119,59,151,0.13),transparent_55%)]" />
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_88%_5%,color-mix(in_oklab,var(--color-brand)_10%,transparent),transparent_50%)]" />
                     <div className="relative flex items-center gap-4">
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-brand/20 bg-brand/10 text-brand">
                             <Settings2 className="h-6 w-6" aria-hidden="true" />

@@ -2,99 +2,65 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Library, Sparkles, BookOpen, Mic, ListMusic } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
+import { NAV_AREAS, activeAreaFor } from "@/lib/navigation";
+import { NavIcon } from "./NavIcon";
 
-const navigationItems = [
-    {
-        name: "Collection",
-        href: "/collection",
-        icon: Library,
-        matchPattern: "/collection"
-    },
-    {
-        name: "Flow",
-        href: "/flow",
-        icon: Sparkles,
-        matchPattern: "/flow"
-    },
-    {
-        name: "Audiobooks",
-        href: "/audiobooks",
-        icon: BookOpen,
-        matchPattern: "/audiobooks"
-    },
-    {
-        name: "Podcasts",
-        href: "/podcasts",
-        icon: Mic,
-        matchPattern: "/podcasts"
-    },
-    {
-        name: "Playlists",
-        href: "/playlists",
-        icon: ListMusic,
-        matchPattern: "/playlist" // Matches both /playlists and /playlist/[id]
-    },
-];
-
+/**
+ * Phone and tablet tab bar: the same four areas as the desktop sidebar.
+ * Secondary destinations sit on the Library and Discover hubs and in the
+ * menu drawer. Every tab is at least 44px square; the bar clears the home
+ * indicator in the installed app.
+ */
 export function BottomNavigation() {
     const pathname = usePathname();
     const { t } = useLanguage();
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
-    const isMobileOrTablet = isMobile || isTablet;
+    const active = activeAreaFor(pathname);
 
-    if (!isMobileOrTablet) return null;
+    if (!isMobile && !isTablet) return null;
 
     return (
         <nav
-            className="fixed bottom-0 left-0 right-0 z-(--z-nav) bg-black border-t border-white/10"
-            role="navigation"
+            className="fixed bottom-0 left-0 right-0 z-(--z-nav) border-t border-hairline bg-[var(--surface-glass)] backdrop-blur-xl normal-case"
             aria-label={t("Main navigation")}
-            style={{
-                paddingBottom: 'var(--standalone-safe-area-bottom, 0px)'
-            }}
+            style={{ paddingBottom: "var(--standalone-safe-area-bottom, 0px)" }}
         >
-            <div className="flex items-center justify-around" style={{ height: "var(--nav-h)" }}>
-                {navigationItems.map((item) => {
-                    const isActive = pathname.startsWith(item.matchPattern);
-                    const Icon = item.icon;
-
+            <ul className="grid grid-cols-4" style={{ height: "var(--nav-h)" }}>
+                {NAV_AREAS.map((area) => {
+                    const isActive = active === area.id;
+                    // "page" only on the area's own page; "true" inside it (an album under Library).
+                    const current = isActive ? (pathname === area.href ? "page" : "true") : undefined;
                     return (
-                        <Link
-                            key={item.name}
-                            href={item.href}
-                            className={cn(
-                                "flex flex-col items-center justify-center flex-1 h-full py-2 transition-colors duration-200 landscape-short:flex-row landscape-short:gap-2 landscape-short:py-0",
-                                isActive
-                                    ? "text-white"
-                                    : "text-[var(--text-muted)] active:text-gray-300"
-                            )}
-                            aria-label={t(item.name as Parameters<typeof t>[0])}
-                            aria-current={isActive ? "page" : undefined}
-                        >
-                            <Icon
+                        <li key={area.id} className="flex">
+                            <Link
+                                href={area.href}
+                                prefetch={false}
+                                aria-current={current}
                                 className={cn(
-                                    "w-5 h-5 mb-1 transition-all duration-200 landscape-short:mb-0",
-                                    isActive && "text-white"
-                                )}
-                                strokeWidth={isActive ? 2.5 : 2}
-                            />
-                            <span
-                                className={cn(
-                                    "text-micro tracking-wide transition-colors duration-200",
-                                    isActive ? "font-semibold" : "font-medium"
+                                    "flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-micro font-bold transition-colors",
+                                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
+                                    "landscape-short:flex-row landscape-short:gap-2",
+                                    isActive ? "text-brand-fg" : "text-[var(--text-muted)] active:text-[var(--text-primary)]",
                                 )}
                             >
-                                {t(item.name as Parameters<typeof t>[0])}
-                            </span>
-                        </Link>
+                                <span
+                                    className={cn(
+                                        "grid h-[30px] w-11 place-items-center rounded-pill transition-colors landscape-short:h-7",
+                                        isActive && "bg-brand-tint",
+                                    )}
+                                >
+                                    <NavIcon name={area.icon} className="h-5 w-5" strokeWidth={isActive ? 2.3 : 1.9} />
+                                </span>
+                                <span>{t(area.label)}</span>
+                            </Link>
+                        </li>
                     );
                 })}
-            </div>
+            </ul>
         </nav>
     );
 }
