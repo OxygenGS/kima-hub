@@ -15,7 +15,7 @@ import styles from "./MobilePlayer.module.css";
 
 /** Mobile-only surface; the existing provider still owns the audio and media session. */
 export function MobilePlayer() {
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
     const {
         currentTrack, currentAudiobook, currentPodcast, playbackType,
         isPlaying, isBuffering, audioError, progress, pause, resumeWithGesture, setPlayerMode,
@@ -90,20 +90,20 @@ export function MobilePlayer() {
                 <div className={styles.footer} data-player-command>
                     <span className={styles.status} data-playing={isPlaying && !audioError && !isBuffering}>
                         <span aria-hidden="true" />{audioError ? t("Playback Error") : isBuffering ? t("Buffering...")
-                            : isPlaying ? t("Now Playing") : locale === "nl" ? "Gepauzeerd" : "Paused"}
+                            : isPlaying ? t("Now Playing") : t("Paused")}
                     </span>
                     <button type="button" className={styles.options} onClick={() => setShowTools(!showTools)}
-                        aria-expanded={showTools} aria-label={locale === "nl" ? "Speleropties" : "Player options"}>
+                        aria-expanded={showTools} aria-label={t("Player options")}>
                         <ChevronDown size={16} aria-hidden="true" />
                     </button>
                 </div>
                 {showTools && <div className={styles.menu} data-player-command>
                     {playbackType === "audiobook" && <AudiobookSpeedSelect compact />}
                     <button type="button" onClick={() => changeMode("minimized")}>
-                        <ChevronLeft size={16} aria-hidden="true" />{locale === "nl" ? "Speler verkleinen" : "Minimize player"}
+                        <ChevronLeft size={16} aria-hidden="true" />{t("Minimize player")}
                     </button>
                     {!isPlaying && <button type="button" onClick={() => changeMode("dismissed")}>
-                        <X size={16} aria-hidden="true" />{locale === "nl" ? "Speler verbergen" : "Dismiss player"}
+                        <X size={16} aria-hidden="true" />{t("Dismiss player")}
                     </button>}
                 </div>}
             </div>

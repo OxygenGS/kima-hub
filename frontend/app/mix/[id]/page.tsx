@@ -264,9 +264,10 @@ export default function MixPage() {
                     <button
                         onClick={handleSaveAsPlaylist}
                         disabled={isSaving}
+                        aria-label={isSaving ? t("Saving...") : t("Save as Playlist")}
                         className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-white/5 hover:bg-white/10 text-[var(--text-primary)] hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <Save className="w-4 h-4" />
+                        <Save className="w-4 h-4" aria-hidden="true" />
                         <span className="hidden sm:inline">
                             {isSaving ? t("Saving...") : t("Save as Playlist")}
                         </span>
@@ -360,7 +361,7 @@ export default function MixPage() {
 
                                         <div className="flex items-center justify-end gap-2">
                                             <button
-                                                className="min-h-[44px] min-w-[44px] rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white/10 text-[var(--text-secondary)] hover:text-white transition-all flex items-center justify-center"
+                                                className="min-h-[44px] min-w-[44px] rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-reveal hover:bg-white/10 text-[var(--text-secondary)] hover:text-white transition-all flex items-center justify-center"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleAddToQueue(track);

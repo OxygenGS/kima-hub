@@ -7,6 +7,7 @@ import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { api } from "@/lib/api";
 import { useMusicPermissions } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { translate } from "@/lib/i18n/translations";
 import { notify } from "@/lib/notify";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -107,7 +108,7 @@ export default function ReleasesPage() {
         return (
             <PageMessage
                 title={t("Couldn't load releases")}
-                description={error}
+                description={translate(locale, error)}
                 action={{ label: t("Try again"), onClick: () => { setError(null); fetchReleases(); } }}
             />
         );

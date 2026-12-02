@@ -65,7 +65,7 @@ export default function DeezerPlaylistDetailPage() {
 
     const [playlist, setPlaylist] = useState<DeezerPlaylistFull | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [loadFailed, setLoadFailed] = useState(false);
     const { isMuted } = useAudioState();
     const { toggleMute } = useAudioControls();
     const preview = usePreview();
@@ -75,15 +75,15 @@ export default function DeezerPlaylistDetailPage() {
     useEffect(() => {
         async function fetchPlaylist() {
             setIsLoading(true);
-            setError(null);
+            setLoadFailed(false);
             try {
                 const data = await api.get<DeezerPlaylistFull>(
                     `/browse/playlists/${playlistId}`
                 );
                 setPlaylist(data);
             } catch (err) {
-                const message = err instanceof Error ? err.message : t("Failed to load playlist");
-                setError(message);
+                console.error("Failed to load playlist:", err);
+                setLoadFailed(true);
             } finally {
                 setIsLoading(false);
             }
@@ -117,7 +117,7 @@ export default function DeezerPlaylistDetailPage() {
         return <LoadingScreen />;
     }
 
-    if (error || !playlist) {
+    if (loadFailed || !playlist) {
         return (
             <PageMessage
                 icon={<Music2 />}

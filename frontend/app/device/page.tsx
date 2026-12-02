@@ -71,7 +71,7 @@ export default function DeviceLinkPage() {
         } finally {
             setIsLoadingDevices(false);
         }
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -119,7 +119,8 @@ export default function DeviceLinkPage() {
                     `/device-link/status/${linkCode.code}`
                 );
 
-                setAskingDevice(status.status === "waiting" ? (status.deviceName ?? t("a device")) : null);
+                // The name is stored untranslated; the fallback is translated when shown.
+                setAskingDevice(status.status === "waiting" ? (status.deviceName ?? "") : null);
                 if (status.status === "used") {
                     setCodeUsed(true);
                     loadDevices();
@@ -270,7 +271,7 @@ export default function DeviceLinkPage() {
                                     ) : askingDevice !== null ? (
                                         <div className="py-8" aria-live="polite">
                                             <Smartphone className="w-12 h-12 text-brand mx-auto mb-4" />
-                                            <h3 className="text-xl font-bold text-white mb-2">{askingDevice} {t("wants to link")}</h3>
+                                            <h3 className="text-xl font-bold text-white mb-2">{askingDevice || t("a device")} {t("wants to link")}</h3>
                                             <p className="text-[var(--text-secondary)] mb-4">{t("Only approve if you entered this code on your device.")}</p>
                                             <div className="flex items-center justify-center gap-3">
                                                 <Button variant="primary" disabled={answering} onClick={() => answerDevice("approve")}>

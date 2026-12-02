@@ -25,8 +25,10 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/auth-context", () => ({
     useAuth: () => ({ user: fake.authUser }),
 }));
+// A stable function, as the real provider memoises t per locale.
+const identity = (key: string) => key;
 vi.mock("@/lib/i18n/language-context", () => ({
-    useLanguage: () => ({ locale: "en" }),
+    useLanguage: () => ({ locale: "en", t: identity }),
 }));
 vi.mock("@/lib/audio-state-context", () => ({
     useAudioState: () => ({
