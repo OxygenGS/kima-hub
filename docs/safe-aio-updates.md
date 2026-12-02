@@ -97,9 +97,9 @@ GitHub CI successfully (commit 7129428) took a cold full-volume snapshot of a **
 The published v1.27.0 source also passed the actual historical upstream `chevron7locked/kima:v1.10.0` AIO upgrade and independent original-image rollback rehearsal in [PR CI](https://github.com/OxygenGS/kima-hub/actions/runs/44609091390). That test uses synthetic accounts, a test WAV, playlist, track and persistent secrets with separate full `/data` copies. It does not demonstrate recovery of a particular real library, external service or custom mount. Before a production upgrade, rehearse restoration of your own pre-upgrade cold backup into an independent volume.
 
 
-## v1.28.0 candidate upgrade
+## Upgrading to v1.28.x
 
-The combined candidate adds optional PlaylistCustomCover and TrackDjCue tables. Keep the complete cold pre-upgrade data snapshot, the existing Compose/Dockge identity and media mounts. The separately tested Playlist Studio source and audio workspace do not establish recovery for their merged source; fresh migration and actual-image upgrade/rollback checks are required. No image is published for this candidate yet.
+v1.28.0 adds the additive `PlaylistCustomCover` and `TrackDjCue` tables; v1.28.1 adds no further migration. Keep the complete cold pre-upgrade data snapshot, the existing Compose/Dockge identity and media mounts. Both releases passed fresh-migration and actual-image upgrade/independent-rollback rehearsals on synthetic data in CI; that does not establish recovery of a particular real library, so verify your own restore before upgrading. Rolling back from v1.28.x to v1.27.0 requires restoring the pre-upgrade `/data` copy.
 
 ## Login failure after disk exhaustion
 

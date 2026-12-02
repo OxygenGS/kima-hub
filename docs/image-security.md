@@ -2,7 +2,20 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.28.0 — current published release (1 December 2026)
+## v1.28.1 — current published release (2 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46765051805) passed on source commit `649352b076b6414310b110d3424989d530fdc049`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46767937244) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46767989964) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.28.1`.
+
+| Native v1.28.1 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 472 | 17 | 0 |
+| linux/arm64 | 471 | 17 | 0 |
+
+The findings and the CRITICAL advisory list are identical to v1.28.0, including `CVE-2026-135736` in Debian FFmpeg; the reachability review below still applies. v1.28.1 changes only the Release Radar request and documentation; it adds no system packages. These are preflight-image measurements, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/46765051805) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.28.1)
+
+## Historical: v1.28.0 — published 1 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46746301939) passed on source commit `4b4c342195cba4a05758d3a24d4e1d3d891244c8`, including native AMD64/ARM64 builds, version/architecture checks, vulnerability policy and secret scans. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46749557028) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46749715826) succeeded. Both architectures are present in the versioned stable image `ghcr.io/oxygengs/kima-hub:v1.28.0`.
 
