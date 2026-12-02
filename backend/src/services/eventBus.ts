@@ -18,7 +18,10 @@ type SSEEventType =
     | "enrichment:progress"
     | "playlist:updated"
     | "connect:command-wake"
-    | "connect:handoff-wake";
+    | "connect:handoff-wake"
+    | "party:request-new"
+    | "party:request-accepted"
+    | "party:updated";
 
 export interface SSEEvent {
     type: SSEEventType;

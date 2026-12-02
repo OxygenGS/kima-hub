@@ -27,6 +27,16 @@ function readLocale(): Locale {
     }
 }
 
+/** True once this browser has a saved language choice (public pages then respect it over the browser default). */
+export function hasStoredLocalePreference(): boolean {
+    if (typeof window === "undefined") return false;
+    try {
+        return window.localStorage.getItem(STORAGE_KEY) !== null;
+    } catch {
+        return false;
+    }
+}
+
 function subscribe(listener: () => void): () => void {
     window.addEventListener("storage", listener);
     window.addEventListener(CHANGE_EVENT, listener);

@@ -11,6 +11,7 @@ import { QueueSurface } from "@/features/queue/QueueSurface";
 import { DjStudio } from "@/features/queue/DjStudio";
 import { SoundLabPanel } from "@/components/player/SoundLabPanel";
 import { moveUpcomingTrack } from "@/features/queue/queuePresentation";
+import { PartyPanel } from "@/features/party/PartyPanel";
 
 export default function QueuePage() {
     const router = useRouter();
@@ -52,6 +53,7 @@ export default function QueuePage() {
                 }}
             />}
             <SoundLabPanel />
+            <PartyPanel />
             <QueueSurface
                 queue={queue} currentIndex={currentIndex} currentIsActive={currentIsActive} isPlaying={isPlaying}
                 onToggleCurrent={() => {
