@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localizedRadioDescription, localizedRadioName } from "../i18n/radio-labels";
-import { translations, type TranslationKey } from "../i18n/translations";
+import type { TranslationKey } from "../i18n/translations";
+import { translations } from "../i18n/translation-tables";
 
 const nl = (key: TranslationKey) => translations.nl[key];
 const en = (key: TranslationKey) => translations.en[key];
