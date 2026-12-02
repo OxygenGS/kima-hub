@@ -320,6 +320,7 @@ export const english = {
     "Artist Image URL": "Artist Image URL",
     "Cover Art URL": "Cover Art URL",
     // Artwork Studio
+    "Kima stores this image itself. Use Artwork Studio to change or reset it, or enter a URL here to replace it.": "Kima stores this image itself. Use Artwork Studio to change or reset it, or enter a URL here to replace it.",
     "Artwork Studio": "Artwork Studio",
     "Change artwork": "Change artwork",
     "Current": "Current",
@@ -2743,6 +2744,7 @@ export const dutch: Record<TranslationKey, string> = {
     "Artist Image URL": "URL van artiestafbeelding",
     "Cover Art URL": "URL van albumhoes",
     // Artwork Studio
+    "Kima stores this image itself. Use Artwork Studio to change or reset it, or enter a URL here to replace it.": "Kima bewaart deze afbeelding zelf. Wijzig of reset hem via Artwork Studio, of vul hier een URL in om hem te vervangen.",
     "Artwork Studio": "Artwork Studio",
     "Change artwork": "Afbeelding wijzigen",
     "Current": "Huidig",

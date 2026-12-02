@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- previews are authenticated, short-lived blobs/URLs, not optimisable assets. */
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImageIcon, RotateCcw, Upload, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -132,14 +133,16 @@ function ArtworkStudioDialog({ kind, id, name, currentValue, hasOverride, onChan
             <button
                 type="button"
                 onClick={() => { setMessage(null); setTab("current"); setIsOpen(true); }}
-                className="p-2 rounded-full bg-black/40 hover:bg-black/60 transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors"
                 title={t("Artwork Studio")}
                 aria-label={`${t("Change artwork")}: ${name}`}
             >
                 <ImageIcon className="w-4 h-4 text-white" />
             </button>
 
-            {isOpen && (
+            {/* Portalled: the page wrapper animates with a transform, which would
+                make `fixed` resolve against it and let page content paint over it. */}
+            {isOpen && typeof document !== "undefined" && createPortal(
                 <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-(--z-modal) p-2 sm:p-4" onClick={close}>
                     <div
                         ref={dialogRef}
@@ -210,7 +213,8 @@ function ArtworkStudioDialog({ kind, id, name, currentValue, hasOverride, onChan
                             {t("Music files are never modified.")}
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </>
     );
