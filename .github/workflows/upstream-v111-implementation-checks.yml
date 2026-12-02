@@ -307,6 +307,34 @@ jobs:
           path: frontend/test-results/release-ui/
           if-no-files-found: warn
           retention-days: 7
+
+  aio-image-rehearsal:
+    name: AMD64 AIO upgrade, rollback and image scans (strictly no push)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    # Split from aio-image-build so these checks run in parallel with the
+    # browser smoke. Both jobs remain required.
+    needs: [change-scope, fork-safety]
+    if: needs.change-scope.outputs.fast_ui != 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free runner disk for ONNX models and full AIO layers
+        run: bash .github/ci/prepare-runner-disk.sh
+      - uses: docker/setup-buildx-action@v3
+      # Same build inputs as the browser job: both load the identical image
+      # from the shared cache, so the rehearsals and scans test the same build.
+      - name: Build full merged v1.11 image locally (no registry, no push)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          load: true
+          tags: kima-hub:aio-ci-smoke
+          build-args: |
+            NEXT_PUBLIC_BUILD_TYPE=ci-smoke
+          cache-from: type=gha
       - name: Original v1.10 AIO image upgrade and independent rollback (disposable)
         shell: bash
         timeout-minutes: 35
@@ -365,6 +393,7 @@ jobs:
           path: ${{ runner.temp }}/v111-image-vulnerabilities-amd64.json
           if-no-files-found: warn
           retention-days: 14
+
 
   arm64-image-build:
     name: Build v1.11 AIO linux/arm64 image (no push)

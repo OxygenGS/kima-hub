@@ -26,6 +26,12 @@ def verify_pins() -> None:
         assert len(matching) == 1, f"Missing or duplicate {name} pin"
         installed = importlib.metadata.version(name)
         assert installed == matching[0], f"{name} {installed} != pinned {matching[0]}"
+    overrides = (Path(__file__).with_name("requirements-overrides.txt")).read_text(encoding="utf-8")
+    for line in overrides.splitlines():
+        if line and not line.startswith("#"):
+            name, version = line.split("==", 1)
+            installed = importlib.metadata.version(name)
+            assert installed == version.strip(), f"{name} {installed} != security override {version.strip()}"
 
 
 async def run_smoke() -> None:

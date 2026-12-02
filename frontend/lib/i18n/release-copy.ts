@@ -49,6 +49,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.28.2
+    "1.28.2": {
+        "titles": {
+            "Kima Hub 1.28.2 \u2014 Security update": "Kima Hub 1.28.2 \u2014 Beveiligingsupdate"
+        },
+        "summaries": {
+            "Patch a newly published vulnerability in a queue-library dependency of the audio analyzer.": "Herstelt een nieuw gemelde kwetsbaarheid in een onderdeel van de wachtrijbibliotheek van de audio-analyse."
+        },
+        "items": {
+            "fork.1282.semver": {
+                "title": "Onderdeel van de audio-analyse bijgewerkt",
+                "summary": "De audio-analyse gebruikt nu een gerepareerde versie van een bibliotheek voor versienummers.",
+                "body": "De wachtrijclient van de audio-analyse gebruikt python-semver, waarin een nieuw gemeld denial-of-servicelek (CVE-2026-140095) zat bij het lezen van versienummers. Kima installeert nu de gerepareerde versie 3.1.3. De analyse leest alleen de versie van Kima's eigen interne Redis, dus het risico in de praktijk was klein. Instellingen, gegevens en muziekbestanden veranderen niet."
+            }
+        }
+    },
     // release-candidate:1.28.1
     "1.28.1": {
         "titles": {

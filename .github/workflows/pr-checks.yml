@@ -237,6 +237,8 @@ jobs:
                   mapfile -t pins < <(grep -E '^(bullmq|msgpack)==[0-9.]+' services/audio-analyzer-clap/requirements.txt)
                   test "${#pins[@]}" -eq 2
                   python -m pip install --disable-pip-version-check --no-cache-dir "${pins[@]}"
+                  python -m pip install --disable-pip-version-check --no-cache-dir --no-deps \
+                      -r services/audio-analyzer-clap/requirements-overrides.txt
 
             - name: Check measured DJ edge analysis on synthetic signals
               shell: bash

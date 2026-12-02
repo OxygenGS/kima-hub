@@ -101,6 +101,28 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.28.2
+    {
+        "version": "1.28.2",
+        "title": "Kima Hub 1.28.2 \u2014 Security update",
+        "summary": "Patch a newly published vulnerability in a queue-library dependency of the audio analyzer.",
+        "date": "2026-12-02",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1282.semver",
+                "title": "Patched audio-analyzer dependency",
+                "summary": "The audio analyzer now uses a fixed version of a version-parsing library.",
+                "body": "The background audio analyzer's queue client depends on python-semver, which had a newly published denial-of-service flaw (CVE-2026-140095) in version parsing. Kima now installs the fixed release 3.1.3. The analyzer only parses the version of Kima's own internal Redis, so the practical exposure was low. No settings, data or music files change.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.28.1
     {
         "version": "1.28.1",

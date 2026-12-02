@@ -66,10 +66,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Torch-free: requirements.txt carries the ONNX stack only, pinned.
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-overrides.txt ./
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir --no-deps -r requirements-overrides.txt
 # Validate that the patched queue client still exposes our worker entry point.
-RUN python -c "import importlib.metadata as m; from bullmq import Worker; assert m.version('msgpack') == '1.2.3'"
+RUN python -c "import importlib.metadata as m; from bullmq import Worker; assert m.version('msgpack') == '1.2.3'; assert m.version('semver') == '3.1.3'"
 
 # Application code -- ALL of the runtime modules. analyzer.py imports
 # onnx_backend at module load, which imports clap_mel. verify_runtime.py and

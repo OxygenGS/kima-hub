@@ -20,6 +20,7 @@ pgvector>=0.2.0
 # BullMQ 3.2.8 requires the patched msgpack 1.2.3; keep both pins aligned.
 bullmq==3.2.8
 msgpack==1.2.3
+# semver: patched override in requirements-overrides.txt (installed with --no-deps).
 
 # Utilities
 # The all-in-one image's numpy, which the sound-vector parity was measured on.

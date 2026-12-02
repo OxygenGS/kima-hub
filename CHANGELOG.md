@@ -1,5 +1,18 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.28.2 — release preparation (unpublished)
+
+Kima Hub v1.28.2 is a security update for the audio analyzer.
+
+### Security
+- Every Python BullMQ release pins python-semver 3.1.0, which is affected by CVE-2026-140095 (super-quadratic ReDoS in version parsing, fixed in 3.1.3). The AIO and standalone CLAP images now install semver 3.1.3 after BullMQ, assert the version at build time, and the real-Redis BullMQ Worker integration test verifies the override. The analyzer only parses the version string of Kima's own loopback Redis, so external exposure was low.
+
+### Continuous integration
+- Pull-request image builds, the fresh-install smoke and Playwright setup now run in parallel, a main-branch workflow keeps the Docker build cache warm, and the AMD64 job is split into a browser smoke and an upgrade/rollback/scan job. No check was removed.
+
+### Upgrade
+- No database migration, new service, port or mount. Keep your existing `/data` volume and media mounts, and keep a verified backup as usual.
+
 ## OxygenGS fork v1.28.1 — released 2026-12-02
 
 Kima Hub v1.28.1 fixes Release Radar album requests and documents a review of a new FFmpeg advisory. The stable image is `ghcr.io/oxygengs/kima-hub:v1.28.1` for native AMD64 and ARM64.
