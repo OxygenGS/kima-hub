@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.29.0 — release preparation (unpublished)
+## OxygenGS fork v1.29.0 — released 2026-12-02
 
-Kima Hub v1.29.0 adds five new capabilities and several fixes.
+Kima Hub v1.29.0 adds five new capabilities and several fixes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.29.0` for native AMD64 and ARM64.
 
 ### Auto DJ and volume
 - **Auto (DJ) crossfades** (desktop Sound Lab): `POST /api/vibe/dj/auto-transition` plans each transition from the stored DJ cue profile. Fade length follows how the outro decays (2–8 s; abrupt endings 2 s), trailing and leading silence is skipped (1 s resolution, capped), and valid beat timing is used when no silence is skipped. Failures fall back to a regular 4 s crossfade. Tempo and pitch are never changed.
@@ -24,6 +24,7 @@ Kima Hub v1.29.0 adds five new capabilities and several fixes.
 
 ### Upgrade
 - Two additive migrations (smart playlist columns, party tables). Preserve the existing complete `/data` volume and media mounts and verify a cold backup and independent restore before updating. Rollback uses the pre-upgrade data copy.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46883739338), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46885924865) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46885959196) succeeded. The preflight recorded 471 HIGH / 17 CRITICAL (AMD64) and 470 HIGH / 17 CRITICAL (ARM64), identical to v1.28.2, with zero scanner-listed fixes.
 
 ## OxygenGS fork v1.28.2 — released 2026-12-02
 

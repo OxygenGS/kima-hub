@@ -2,7 +2,25 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.28.2 — current published release (2 December 2026)
+## v1.29.0 — current published release (2 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46883739338) passed on source commit `c025ba4b391db46b8fe10b0fa90e0981deb739c4`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46885924865) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46885959196) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.29.0`.
+
+| Native v1.29.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 471 | 17 | 0 |
+| linux/arm64 | 470 | 17 | 0 |
+
+The counts and the CRITICAL advisory list are identical to v1.28.2; the new features add no system packages. v1.29.0 introduces two new network-facing surfaces, reviewed in source and covered by route tests:
+
+- **Party mode guest endpoints** (`/api/party/join/:token`, no account): tokens are 24 random bytes stored only as SHA-256 hashes; unknown tokens are rate-limited per address; guests get an httpOnly cookie, per-guest, per-address and per-party limits, playable-library-only search and explicit allow-listed responses without file paths or user ids. The join link is in the URL and can appear in proxy logs; rotate it or end the party when done.
+- **Artwork Studio** (administrators only): uploads are validated and re-encoded with sharp within size and pixel limits; remote candidates are fetched server-side only, with SSRF validation of every resolved address and of every redirect hop, an 8 s deadline and a 15 MB cap. DNS rebinding between validation and connection remains a residual risk.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/46883739338) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.29.0)
+
+## Historical: v1.28.2 — published 2 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46863212515) passed on source commit `35b902634c63216c7518706ace953f15952cf5c8`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46865534137) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46865774277) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.28.2`.
 
