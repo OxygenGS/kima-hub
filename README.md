@@ -56,6 +56,8 @@ Auto DJ runs in desktop browsers; volume leveling works on desktop and Android b
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.29.0`
 
+**Unpublished release candidate:** [v1.29.1](CHANGELOG.md) — visible edit and artwork buttons, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.29.0.
+
 
 
 
