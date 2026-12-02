@@ -1141,7 +1141,7 @@ class ApiClient {
         sort: "recent" | "oldest" | "name-asc" | "name-desc";
         page: number;
         limit: number;
-    }): Promise<{
+    }, signal?: AbortSignal): Promise<{
         items: Array<{
             id: string; name: string; isPublic: boolean; isOwner: boolean;
             isHidden: boolean; trackCount: number; coverUpdatedAt: string | null;
@@ -1160,7 +1160,7 @@ class ApiClient {
             page: String(params.page),
             limit: String(params.limit),
         });
-        return this.request(`/playlists/studio?${query.toString()}`);
+        return this.request(`/playlists/studio?${query.toString()}`, { signal });
     }
 
     async getPlaylist(id: string) {
