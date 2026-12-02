@@ -3,6 +3,7 @@
 import { Request, Response } from "express";
 import { subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { logger } from "../../utils/logger";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export type ArtistRow = {
     id: string;
@@ -39,7 +40,7 @@ export type TrackRow = {
 export function mapArtist(a: ArtistRow) {
     return {
         "@_id": a.id,
-        "@_name": a.displayName || a.name,
+        "@_name": overrideOr(a.displayName, a.name),
         "@_albumCount": a.albumCount ?? 0,
         "@_coverArt": `ar-${a.id}`,
         "@_artistImageUrl": a.heroUrl || undefined,
@@ -49,7 +50,7 @@ export function mapArtist(a: ArtistRow) {
 export function mapAlbum(album: AlbumRow, artistName: string) {
     return {
         "@_id": album.id,
-        "@_name": album.displayTitle || album.title,
+        "@_name": overrideOr(album.displayTitle, album.title),
         "@_artist": artistName,
         "@_artistId": album.artistId,
         "@_coverArt": album.id,
@@ -71,7 +72,7 @@ export function mapSong(
         "@_id": track.id,
         "@_parent": album.id,
         "@_title": track.title,
-        "@_album": album.displayTitle || album.title,
+        "@_album": overrideOr(album.displayTitle, album.title),
         "@_artist": artistName,
         "@_isDir": false,
         "@_coverArt": album.id,

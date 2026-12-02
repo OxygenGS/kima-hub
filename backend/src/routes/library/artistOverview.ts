@@ -2,7 +2,7 @@ import { Router } from "express";
 import { prisma, Prisma } from "../../utils/db";
 import { logger } from "../../utils/logger";
 import { isMbid } from "../../services/artistIdentity";
-import { getArtistDisplaySummary, getMergedGenres } from "../../utils/metadataOverrides";
+import { getArtistDisplaySummary, getCanonicalGenres, getMergedGenres } from "../../utils/metadataOverrides";
 import { getEffectiveYear } from "../../utils/dateFilters";
 import { effectiveAlbumCover, effectiveArtistHero } from "../../utils/effectiveArtwork";
 
@@ -55,6 +55,7 @@ router.get("/artists/:id/overview", async (req, res) => {
       coverArt: effectiveArtistHero(artist),
       bio: getArtistDisplaySummary(artist),
       genres: getMergedGenres(artist),
+      canonicalGenres: getCanonicalGenres(artist),
       albums,
       topTracks: [],
       similarArtists: [],

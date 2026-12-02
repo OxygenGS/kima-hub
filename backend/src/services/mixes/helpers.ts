@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../utils/db";
 import { NOT_MISSING } from "../../utils/libraryEligibility";
+import { getMergedGenres } from "../../utils/metadataOverrides";
 import { shuffleArray } from "../../utils/shuffle";
 
 export interface ProgrammaticMix {
@@ -285,16 +286,12 @@ export async function findTracksByGenrePatterns(
     });
 
     const genreMatched = albumTracks.filter((t) => {
-        const albumGenres = t.album.genres as string[] | null;
-        const albumUserGenres = (t.album.userGenres as string[] | null) || [];
+        // An edited album genre list replaces the album's enriched genres.
+        const albumGenres = getMergedGenres(t.album);
         const artistUserGenres =
             (t.album.artist?.userGenres as string[] | null) || [];
 
-        const allGenres = [
-            ...(albumGenres || []),
-            ...albumUserGenres,
-            ...artistUserGenres,
-        ];
+        const allGenres = [...albumGenres, ...artistUserGenres];
 
         if (allGenres.length === 0) return false;
 

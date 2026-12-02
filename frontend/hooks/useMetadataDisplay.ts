@@ -1,7 +1,8 @@
 import { firstArtwork } from "@/lib/effectiveArtwork";
+import { effectiveGenres, overrideOr } from "@/lib/metadataEdit";
 /**
  * Hook for computing display values from override/canonical fields
- * Pattern: displayValue = userOverride ?? canonicalValue
+ * Pattern: displayValue = userOverride ?? canonicalValue (a blank override counts as unset)
  */
 
 interface ArtistDisplayData {
@@ -36,8 +37,10 @@ interface ArtistMetadata {
     userHeroUrl?: string | null;
     image?: string | null;
     genres?: string[];
+    /** The enriched genres alone; `genres` may already be the edited list. */
+    canonicalGenres?: string[];
     tags?: string[];
-    userGenres?: string[];
+    userGenres?: string[] | null;
     hasUserOverrides?: boolean;
 }
 
@@ -49,12 +52,18 @@ interface AlbumMetadata {
     coverUrl?: string | null;
     userCoverUrl?: string | null;
     genres?: string[];
-    userGenres?: string[];
+    userGenres?: string[] | null;
     hasUserOverrides?: boolean;
 }
 
+/** The artist's enriched genres, without the user's edit. */
+export function artistCanonicalGenres(artist: ArtistMetadata): string[] {
+    return artist.canonicalGenres ?? artist.genres ?? artist.tags ?? [];
+}
+
 /**
- * Compute display data for an artist, merging user overrides with canonical data
+ * Compute display data for an artist. An edited genre list is the complete list,
+ * so it replaces the enriched genres rather than adding to them.
  */
 export function getArtistDisplayData(artist: ArtistMetadata | null): ArtistDisplayData {
     if (!artist) {
@@ -67,21 +76,23 @@ export function getArtistDisplayData(artist: ArtistMetadata | null): ArtistDispl
         };
     }
 
+    const hasName = overrideOr(artist.displayName, null) !== null;
+    const hasSummary = overrideOr(artist.userSummary, null) !== null;
     return {
-        name: artist.displayName ?? artist.name ?? "Unknown Artist",
-        summary: artist.userSummary ?? artist.summary ?? artist.bio ?? null,
+        name: overrideOr(artist.displayName, artist.name ?? "Unknown Artist"),
+        summary: overrideOr(artist.userSummary, artist.summary ?? artist.bio ?? null),
         heroUrl: firstArtwork(artist.userHeroUrl, artist.heroUrl, artist.image),
-        genres: mergeGenres(artist.userGenres, artist.genres ?? artist.tags),
+        genres: effectiveGenres(artist.userGenres, artistCanonicalGenres(artist)),
         hasUserOverrides: artist.hasUserOverrides ?? false,
-        originalName: artist.displayName ? artist.name : undefined,
-        originalSummary: artist.userSummary
+        originalName: hasName ? artist.name : undefined,
+        originalSummary: hasSummary
             ? (artist.summary ?? artist.bio ?? undefined)
             : undefined,
     };
 }
 
 /**
- * Compute display data for an album, merging user overrides with canonical data
+ * Compute display data for an album. An edited genre list replaces the enriched genres.
  */
 export function getAlbumDisplayData(album: AlbumMetadata | null): AlbumDisplayData {
     if (!album) {
@@ -95,30 +106,15 @@ export function getAlbumDisplayData(album: AlbumMetadata | null): AlbumDisplayDa
     }
 
     return {
-        title: album.displayTitle ?? album.title ?? "Unknown Album",
+        title: overrideOr(album.displayTitle, album.title ?? "Unknown Album"),
         year: album.displayYear ?? album.year ?? null,
         coverUrl: firstArtwork(album.userCoverUrl, album.coverUrl),
-        genres: mergeGenres(album.userGenres, album.genres),
+        genres: effectiveGenres(album.userGenres, album.genres),
         hasUserOverrides: album.hasUserOverrides ?? false,
-        originalTitle: album.displayTitle ? album.title : undefined,
+        originalTitle: overrideOr(album.displayTitle, null) !== null ? album.title : undefined,
         originalYear:
             album.displayYear !== undefined && album.displayYear !== null
                 ? album.year
                 : undefined,
     };
-}
-
-/**
- * Merge user genres with canonical genres (user genres first for priority)
- * Deduplicates the result
- */
-function mergeGenres(
-    userGenres?: string[],
-    canonicalGenres?: string[]
-): string[] {
-    const user = Array.isArray(userGenres) ? userGenres : [];
-    const canonical = Array.isArray(canonicalGenres) ? canonicalGenres : [];
-
-    // Merge with user genres taking precedence, then deduplicate
-    return [...new Set([...user, ...canonical])];
 }

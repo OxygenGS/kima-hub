@@ -20,6 +20,7 @@ import { eventBus } from "./eventBus";
 import { effectiveAlbumCover } from "../utils/effectiveArtwork";
 import { lockPlaylist, replaceItems } from "./playlistService";
 import { spellingsOf } from "./stats/playable";
+import { overrideOr } from "../utils/metadataOverrides";
 
 // ── Rule schema (version 1) ─────────────────────────────────────────────────
 
@@ -196,7 +197,12 @@ function jsonGenresMatch(column: Prisma.Sql, pattern: string): Prisma.Sql {
     )`;
 }
 
-/** Tag tables first, then album and artist (enriched and user) genre lists. */
+/** The user's genre list when it has entries (it replaces the enriched list), else the enriched one. */
+function effectiveGenres(user: Prisma.Sql, enriched: Prisma.Sql): Prisma.Sql {
+    return Prisma.sql`(CASE WHEN jsonb_typeof(${user}) = 'array' AND jsonb_array_length(${user}) > 0 THEN ${user} ELSE ${enriched} END)`;
+}
+
+/** Tag tables first, then album and artist genre lists (an edited list replaces the enriched one). */
 function genreMatch(value: string): Prisma.Sql {
     const pattern = containsPattern(value);
     return Prisma.sql`(
@@ -204,10 +210,8 @@ function genreMatch(value: string): Prisma.Sql {
             SELECT 1 FROM "TrackGenre" tg JOIN "Genre" gn ON gn.id = tg."genreId"
             WHERE tg."trackId" = t.id AND gn.name ILIKE ${pattern}
         )
-        OR ${jsonGenresMatch(Prisma.sql`al.genres`, pattern)}
-        OR ${jsonGenresMatch(Prisma.sql`al."userGenres"`, pattern)}
-        OR ${jsonGenresMatch(Prisma.sql`ar.genres`, pattern)}
-        OR ${jsonGenresMatch(Prisma.sql`ar."userGenres"`, pattern)}
+        OR ${jsonGenresMatch(effectiveGenres(Prisma.sql`al."userGenres"`, Prisma.sql`al.genres`), pattern)}
+        OR ${jsonGenresMatch(effectiveGenres(Prisma.sql`ar."userGenres"`, Prisma.sql`ar.genres`), pattern)}
     )`;
 }
 
@@ -395,12 +399,12 @@ export async function previewSmartRules(ownerId: string, rules: SmartRules): Pro
         if (!t) return [];
         return [{
             id: t.id,
-            title: t.displayTitle ?? t.title,
+            title: overrideOr(t.displayTitle, t.title),
             duration: t.duration,
-            artist: { id: t.album.artist.id, name: t.album.artist.displayName ?? t.album.artist.name },
+            artist: { id: t.album.artist.id, name: overrideOr(t.album.artist.displayName, t.album.artist.name) },
             album: {
                 id: t.album.id,
-                title: t.album.displayTitle ?? t.album.title,
+                title: overrideOr(t.album.displayTitle, t.album.title),
                 coverArt: effectiveAlbumCover(t.album),
             },
         }];

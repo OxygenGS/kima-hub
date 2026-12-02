@@ -10,6 +10,7 @@ import { GradientSpinner } from "./ui/GradientSpinner";
 import { Button } from "@/components/ui/Button";
 import { useDialog } from "@/hooks/useDialog";
 import { CachedImage } from "@/components/ui/CachedImage";
+import { buildMetadataPatch, type MetadataBaseline } from "@/lib/metadataEdit";
 
 interface MetadataEditorProps {
     type: "artist" | "album" | "track";
@@ -33,6 +34,8 @@ interface MetadataEditorProps {
         _originalYear?: number | null;
         _originalCoverUrl?: string | null;
         _hasUserOverrides?: boolean;
+        /** The stored overrides (null when unset), so saving sends only real changes. */
+        _overrides?: MetadataBaseline["override"];
     };
     onSave?: (updatedData: Record<string, unknown> | null) => void;
 }
@@ -125,18 +128,40 @@ export function MetadataEditor({
         if (imageInvalid) return;
         setIsSaving(true);
         try {
-            // Only send the image when it was edited, so saving a name never
-            // turns the automatic picture into a manual override.
-            const payload = { ...formData };
-            if (imageField && !imageChanged) delete payload[imageField];
-            else if (imageField) payload[imageField] = imageValue;
+            // Only send what was edited, so saving the genres never freezes the
+            // name, bio or year (or turns the automatic picture into a manual
+            // override) and later enrichment still shows.
+            const payload: Record<string, string | number | string[] | null> = buildMetadataPatch(
+                type,
+                formData,
+                {
+                    canonical: {
+                        name: currentData._originalName,
+                        title: currentData._originalTitle,
+                        bio: currentData._originalBio,
+                        year: currentData._originalYear,
+                        genres: currentData._originalGenres,
+                    },
+                    override: currentData._overrides ?? {},
+                },
+            );
+            if (imageField && imageChanged) payload[imageField] = imageValue;
+            const mbidField = type === "album" ? "rgMbid" : "mbid";
+            const mbidValue = (formData[mbidField] ?? "").trim();
+            if (mbidValue !== "" && mbidValue !== (currentData[mbidField] ?? "").trim()) {
+                payload[mbidField] = mbidValue;
+            }
+            if (Object.keys(payload).length === 0) {
+                setIsOpen(false);
+                return;
+            }
             let response;
             if (type === "artist") {
-                response = await api.updateArtistMetadata(id, payload);
+                response = await api.updateArtistMetadata(id, payload as Parameters<typeof api.updateArtistMetadata>[1]);
             } else if (type === "album") {
-                response = await api.updateAlbumMetadata(id, payload);
+                response = await api.updateAlbumMetadata(id, payload as Parameters<typeof api.updateAlbumMetadata>[1]);
             } else {
-                response = await api.updateTrackMetadata(id, formData);
+                response = await api.updateTrackMetadata(id, payload);
             }
 
             onSave?.(response);
@@ -313,10 +338,10 @@ export function MetadataEditor({
                                 {currentData._originalGenres &&
                                     currentData._originalGenres.length > 0 &&
                                     JSON.stringify(
-                                        currentData._originalGenres.sort()
+                                        [...currentData._originalGenres].sort()
                                     ) !==
                                         JSON.stringify(
-                                            (formData.genres || []).sort()
+                                            [...(formData.genres || [])].sort()
                                         ) && (
                                         <p className="mt-1 text-xs text-[var(--text-muted)]">
                                             {t("Original:")}{" "}

@@ -17,6 +17,7 @@ import {
 } from "../../services/artistCountsService";
 import {
   getMergedGenres,
+  getCanonicalGenres,
   getArtistDisplaySummary,
 } from "../../utils/metadataOverrides";
 import { safeError } from "../../utils/errors";
@@ -939,6 +940,7 @@ router.get("/artists/:id", async (req, res) => {
       coverArt: heroUrl,
       bio: getArtistDisplaySummary(artist),
       genres: getMergedGenres(artist),
+      canonicalGenres: getCanonicalGenres(artist),
       albums: albumsByYear,
       topTracks,
       similarArtists,

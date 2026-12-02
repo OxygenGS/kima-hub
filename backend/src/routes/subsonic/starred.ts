@@ -3,6 +3,7 @@ import { prisma } from "../../utils/db";
 import { logger } from "../../utils/logger";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { mapSong, firstArtistGenre, wrap, parseRepeatedQueryParam } from "./mappers";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export const starredRouter = Router();
 
@@ -30,7 +31,7 @@ starredRouter.all(["/getStarred2.view", "/getStarred.view"], wrap(async (req, re
             ...(liked.length > 0 ? {
                 song: liked.map((l) => {
                     const t = l.track;
-                    const artistName = t.album.artist.displayName || t.album.artist.name;
+                    const artistName = overrideOr(t.album.artist.displayName, t.album.artist.name);
                     const genre = firstArtistGenre(t.album.artist.genres, t.album.artist.userGenres);
                     return {
                         ...mapSong(t, t.album, artistName, t.album.artist.id, genre),

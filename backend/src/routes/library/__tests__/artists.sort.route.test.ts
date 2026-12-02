@@ -56,6 +56,7 @@ jest.mock('../../../services/artistCountsService', () => ({
 }));
 jest.mock('../../../utils/metadataOverrides', () => ({
     getMergedGenres: jest.fn(() => []),
+    getCanonicalGenres: jest.fn(() => []),
     getArtistDisplaySummary: jest.fn(() => null),
 }));
 jest.mock('../../../utils/errors', () => ({

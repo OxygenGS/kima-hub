@@ -4,6 +4,7 @@ import { allocateAppendRanks, lockPlaylist } from "../../services/playlistServic
 import { prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { mapSong, wrap } from "./mappers";
+import { overrideOr } from "../../utils/metadataOverrides";
 
 export const playlistRouter = Router();
 
@@ -77,7 +78,7 @@ playlistRouter.all("/getPlaylist.view", wrap(async (req, res) => {
         const { track } = item;
         const { album } = track;
         const artist = album.artist;
-        const artistName = artist.displayName || artist.name;
+        const artistName = overrideOr(artist.displayName, artist.name);
         const artistId = artist.id;
         totalDuration += track.duration ?? 0;
         return mapSong(track, album, artistName, artistId);
@@ -181,7 +182,7 @@ playlistRouter.all("/createPlaylist.view", wrap(async (req, res) => {
     const entries = created.items.map((item) => {
         const { track } = item;
         const { album } = track;
-        const artistName = album.artist.displayName || album.artist.name;
+        const artistName = overrideOr(album.artist.displayName, album.artist.name);
         const artistId = album.artist.id;
         totalDuration += track.duration ?? 0;
         return mapSong(track, album, artistName, artistId);

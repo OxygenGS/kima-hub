@@ -816,16 +816,16 @@ router.get("/radio", async (req, res) => {
                     FROM "Artist" ar
                     JOIN "Album" a ON a."artistId" = ar.id
                     JOIN "Track" t ON t."albumId" = a.id
-                    WHERE (
-                        (ar.genres IS NOT NULL AND EXISTS (
-                            SELECT 1 FROM jsonb_array_elements_text(ar.genres::jsonb) AS g(genre)
-                            WHERE LOWER(g.genre) LIKE ${"%" + genreValue + "%"}
-                        ))
-                        OR
-                        (ar."userGenres" IS NOT NULL AND EXISTS (
-                            SELECT 1 FROM jsonb_array_elements_text(ar."userGenres"::jsonb) AS ug(genre)
-                            WHERE LOWER(ug.genre) LIKE ${"%" + genreValue + "%"}
-                        ))
+                    WHERE EXISTS (
+                        -- An edited genre list replaces the enriched one.
+                        SELECT 1 FROM jsonb_array_elements_text(
+                            CASE WHEN jsonb_typeof(ar."userGenres"::jsonb) = 'array'
+                                      AND jsonb_array_length(ar."userGenres"::jsonb) > 0
+                                 THEN ar."userGenres"::jsonb
+                                 WHEN jsonb_typeof(ar.genres::jsonb) = 'array' THEN ar.genres::jsonb
+                                 ELSE '[]'::jsonb END
+                        ) AS g(genre)
+                        WHERE LOWER(g.genre) LIKE ${"%" + genreValue + "%"}
                     )
                     LIMIT ${limitNum * 2}
                 `;
