@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { useDialog } from "@/hooks/useDialog";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
+import { DialogPortal } from "@/components/ui/DialogPortal";
 
 interface PlaylistSelectorProps {
     isOpen: boolean;
@@ -162,6 +163,7 @@ export function PlaylistSelector({
     if (!isOpen) return null;
 
     return (
+        <DialogPortal>
         <div
             className="fixed inset-0 bg-black/80 flex items-center justify-center z-(--z-modal) p-4 transition-opacity duration-200"
             onClick={onClose}
@@ -338,5 +340,6 @@ export function PlaylistSelector({
                 </div>
             </div>
         </div>
+        </DialogPortal>
     );
 }

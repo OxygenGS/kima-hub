@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
 import { localizeRelease } from "@/lib/i18n/release-copy";
+import { DialogPortal } from "@/components/ui/DialogPortal";
 
 interface ReleaseLink {
     label: string;
@@ -408,6 +409,7 @@ export function WhatsNewWindow({
     const pageBody = opened ? page(opened) : openKey === NEEDS ? needsPage : note;
 
     return (
+        <DialogPortal>
         <div
             className="fixed inset-0 z-(--z-modal) flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-6 animate-fade-soft"
             role="dialog"
@@ -487,6 +489,7 @@ export function WhatsNewWindow({
                 </footer>
             </div>
         </div>
+        </DialogPortal>
     );
 }
 

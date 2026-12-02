@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { useDialog } from "@/hooks/useDialog";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
+import { DialogPortal } from "@/components/ui/DialogPortal";
 
 interface ConfirmDialogProps {
     isOpen: boolean;
@@ -63,6 +64,7 @@ export function ConfirmDialog({
     };
 
     return (
+        <DialogPortal>
         <div
             className="fixed inset-0 bg-black/75 flex items-center justify-center z-(--z-modal) p-4 transition-opacity duration-200"
             onClick={onClose}
@@ -116,5 +118,6 @@ export function ConfirmDialog({
                 </div>
             </div>
         </div>
+        </DialogPortal>
     );
 }

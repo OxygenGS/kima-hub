@@ -36,12 +36,13 @@ vi.mock("@/lib/notify", () => ({
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
+// The dialog is portalled to document.body, so queries look there rather than in host.
 let host: HTMLDivElement;
 let root: Root;
 const onClose = vi.fn();
 
 function moodButton(text: string): HTMLButtonElement {
-    const button = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(text));
+    const button = [...document.body.querySelectorAll("button")].find((b) => b.textContent?.includes(text));
     if (!button) throw new Error(`Missing mood button: ${text}`);
     return button;
 }
@@ -90,18 +91,18 @@ describe("Mood Mixer EN/NL UI", () => {
         localStorage.setItem("kima-hub-language", "nl");
         await render();
 
-        expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-modal")).toBe("true");
-        expect(host.textContent).toContain("Stemmingsmix");
-        expect(host.textContent).toContain("Kies je sfeer");
+        expect(document.body.querySelector('[role="dialog"]')?.getAttribute("aria-modal")).toBe("true");
+        expect(document.body.textContent).toContain("Stemmingsmix");
+        expect(document.body.textContent).toContain("Kies je sfeer");
         expect(moodButton("Opgewekt").title).toBe("Vrolijk en opbeurend");
         expect(moodButton("Energiek").disabled).toBe(true);
-        expect(host.querySelector('button[aria-label="Sluiten"]')).not.toBeNull();
+        expect(document.body.querySelector('button[aria-label="Sluiten"]')).not.toBeNull();
 
         await switchLanguage("en");
-        expect(host.textContent).toContain("Mood Mixer");
-        expect(host.textContent).toContain("Pick your vibe");
+        expect(document.body.textContent).toContain("Mood Mixer");
+        expect(document.body.textContent).toContain("Pick your vibe");
         expect(moodButton("Upbeat").title).toBe("Bright & uplifting");
-        expect(host.querySelector('button[aria-label="Close"]')).not.toBeNull();
+        expect(document.body.querySelector('button[aria-label="Close"]')).not.toBeNull();
         expect(mocks.getMix).not.toHaveBeenCalled();
         expect(mocks.saveMix).not.toHaveBeenCalled();
     });
@@ -116,7 +117,7 @@ describe("Mood Mixer EN/NL UI", () => {
         ]);
         await render();
         expect(moodButton("Energiek").title).toBe("Nog niet geanalyseerd — 1.234 nummers worden nog geanalyseerd");
-        expect(host.textContent).toContain("Sfeeranalyse loopt nog voor 1.234 nummers");
+        expect(document.body.textContent).toContain("Sfeeranalyse loopt nog voor 1.234 nummers");
         await switchLanguage("en");
         expect(moodButton("Energetic").title).toContain("tracks still being analysed");
 
