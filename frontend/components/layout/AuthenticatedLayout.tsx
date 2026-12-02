@@ -14,7 +14,7 @@ import { CommandPaletteHost } from "@/components/command-palette/CommandPaletteH
 import { PlayerModeWrapper } from "../player/PlayerModeWrapper";
 import { ActivityPanel } from "./ActivityPanel";
 import { UnifiedPanel } from "./UnifiedPanel";
-import { GalaxyBackground } from "../ui/GalaxyBackground";
+import { NowPlayingGlow } from "./NowPlayingGlow";
 import { GradientSpinner } from "../ui/GradientSpinner";
 import { ReactNode } from "react";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
@@ -117,7 +117,8 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                     >
                         {t("Skip to main content")}
                     </a>
-                    <div className="h-screen bg-[var(--bg-primary)] overflow-hidden flex flex-col">
+                    <div className="relative h-screen bg-surface-0 overflow-hidden flex flex-col">
+                        <NowPlayingGlow at="70% 0%" />
                         <MediaControlsHandler />
                     <WhatsNewGate />
                         <CommandPaletteHost />
@@ -134,18 +135,16 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                             onTabChange={activityPanel.setActiveTab}
                         />
 
-                        {/* Main content area with rounded corners */}
                         <main
                             id="main-content"
                             tabIndex={-1}
-                            className="flex-1 bg-gradient-to-b from-[var(--bg-hover)] via-[var(--bg-primary)] to-[var(--bg-primary)] mx-2 mb-2 rounded-lg overflow-y-auto relative focus:outline-none"
+                            className="relative flex-1 overflow-y-auto focus:outline-none"
                             style={{
                                 marginTop: "calc(var(--topbar-h) + var(--standalone-safe-area-top, 0px))",
                                 marginBottom: "calc(var(--nav-h) + var(--standalone-safe-area-bottom, 0px))",
                             }}
                         >
-                            <GalaxyBackground />
-                            <div className="h-full">{children}</div>
+                            <div className="relative h-full">{children}</div>
                         </main>
 
                         {/* Mini Player - fixed, positioned above bottom nav */}
@@ -166,30 +165,38 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                 >
                     {t("Skip to main content")}
                 </a>
+                {/* Sidebar on the left at full height; the right column holds the
+                    utility bar, the page, the activity panel and the player dock. */}
                 <div
-                    className="h-screen bg-[var(--bg-primary)] overflow-hidden flex flex-col"
-                    style={{ paddingTop: "calc(64px + var(--titlebar-height, 0px))" }}
+                    className="h-screen bg-surface-0 overflow-hidden flex"
+                    style={{ paddingTop: "var(--titlebar-height, 0px)" }}
                 >
                     <MediaControlsHandler />
                     <WhatsNewGate />
                     <CommandPaletteHost />
-                    <TopBar />
-                    <div className="flex-1 flex gap-2 p-2 pt-0 overflow-hidden">
-                        <Sidebar />
-                        <main
-                            id="main-content"
-                            tabIndex={-1}
-                            className="flex-1 bg-gradient-to-b from-[var(--bg-hover)] via-[var(--bg-primary)] to-[var(--bg-primary)] rounded-lg overflow-y-auto relative focus:outline-none"
-                        >
-                            {pathname !== "/vibe" && <GalaxyBackground />}
-                            {children}
-                        </main>
-                        <UnifiedPanel
-                            isOpen={activityPanel.isOpen}
-                            onToggle={activityPanel.toggle}
-                        />
+                    <Sidebar />
+                    <div className="relative flex min-w-0 flex-1 flex-col">
+                        {pathname !== "/vibe" && <NowPlayingGlow />}
+                        <div className="relative z-(--z-raised)">
+                            <TopBar />
+                        </div>
+                        <div className="relative flex min-h-0 flex-1 gap-2 pr-2">
+                            <main
+                                id="main-content"
+                                tabIndex={-1}
+                                className="relative flex-1 overflow-y-auto focus:outline-none"
+                            >
+                                {children}
+                            </main>
+                            <UnifiedPanel
+                                isOpen={activityPanel.isOpen}
+                                onToggle={activityPanel.toggle}
+                            />
+                        </div>
+                        <div className="relative">
+                            <UniversalPlayer />
+                        </div>
                     </div>
-                    <UniversalPlayer />
                 </div>
             </PlayerModeWrapper>
         );

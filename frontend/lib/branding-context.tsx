@@ -73,6 +73,29 @@ export function brandingBackgroundTextContrast(backgroundHex: string): number {
         (Math.min(background, foreground) + 0.05);
 }
 
+function contrastRatio(a: string, b: string): number {
+    const la = relativeLuminance(a);
+    const lb = relativeLuminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * Accent-tinted text (active navigation, eyebrows, selected chips) that stays
+ * readable: the accent lightened toward white until it reaches WCAG AA
+ * (4.5:1) on the strongest accent tint over the page background. Bright
+ * accents stay close to themselves; dark accents are lifted.
+ */
+export function brandTextColor(accent: string, background: string): string {
+    const tintedSurface = mixHex(background, accent, 0.24);
+    for (let step = 7; step <= 20; step++) {
+        const candidate = mixHex(accent, "#ffffff", step * 0.05);
+        if (contrastRatio(candidate, tintedSurface) >= 4.5 && contrastRatio(candidate, background) >= 4.5) {
+            return candidate;
+        }
+    }
+    return "#ffffff";
+}
+
 function applyTheme(branding: InstanceBranding) {
     const root = document.documentElement;
     const accent = branding.accentColor;
@@ -83,6 +106,7 @@ function applyTheme(branding: InstanceBranding) {
     root.style.setProperty("--color-brand-light", mixHex(accent, "#ffffff", 0.20));
     root.style.setProperty("--color-brand-dark", mixHex(accent, "#000000", 0.18));
     root.style.setProperty("--color-brand-contrast", brandContrastColor(accent));
+    root.style.setProperty("--color-brand-text", brandTextColor(accent, background));
 
     root.style.setProperty("--bg-primary", background);
     root.style.setProperty("--bg-secondary", mixHex(background, "#ffffff", 0.025));
@@ -138,8 +162,13 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     return <BrandingContext.Provider value={value}>{children}</BrandingContext.Provider>;
 }
 
+const FALLBACK_CONTEXT: BrandingContextValue = {
+    branding: DEFAULT_BRANDING,
+    refreshBranding: async () => {},
+};
+
+/** Outside a BrandingProvider (isolated renders, error boundaries) the
+ * defaults apply instead of crashing the navigation chrome. */
 export function useBranding(): BrandingContextValue {
-    const context = useContext(BrandingContext);
-    if (!context) throw new Error("useBranding must be used within BrandingProvider");
-    return context;
+    return useContext(BrandingContext) ?? FALLBACK_CONTEXT;
 }

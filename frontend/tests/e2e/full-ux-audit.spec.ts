@@ -102,6 +102,7 @@ test.describe("Route Health", () => {
             { path: "/collection?tab=tracks", name: "Tracks Tab" },
             { path: "/search", name: "Search" },
             { path: "/queue", name: "Queue" },
+            { path: "/studio", name: "Studio" },
             { path: "/settings", name: "Settings" },
             { path: "/discover", name: "Discover" },
             { path: "/releases", name: "Releases" },

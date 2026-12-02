@@ -47,11 +47,12 @@ const subscribeToken = (listener: () => void) => {
     return () => window.removeEventListener(TOKEN_EVENT, listener);
 };
 
-/** The host's party controls on the Queue page: start, QR link, live requests, end. */
-export function PartyPanel() {
+/** The host's party controls (Queue page and the Studio Party tile): start, QR link,
+ * live requests, end. `embedded` drops the outer card for a Studio tile and opens it. */
+export function PartyPanel({ embedded = false }: { embedded?: boolean } = {}) {
     const { t, locale } = useLanguage();
     const queryClient = useQueryClient();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(embedded);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
@@ -145,7 +146,7 @@ export function PartyPanel() {
         new Date(iso).toLocaleTimeString(locale === "nl" ? "nl-NL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
 
     return (
-        <section className="mb-4 rounded-xl border border-white/10 bg-[var(--bg-secondary)]" aria-labelledby="party-panel-title">
+        <section className={embedded ? "-mx-4" : "mb-4 rounded-xl border border-white/10 bg-[var(--bg-secondary)]"} aria-labelledby="party-panel-title">
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}

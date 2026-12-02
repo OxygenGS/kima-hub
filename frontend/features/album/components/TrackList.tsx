@@ -103,7 +103,7 @@ const TrackRow = memo(
                 )}
                 style={
                     ((isPlaying
-                        ? { "--i": index, borderLeftColor: colors?.vibrant || "#fca200" }
+                        ? { "--i": index, borderLeftColor: colors?.vibrant || "var(--color-brand)" }
                         : { "--i": index }) as unknown) as React.CSSProperties
                 }
                 {...doubleTapProps}

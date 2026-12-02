@@ -1,17 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import {
-    Home,
-    Search,
-    Settings,
-    RefreshCw,
-    Power,
-    Menu,
-    Bell,
-} from "lucide-react";
+import { Search, RefreshCw, Menu, Bell, Command } from "lucide-react";
 import { ActivityPanelToggle } from "./ActivityPanel";
 import { cn } from "@/lib/cn";
 import { api } from "@/lib/api";
@@ -21,20 +12,28 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
 import { useActivityPanelOpen } from "@/hooks/useActivityPanel";
 import { useIsRecent } from "@/hooks/useIsRecent";
-import { useAuth } from "@/lib/auth-context";
 import { APP_VERSION } from "@/lib/version";
 import { openWhatsNew } from "@/components/whats-new/WhatsNewGate";
-import { KimaMark } from "@/components/ui/KimaMark";
 import { ConnectButton } from "@/components/player/ConnectButton";
+import { IconButton } from "@/components/ui/IconButton";
 import { useLanguage } from "@/lib/i18n/language-context";
+import type { Locale } from "@/lib/i18n/translations";
+import { FOCUS_SEARCH_EVENT, openPaletteOrSearch } from "@/lib/command-palette-trigger";
 
 const scanEnded = (status?: string) => status === "completed" || status === "failed";
+const LOCALES: Locale[] = ["en", "nl"];
 
+/**
+ * Desktop: the utility bar above the page (search on the left; What's new,
+ * language, library sync and the activity panel on the right). Settings and
+ * sign-out live in the sidebar's account area.
+ * Mobile/tablet: the fixed header with the drawer menu, search, the command
+ * palette slot, Kima Connect and notifications.
+ */
 export function TopBar() {
     const pathname = usePathname();
-    const { t } = useLanguage();
+    const { t, locale, setLocale } = useLanguage();
     const router = useRouter();
-    const { logout } = useAuth();
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
     const isMobileOrTablet = isMobile || isTablet;
@@ -110,14 +109,6 @@ export function TopBar() {
         }
     };
 
-    const handleLogout = async () => {
-        try {
-            await logout();
-        } catch {
-            notify.error(t("Failed to logout"));
-        }
-    };
-
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (searchQuery.trim()) {
@@ -172,7 +163,8 @@ export function TopBar() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname]); // Only re-run when pathname changes
 
-    // Global "/" keyboard shortcut to focus search
+    // "/" opens the command palette; while no palette handles the event the
+    // search field takes focus (the same fallback the palette triggers use).
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -181,219 +173,123 @@ export function TopBar() {
                     return;
                 }
                 e.preventDefault();
-                searchInputRef.current?.focus();
+                openPaletteOrSearch();
             }
         };
+        const focusSearch = () => searchInputRef.current?.focus();
         document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
+        window.addEventListener(FOCUS_SEARCH_EVENT, focusSearch);
+        return () => {
+            document.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener(FOCUS_SEARCH_EVENT, focusSearch);
+        };
     }, []);
+
+    const searchField = (placeholder: string) => (
+        <form onSubmit={handleSearch} role="search" className="min-w-0 flex-1">
+            <div className="relative" data-tv-section="search-input">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={placeholder}
+                    aria-label={t("Search")}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    className="h-11 w-full rounded-pill border border-hairline bg-white/[0.05] pl-11 pr-4 text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] hover:bg-white/[0.07] focus:border-[var(--brand-ring)] focus:bg-white/[0.07] [&::-webkit-search-cancel-button]:hidden"
+                />
+            </div>
+        </form>
+    );
+
+    if (isMobileOrTablet) {
+        return (
+            <header
+                className="fixed left-0 right-0 top-0 z-(--z-header) flex items-center gap-1.5 normal-case border-b border-hairline bg-[var(--surface-glass)] px-3 backdrop-blur-xl"
+                style={{
+                    height: "calc(var(--topbar-h) + var(--standalone-safe-area-top, 0px))",
+                    paddingTop: "var(--standalone-safe-area-top, 0px)",
+                }}
+            >
+                <IconButton
+                    label={t("Open menu")}
+                    variant="surface"
+                    icon={<Menu className="h-5 w-5" aria-hidden="true" />}
+                    onClick={() => window.dispatchEvent(new CustomEvent("toggle-mobile-menu"))}
+                />
+                {searchField(t("Search..."))}
+                {/* Command palette slot (mobile): features/command-palette opens on this event. */}
+                <IconButton
+                    label={t("Search or jump to…")}
+                    icon={<Command className="h-[18px] w-[18px]" aria-hidden="true" />}
+                    onClick={openPaletteOrSearch}
+                    data-command-palette-trigger
+                />
+                <ConnectButton placement="below" className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]" />
+                <IconButton
+                    label={t("Notifications")}
+                    aria-expanded={isActivityPanelOpen}
+                    aria-controls="activity-panel-mobile"
+                    icon={<Bell className="h-5 w-5" aria-hidden="true" />}
+                    onClick={() => window.dispatchEvent(new CustomEvent("toggle-activity-panel"))}
+                />
+            </header>
+        );
+    }
+
+    const syncLabel = isPolling
+        ? t("Library scan in progress")
+        : hasActiveDownloads
+            ? `${downloadStatus.activeDownloads.length} ${t("downloads in progress")}`
+            : hasPendingUploads
+                ? `${pendingDownloads.length} ${t("downloads starting")}`
+                : t("Sync library");
 
     return (
         <header
-            className="fixed top-0 left-0 right-0 bg-black flex items-center px-3 z-(--z-header) pwa-titlebar-drag"
-            style={{
-                height: isMobileOrTablet
-                    ? "calc(var(--topbar-h) + var(--standalone-safe-area-top, 0px))"
-                    : "calc(64px + var(--titlebar-height, 0px))",
-                paddingTop: isMobileOrTablet
-                    ? "var(--standalone-safe-area-top, 0px)"
-                    : "var(--titlebar-height, 0px)",
-            }}
+            className="flex shrink-0 items-center gap-4 px-6 normal-case pwa-titlebar-drag lg:px-8"
+            style={{ height: "var(--utility-bar-h)" }}
         >
-            {/* Mobile/Tablet Layout: Hamburger + Home + Search + Bell */}
-            {isMobileOrTablet ? (
-                <>
-                    <button
-                        onClick={() => {
-                            window.dispatchEvent(
-                                new CustomEvent("toggle-mobile-menu")
-                            );
-                        }}
-                        className="w-11 h-11 flex items-center justify-center bg-[var(--bg-secondary)] border border-[var(--border-interactive)] rounded-md text-white hover:bg-[var(--bg-tertiary)] transition-colors duration-200 mr-2 flex-shrink-0"
-                        aria-label={t("Open menu")}
-                    >
-                        <Menu className="w-5 h-5" />
-                    </button>
+            <div className="w-full max-w-md">{searchField(t("What do you want to play?"))}</div>
 
-                    <Link
-                        href="/"
-                        className={cn(
-                                "w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 mr-2",
-                            pathname === "/"
-                                ? "bg-white text-black"
-                                : "bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-white"
-                        )}
-                        aria-label={t("Home")}
-                        title={t("Home")}
-                    >
-                        <Home className="w-5 h-5" />
-                    </Link>
-
-                    <form onSubmit={handleSearch} className="flex-1 min-w-0">
-                        <div
-                            className="relative"
-                            data-tv-section="search-input"
-                        >
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" />
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={t("Search...")}
-                                aria-label={t("Search")}
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                tabIndex={0}
-                                className="w-full h-11 pl-10 pr-3 bg-[var(--bg-hover)] hover:bg-[#242424] border-2 border-transparent focus:border-white/20 rounded-full text-sm text-white placeholder-gray-400 transition-all duration-200 outline-none"
-                            />
-                        </div>
-                    </form>
-
-                    <ConnectButton placement="below" className="w-11 h-11 flex items-center justify-center text-[var(--text-secondary)] hover:text-white transition-colors duration-200 ml-2 flex-shrink-0" />
-
-                    <button
-                        onClick={() => {
-                            window.dispatchEvent(
-                                new CustomEvent("toggle-activity-panel")
-                            );
-                        }}
-                        aria-expanded={isActivityPanelOpen}
-                        aria-controls="activity-panel-mobile"
-                        className="w-11 h-11 flex items-center justify-center text-[var(--text-secondary)] hover:text-white transition-colors duration-200 ml-2 flex-shrink-0 relative"
-                        aria-label={t("Notifications")}
-                        title={t("Notifications")}
-                    >
-                        <Bell className="w-5 h-5" />
-                    </button>
-                </>
-            ) : (
-                <>
-                    <div className="w-72 flex items-center px-2">
-                        <Link
-                            href="/"
-                            className="flex items-center gap-2 group"
-                        >
-                            <KimaMark size={32} className="group-hover:scale-105 transition-transform" />
-                        </Link>
+            <div className="ml-auto flex items-center gap-1" data-utility-cluster>
+                <button
+                    type="button"
+                    onClick={openWhatsNew}
+                    aria-label={`${t("What’s new in")} v${APP_VERSION}`}
+                    title={`${t("What’s new in")} v${APP_VERSION}`}
+                    className="mr-1 inline-flex h-8 items-center rounded-pill border border-hairline bg-white/[0.04] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-brand-fg focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                    v{APP_VERSION}
+                </button>
+                <div role="group" aria-label={t("Language")} className="mr-1 flex rounded-pill border border-hairline bg-white/[0.04] p-0.5">
+                    {LOCALES.map((code) => (
                         <button
+                            key={code}
                             type="button"
-                            onClick={openWhatsNew}
-                            aria-label={`${t("What’s new in")} v${APP_VERSION}`}
-                            title={`${t("What’s new in")} v${APP_VERSION}`}
-                            className="ml-2 px-1.5 py-0.5 text-micro font-medium text-brand/80 bg-brand/[0.06] rounded border border-brand/25 transition-colors hover:text-brand hover:bg-brand/10 hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand"
-                        >
-                            v{APP_VERSION}
-                        </button>
-                    </div>
-
-                    {/* Center - Home & Search */}
-                    <div className="flex-1 flex items-center justify-center gap-3 max-w-3xl mx-auto">
-                        <Link
-                            href="/"
+                            lang={code}
+                            aria-pressed={locale === code}
+                            onClick={() => setLocale(code)}
                             className={cn(
-                                "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0",
-                                pathname === "/"
-                                    ? "bg-white text-black"
-                                    : "bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-white hover:scale-105"
+                                "h-7 min-w-9 rounded-pill px-2 text-xs font-bold uppercase transition-colors focus-visible:outline-2 focus-visible:outline-brand",
+                                locale === code ? "bg-brand-tint text-brand-fg" : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
                             )}
-                            aria-label={t("Home")}
-                            title={t("Home")}
                         >
-                            <Home className="w-6 h-6" />
-                        </Link>
-
-                        <form
-                            onSubmit={handleSearch}
-                            className="flex-1 max-w-md"
-                        >
-                            <div
-                                className="relative"
-                                data-tv-section="search-input"
-                            >
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-secondary)]" />
-                                <input
-                                    ref={searchInputRef}
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) =>
-                                        setSearchQuery(e.target.value)
-                                    }
-                                    placeholder={t("What do you want to play?")}
-                                    aria-label={t("Search")}
-                                    autoCapitalize="none"
-                                    autoCorrect="off"
-                                    tabIndex={0}
-                                    className="w-full h-12 pl-12 pr-4 bg-[var(--bg-hover)] hover:bg-[#242424] border-2 border-transparent focus:border-white/20 rounded-full text-sm text-white placeholder-gray-400 transition-all duration-200 outline-none"
-                                />
-                            </div>
-                        </form>
-                    </div>
-
-                    {/* Right - Sync & Settings */}
-                    <div className="w-72 flex items-center justify-end gap-2 px-2">
-                        <button
-                            onClick={handleSync}
-                            disabled={isPolling}
-                            aria-label={
-                                isPolling
-                                    ? t("Library scan in progress")
-                                    : hasActiveDownloads
-                                    ? `${downloadStatus.activeDownloads.length} ${t("downloads in progress")}`
-                                    : hasPendingUploads
-                                    ? `${pendingDownloads.length} ${t("downloads starting")}`
-                                    : t("Sync library")
-                            }
-                            className={cn(
-                                "flex items-center gap-2 px-3 h-11 rounded-full transition-all duration-200 text-sm font-medium",
-                                isPolling
-                                    ? "bg-white/10 text-[var(--text-muted)] cursor-not-allowed"
-                                    : hasActiveDownloads
-                                    ? "text-brand"
-                                    : "bg-[var(--bg-primary)] text-white hover:bg-white/20"
-                            )}
-                            title={
-                                isPolling
-                                    ? t("Library scan in progress...")
-                                    : hasActiveDownloads
-                                    ? `${downloadStatus.activeDownloads.length} ${t("downloads in progress")}`.toLowerCase()
-                                    : hasPendingUploads
-                                    ? `${pendingDownloads.length} ${t("downloads starting...")}`
-                                    : t("Sync library")
-                            }
-                        >
-                            <RefreshCw
-                                className={cn(
-                                    "w-4 h-4",
-                                    (isPolling || hasActiveDownloads) &&
-                                        "animate-spin"
-                                )}
-                            />
+                            {code}
                         </button>
-                        <ActivityPanelToggle />
-                        <Link
-                            href="/settings"
-                            className={cn(
-                                "w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200",
-                                pathname === "/settings"
-                                    ? "bg-white text-black"
-                                    : "text-[var(--text-secondary)] hover:text-white"
-                            )}
-                            aria-label={t("Settings")}
-                            title={t("Settings")}
-                        >
-                            <Settings className="w-5 h-5" />
-                        </Link>
-                        <button
-                            onClick={handleLogout}
-                            className="w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 text-danger-light hover:brightness-125"
-                            aria-label={t("Logout")}
-                            title={t("Logout")}
-                        >
-                            <Power className="w-5 h-5" />
-                        </button>
-                    </div>
-                </>
-            )}
+                    ))}
+                </div>
+                <IconButton
+                    label={syncLabel}
+                    onClick={handleSync}
+                    disabled={isPolling}
+                    className={cn(hasActiveDownloads && "text-brand-fg")}
+                    icon={<RefreshCw className={cn("h-[18px] w-[18px]", (isPolling || hasActiveDownloads) && "motion-safe:animate-spin")} aria-hidden="true" />}
+                />
+                <ActivityPanelToggle />
+            </div>
         </header>
     );
 }

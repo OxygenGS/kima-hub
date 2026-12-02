@@ -20,6 +20,7 @@ import { DiscoverSettingsTab } from "@/components/activity/DiscoverSettingsTab";
 import { api } from "@/lib/api";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
+import { AreaHub } from "@/components/layout/AreaHub";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { openActivityPanel, setActivityPanelTab } from "@/hooks/useActivityPanel";
 
@@ -189,6 +190,7 @@ export default function DiscoverWeeklyPage() {
                 />
 
                 <div className="page-shell pb-32">
+                    <AreaHub area="discover" className="mb-10" />
                     {playlist && playlist.tracks.length > 0 ? (
                             <div className="section-stack">
                                 <section>

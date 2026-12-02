@@ -70,14 +70,16 @@ interface DjEntry {
 interface Preview { omittedCount: number; entries: DjEntry[]; }
 const MAX_TRACKS = 60;
 
-export function DjStudio({ queue, currentIndex, onPlay }: {
+export function DjStudio({ queue, currentIndex, onPlay, embedded = false }: {
     queue: readonly Track[];
     currentIndex: number;
     onPlay: (tracks: Track[]) => void;
+    /** Inside a Studio dialog: no outer card, controls open from the start. */
+    embedded?: boolean;
 }) {
     const { locale } = useLanguage();
     const nl = locale === "nl";
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(embedded);
     const [style, setStyle] = useState<Style>("smooth");
     const [preview, setPreview] = useState<{ source: string; style: Style; result: Preview } | null>(null);
     const [pending, setPending] = useState(false);
@@ -115,8 +117,8 @@ export function DjStudio({ queue, currentIndex, onPlay }: {
     }
 
     return (
-        <section className="mb-4 rounded-xl border border-brand/20 bg-[var(--bg-secondary)] p-4" aria-label="DJ Studio">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className={embedded ? undefined : "mb-4 rounded-xl border border-brand/20 bg-[var(--bg-secondary)] p-4"} aria-label="DJ Studio">
+            {!embedded && <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-lg font-semibold">DJ Studio</h2>
                     <p className="text-sm text-[var(--text-secondary)]">
@@ -126,8 +128,8 @@ export function DjStudio({ queue, currentIndex, onPlay }: {
                 <Button size="sm" variant="secondary" onClick={() => setOpen(v => !v)} aria-expanded={open}>
                     {open ? (nl ? "Sluiten" : "Close") : (nl ? "Set voorbereiden" : "Prepare set")}
                 </Button>
-            </div>
-            {open && <div className="mt-4 space-y-4">
+            </div>}
+            {open && <div className={embedded ? "space-y-4" : "mt-4 space-y-4"}>
                 <p className="text-sm text-[var(--text-secondary)]">
                     {nl ? "Gebruikt maximaal 60 nummers vanaf het geselecteerde nummer. Voorbereiden verandert niets aan de huidige wachtrij. Bekijk hier de metingen. Activeer beatgestuurde crossfade in Sound Lab om tijdens het afspelen een actueel timingadvies te gebruiken. Geen tempo- of frasesynchronisatie." : "Uses up to 60 tracks from the selected track onward. Preparing does not change your queue. Review measurements here. Enable beat-guided crossfade in Sound Lab to use fresh timing advice during playback. No tempo or phrase synchronization."}
                 </p>

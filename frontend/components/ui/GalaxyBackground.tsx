@@ -1,48 +1,26 @@
 "use client";
 
-/** A fixed gradient behind the page, tinted by `primaryColor` when given. */
+/** A fixed gradient behind the page, tinted by `primaryColor` (any CSS colour,
+ * default the instance accent). */
 
 interface GalaxyBackgroundProps {
-    /** Background tint color. */
+    /** Background tint colour; defaults to var(--color-brand). */
     primaryColor?: string;
 }
 
-export function GalaxyBackground({ primaryColor }: GalaxyBackgroundProps = {}) {
-    const hexToRgb = (hex: string) => {
-        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-        return result ? {
-            r: parseInt(result[1], 16),
-            g: parseInt(result[2], 16),
-            b: parseInt(result[3], 16)
-        } : null;
-    };
-
-    const baseColor = primaryColor ? hexToRgb(primaryColor) : null;
-
+export function GalaxyBackground({ primaryColor = "var(--color-brand)" }: GalaxyBackgroundProps = {}) {
+    const tint = (percent: number) => `color-mix(in oklab, ${primaryColor} ${percent}%, transparent)`;
     return (
         <div
+            aria-hidden="true"
             className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
-            style={{
-                willChange: 'auto',
-                transform: 'translateZ(0)',
-            }}
+            style={{ willChange: "auto", transform: "translateZ(0)" }}
         >
-            {baseColor ? (
-                <>
-                    <div
-                        className="absolute inset-0 bg-gradient-to-t to-transparent"
-                        style={{
-                            backgroundImage: `linear-gradient(to top, rgba(${baseColor.r}, ${baseColor.g}, ${baseColor.b}, 0.15), rgba(${baseColor.r}, ${baseColor.g}, ${baseColor.b}, 0.05), transparent)`
-                        }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
-                </>
-            ) : (
-                <>
-                    <div className="absolute inset-0 bg-gradient-to-t from-purple-950/15 via-purple-950/5 to-transparent" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
-                </>
-            )}
+            <div
+                className="absolute inset-0"
+                style={{ backgroundImage: `linear-gradient(to top, ${tint(15)}, ${tint(5)}, transparent)` }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
         </div>
     );
 }
