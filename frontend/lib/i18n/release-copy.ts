@@ -49,6 +49,37 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.31.0
+    "1.31.0": {
+        "titles": {
+            "Kima Hub 1.31.0 \u2014 A new look": "Kima Hub 1.31.0 \u2014 Een nieuwe look"
+        },
+        "summaries": {
+            "A redesigned app: calm dark design in your own Branding color, simpler navigation, a Studio area, quick search with \u2318K and a new player.": "Een vernieuwde app: rustig donker ontwerp in je eigen Branding-kleur, eenvoudigere navigatie, een Studio-gebied, snel zoeken met \u2318K en een nieuwe speler."
+        },
+        "items": {
+            "fork.131.look": {
+                "title": "Een rustiger, modern ontwerp in jouw kleur",
+                "summary": "Bijna zwarte vlakken met \u00e9\u00e9n accentkleur die je Branding-instellingen volgt.",
+                "body": "De hele app gebruikt nu \u00e9\u00e9n consistente set vlakken, randen en afgeronde hoeken. De accentkleur overal, ook in de nieuwe speler en Studio, komt uit de kleur die je kiest in de Branding-instellingen, en de speler toont alleen een zachte gloed van de huidige albumhoes."
+            },
+            "fork.131.nav": {
+                "title": "Eenvoudigere navigatie en snel zoeken",
+                "summary": "Home, Bibliotheek, Ontdekken en Studio, plus een opdrachtpalet.",
+                "body": "De zijbalk en de tabbalk op mobiel hebben nu vier duidelijke onderdelen: Home, Bibliotheek, Ontdekken en Studio. Druk overal op \u2318K of Ctrl+K (of /) om muziek te zoeken of direct een actie te kiezen, zoals Feestmodus starten of Sound Lab openen."
+            },
+            "fork.131.studio": {
+                "title": "Studio: alle geluid- en DJ-tools bij elkaar",
+                "summary": "Sound Lab, overgangen, DJ Studio en Feestmodus op \u00e9\u00e9n plek.",
+                "body": "De equalizer en nachtmodus, Auto DJ-overgangen, DJ Studio en Feestmodus zitten niet meer verstopt in menu's. Het nieuwe Studio-gebied toont ze naast elkaar, met hun huidige status."
+            },
+            "fork.131.player": {
+                "title": "Nieuwe speler en Nu afspelen",
+                "summary": "Een zwevende speler met Studio-knoppen en een Nu afspelen-scherm met tabbladen.",
+                "body": "De speler op desktop zweeft boven de pagina en heeft snelknoppen voor Sound Lab, Auto DJ, Feestmodus, de wachtrij en apparaten. Nu afspelen heeft de tabbladen Wachtrij, Songtekst, Geluid en DJ en toont de volgende overgang. Op telefoons is de minispeler kleiner en heeft Nu afspelen snelknoppen voor de wachtrij, songtekst, geluid en Auto DJ."
+            }
+        }
+    },
     // release-candidate:1.30.0
     "1.30.0": {
         "titles": {

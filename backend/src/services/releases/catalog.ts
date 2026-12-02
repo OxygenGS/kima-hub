@@ -101,6 +101,67 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.31.0
+    {
+        "version": "1.31.0",
+        "title": "Kima Hub 1.31.0 \u2014 A new look",
+        "summary": "A redesigned app: calm dark design in your own Branding color, simpler navigation, a Studio area, quick search with \u2318K and a new player.",
+        "date": "2026-12-02",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.131.look",
+                "title": "A calmer, modern design in your color",
+                "summary": "Near-black surfaces with one accent color that follows your Branding settings.",
+                "body": "The whole app uses one consistent set of surfaces, borders and rounded corners. The accent color everywhere, including the new player and Studio, comes from the color you choose in Branding settings, and the player shows only a faint glow from the current album art.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.131.nav",
+                "title": "Simpler navigation and quick search",
+                "summary": "Home, Library, Discover and Studio, plus a command palette.",
+                "body": "The sidebar and the mobile tab bar now have four clear areas: Home, Library, Discover and Studio. Press \u2318K or Ctrl+K (or /) anywhere to search music or jump straight to an action such as starting Party mode or opening Sound Lab.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.131.studio",
+                "title": "Studio: all sound and DJ tools together",
+                "summary": "Sound Lab, transitions, DJ Studio and Party mode in one place.",
+                "body": "The equalizer and night mode, Auto DJ transitions, DJ Studio and Party mode are no longer hidden in menus. The new Studio area shows them side by side with their current state.",
+                "links": [
+                    {
+                        "label": "Open Studio",
+                        "href": "/studio"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.131.player",
+                "title": "New player and Now Playing",
+                "summary": "A floating player with Studio buttons and a Now Playing view with tabs.",
+                "body": "The desktop player floats above the page and has quick buttons for Sound Lab, Auto DJ, Party mode, the queue and devices. Now Playing has Queue, Lyrics, Sound and DJ tabs and shows the next transition. On phones the mini player is smaller and Now Playing has quick buttons for the queue, lyrics, sound and Auto DJ.",
+                "links": [
+                    {
+                        "label": "Open Studio",
+                        "href": "/studio"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.30.0
     {
         "version": "1.30.0",

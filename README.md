@@ -56,6 +56,8 @@ Three database migrations are included (metadata cleanup, a database setting and
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.30.0`
 
+**Unpublished release candidate:** [v1.31.0](CHANGELOG.md) — redesigned interface, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.30.0.
+
 
 
 

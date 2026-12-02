@@ -1,5 +1,28 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.31.0 — release preparation (unpublished)
+
+Kima Hub v1.31.0 is a frontend redesign. There are no database migrations and no API changes.
+
+### Design system
+- New surface, border, radius and brand-tint tokens with matching Tailwind utilities and shared primitives (Surface, Chip, IconButton, Toggle, AmbientGlow).
+- Every accent is derived from the Branding accent color at runtime; a guard test rejects hard-coded accent colors outside the Branding defaults.
+
+### Navigation
+- Sidebar and mobile tab bar reduced to Home, Library, Discover and Studio, with playlists and settings in the sidebar.
+- Command palette (⌘K / Ctrl+K or /) for music search and actions, with keyboard navigation and a search fallback.
+
+### Studio
+- New `/studio` area with Sound Lab, transitions (Auto DJ), DJ Studio and Party mode tiles; the queue page links to it.
+
+### Player
+- Floating desktop dock with Sound Lab popover, Auto DJ toggle, Party mode status, queue and devices.
+- Now Playing with faint album-art glow and accessible Queue / Lyrics / Sound / DJ tabs, including a next-transition label.
+- Mobile: smaller floating mini player above the tab bar, and Now Playing chips that open the same panels in a sheet.
+
+### Upgrade
+- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.30.0 — released 2026-12-02
 
 Kima Hub v1.30.0 is a quality release driven by measured audits of the frontend, backend and codebase. No checks were removed. The stable image is `ghcr.io/oxygengs/kima-hub:v1.30.0` for native AMD64 and ARM64.
