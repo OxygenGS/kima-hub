@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronDown, Music2, Play, Pause, Loader2, RefreshCw, X } from "lucide-react";
+import { ChevronLeft, ChevronUp, Music2, Play, Pause, Loader2, RefreshCw, X } from "lucide-react";
 import { usePlayerControls } from "@/hooks/usePlayerControls";
 import { useMediaInfo } from "@/hooks/useMediaInfo";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -57,46 +57,6 @@ export function MobilePlayer() {
     return (
         <section className={styles.shell} aria-label={t("Now Playing")} data-mobile-player>
             <div className={styles.card} {...swipe}>
-                <div className={styles.progress} aria-hidden="true">
-                    <span style={{ width: `${boundedProgress(progress)}%` }} />
-                </div>
-                <div className={styles.row}>
-                    <button type="button" className={styles.cover} onClick={() => setPlayerMode("overlay")}
-                        aria-label={t("Expand player")} title={t("expand to full screen")}>{artwork}</button>
-                    <div className={styles.metadata}>
-                        <button type="button" className={styles.details} onClick={() => setPlayerMode("overlay")}
-                            aria-label={`${t("Expand player")}: ${title}`}>
-                            <span className={styles.title} title={title}>{title}</span>
-                            <span className={styles.subtitle} title={subtitle}>
-                                {audioError ? t("Tap retry to reconnect") : subtitle}
-                            </span>
-                        </button>
-                        <PlayCountLine trackId={playbackType === "track" ? currentTrack?.id : null} className={styles.count} />
-                    </div>
-                    <div className={styles.controls} data-player-command role="group" aria-label={t("Playback controls")}>
-                        <VibeToggleButton unavailable={playbackType !== "track"} hideWhenUnavailable
-                            className={styles.button} iconClassName="w-5 h-5"
-                            idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />
-                        <button type="button" className={`${styles.button} ${styles.play}`} data-error={!!audioError}
-                            onClick={audioError ? resumeWithGesture : isPlaying ? pause : resumeWithGesture}
-                            aria-label={label} title={t(audioError ? "retry playback" : isBuffering ? "buffering..." : isPlaying ? "pause" : "play")}>
-                            {audioError ? <RefreshCw size={21} aria-hidden="true" />
-                                : isBuffering ? <Loader2 size={21} className={styles.spinner} aria-hidden="true" />
-                                : isPlaying ? <Pause size={21} fill="currentColor" aria-hidden="true" />
-                                : <Play size={21} fill="currentColor" aria-hidden="true" />}
-                        </button>
-                    </div>
-                </div>
-                <div className={styles.footer} data-player-command>
-                    <span className={styles.status} data-playing={isPlaying && !audioError && !isBuffering}>
-                        <span aria-hidden="true" />{audioError ? t("Playback Error") : isBuffering ? t("Buffering...")
-                            : isPlaying ? t("Now Playing") : t("Paused")}
-                    </span>
-                    <button type="button" className={styles.options} onClick={() => setShowTools(!showTools)}
-                        aria-expanded={showTools} aria-label={t("Player options")}>
-                        <ChevronDown size={16} aria-hidden="true" />
-                    </button>
-                </div>
                 {showTools && <div className={styles.menu} data-player-command>
                     {playbackType === "audiobook" && <AudiobookSpeedSelect compact />}
                     <button type="button" onClick={() => changeMode("minimized")}>
@@ -106,6 +66,40 @@ export function MobilePlayer() {
                         <X size={16} aria-hidden="true" />{t("Dismiss player")}
                     </button>}
                 </div>}
+                <div className={styles.row}>
+                    <button type="button" className={styles.cover} onClick={() => setPlayerMode("overlay")}
+                        aria-label={t("Expand player")} title={t("expand to full screen")}>{artwork}</button>
+                    <div className={styles.metadata}>
+                        <button type="button" className={styles.details} onClick={() => setPlayerMode("overlay")}
+                            aria-label={`${t("Expand player")}: ${title}`}>
+                            <span className={styles.title} title={title}>{title}</span>
+                            <span className={styles.subtitle} title={subtitle} data-error={!!audioError || undefined}>
+                                {audioError ? t("Tap retry to reconnect") : subtitle}
+                            </span>
+                        </button>
+                        <PlayCountLine trackId={playbackType === "track" ? currentTrack?.id : null} className={styles.count} />
+                    </div>
+                    <div className={styles.controls} data-player-command role="group" aria-label={t("Playback controls")}>
+                        <VibeToggleButton unavailable={playbackType !== "track"} hideWhenUnavailable
+                            className={`${styles.button} ${styles.vibe}`} iconClassName="w-5 h-5"
+                            idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />
+                        <button type="button" className={`${styles.button} ${styles.play}`} data-error={!!audioError}
+                            onClick={audioError ? resumeWithGesture : isPlaying ? pause : resumeWithGesture}
+                            aria-label={label} title={t(audioError ? "retry playback" : isBuffering ? "buffering..." : isPlaying ? "pause" : "play")}>
+                            {audioError ? <RefreshCw size={20} aria-hidden="true" />
+                                : isBuffering ? <Loader2 size={20} className={styles.spinner} aria-hidden="true" />
+                                : isPlaying ? <Pause size={20} fill="currentColor" aria-hidden="true" />
+                                : <Play size={20} fill="currentColor" aria-hidden="true" />}
+                        </button>
+                        <button type="button" className={`${styles.button} ${styles.options}`} onClick={() => setShowTools(!showTools)}
+                            aria-expanded={showTools} aria-label={t("Player options")} title={t("Player options")}>
+                            <ChevronUp size={18} aria-hidden="true" />
+                        </button>
+                    </div>
+                </div>
+                <div className={styles.progress} aria-hidden="true">
+                    <span style={{ width: `${boundedProgress(progress)}%` }} />
+                </div>
             </div>
         </section>
     );

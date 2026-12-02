@@ -65,6 +65,10 @@ describe("colours follow Settings > Branding", () => {
             "components/ui/Chip.tsx", "components/ui/Toggle.tsx", "components/ui/IconButton.tsx", "components/ui/AmbientGlow.tsx",
             "components/layout/DesktopNavigation.module.css", "components/layout/BottomNavigation.tsx", "components/layout/Sidebar.tsx",
             "features/studio/SoundLabTile.tsx", "features/studio/TransitionsTile.tsx",
+            "components/player/FullPlayer.tsx", "components/player/PlayerDock.module.css",
+            "components/player/OverlayPlayer.tsx", "components/player/OverlayPlayer.module.css",
+            "components/player/MobilePlayer.tsx", "components/player/MobilePlayer.module.css",
+            "components/player/PlayerStudioPanels.tsx",
         ];
         for (const file of files) {
             const source = readFileSync(join(FRONTEND, file), "utf8");

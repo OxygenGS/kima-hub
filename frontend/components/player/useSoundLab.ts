@@ -2,14 +2,31 @@
 
 import { useSyncExternalStore } from "react";
 import { useAudioController } from "@/lib/audio-controller-context";
-import { DEFAULT_SOUND_LAB, supportsSoundLab } from "@/lib/sound-lab-session";
+import { DEFAULT_SOUND_LAB, supportsSoundLab, type SoundLabStatus } from "@/lib/sound-lab-session";
 import { SOUND_PRESETS, sanitizeSoundLab, type SoundLabSettings, type SoundPreset } from "@/lib/sound-lab-policy";
+import type { TranslationKey } from "@/lib/i18n/translations";
 
 const noopSubscribe = () => () => {};
 const defaultSnapshot = () => DEFAULT_SOUND_LAB;
 const serverSupport = () => false;
 
 export const SOUND_LAB_PRESETS: SoundPreset[] = ["flat", "bass", "voice", "warm", "custom"];
+export const SOUND_LAB_PRESET_LABEL: Record<SoundPreset, TranslationKey> = {
+    flat: "Flat",
+    bass: "Bass",
+    voice: "Voice",
+    warm: "Warm",
+    custom: "Custom",
+};
+export const SOUND_LAB_STATUS_LABEL: Record<SoundLabStatus, TranslationKey> = {
+    off: "Off — original player",
+    starting: "Activating audio chain…",
+    active: "Sound Lab active",
+    bypass: "Bypass active",
+    unsupported: "Unavailable on this device",
+    interrupted: "Audio interrupted — resume manually",
+    failed: "Audio chain unavailable — reload the page if needed",
+};
 export const SOUND_LAB_BANDS = ["lowDb", "midDb", "highDb"] as const;
 export const TRANSITION_OPTIONS = [0, 2, 4, 6, 8, "auto"] as const;
 export type TransitionOption = (typeof TRANSITION_OPTIONS)[number];

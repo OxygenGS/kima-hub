@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
     pause: vi.fn(), resume: vi.fn(), previous: vi.fn(), next: vi.fn(),
     back: vi.fn(), forward: vi.fn(), shuffle: vi.fn(), repeat: vi.fn(), mute: vi.fn(),
     volumeChange: vi.fn(), mode: vi.fn(), lyrics: vi.fn(), seek: vi.fn(),
+    soundLabel: null as string | null, autoDj: false, transitionsReady: true, party: false,
+    toggleAutoDj: vi.fn(), setPreset: vi.fn(), apply: vi.fn(),
 }));
 // Kima Connect has its own authenticated-player tests; transport tests stay presentation-only.
 vi.mock("@/components/player/ConnectButton", () => ({ ConnectButton: () => null }));
@@ -34,6 +36,13 @@ vi.mock("@/features/stats/PlayCountLine", () => ({ PlayCountLine: () => null }))
 vi.mock("@/components/player/SleepTimer", () => ({ SleepTimer: () => <span data-sleep-timer /> }));
 vi.mock("@/components/player/KeyboardShortcutsTooltip", () => ({ KeyboardShortcutsTooltip: () => <span data-shortcuts /> }));
 vi.mock("@/components/player/VibeToggleButton", () => ({ VibeToggleButton: ({ unavailable }: { unavailable: boolean }) => <button type="button" data-vibe disabled={unavailable} /> }));
+// Studio state comes from the Sound Lab session, audio state and the party query; the dock only presents it.
+vi.mock("@/components/player/usePlayerStudio", () => ({ usePlayerStudio: () => ({
+    soundLabel: state.soundLabel, soundActive: !!state.soundLabel, autoDjActive: state.autoDj,
+    transitionsReady: state.transitionsReady, toggleAutoDj: state.toggleAutoDj, partyActive: state.party, nextTransition: null,
+    sound: { supported: true, session: {}, status: "active", controlsDisabled: false, apply: state.apply, setPreset: state.setPreset,
+        settings: { enabled: true, preset: state.soundLabel ? "bass" : "flat", lowDb: 0, midDb: 0, highDb: 0, nightMode: false } },
+}) }));
 vi.mock("@/components/player/SeekSlider", () => ({ SeekSlider: ({ onSeek, canSeek }: { onSeek: (time: number) => void; canSeek: boolean }) => <button type="button" data-seek disabled={!canSeek} onClick={() => onSeek(120)} /> }));
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -43,7 +52,8 @@ function render() { act(() => root.render(<FullPlayer />)); }
 function button(label: string) { return host.querySelector(`button[aria-label="${translate(state.locale, label)}"]`) as HTMLButtonElement; }
 beforeEach(() => {
     vi.clearAllMocks();
-    Object.assign(state, { locale: "en", hasMedia: true, isPlaying: false, isBuffering: false, audioError: false, playbackType: "track", isMuted: false, volume: .5, isShuffle: false, repeatMode: "off", operation: "idle", isLyricsActive: false });
+    Object.assign(state, { locale: "en", hasMedia: true, isPlaying: false, isBuffering: false, audioError: false, playbackType: "track", isMuted: false, volume: .5, isShuffle: false, repeatMode: "off", operation: "idle", isLyricsActive: false,
+        soundLabel: null, autoDj: false, transitionsReady: true, party: false });
     host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
@@ -98,5 +108,44 @@ describe("desktop dock preserves playback contracts", () => {
         expect(button("Play").getAttribute("aria-label")).toBe("Afspelen");
         expect(host.querySelector('a[href="/album/original"]')).toBe(album);
         expect(state.resume).not.toHaveBeenCalled(); expect(state.mode).not.toHaveBeenCalled();
+    });
+});
+
+describe("dock Studio quick buttons", () => {
+    const studio = (key: string) => host.querySelector(`[data-dock-studio="${key}"]`) as HTMLElement;
+    it("groups Sound Lab, Auto DJ, Party, Queue and devices in one labelled row", () => {
+        render(); const row = host.querySelector("[data-dock-studio-row]")!;
+        expect(row.getAttribute("role")).toBe("group");
+        expect(row.querySelector('button[aria-label="Sound Lab"]')).not.toBeNull();
+        expect(row.querySelector('button[aria-label="Auto DJ"]')).not.toBeNull();
+        expect(row.querySelector('a[href="/studio#party"]')?.getAttribute("aria-label")).toBe("Party mode");
+        expect(row.querySelector('a[href="/queue"]')).not.toBeNull();
+    });
+    it("toggles Auto DJ through the Sound Lab session and announces its state", () => {
+        render(); expect(button("Auto DJ").getAttribute("aria-pressed")).toBe("false");
+        act(() => button("Auto DJ").click()); expect(state.toggleAutoDj).toHaveBeenCalledOnce();
+        state.autoDj = true; render(); expect(button("Auto DJ").getAttribute("aria-pressed")).toBe("true");
+        state.transitionsReady = false; render(); expect(button("Auto DJ").disabled).toBe(true);
+        expect(button("Auto DJ").title).toContain("Sound Lab");
+    });
+    it("shows the active sound profile and opens a popover that Escape closes", () => {
+        state.soundLabel = "Bass"; render();
+        const trigger = studio("sound") as HTMLButtonElement;
+        expect(trigger.getAttribute("aria-label")).toBe("Sound Lab: Bass"); expect(trigger.dataset.active).toBe("true");
+        expect(trigger.textContent).toBe("Bass"); expect(trigger.getAttribute("aria-expanded")).toBe("false");
+        act(() => trigger.click()); expect(trigger.getAttribute("aria-expanded")).toBe("true");
+        const popover = host.querySelector('[role="dialog"]')!; expect(trigger.getAttribute("aria-controls")).toBe(popover.id);
+        act(() => (popover.querySelector('button[aria-pressed="false"]') as HTMLButtonElement).click());
+        expect(state.setPreset).toHaveBeenCalledOnce(); expect(popover.querySelector('a[href="/studio"]')).not.toBeNull();
+        act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+        expect(host.querySelector('[role="dialog"]')).toBeNull(); expect(document.activeElement).toBe(trigger);
+        expect(state.pause).not.toHaveBeenCalled(); expect(state.resume).not.toHaveBeenCalled();
+    });
+    it("marks a running party and translates the quick buttons", () => {
+        state.party = true; state.locale = "nl"; render();
+        const party = studio("party"); expect(party.dataset.active).toBe("true");
+        expect(party.getAttribute("aria-label")).toBe("Feestmodus staat aan");
+        expect(button("Sound Lab")).not.toBeNull(); expect(button("Queue")).toBeNull();
+        expect(host.querySelector('a[aria-label="Wachtrij"]')).not.toBeNull();
     });
 });

@@ -5,29 +5,11 @@ import { Chip } from "@/components/ui/Chip";
 import { Surface } from "@/components/ui/Surface";
 import { Toggle } from "@/components/ui/Toggle";
 import { VolumeLevelingToggle } from "@/components/player/VolumeLevelingToggle";
-import { SOUND_LAB_BANDS, SOUND_LAB_PRESETS, useSoundLab } from "@/components/player/useSoundLab";
+import { SOUND_LAB_BANDS, SOUND_LAB_PRESETS, SOUND_LAB_PRESET_LABEL as PRESET_LABEL, SOUND_LAB_STATUS_LABEL as STATUS_LABEL, useSoundLab } from "@/components/player/useSoundLab";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationKey } from "@/lib/i18n/translations";
-import type { SoundLabStatus } from "@/lib/sound-lab-session";
-import type { SoundPreset } from "@/lib/sound-lab-policy";
 
-const PRESET_LABEL: Record<SoundPreset, TranslationKey> = {
-    flat: "Flat",
-    bass: "Bass",
-    voice: "Voice",
-    warm: "Warm",
-    custom: "Custom",
-};
 const BAND_LABEL: TranslationKey[] = ["Low · 120 Hz", "Mid · 1 kHz", "High · 6 kHz"];
-const STATUS_LABEL: Record<SoundLabStatus, TranslationKey> = {
-    off: "Off — original player",
-    starting: "Activating audio chain…",
-    active: "Sound Lab active",
-    bypass: "Bypass active",
-    unsupported: "Unavailable on this device",
-    interrupted: "Audio interrupted — resume manually",
-    failed: "Audio chain unavailable — reload the page if needed",
-};
 
 /** The three EQ gains as a smooth curve; ±6 dB fills the height. */
 function EqCurve({ low, mid, high, label }: { low: number; mid: number; high: number; label: string }) {

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Isolated browser fixture, not app artwork. */
 import React, { useEffect, useState, type ComponentProps } from "react";
-import { AudioWaveform, Timer } from "lucide-react";
+import { AudioWaveform, Cast, Timer } from "lucide-react";
 import { translate } from "../../../lib/i18n/translations";
 
 const art = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#15343a"/><stop offset="1" stop-color="#a1603c"/></linearGradient></defs><path fill="url(#g)" d="M0 0h600v600H0z"/><circle cx="300" cy="280" r="150" fill="#dfb978"/><path d="M0 350 180 220 390 430 600 280V600H0Z" fill="#182d33"/><text x="38" y="62" fill="#f4e4c8" font-size="24" letter-spacing="6" font-family="sans-serif">SLOW LIGHT</text><text x="38" y="550" fill="#f4e4c8" font-size="15" letter-spacing="3" font-family="sans-serif">SYNTHETIC TEST ARTWORK</text></svg>`;
@@ -9,6 +9,8 @@ export const defaults = {
     subtitle: "Paper Satellites", cover: `data:image/svg+xml,${encodeURIComponent(art)}` as string | null,
     hasMedia: true, playing: true, buffering: false, error: false, mobile: true, tablet: false,
     lyrics: false, shuffled: false, repeat: "off", operation: "idle", progress: 35,
+    // Studio state: a running Sound Lab chain, its profile and transition, and party mode.
+    soundStatus: "active", soundPreset: "flat", nightMode: false, autoDj: false, crossfade: 0, party: false,
 };
 export const state = { ...defaults };
 export const calls: string[] = [];
@@ -26,6 +28,9 @@ export function usePlayerControls() { return {
     seek: (time: number) => calls.push(`seek:${time}`), skipForward: (time: number) => calls.push(`forward:${time}`),
     skipBackward: (time: number) => calls.push(`back:${time}`), toggleShuffle: () => calls.push("shuffle"),
     toggleRepeat: () => calls.push("repeat"),
+    // Desktop dock only.
+    volume: 0.7, isMuted: false, queue: [], currentIndex: 0,
+    setVolume: (value: number) => calls.push(`volume:${value}`), toggleMute: () => calls.push("mute"),
 }; }
 export function useMediaInfo() { return { hasMedia: state.hasMedia, title: state.title, subtitle: state.subtitle,
     coverUrl: state.cover, mediaLink: "/album/fixture", artistLink: "/artist/fixture" }; }
@@ -47,8 +52,10 @@ export function SeekSlider({ onSeek }: { onSeek: (time: number) => void }) { ret
 export function VibeToggleButton({ unavailable, hideWhenUnavailable, className }: { unavailable: boolean; hideWhenUnavailable?: boolean; className?: string }) {
     return unavailable && hideWhenUnavailable ? null : <button type="button" className={className} disabled={unavailable} aria-label="Vibe"><AudioWaveform size={20} /></button>;
 }
-// Connect is tested independently; this isolated player fixture has no signed-in user or API.
-export function ConnectButton() { return null; }
+// Connect is tested independently; this isolated fixture shows only its trigger (no signed-in user or API).
+export function ConnectButton({ className }: { className?: string }) {
+    return <button type="button" className={className} aria-label="Kima Connect"><Cast size={18} /></button>;
+}
 export function SleepTimer() {
     const [open, setOpen] = useState(false);
     useEffect(() => {
@@ -60,3 +67,52 @@ export function SleepTimer() {
         {open && <div role="dialog" aria-label="Timer options" style={{ position: "absolute", bottom: "100%", width: 160, padding: 16, background: "#232323", borderRadius: 12 }}><button type="button" onClick={() => setOpen(false)}>15 min</button></div>}
     </div>;
 }
+
+// --- Studio fixtures: Sound Lab session, queue, party ---------------------------------------
+const swatch = (a: string, b: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#g)" d="M0 0h96v96H0z"/></svg>`)}`;
+const track = (id: string, title: string, artist: string, duration: number, cover: string) =>
+    ({ id, title, artist: { name: artist }, album: { title: "Synthetic album", coverArt: cover }, duration });
+const queue = [
+    track("q0", "Morning Static", "Paper Satellites", 201, swatch("#3a4a5c", "#c9a27a")),
+    track("q1", "Harbour Lights", "Low Orbit", 187, swatch("#1f3b3a", "#86b3a5")),
+    track("fixture-track", "Night Transit", "Paper Satellites", 240, swatch("#15343a", "#a1603c")),
+    track("q3", "Glass Rooms", "The Quiet Hours", 224, swatch("#2c2540", "#b58bb0")),
+    track("q4", "Northern Line", "Low Orbit", 199, swatch("#1d2b3f", "#7c9cc4")),
+    track("q5", "Signal Fires", "Paper Satellites", 263, swatch("#3e2a1e", "#d29a63")),
+    track("q6", "Late Arrivals", "Field Notes", 178, swatch("#22303a", "#9fb1a0")),
+    track("q7", "Soft Machines", "The Quiet Hours", 245, swatch("#2a2a2a", "#a3a3a3")),
+];
+export function useAudioState() {
+    return { queue, currentIndex: 2, isShuffle: state.shuffled, shuffleIndices: [] as number[],
+        repeatMode: state.repeat as "off" | "one" | "all", playbackType: state.type };
+}
+export function useAudioControls() { return { playTracks: (_tracks: unknown[], index: number) => calls.push(`play:${index}`) }; }
+export function getNextTrackInfo(list: typeof queue, index: number) { return list[index + 1] ? { ...list[index + 1], index: index + 1 } : null; }
+export function useQuery() { return { data: { party: state.party ? { id: "fixture-party" } : null, requests: [] } }; }
+export const partyApi = { current: async () => ({ party: null, requests: [] }) };
+export const api = { getCoverArtUrl: (id: string) => id };
+
+const PRESETS: Record<string, [number, number, number]> = { flat: [0, 0, 0], bass: [4, -1, 0], voice: [-3, 3, 1], warm: [2, 0, -2] };
+const listeners = new Set<() => void>();
+let snapshot = makeSnapshot();
+function makeSnapshot() {
+    const [lowDb, midDb, highDb] = PRESETS[state.soundPreset] ?? [0, 0, 0];
+    return {
+        settings: { enabled: state.soundStatus === "active", preset: state.soundPreset, lowDb, midDb, highDb, nightMode: state.nightMode },
+        status: state.soundStatus, crossfadeSeconds: state.autoDj ? 4 : state.crossfade, beatGuided: false,
+        autoDj: state.autoDj, beatTimingStatus: "idle",
+    };
+}
+const emit = () => listeners.forEach((listener) => listener());
+const soundLab = {
+    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    getSnapshot: () => snapshot,
+    apply: async (settings: typeof snapshot.settings) => { calls.push(`sound:${settings.preset}`); snapshot = { ...snapshot, settings }; emit(); },
+    setCrossfadeSeconds: (seconds: number) => { calls.push(`crossfade:${seconds}`); snapshot = { ...snapshot, crossfadeSeconds: seconds, autoDj: false }; emit(); },
+    setAutoDj: () => { calls.push("autodj"); snapshot = { ...snapshot, crossfadeSeconds: 4, autoDj: true }; emit(); },
+    setBeatGuided: (beatGuided: boolean) => { snapshot = { ...snapshot, beatGuided }; emit(); },
+    readPeak: () => 0,
+};
+export function resetSoundLab() { snapshot = makeSnapshot(); emit(); }
+const controller = { soundLab, subscribeVolumeLeveling: () => () => {}, getVolumeLeveling: () => true, setVolumeLeveling: () => {} };
+export function useAudioController() { return controller; }

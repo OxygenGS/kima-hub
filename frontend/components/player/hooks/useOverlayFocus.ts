@@ -27,7 +27,7 @@ export function useOverlayFocus(open: boolean, surface: RefObject<HTMLDivElement
             const items = Array.from(root.querySelectorAll<HTMLElement>(
                 'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])',
             )).filter((node) => node.getClientRects().length > 0 &&
-                !node.closest('[hidden], [aria-hidden="true"]'));
+                !node.closest('[hidden], [aria-hidden="true"], [inert]'));
             const first = items[0];
             const last = items[items.length - 1];
             if (!first) { event.preventDefault(); root.focus(); return; }

@@ -2571,6 +2571,17 @@ export const dutch: Record<TranslationKey, string> = {
     "Optional overlap at natural song boundaries. Foreground only.": "Optionele overlap bij een natuurlijke nummerovergang. Alleen op de voorgrond.",
     "Ambient glow": "Sfeergloed",
     "A faint glow behind pages, tinted by the cover of what is playing (or your accent colour). 0% turns it off. Saved in this browser.": "Een zachte gloed achter de pagina's, gekleurd door de hoes van wat er speelt (of je accentkleur). 0% zet hem uit. Bewaard in deze browser.",
+    "Sound": "Geluid",
+    "DJ": "DJ",
+    "Crossfade": "Crossfade",
+    "Next transition": "Volgende overgang",
+    "Open full queue": "Volledige wachtrij openen",
+    "Nothing queued after this track.": "Na dit nummer staat niets in de wachtrij.",
+    "Player panels": "Spelerpanelen",
+    "Close panel": "Paneel sluiten",
+    "Party mode is on": "Feestmodus staat aan",
+    "Choose something to listen to": "Kies iets om te luisteren",
+    "Your music": "Jouw muziek",
 };
 
 /**

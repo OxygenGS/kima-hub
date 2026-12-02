@@ -101,7 +101,8 @@ const AudioControlsContext = createContext<
     AudioControlsContextType | undefined
 >(undefined);
 
-function getNextTrackInfo(
+/** The track that plays after the current one (shuffle and repeat aware), or null. */
+export function getNextTrackInfo(
     queue: Track[],
     currentIndex: number,
     isShuffle: boolean,
