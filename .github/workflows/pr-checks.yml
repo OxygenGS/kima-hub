@@ -144,6 +144,9 @@ jobs:
 
             - name: Validate Prisma schema, typecheck and build backend
               working-directory: backend
+              # Prisma requires a syntactically valid URL; nothing connects to it.
+              env:
+                  DATABASE_URL: postgresql://test:test@localhost:5435/isolated
               run: |
                   npm ci
                   npx prisma validate
