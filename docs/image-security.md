@@ -2,7 +2,27 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.29.1 — current published release (2 December 2026)
+## v1.30.0 — current published release (2 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46931157194) passed on source commit `b6d2e5539e68d15e19504b23b097067ce294474f`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46932912426) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46932934748) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.30.0`.
+
+| Native v1.30.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 471 | 17 | 0 |
+| linux/arm64 | 470 | 17 | 0 |
+
+Image findings and the CRITICAL advisory list are identical to v1.29.1. Application-level hardening in this release:
+
+- **Server-side fetches:** the cover-art proxy, cover colors, audiobook covers, stored artwork downloads and podcast feeds, streams and downloads now validate every redirect hop against private and special-purpose address ranges, with deadlines and byte caps. Previously only the first URL was checked and redirects were followed, so an authenticated user could reach internal addresses through the cover proxy or a podcast enclosure. DNS rebinding between validation and connection remains a residual risk.
+- **Authorization:** Soulseek connect/disconnect, enrichment POSTs, Audiobookshelf sync and image-backfill/scan status now require an administrator.
+- **Dependencies:** Next.js 16.4.6 resolves four moderate advisories; no HIGH/CRITICAL advisories remain in either npm lockfile.
+- **OpenSubsonic credentials:** verified password checks are cached in memory for at most 5 minutes under a process-random HMAC key, are never logged, are dropped on password or token-version changes, and cannot bypass an exhausted guess limit.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/46931157194) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.30.0)
+
+## Historical: v1.29.1 — published 2 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46901037497) passed on source commit `42b80ee7d9285d1b145a35317ee4a47c8ae5edde`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46904296243) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46904365770) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.29.1`.
 

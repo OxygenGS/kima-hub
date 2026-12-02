@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.30.0 — release preparation (unpublished)
+## OxygenGS fork v1.30.0 — released 2026-12-02
 
-Kima Hub v1.30.0 is a quality release driven by measured audits of the frontend, backend and codebase. No checks were removed.
+Kima Hub v1.30.0 is a quality release driven by measured audits of the frontend, backend and codebase. No checks were removed. The stable image is `ghcr.io/oxygengs/kima-hub:v1.30.0` for native AMD64 and ARM64.
 
 ### Security
 - Cover-art proxy, cover colors, audiobook covers, stored artwork downloads and podcast feeds/streams/downloads now validate every redirect hop against private and special-purpose ranges, with deadlines and byte caps (covers 15 MB, feeds 20 MB). Tests use a real redirecting stub server.
@@ -36,6 +36,7 @@ Kima Hub v1.30.0 is a quality release driven by measured audits of the frontend,
 
 ### Upgrade
 - Three additive or data-normalizing migrations (blank metadata overrides to null, JIT off, two indexes). Preserve the complete `/data` volume and media mounts, and verify a cold backup and independent restore before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46931157194), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46932912426) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46932934748) succeeded with the same 471 HIGH / 17 CRITICAL (AMD64) and 470 HIGH / 17 CRITICAL (ARM64) image findings as v1.29.1 and zero scanner-listed fixes.
 
 ## OxygenGS fork v1.29.1 — released 2026-12-02
 
