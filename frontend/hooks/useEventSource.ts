@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { searchResultStore } from "@/lib/search-result-store";
 import { api, getApiBaseUrl } from "@/lib/api";
 import { PARTY_ACCEPTED_EVENT, PARTY_CHANGED_EVENT } from "@/lib/party";
+import { setLiveConnected } from "@/lib/live-connection";
 
 /** In proxy mode this is "", so events go through the streaming route in app/api/events. */
 function getSSEBaseUrl(): string {
@@ -193,6 +194,7 @@ export function useEventSource() {
                             void queryClient.invalidateQueries({ queryKey: ["party", "current"] });
                             break;
                         case "connected":
+                            setLiveConnected(true);
                             // Only refetch on reconnect (not initial connect) to avoid
                             // duplicate requests when queries were just fetched on mount.
                             if (reconnectAttemptsRef.current > 0) {
@@ -228,6 +230,7 @@ export function useEventSource() {
             es.onerror = () => {
                 // Ignore a delayed error from a stream already replaced.
                 if (eventSourceRef.current !== es) return;
+                setLiveConnected(false);
                 es.close();
                 eventSourceRef.current = null;
                 scheduleReconnect();
@@ -243,6 +246,7 @@ export function useEventSource() {
 
         return () => {
             mounted = false;
+            setLiveConnected(false);
             reconnectAttemptsRef.current = 0;
             if (reconnectTimeoutRef.current) {
                 clearTimeout(reconnectTimeoutRef.current);

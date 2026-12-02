@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAudio } from "@/lib/audio-context";
+import { useAudioPlayback } from "@/lib/audio-playback-context";
 import { useIsTV } from '@/lib/tv-utils';
 
 /** Let focused controls, accessibility widgets and browser key combinations win.
@@ -27,7 +28,6 @@ export function useKeyboardShortcuts() {
     next,
     previous,
     seek,
-    currentTime,
     setVolume,
     volume,
     toggleMute,
@@ -37,6 +37,9 @@ export function useKeyboardShortcuts() {
     currentAudiobook,
     currentPodcast,
   } = useAudio();
+  const { getCurrentTime } = useAudioPlayback();
+  const getCurrentTimeRef = useRef(getCurrentTime);
+  useEffect(() => { getCurrentTimeRef.current = getCurrentTime; }, [getCurrentTime]);
 
   const isPlayingRef = useRef(isPlaying);
   useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
@@ -56,8 +59,6 @@ export function useKeyboardShortcuts() {
   const seekRef = useRef(seek);
   useEffect(() => { seekRef.current = seek; }, [seek]);
 
-  const currentTimeRef = useRef(currentTime);
-  useEffect(() => { currentTimeRef.current = currentTime; }, [currentTime]);
 
   const setVolumeRef = useRef(setVolume);
   useEffect(() => { setVolumeRef.current = setVolume; }, [setVolume]);
@@ -103,14 +104,14 @@ export function useKeyboardShortcuts() {
           if (playbackType === 'track' || playbackType === 'audiobook' || playbackType === 'podcast') {
             e.preventDefault();
             const duration = currentTrackRef.current?.duration || currentAudiobookRef.current?.duration || currentPodcastRef.current?.duration || 0;
-            seekRef.current(Math.min(currentTimeRef.current + 10, duration));
+            seekRef.current(Math.min(getCurrentTimeRef.current() + 10, duration));
           }
           break;
 
         case 'arrowleft': // Left arrow - Seek backward 10s
           if (playbackType === 'track' || playbackType === 'audiobook' || playbackType === 'podcast') {
             e.preventDefault();
-            seekRef.current(Math.max(currentTimeRef.current - 10, 0));
+            seekRef.current(Math.max(getCurrentTimeRef.current() - 10, 0));
           }
           break;
 

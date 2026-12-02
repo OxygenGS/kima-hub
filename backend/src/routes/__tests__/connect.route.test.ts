@@ -24,12 +24,14 @@ const mockCreateHandoff = jest.fn();
 const mockIncomingHandoff = jest.fn();
 const mockOutgoingHandoff = jest.fn();
 const mockTransitionHandoff = jest.fn();
+const mockHeartbeatHandoffs = jest.fn();
 jest.mock("../../services/connectHandoff", () => ({
     MAX_HANDOFF_TRACKS: 50,
     createConnectHandoff: (...args: unknown[]) => mockCreateHandoff(...args),
     getIncomingConnectHandoff: (...args: unknown[]) => mockIncomingHandoff(...args),
     getOutgoingConnectHandoff: (...args: unknown[]) => mockOutgoingHandoff(...args),
     transitionConnectHandoff: (...args: unknown[]) => mockTransitionHandoff(...args),
+    getHeartbeatHandoffs: (...args: unknown[]) => mockHeartbeatHandoffs(...args),
     HandoffUnavailableError: class HandoffUnavailableError extends Error {},
     HandoffBusyError: class HandoffBusyError extends Error {},
     HandoffStateError: class HandoffStateError extends Error {},
@@ -57,6 +59,7 @@ beforeEach(() => {
     mockIncomingHandoff.mockResolvedValue(null);
     mockOutgoingHandoff.mockResolvedValue(null);
     mockTransitionHandoff.mockResolvedValue("started");
+    mockHeartbeatHandoffs.mockResolvedValue({ incoming: null, outgoing: null });
 });
 
 describe("Kima Connect API", () => {
@@ -90,6 +93,22 @@ describe("Kima Connect API", () => {
             id: A, name: "Phone", status: "playing", trackTitle: "Song",
         }).expect(200);
         expect(mockPulse).toHaveBeenCalledWith("alice", expect.objectContaining({ id: A }));
+    });
+
+    it("folds this device's incoming and outgoing transfer into the heartbeat answer", async () => {
+        const incoming = { id: B, status: "pending", targetDeviceId: A, sourceDeviceId: B };
+        mockHeartbeatHandoffs.mockResolvedValueOnce({ incoming, outgoing: null });
+        const res = await request(app).post("/api/connect/heartbeat").set("x-test-user", "alice").send({
+            id: A, name: "Phone", status: "idle", trackTitle: null,
+        }).expect(200);
+        expect(res.body).toEqual({ command: null, ttlSeconds: 45, handoffs: { incoming, outgoing: null } });
+        expect(mockHeartbeatHandoffs).toHaveBeenCalledWith("alice", A);
+        expect(res.headers["cache-control"]).toBe("private, no-store");
+        // The separate endpoints remain for older clients.
+        await request(app).get("/api/connect/handoffs/incoming/" + A).set("x-test-user", "alice").expect(200);
+        await request(app).get("/api/connect/handoffs/outgoing/" + A).set("x-test-user", "alice").expect(200);
+        expect(mockIncomingHandoff).toHaveBeenCalledWith("alice", A);
+        expect(mockOutgoingHandoff).toHaveBeenCalledWith("alice", A);
     });
 
     it("rejects unknown commands, cross-account targets and stale players", async () => {

@@ -19,9 +19,15 @@ type AudioStateState = { currentTrack: TrackIdRef | null };
 const PlaybackCtx = createContext<PlaybackState>({});
 const AudioCtx = createContext<AudioStateState>({ currentTrack: null });
 
-vi.mock("@/lib/audio-playback-context", () => ({
-    useAudioPlayback: () => useContext(PlaybackCtx),
-}));
+// The playhead comes from its own store (see playback-time-isolation); these
+// tests only need it at 0.
+vi.mock("@/lib/audio-playback-context", () => {
+    const timeStore = { get: () => 0, set: () => undefined, subscribe: () => () => undefined };
+    return {
+        useAudioPlayback: () => useContext(PlaybackCtx),
+        usePlaybackTimeStore: () => timeStore,
+    };
+});
 
 vi.mock("@/lib/audio-state-context", () => ({
     useAudioState: () => useContext(AudioCtx),

@@ -20,6 +20,8 @@ const audio = vi.hoisted(() => ({
     currentPodcast: null,
 }));
 vi.mock("@/lib/audio-context", () => ({ useAudio: () => audio }));
+// The playhead is read on demand from the playback context, not from useAudio.
+vi.mock("@/lib/audio-playback-context", () => ({ useAudioPlayback: () => ({ getCurrentTime: () => audio.currentTime }) }));
 vi.mock("@/lib/tv-utils", () => ({ useIsTV: () => false }));
 
 import { useKeyboardShortcuts } from "../useKeyboardShortcuts";

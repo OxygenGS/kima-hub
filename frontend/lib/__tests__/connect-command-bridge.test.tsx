@@ -1,7 +1,8 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConnectDeviceBridge } from "@/components/player/ConnectDeviceBridge";
+import { ConnectDeviceBridge, CONNECT_BACKGROUND_PULSE_MS, CONNECT_PULSE_MS } from "@/components/player/ConnectDeviceBridge";
+import { setLiveConnected } from "@/lib/live-connection";
 
 const fake = vi.hoisted(() => ({
     heartbeat: vi.fn(),
@@ -35,7 +36,8 @@ vi.mock("@/lib/audio-state-context", () => ({
     }),
 }));
 vi.mock("@/lib/audio-playback-context", () => ({
-    useAudioPlayback: () => ({ isPlaying: fake.playing, currentTime: 10 }),
+    // The playhead is read on demand, not subscribed to (see playback-time-isolation).
+    useAudioPlayback: () => ({ isPlaying: fake.playing, getCurrentTime: () => 10 }),
 }));
 vi.mock("@/lib/audio-controls-context", () => ({
     useAudioControls: () => ({
@@ -74,7 +76,18 @@ beforeEach(() => {
 afterEach(() => {
     act(() => root.unmount());
     host.remove();
+    setLiveConnected(false);
+    setVisibility("visible");
+    vi.useRealTimers();
 });
+
+function setVisibility(value: "visible" | "hidden") {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => value });
+}
+
+async function flush() {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+}
 
 async function mountBridge() {
     await act(async () => {
@@ -200,6 +213,95 @@ describe("Kima Connect command handling receipts", () => {
         expect(fake.updateHandoff).toHaveBeenCalledWith(
             "handoff-changed", "aa47d96f-37dd-4fd4-a550-74e10e2f7241", "observed",
         );
+    });
+
+    it("uses the transfers folded into the heartbeat: one request per pulse", async () => {
+        fake.heartbeat.mockResolvedValue({
+            command: null, ttlSeconds: 45,
+            handoffs: {
+                incoming: null,
+                outgoing: {
+                    id: "handoff-folded", status: "started", sourceTrackId: "track1",
+                    positionSeconds: 10, createdAt: 1800000000000, serverNow: 1800000000000,
+                },
+            },
+        });
+        await act(async () => {
+            root.render(<ConnectDeviceBridge />);
+            await flush();
+        });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(1);
+        expect(fake.incoming).not.toHaveBeenCalled();
+        expect(fake.outgoing).not.toHaveBeenCalled();
+        expect(fake.pause).toHaveBeenCalledOnce();
+        expect(fake.updateHandoff).toHaveBeenCalledWith(
+            "handoff-folded", "aa47d96f-37dd-4fd4-a550-74e10e2f7241", "observed",
+        );
+    });
+
+    it("reads transfers separately from a server that does not fold them", async () => {
+        await mountBridge();
+        await act(flush);
+        expect(fake.incoming).toHaveBeenCalledTimes(1);
+        expect(fake.outgoing).toHaveBeenCalledTimes(1);
+    });
+
+    it("slows to the background rate only while hidden with SSE connected, and wakes instantly", async () => {
+        vi.useFakeTimers();
+        fake.heartbeat.mockResolvedValue({ command: null, ttlSeconds: 45, handoffs: { incoming: null, outgoing: null } });
+        setLiveConnected(true);
+        await act(async () => { root.render(<ConnectDeviceBridge />); await flush(); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(1);
+
+        // Visible: the usual rate.
+        await act(async () => { await vi.advanceTimersByTimeAsync(CONNECT_PULSE_MS); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(2);
+
+        // Hidden with SSE: one heartbeat per background interval (2.4 per minute).
+        setVisibility("hidden");
+        await act(async () => { await vi.advanceTimersByTimeAsync(CONNECT_PULSE_MS); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(3);
+        await act(async () => { await vi.advanceTimersByTimeAsync(CONNECT_BACKGROUND_PULSE_MS - 1); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(3);
+        await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(4);
+        await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(6);
+
+        // An SSE wake hint still pulses at once.
+        await act(async () => {
+            window.dispatchEvent(new CustomEvent("kima-connect-command-wake", {
+                detail: { deviceId: "aa47d96f-37dd-4fd4-a550-74e10e2f7241" },
+            }));
+            await flush();
+        });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(7);
+
+        // SSE down: wake hints may be lost, so back to the visible rate.
+        await act(async () => { setLiveConnected(false); await flush(); });
+        await act(async () => { await vi.advanceTimersByTimeAsync(CONNECT_PULSE_MS); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(8);
+
+        // Coming back to the tab checks at once for a waiting transfer.
+        setLiveConnected(true);
+        await act(async () => { await flush(); });
+        const beforeVisible = fake.heartbeat.mock.calls.length;
+        setVisibility("visible");
+        await act(async () => { document.dispatchEvent(new Event("visibilitychange")); await flush(); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(beforeVisible + 1);
+        expect(fake.incoming).not.toHaveBeenCalled();
+    });
+
+    it("reports a local play/pause change without waiting for the next heartbeat", async () => {
+        vi.useFakeTimers();
+        fake.heartbeat.mockResolvedValue({ command: null, ttlSeconds: 45, handoffs: { incoming: null, outgoing: null } });
+        await act(async () => { root.render(<ConnectDeviceBridge />); await flush(); });
+        expect(fake.heartbeat).toHaveBeenLastCalledWith(expect.objectContaining({ status: "playing" }));
+        fake.playing = false;
+        await act(async () => { root.render(<ConnectDeviceBridge />); await flush(); });
+        await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+        expect(fake.heartbeat).toHaveBeenCalledTimes(2);
+        expect(fake.heartbeat).toHaveBeenLastCalledWith(expect.objectContaining({ status: "paused" }));
     });
 
     it("never sends a receipt for an empty command heartbeat", async () => {

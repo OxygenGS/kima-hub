@@ -8,6 +8,7 @@ import {
     useRef,
     ReactNode,
     useMemo,
+    useCallback,
 } from "react";
 import { api } from "@/lib/api";
 import type { Episode } from "@/features/podcast/types";
@@ -201,6 +202,69 @@ function playbackKey(state: {
     ]);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ApiState = any;
+
+/** The fields both devices sync, normalized from a local or a server state. */
+interface SyncState {
+    playbackType: string | null;
+    trackId: string | null;
+    audiobookId: string | null;
+    podcastId: string | null;
+    queue: Track[];
+    currentIndex: number;
+    isShuffle: boolean;
+}
+
+function toSyncState(state: {
+    playbackType?: string | null;
+    trackId?: string | null;
+    audiobookId?: string | null;
+    podcastId?: string | null;
+    queue?: Track[] | null;
+    currentIndex?: number | null;
+    isShuffle?: boolean | null;
+}): SyncState {
+    return {
+        playbackType: state.playbackType ?? null,
+        trackId: state.trackId ?? null,
+        audiobookId: state.audiobookId ?? null,
+        podcastId: state.podcastId ?? null,
+        queue: state.queue ?? [],
+        currentIndex: state.currentIndex ?? 0,
+        isShuffle: !!state.isShuffle,
+    };
+}
+
+/** What is playing and what comes next, without the shuffle flag. */
+function mainKey(state: SyncState, limit: number): string {
+    return playbackKey({ ...state, isShuffle: false }, limit);
+}
+
+/**
+ * The body of a save. The queue is sent only when it differs from the state the
+ * server already has (a missing queue is a partial update there), and
+ * `baseUpdatedAt` lets the server refuse a write based on a state another
+ * device has since replaced.
+ */
+function saveBody(state: SyncState, known: SyncState | null, base: string | null) {
+    const queueChanged = !known || JSON.stringify(state.queue) !== JSON.stringify(known.queue);
+    return {
+        playbackType: state.playbackType ?? "track",
+        trackId: state.trackId,
+        audiobookId: state.audiobookId,
+        podcastId: state.podcastId,
+        currentIndex: state.currentIndex,
+        isShuffle: state.isShuffle,
+        ...(queueChanged ? { queue: state.queue } : {}),
+        ...(base ? { baseUpdatedAt: base } : {}),
+    };
+}
+
+function isConflict(err: unknown): boolean {
+    return (err as { status?: number } | null)?.status === 409;
+}
+
 /** Forget a stored item that the server no longer has. */
 function forgetStorage(key: string): void {
     if (typeof window === "undefined") return;
@@ -277,15 +341,21 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
     const [isHydrated] = useState(
         () => typeof window !== "undefined"
     );
-    const [lastServerSync, setLastServerSync] = useState<Date | null>(null);
     const serverKnownRef = useRef<string | null>(null);
+    // The state the server holds as far as this device knows, and the server's
+    // own timestamp for it. Only server timestamps are ever compared: this
+    // device's clock may be minutes off from the server's.
+    const serverKnownStateRef = useRef<SyncState | null>(null);
+    const lastServerUpdatedAtRef = useRef<string | null>(null);
+    // The latest local state to sync, set by the save effect.
+    const localSyncRef = useRef<SyncState | null>(null);
+    const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+    // Applies another device's state here; set by the poll effect.
+    const applyRemoteRef = useRef<((serverState: ApiState) => Promise<void>) | null>(null);
     const restoreFailedRef = useRef(false);
     const storedMediaRef = useRef<string | null>(currentAudiobook?.id ?? currentPodcast?.id ?? null);
     const [restoreSettled, setRestoreSettled] = useState(false);
 
-    // Refs for polling effect to avoid restarting the interval on every state change
-    const lastServerSyncRef = useRef(lastServerSync);
-    useEffect(() => { lastServerSyncRef.current = lastServerSync; }, [lastServerSync]);
     const queueRef = useRef(queue);
     // When the queue last changed on THIS device. The cross-device poller needs it to tell
     // "another device changed the queue" from "my own change has not been uploaded yet".
@@ -299,6 +369,82 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
     useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
     const isShuffleRef = useRef(isShuffle);
     useEffect(() => { isShuffleRef.current = isShuffle; }, [isShuffle]);
+
+    /** Records what the server now holds (null: nothing). */
+    const rememberServer = useCallback((state: ApiState | SyncState | null) => {
+        serverKnownRef.current = state ? playbackKey(state, queueLimitRef.current) : null;
+        serverKnownStateRef.current = state ? toSyncState(state) : null;
+    }, []);
+
+    /**
+     * Another device wrote since this device's last sync (409). Each part this
+     * device changed since then wins, the rest is taken from the server: what is
+     * playing with its queue, and the shuffle flag. The merge is saved on top of
+     * the server's current state.
+     */
+    const resolveConflict = useCallback(async (local: SyncState) => {
+        let remote: ApiState;
+        try {
+            remote = await api.getPlaybackState();
+        } catch {
+            return; // The next change or poll tries again.
+        }
+        const limit = queueLimitRef.current;
+        if (!remote) {
+            // Cleared elsewhere in the meantime: this device's newer choice starts it again.
+            rememberServer(null);
+            lastServerUpdatedAtRef.current = null;
+            try {
+                const result = await api.savePlaybackState(saveBody(local, null, null));
+                rememberServer(local);
+                lastServerUpdatedAtRef.current = result?.updatedAt ?? null;
+            } catch { /* retried on the next change */ }
+            return;
+        }
+        const known = serverKnownStateRef.current;
+        const remoteState = toSyncState(remote);
+        const changedMain = !known || mainKey(local, limit) !== mainKey(known, limit);
+        const changedShuffle = !known || local.isShuffle !== known.isShuffle;
+        rememberServer(remoteState);
+        lastServerUpdatedAtRef.current = remote.updatedAt ?? null;
+        const merged: SyncState = {
+            ...(changedMain ? local : remoteState),
+            isShuffle: changedShuffle ? local.isShuffle : remoteState.isShuffle,
+        };
+        if (!changedMain) await applyRemoteRef.current?.(remote);
+        setIsShuffle(merged.isShuffle);
+        if (playbackKey(merged, limit) === serverKnownRef.current) return;
+        try {
+            const result = await api.savePlaybackState(saveBody(merged, remoteState, remote.updatedAt ?? null));
+            rememberServer(merged);
+            lastServerUpdatedAtRef.current = result?.updatedAt ?? null;
+        } catch { /* Another write raced again: the next poll or change resolves it. */ }
+    }, [rememberServer]);
+
+    /** Saves the latest local state, one save at a time, unless the server already has it. */
+    const saveNow = useCallback((): Promise<void> => {
+        const run = async () => {
+            const local = localSyncRef.current;
+            if (!local || !local.playbackType) return;
+            if (playbackKey(local, queueLimitRef.current) === serverKnownRef.current) return;
+            try {
+                const result = await api.savePlaybackState(
+                    saveBody(local, serverKnownStateRef.current, lastServerUpdatedAtRef.current),
+                );
+                rememberServer(local);
+                lastServerUpdatedAtRef.current = result?.updatedAt ?? null;
+            } catch (err: unknown) {
+                if (isConflict(err)) {
+                    await resolveConflict(local);
+                } else if (err instanceof Error && err.message !== "Not authenticated") {
+                    console.error("[AudioState] Failed to save to server:", err);
+                }
+            }
+        };
+        const next = saveChainRef.current.then(run, run);
+        saveChainRef.current = next.catch(() => undefined);
+        return next;
+    }, [rememberServer, resolveConflict]);
 
     // Vibe operation state
     const [activeOperation, setActiveOperation] = useState<VibeOperation>({ type: 'idle' });
@@ -395,7 +541,8 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 restoreFailedRef.current = true;
                 return;
             }
-            serverKnownRef.current = null;
+            rememberServer(null);
+            lastServerUpdatedAtRef.current = null;
             api.clearPlaybackState().catch(() => {});
             clearRestoredPlayback();
         };
@@ -403,8 +550,8 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
         api.getPlaybackState()
             .then(async (serverState) => {
                 if (!serverState) return;
-                serverKnownRef.current = playbackKey(serverState, queueLimitRef.current);
-                if (serverState.updatedAt) setLastServerSync(new Date(serverState.updatedAt));
+                rememberServer(serverState);
+                lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
                 let restoringMedia: Promise<unknown> = Promise.resolve();
 
                 if (serverState.playbackType === "track" && serverState.trackId) {
@@ -462,7 +609,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 restoreFailedRef.current = true;
             })
             .finally(() => setRestoreSettled(true));
-    }, []);
+    }, [rememberServer]);
 
     // Save state to localStorage whenever it changes (debounced)
     useEffect(() => {
@@ -533,7 +680,11 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
     ]);
 
     useEffect(() => {
-        if (!isHydrated || !restoreSettled || !playbackType) return;
+        if (!isHydrated || !restoreSettled) return;
+        if (!playbackType) {
+            localSyncRef.current = null;
+            return;
+        }
         const failedRestore = restoreFailedRef.current;
         restoreFailedRef.current = false;
         const listenerChose =
@@ -550,28 +701,15 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             currentIndex: adjustedIndex,
             isShuffle,
         };
-        const key = playbackKey(state, queueLimitRef.current);
-        if (failedRestore && !listenerChose) serverKnownRef.current = key;
+        localSyncRef.current = toSyncState(state);
+        if (failedRestore && !listenerChose) rememberServer(state);
 
-        const saveToServer = async () => {
-            if (key === serverKnownRef.current) return;
-            try {
-                const result = await api.savePlaybackState(state);
-                serverKnownRef.current = key;
-                setLastServerSync(new Date(result.updatedAt));
-            } catch (err: unknown) {
-                if (err instanceof Error && err.message !== "Not authenticated") {
-                    console.error("[AudioState] Failed to save to server:", err);
-                }
-            }
-        };
-
-        const timeoutId = setTimeout(saveToServer, 1000);
+        const timeoutId = setTimeout(() => { void saveNow(); }, 1000);
         return () => clearTimeout(timeoutId);
     }, [
         isHydrated, restoreSettled, playbackType,
         currentTrack?.id, currentAudiobook?.id, currentPodcast?.id,
-        queue, currentIndex, isShuffle,
+        queue, currentIndex, isShuffle, rememberServer, saveNow,
     ]);
     // Poll server for changes from other devices (pauses when tab is hidden)
     useEffect(() => {
@@ -588,12 +726,90 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
         };
         document.addEventListener("visibilitychange", handleVisibilityChange);
 
+        // Applies another device's saved state here.
+        const applyRemote = async (serverState: ApiState) => {
+            const serverMediaId = serverState.trackId || serverState.audiobookId || serverState.podcastId;
+            const currentMediaId = currentTrack?.id || currentAudiobook?.id || currentPodcast?.id;
+
+            if (!serverMediaId && !serverState.queue?.length) {
+                setCurrentTrack(null);
+                setCurrentAudiobook(null);
+                setCurrentPodcast(null);
+                setPlaybackType(null);
+                setQueue([]);
+                setCurrentIndex(0);
+                controller?.pause();
+                rememberServer(serverState);
+                lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
+                return;
+            }
+
+            if (serverMediaId !== currentMediaId || serverState.playbackType !== playbackType) {
+                if (serverState.playbackType === "track" && serverState.trackId) {
+                    try {
+                        const track = await api.getTrack(serverState.trackId);
+                        if (!mounted) return;
+                        setCurrentTrack(track);
+                        setPlaybackType("track");
+                        setCurrentAudiobook(null);
+                        setCurrentPodcast(null);
+                    } catch (err) {
+                        if (mounted && isGone(err)) {
+                            rememberServer(null);
+                            lastServerUpdatedAtRef.current = null;
+                            await api.clearPlaybackState().catch(() => {});
+                        }
+                        return;
+                    }
+                } else if (serverState.playbackType === "audiobook" && serverState.audiobookId) {
+                    const audiobook = await api.getAudiobook(serverState.audiobookId);
+                    if (!mounted) return;
+                    setCurrentAudiobook(audiobook);
+                    setPlaybackType("audiobook");
+                    setCurrentTrack(null);
+                    setCurrentPodcast(null);
+                } else if (serverState.playbackType === "podcast" && serverState.podcastId) {
+                    const [podcastId, episodeId] = serverState.podcastId.split(":");
+                    const podcast: { title: string; coverUrl: string; episodes?: Episode[] } = await api.getPodcast(podcastId);
+                    if (!mounted) return;
+                    const episode = podcast.episodes?.find((ep: Episode) => ep.id === episodeId);
+                    if (episode) {
+                        setCurrentPodcast({
+                            id: serverState.podcastId,
+                            title: episode.title,
+                            podcastTitle: podcast.title,
+                            coverUrl: podcast.coverUrl,
+                            duration: episode.duration,
+                            progress: episode.progress,
+                        });
+                        setPlaybackType("podcast");
+                        setCurrentTrack(null);
+                        setCurrentAudiobook(null);
+                    }
+                }
+            }
+
+            if (!mounted) return;
+            // Queue-only changes also sync: the media ID may not have changed.
+            if (JSON.stringify(serverState.queue || []) !== JSON.stringify(queueRef.current)) {
+                setQueue(serverState.queue || []);
+                setCurrentIndex(serverState.currentIndex || 0);
+                setIsShuffle(serverState.isShuffle || false);
+            }
+            rememberServer(serverState);
+            lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
+        };
+        applyRemoteRef.current = applyRemote;
+
         const pollInterval = setInterval(async () => {
             // Skip polling when tab is hidden, unmounted, or not authenticated
             if (!isAuthenticated || !mounted || !isVisible) return;
 
             try {
-                const serverState = await api.getPlaybackState();
+                // With the server's timestamp of the last sync, an unchanged state
+                // answers with that timestamp only instead of the whole queue.
+                const since = lastServerUpdatedAtRef.current;
+                const serverState = await api.getPlaybackState(since);
                 if (!mounted) return;
 
                 if (!serverState) {
@@ -608,87 +824,25 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                         setQueue([]);
                         setCurrentIndex(0);
                         controller?.pause();
-                        serverKnownRef.current = null;
-                        setLastServerSync(null);
+                        rememberServer(null);
+                        lastServerUpdatedAtRef.current = null;
                     }
                     return;
                 }
 
-                const serverUpdatedAt = new Date(serverState.updatedAt);
-                if (lastServerSyncRef.current && serverUpdatedAt <= lastServerSyncRef.current) return;
+                // Unchanged since this device's last sync: compared on server time only.
+                if (serverState.unchanged || (since !== null && serverState.updatedAt === since)) return;
 
-                // Debounced local edits are newer than the last remote write: never undo them.
-                const serverIsNewer = serverUpdatedAt.getTime() > localChangedAtRef.current.getTime();
-                if (!serverIsNewer) return;
-                const serverMediaId = serverState.trackId || serverState.audiobookId || serverState.podcastId;
-                const currentMediaId = currentTrack?.id || currentAudiobook?.id || currentPodcast?.id;
-
-                if (!serverMediaId && !serverState.queue?.length) {
-                    setCurrentTrack(null);
-                    setCurrentAudiobook(null);
-                    setCurrentPodcast(null);
-                    setPlaybackType(null);
-                    setQueue([]);
-                    setCurrentIndex(0);
-                    controller?.pause();
-                    serverKnownRef.current = playbackKey(serverState, queueLimitRef.current);
-                    setLastServerSync(serverUpdatedAt);
+                // Another device wrote. A local change the server does not have yet is
+                // never undone: it is saved now, and the server's 409 makes the save
+                // merge it with the other device's state.
+                const local = localSyncRef.current;
+                if (local && playbackKey(local, queueLimitRef.current) !== serverKnownRef.current) {
+                    void saveNow();
                     return;
                 }
 
-                if (serverMediaId !== currentMediaId || serverState.playbackType !== playbackType) {
-                    if (serverState.playbackType === "track" && serverState.trackId) {
-                        try {
-                            const track = await api.getTrack(serverState.trackId);
-                            if (!mounted) return;
-                            setCurrentTrack(track);
-                            setPlaybackType("track");
-                            setCurrentAudiobook(null);
-                            setCurrentPodcast(null);
-                        } catch (err) {
-                            if (mounted && isGone(err)) {
-                                serverKnownRef.current = null;
-                                await api.clearPlaybackState().catch(() => {});
-                            }
-                            return;
-                        }
-                    } else if (serverState.playbackType === "audiobook" && serverState.audiobookId) {
-                        const audiobook = await api.getAudiobook(serverState.audiobookId);
-                        if (!mounted) return;
-                        setCurrentAudiobook(audiobook);
-                        setPlaybackType("audiobook");
-                        setCurrentTrack(null);
-                        setCurrentPodcast(null);
-                    } else if (serverState.playbackType === "podcast" && serverState.podcastId) {
-                        const [podcastId, episodeId] = serverState.podcastId.split(":");
-                        const podcast: { title: string; coverUrl: string; episodes?: Episode[] } = await api.getPodcast(podcastId);
-                        if (!mounted) return;
-                        const episode = podcast.episodes?.find((ep: Episode) => ep.id === episodeId);
-                        if (episode) {
-                            setCurrentPodcast({
-                                id: serverState.podcastId,
-                                title: episode.title,
-                                podcastTitle: podcast.title,
-                                coverUrl: podcast.coverUrl,
-                                duration: episode.duration,
-                                progress: episode.progress,
-                            });
-                            setPlaybackType("podcast");
-                            setCurrentTrack(null);
-                            setCurrentAudiobook(null);
-                        }
-                    }
-                }
-
-                if (!mounted) return;
-                // Queue-only changes also sync: the media ID may not have changed.
-                if (JSON.stringify(serverState.queue || []) !== JSON.stringify(queueRef.current)) {
-                    setQueue(serverState.queue || []);
-                    setCurrentIndex(serverState.currentIndex || 0);
-                    setIsShuffle(serverState.isShuffle || false);
-                }
-                serverKnownRef.current = playbackKey(serverState, queueLimitRef.current);
-                setLastServerSync(serverUpdatedAt);
+                await applyRemote(serverState);
             } catch (err: unknown) {
                 if (err instanceof Error && err.message === "Not authenticated") {
                     isAuthenticated = false;
@@ -699,6 +853,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
 
         return () => {
             mounted = false;
+            if (applyRemoteRef.current === applyRemote) applyRemoteRef.current = null;
             document.removeEventListener(
                 "visibilitychange",
                 handleVisibilityChange
@@ -712,6 +867,8 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
         currentTrack?.id,
         currentAudiobook?.id,
         currentPodcast?.id,
+        rememberServer,
+        saveNow,
     ]);
 
     // Memoize the context value to prevent unnecessary re-renders

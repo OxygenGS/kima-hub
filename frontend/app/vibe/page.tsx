@@ -7,7 +7,6 @@ import { useVibeMap } from "@/features/vibe/useVibeMap";
 import { VibeToolbar } from "@/features/vibe/VibeToolbar";
 import { VibeSongPath } from "@/features/vibe/VibeSongPath";
 import { VibeAlchemy } from "@/features/vibe/VibeAlchemy";
-import { VibePanelSheet } from "@/features/vibe/VibePanelSheet";
 import { TrackPanel } from "@/features/vibe/TrackPanel";
 import { TrackMenu } from "@/features/vibe/TrackMenu";
 import { MoodLegend } from "@/features/vibe/MoodLegend";
@@ -27,6 +26,13 @@ import { translate, type Locale } from "@/lib/i18n/translations";
 const VibeMapScene = dynamic(
     () => import("@/features/vibe/map/VibeMapScene").then((m) => ({ default: m.VibeMapScene })),
     { ssr: false, loading: () => <VibeLoadingNote /> },
+);
+
+// The mobile panel sheet brings framer-motion; desktop never renders it, so it
+// loads on demand instead of with the page.
+const VibePanelSheet = dynamic(
+    () => import("@/features/vibe/VibePanelSheet").then((m) => ({ default: m.VibePanelSheet })),
+    { ssr: false },
 );
 
 // Width the desktop track panel takes from the right edge (20rem + its 1rem inset + a gap).

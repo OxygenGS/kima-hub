@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { cn } from "@/lib/cn";
 import { useAudio } from "@/lib/audio-context";
+import { usePlaybackTime } from "@/lib/audio-playback-context";
 import { api } from "@/lib/api";
 import { DPAD_KEYS } from "@/lib/tv-utils";
 import { useTVNavigation } from "@/hooks/useTVNavigation";
@@ -58,7 +59,6 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
         isPlaying,
         pause,
         resumeWithGesture,
-        currentTime,
         duration,
         next,
         previous,
@@ -68,6 +68,7 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
         toggleRepeat,
         seek,
     } = useAudio();
+    const currentTime = usePlaybackTime();
 
     useEffect(() => {
         document.documentElement.classList.add('tv-mode');

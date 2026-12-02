@@ -13,6 +13,7 @@ import { useDownloadContext } from "@/lib/download-context";
 import { useAlbumData } from "@/features/album/hooks/useAlbumData";
 import { useAlbumActions } from "@/features/album/hooks/useAlbumActions";
 import { usePreview } from "@/hooks/usePreview";
+import { useLatestCallback } from "@/hooks/useLatestCallback";
 import type { MissingTrack, Track as AlbumTrack } from "@/features/album/types";
 import { playableAlbumTracks } from "@/features/album/lib/availableTracks";
 
@@ -124,6 +125,36 @@ export default function AlbumPage({ params }: AlbumPageProps) {
 
     const { colors } = useImageColor(colorExtractionUrl);
 
+    // Stable handlers keep the memoized TrackList (and its rows) from
+    // re-rendering whenever this page does.
+    const openPlaylistSelector = useLatestCallback((trackIds: string[]) => {
+        if (!trackIds.length) return;
+        setPendingTrackIds(trackIds);
+        setShowPlaylistSelector(true);
+    });
+
+    const handlePlayTrack = useLatestCallback((track: AlbumTrack, _index: number) => {
+        if (!album) return;
+        const indexInPlayableQueue = playableAlbumTracks(album).findIndex(
+            (available: AlbumTrack) => available.id === track.id
+        );
+        if (indexInPlayableQueue < 0) return;
+        playAlbum(album, indexInPlayableQueue);
+    });
+
+    const handleAddToPlaylist = useLatestCallback((trackId: string) => {
+        openPlaylistSelector([trackId]);
+    });
+
+    const handleAddToQueue = useLatestCallback((track: AlbumTrack) => {
+        if (album) addToQueue(track, album);
+    });
+
+    const handlePreview = useLatestCallback((track: AlbumTrack) => {
+        if (!album) return;
+        preview.toggle(track.id, api.getTrackPreviewStreamUrl(album.artist?.name || "", track.title));
+    });
+
     if (loading) {
         return <AlbumPageSkeleton />;
     }
@@ -146,30 +177,12 @@ export default function AlbumPage({ params }: AlbumPageProps) {
         );
     }
 
-    const handlePlayTrack = (track: AlbumTrack, _index: number) => {
-        const indexInPlayableQueue = playableAlbumTracks(album).findIndex(
-            (available: AlbumTrack) => available.id === track.id
-        );
-        if (indexInPlayableQueue < 0) return;
-        playAlbum(album, indexInPlayableQueue);
-    };
-
-    const openPlaylistSelector = (trackIds: string[]) => {
-        if (!trackIds.length) return;
-        setPendingTrackIds(trackIds);
-        setShowPlaylistSelector(true);
-    };
-
     const handleAddAlbumToPlaylist = () => {
         if (!album?.tracks?.length) return;
         const trackIds = playableAlbumTracks(album)
             .map((track: AlbumTrack) => track.id)
             .filter(Boolean);
         openPlaylistSelector(trackIds);
-    };
-
-    const handleAddToPlaylist = (trackId: string) => {
-        openPlaylistSelector([trackId]);
     };
 
     const handlePlaylistSelected = async (playlistId: string) => {
@@ -228,15 +241,11 @@ export default function AlbumPage({ params }: AlbumPageProps) {
                             currentTrackId={currentTrack?.id}
                             colors={colors}
                             onPlayTrack={handlePlayTrack}
-                            onAddToQueue={(track: AlbumTrack) =>
-                                addToQueue(track, album)
-                            }
+                            onAddToQueue={handleAddToQueue}
                             onAddToPlaylist={handleAddToPlaylist}
                             previewTrack={preview.previewId}
                             previewPlaying={preview.playing}
-                            onPreview={(track: AlbumTrack) =>
-                                preview.toggle(track.id, api.getTrackPreviewStreamUrl(album.artist?.name || "", track.title))
-                            }
+                            onPreview={handlePreview}
                         />
                     )}
 

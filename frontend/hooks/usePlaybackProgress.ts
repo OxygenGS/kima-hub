@@ -1,5 +1,5 @@
 import { useAudioState } from "@/lib/audio-state-context";
-import { useAudioPlayback } from "@/lib/audio-playback-context";
+import { useAudioPlayback, usePlaybackTime } from "@/lib/audio-playback-context";
 import { clampTime } from "@/lib/format";
 
 /**
@@ -15,10 +15,8 @@ export function usePlaybackProgress() {
         playbackType,
     } = useAudioState();
 
-    const {
-        currentTime,
-        duration: playbackDuration,
-    } = useAudioPlayback();
+    const { duration: playbackDuration } = useAudioPlayback();
+    const currentTime = usePlaybackTime();
 
     const isMultiTrack = playbackType === "audiobook" && (currentAudiobook?.tracks?.length ?? 0) > 1;
 

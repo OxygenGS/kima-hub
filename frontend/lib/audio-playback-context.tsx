@@ -9,6 +9,7 @@ import {
     useEffect,
     ReactNode,
     useMemo,
+    useSyncExternalStore,
 } from "react";
 import { useAudioState } from "./audio-state-context";
 import { useAudioController } from "./audio-controller-context";
@@ -16,14 +17,48 @@ import type { EngineSnapshot } from "./audio-engine-policy";
 import { usePlayReporting } from "@/hooks/usePlayReporting";
 import { upNext, useLiveReporting } from "@/hooks/useLiveReporting";
 
+/**
+ * The playhead moves about four times a second. It lives in its own small store
+ * instead of the playback context, so a time tick re-renders only the components
+ * that show or use the time (seek bars, lyrics, the audiobook progress line), not
+ * every page that only asks whether something is playing.
+ */
+export interface PlaybackTimeStore {
+    get: () => number;
+    set: (time: number) => void;
+    subscribe: (listener: () => void) => () => void;
+}
+
+export function createPlaybackTimeStore(initial = 0): PlaybackTimeStore {
+    let time = initial;
+    const listeners = new Set<() => void>();
+    return {
+        get: () => time,
+        set: (next: number) => {
+            if (next === time || (Number.isNaN(next) && Number.isNaN(time))) return;
+            time = next;
+            listeners.forEach((listener) => listener());
+        },
+        subscribe: (listener: () => void) => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+    };
+}
+
+const PlaybackTimeContext = createContext<PlaybackTimeStore | undefined>(undefined);
+
 interface AudioPlaybackContextType {
     isPlaying: boolean;
-    currentTime: number;
     duration: number;
     isBuffering: boolean;
     canSeek: boolean;
     downloadProgress: number | null;
     audioError: string | null;
+    /** Reads the playhead now, without subscribing to its ticks. */
+    getCurrentTime: () => number;
     setCurrentTime: (time: number) => void;
     setCurrentTimeFromEngine: (time: number) => void;
     setDuration: (duration: number) => void;
@@ -35,7 +70,8 @@ const AudioPlaybackContext = createContext<AudioPlaybackContextType | undefined>
 
 export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     const [isPlaying, setIsPlaying] = useState(false);
-    const [currentTime, setCurrentTime] = useState(0);
+    const [timeStore] = useState(() => createPlaybackTimeStore(0));
+    const setCurrentTime = timeStore.set;
     const [duration, setDuration] = useState(0);
     const [isBuffering, setIsBuffering] = useState(false);
     const [canSeek, setCanSeek] = useState(true);
@@ -48,12 +84,12 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     const setCurrentTimeFromEngine = useCallback((time: number) => {
         if (Date.now() - lastSeekTimeRef.current < 300) return;
         setCurrentTime(time);
-    }, []);
+    }, [setCurrentTime]);
 
     const setCurrentTimeWithSeekMark = useCallback((time: number) => {
         lastSeekTimeRef.current = Date.now();
         setCurrentTime(time);
-    }, []);
+    }, [setCurrentTime]);
 
     const state = useAudioState();
 
@@ -68,18 +104,16 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     const progressKey = isHydrated && !isPlaying
         ? `${state.playbackType}-${state.currentAudiobook?.progress?.currentTime}-${state.currentPodcast?.progress?.currentTime}`
         : null;
-    const [prevProgressKey, setPrevProgressKey] = useState<string | null>(progressKey);
-
-    if (progressKey !== prevProgressKey) {
-        setPrevProgressKey(progressKey);
-        if (progressKey !== null) {
-            if (state.playbackType === "audiobook" && state.currentAudiobook?.progress?.currentTime) {
-                setCurrentTime(state.currentAudiobook.progress.currentTime);
-            } else if (state.playbackType === "podcast" && state.currentPodcast?.progress?.currentTime) {
-                setCurrentTime(state.currentPodcast.progress.currentTime);
-            }
+    const savedAudiobookTime = state.playbackType === "audiobook" ? state.currentAudiobook?.progress?.currentTime : undefined;
+    const savedPodcastTime = state.playbackType === "podcast" ? state.currentPodcast?.progress?.currentTime : undefined;
+    useEffect(() => {
+        if (progressKey === null) return;
+        if (savedAudiobookTime) {
+            setCurrentTime(savedAudiobookTime);
+        } else if (savedPodcastTime) {
+            setCurrentTime(savedPodcastTime);
         }
-    }
+    }, [progressKey, savedAudiobookTime, savedPodcastTime, setCurrentTime]);
 
     const controller = useAudioController();
 
@@ -192,12 +226,12 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     const value = useMemo(
         () => ({
             isPlaying,
-            currentTime,
             duration,
             isBuffering,
             canSeek,
             downloadProgress,
             audioError,
+            getCurrentTime: timeStore.get,
             setCurrentTime: setCurrentTimeWithSeekMark,
             setCurrentTimeFromEngine,
             setDuration,
@@ -206,21 +240,23 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
         }),
         [
             isPlaying,
-            currentTime,
             duration,
             isBuffering,
             canSeek,
             downloadProgress,
             audioError,
+            timeStore,
             setCurrentTimeWithSeekMark,
             setCurrentTimeFromEngine,
         ]
     );
 
     return (
-        <AudioPlaybackContext.Provider value={value}>
-            {children}
-        </AudioPlaybackContext.Provider>
+        <PlaybackTimeContext.Provider value={timeStore}>
+            <AudioPlaybackContext.Provider value={value}>
+                {children}
+            </AudioPlaybackContext.Provider>
+        </PlaybackTimeContext.Provider>
     );
 }
 
@@ -230,4 +266,28 @@ export function useAudioPlayback() {
         throw new Error("useAudioPlayback must be used within AudioPlaybackProvider");
     }
     return context;
+}
+
+const zero = () => 0;
+
+/**
+ * The playhead in seconds. Subscribes to every time tick, so only components
+ * that show or react to the time should call it; others read
+ * `useAudioPlayback().getCurrentTime()` when they need it once.
+ */
+export function usePlaybackTime(): number {
+    const store = useContext(PlaybackTimeContext);
+    if (!store) {
+        throw new Error("usePlaybackTime must be used within AudioPlaybackProvider");
+    }
+    return useSyncExternalStore(store.subscribe, store.get, zero);
+}
+
+/** The playhead store itself, for effects that react to ticks without rendering. */
+export function usePlaybackTimeStore(): PlaybackTimeStore {
+    const store = useContext(PlaybackTimeContext);
+    if (!store) {
+        throw new Error("usePlaybackTimeStore must be used within AudioPlaybackProvider");
+    }
+    return store;
 }

@@ -8,7 +8,7 @@ jest.mock("../eventBus", () => ({ eventBus: { emit: jest.fn() } }));
 import { redisClient } from "../../utils/redis";
 import { eventBus } from "../eventBus";
 import {
-    createConnectHandoff, getIncomingConnectHandoff, getOutgoingConnectHandoff,
+    createConnectHandoff, getIncomingConnectHandoff, getOutgoingConnectHandoff, getHeartbeatHandoffs,
     transitionConnectHandoff, HandoffBusyError, HandoffUnavailableError, HandoffStateError,
 } from "../connectHandoff";
 
@@ -148,6 +148,27 @@ describe("Kima Connect handoff", () => {
         expect(eventBus.emit).toHaveBeenCalledTimes(1);
         await transitionConnectHandoff("alice", offer.id, A, "observed", NOW + 2000);
         expect(eventBus.emit).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns the heartbeat's incoming and outgoing transfer like the separate reads", async () => {
+        expect(await getHeartbeatHandoffs("alice", A, NOW)).toEqual({ incoming: null, outgoing: null });
+        const offer = await createConnectHandoff("alice", request, NOW);
+        const forTarget = await getHeartbeatHandoffs("alice", B, NOW + 1000);
+        expect(forTarget.incoming).toEqual(await getIncomingConnectHandoff("alice", B, NOW + 1000));
+        expect(forTarget.incoming?.id).toBe(offer.id);
+        expect(forTarget.outgoing).toBeNull();
+        const forSource = await getHeartbeatHandoffs("alice", A, NOW + 1000);
+        expect(forSource.incoming).toBeNull();
+        expect(forSource.outgoing).toEqual(await getOutgoingConnectHandoff("alice", A, NOW + 1000));
+        // Another account and an unrelated device see nothing.
+        expect(await getHeartbeatHandoffs("bob", B, NOW + 1000)).toEqual({ incoming: null, outgoing: null });
+        expect(await getHeartbeatHandoffs("alice", C, NOW + 1000)).toEqual({ incoming: null, outgoing: null });
+
+        await transitionConnectHandoff("alice", offer.id, B, "started", NOW + 2000);
+        expect((await getHeartbeatHandoffs("alice", B, NOW + 3000)).incoming).toBeNull();
+        expect((await getHeartbeatHandoffs("alice", A, NOW + 3000)).outgoing?.status).toBe("started");
+        // Expired offers are never returned.
+        expect((await getHeartbeatHandoffs("alice", A, offer.expiresAt)).outgoing).toBeNull();
     });
 
     it("keeps a confirmed transfer successful when SSE emission fails", async () => {

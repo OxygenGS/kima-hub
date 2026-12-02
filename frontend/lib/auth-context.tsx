@@ -39,6 +39,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Keeps the previous user object when a refresh returns the same account data,
+ * so the periodic refresh does not re-render every auth consumer.
+ */
+export function keepUserIfUnchanged(previous: User | null, next: User | null): User | null {
+    if (previous === next || !previous || !next) return next;
+    try {
+        return JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
+    } catch {
+        return next;
+    }
+}
+
 // Paths reachable without being signed in. "/onboarding" is the first-run
 // wizard, which runs before an account exists.
 const publicPaths = ["/login", "/onboarding", "/sync", "/share", "/party"];
@@ -60,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const epoch = authEpochRef.current;
         try {
             const current = await api.getCurrentUser();
-            if (authEpochRef.current === epoch) setUser(current);
+            if (authEpochRef.current === epoch) setUser((previous) => keepUserIfUnchanged(previous, current));
         } catch (error) {
             if ((error as { status?: number } | null)?.status !== 401 ||
                 authEpochRef.current !== epoch) {
