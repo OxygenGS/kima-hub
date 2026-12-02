@@ -134,7 +134,7 @@ test.describe("Interface language", () => {
         });
         await page.goto("/discover");
         await expect(page.getByRole("heading", { name: "Wekelijkse ontdekkingen" })).toBeVisible();
-        await expect(page.getByRole("heading", { name: "Afspeellijst" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Afspeellijst", exact: true })).toBeVisible();
         await expect(page.getByText("CI Original Discovery Song")).toBeVisible();
         await expect(page.getByText("CI Original Artist")).toBeVisible();
         await expect(page.getByRole("button", { name: "leuk vinden CI Original Discovery Song" })).toBeVisible();
@@ -148,7 +148,7 @@ test.describe("Interface language", () => {
             window.dispatchEvent(new Event("kima-hub-language-change"));
         });
         await expect(page.getByRole("heading", { name: "Discover Weekly" })).toBeVisible();
-        await expect(page.getByRole("heading", { name: "Playlist" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Playlist", exact: true })).toBeVisible();
         await expect(page.getByRole("button", { name: "like CI Original Discovery Song" })).toBeVisible();
         await expect(page.getByRole("button", { name: "Play preview: CI Other Album" })).toBeVisible();
         await expect(page.getByText("CI Original Discovery Song")).toBeVisible();
