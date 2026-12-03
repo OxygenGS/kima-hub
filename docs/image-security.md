@@ -2,7 +2,22 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.31.0 — current published release (3 December 2026)
+## v1.32.0 — current published release (3 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47083881551) passed on source commit `928d8b72a518ef61548aec323a7ba7dc04a04db6`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47112647030) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47112683548) succeeded. Both architectures are native builds.
+
+| Native v1.32.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 553 | 17 | 0 |
+| linux/arm64 | 552 | 17 | 0 |
+
+The image contents are unchanged from v1.31.0: the same Debian 12.15 base with 377 OS packages, the same base image and identical lockfiles apart from the version number. v1.31.0 was scanned at 472/471 HIGH the evening before with an older Trivy vulnerability database; the 81 additional HIGH findings come from the updated database, not from this release, and apply equally to v1.31.0. The CRITICAL advisory list is unchanged. This release changes only frontend code; it adds no server endpoints, migrations or dependencies.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47083881551) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0)
+
+## Historical: v1.31.0 — published 3 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46969232388) passed on source commit `76cd4ccd0532b1429e448fbb8b9216c249509ac5`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47054431372) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47054486613) succeeded. Both architectures are native builds.
 
