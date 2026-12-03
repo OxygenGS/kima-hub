@@ -68,12 +68,9 @@ export function TopBar() {
 
     const isPolling = !!scanJobId && !scanEnded(scanStatus?.status);
 
-    useEffect(() => {
-        if (!scanStatus || !scanJobId) return;
-        if (scanEnded(scanStatus.status)) {
-            setScanJobId(null);
-        }
-    }, [scanStatus, scanJobId]);
+    if (scanStatus && scanJobId && scanEnded(scanStatus.status)) {
+        setScanJobId(null);
+    }
 
     // Track download status from context (single source of truth)
     const { pendingDownloads, downloadStatus } = useDownloadContext();

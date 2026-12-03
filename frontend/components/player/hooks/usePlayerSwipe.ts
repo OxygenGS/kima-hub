@@ -14,12 +14,18 @@ export function usePlayerSwipe({ enabled, threshold, resetKey, onSwipe }: {
     const delta = useRef({ x: 0, y: 0 });
     const suppressClickUntil = useRef(0);
     const [offset, setOffset] = useState(0);
+    const [offsetFor, setOffsetFor] = useState({ resetKey, enabled });
+
+    // A new track, or turning swipes on or off, drops any half-finished gesture.
+    if (offsetFor.resetKey !== resetKey || offsetFor.enabled !== enabled) {
+        setOffsetFor({ resetKey, enabled });
+        setOffset(0);
+    }
 
     useEffect(() => {
         origin.current = null;
         delta.current = { x: 0, y: 0 };
         suppressClickUntil.current = 0;
-        setOffset(0);
     }, [resetKey, enabled]);
 
     function reset() {
