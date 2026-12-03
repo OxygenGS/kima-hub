@@ -62,7 +62,7 @@ describe("colours follow Settings > Branding", () => {
 
     it("primitives and navigation use the accent variables, never a colour literal", () => {
         const files = [
-            "components/ui/Chip.tsx", "components/ui/Toggle.tsx", "components/ui/IconButton.tsx", "components/ui/AmbientGlow.tsx",
+            "components/ui/Button.tsx", "components/ui/Chip.tsx", "components/ui/Toggle.tsx", "components/ui/IconButton.tsx", "components/ui/AmbientGlow.tsx",
             "components/layout/DesktopNavigation.module.css", "components/layout/BottomNavigation.tsx", "components/layout/Sidebar.tsx",
             "features/studio/SoundLabTile.tsx", "features/studio/TransitionsTile.tsx",
             "components/player/FullPlayer.tsx", "components/player/PlayerDock.module.css",
