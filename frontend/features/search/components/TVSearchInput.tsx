@@ -65,15 +65,15 @@ export function TVSearchInput({ initialQuery = "", onSearch }: TVSearchInputProp
                         data-tv-card-index={0}
                         tabIndex={0}
                         className={cn(
-                            "w-full h-16 pl-14 pr-6 bg-[var(--bg-hover)] rounded-lg text-xl text-white placeholder-gray-500 transition-all outline-none border-2",
+                            "w-full h-16 pl-14 pr-6 bg-surface-2 rounded-card text-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all outline-none border-2",
                             isFocused
-                                ? "border-[var(--color-brand)] bg-[#242424]"
-                                : "border-transparent hover:bg-[#242424]",
+                                ? "border-brand bg-surface-3"
+                                : "border-hairline hover:bg-surface-3",
                         )}
                     />
                     {query && (
                         <div className="absolute right-5 top-1/2 -translate-y-1/2 text-sm text-[var(--text-muted)]">
-                            Press Enter to search
+                            {t("Press Enter to search")}
                         </div>
                     )}
                 </div>

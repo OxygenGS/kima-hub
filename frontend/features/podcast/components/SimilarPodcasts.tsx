@@ -19,7 +19,7 @@ export function SimilarPodcasts({ podcasts }: SimilarPodcastsProps) {
 
     return (
         <section>
-            <SectionHeader title={t("Fans Also Like")} type="podcast" />
+            <SectionHeader title={t("Fans Also Like")} variant="plain" />
             <div data-tv-section="similar-podcasts" className="grid-media">
                 {podcasts.map((podcast, index) => (
                     <MediaCard

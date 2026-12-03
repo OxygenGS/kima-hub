@@ -340,7 +340,7 @@ function Overview({
                         {facts.map((f) => (
                             <div
                                 key={f.value}
-                                className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-white/[0.05] py-2.5 last:border-0"
+                                className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-hairline py-2.5 last:border-0"
                             >
                                 <dt className="t-figure text-[length:var(--stat-lead)] leading-tight">
                                     {f.value}
@@ -412,8 +412,7 @@ function PeriodPicker({
                         aria-pressed={live}
                         className={[
                             "t-control py-1 border-b-[1.5px] transition-colors",
-                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                            "focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a]",
+                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                             live
                                 ? "text-[var(--text-primary)] border-brand"
                                 : "text-[var(--text-muted)] border-transparent hover:text-[var(--text-secondary)]",
@@ -444,7 +443,7 @@ function PeriodSelect({
             aria-busy={busy}
             value={value}
             onChange={(e) => onChange(e.target.value as Period)}
-            className={`t-control shrink-0 rounded-lg bg-white/[0.06] px-2 text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${busy ? "opacity-50" : ""}`}
+            className={`t-control shrink-0 rounded-control bg-white/[0.06] px-2 text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${busy ? "opacity-50" : ""}`}
         >
             {PERIODS.map((p) => (
                 <option key={p.id} value={p.id}>{translate(locale, p.label)}</option>
@@ -594,9 +593,9 @@ function Ranked({
                         </>
                     );
                     const shared =
-                        "group t-touch-row w-full flex items-center justify-between gap-4 rounded px-2 -mx-2 py-1 -my-1 text-left " +
-                        "transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 " +
-                        "focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a]";
+                        "group t-touch-row w-full flex items-center justify-between gap-4 rounded-control px-2 -mx-2 py-1 -my-1 text-left " +
+                        "transition-colors hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-2 " +
+                        "focus-visible:outline-brand";
 
                     return (
                         <li key={item.key}>
@@ -628,22 +627,22 @@ function Ranked({
 function Waiting() {
     const { t } = useLanguage();
     return (
-        <Frame controls={<div className="h-4 w-40 rounded bg-white/[0.04] animate-pulse" />}>
-            <div className="flex gap-6 border-b border-white/[0.08] py-3">
+        <Frame controls={<div className="h-4 w-40 rounded-control bg-white/[0.04] animate-pulse" />}>
+            <div className="flex gap-6 border-b border-hairline py-3">
                 {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="h-3 w-16 rounded bg-white/[0.05] animate-pulse" />
+                    <div key={i} className="h-3 w-16 rounded-control bg-white/[0.05] animate-pulse" />
                 ))}
             </div>
             <div className="flex flex-col gap-(--stat-gap-block) pt-6" aria-busy="true" aria-label={t("loading stats")}>
-                <div className="h-12 w-80 max-w-full rounded bg-white/[0.04] animate-pulse" />
+                <div className="h-12 w-80 max-w-full rounded-control bg-white/[0.04] animate-pulse" />
                 <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
                     {[0, 1, 2, 3].map((i) => (
                         <div key={i} className="flex flex-col gap-2">
                             <div
-                                className="h-8 w-20 rounded bg-white/[0.04] animate-pulse"
+                                className="h-8 w-20 rounded-control bg-white/[0.04] animate-pulse"
                                 style={{ animationDelay: `${i * 90}ms` }}
                             />
-                            <div className="h-2.5 w-14 rounded bg-white/[0.025] animate-pulse" />
+                            <div className="h-2.5 w-14 rounded-control bg-white/[0.025] animate-pulse" />
                         </div>
                     ))}
                 </div>

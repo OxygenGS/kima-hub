@@ -64,7 +64,7 @@ export default function SeriesDetailPage() {
 
     if (books.length === 0) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-[var(--bg-primary)]">
+            <div className="flex items-center justify-center min-h-screen bg-surface-0">
                 <p className="text-xs text-[var(--text-muted)]">
                     {t("No books found in this series")}
                 </p>
@@ -79,7 +79,7 @@ export default function SeriesDetailPage() {
     const heroImage = coverArtUrl(firstBook.coverUrl, 500);
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-[#0a0a0a] to-black section-stack">
+        <div className="min-h-screen bg-surface-0 section-stack">
             <SpokenHero
                 kind="series"
                 title={seriesName}
@@ -96,7 +96,7 @@ export default function SeriesDetailPage() {
             <div className="relative page-shell pb-24 animate-rise">
                 <div>
                     <div>
-                        <SectionHeader type="audiobook" title={t("Books in Series")} count={books.length} />
+                        <SectionHeader variant="plain" title={t("Books in Series")} count={books.length} />
 
                         <div className="space-y-0.5">
                             {books.map((book, index) => {
@@ -109,14 +109,14 @@ export default function SeriesDetailPage() {
                                 return (
                                     <div
                                         key={book.id}
-                                        className={`group relative rounded-lg transition-all ${
+                                        className={`group relative overflow-hidden rounded-control transition-colors ${
                                             isCurrentBook
-                                                ? "bg-white/5 border border-type-audiobook/30"
-                                                : "border border-transparent hover:bg-white/[0.03] hover:border-white/5"
+                                                ? "bg-brand-tint"
+                                                : "hover:bg-white/[0.04]"
                                         }`}
                                     >
                                         {book.progress && book.progress.progress > 0 && !book.progress.isFinished && (
-                                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/5 rounded-full overflow-hidden">
+                                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/[0.06] rounded-pill overflow-hidden">
                                                 <div
                                                     className="h-full bg-brand transition-all"
                                                     style={{ width: `${book.progress.progress}%` }}
@@ -137,10 +137,10 @@ export default function SeriesDetailPage() {
                                                             else if (isCurrentBook) resumeWithGesture();
                                                             else playAudiobook(book);
                                                         }}
-                                                        className="group/play w-8 h-8 flex items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                                        className="group/play w-8 h-8 flex items-center justify-center rounded-pill focus-visible:outline-2 focus-visible:outline-brand"
                                                     >
                                                         {isBookPlaying ? (
-                                                            <Pause className="w-4 h-4 text-brand" />
+                                                            <Pause className="w-4 h-4 text-brand-fg" />
                                                         ) : (
                                                             <>
                                                                 {/* The number until the row is hovered or the button focused; on touch screens, the play icon. */}
@@ -151,8 +151,8 @@ export default function SeriesDetailPage() {
                                                                 </span>
                                                                 <Play className={`w-4 h-4 ${
                                                                     isCurrentBook
-                                                                        ? "text-brand"
-                                                                        : "text-white hidden group-hover:block group-focus-visible/play:block [@media(hover:none)]:block"
+                                                                        ? "text-brand-fg"
+                                                                        : "text-[var(--text-primary)] hidden group-hover:block group-focus-visible/play:block [@media(hover:none)]:block"
                                                                 }`} />
                                                             </>
                                                         )}
@@ -161,7 +161,7 @@ export default function SeriesDetailPage() {
                                             </div>
 
                                             <Link href={`/audiobooks/${book.id}`}>
-                                                <div className="relative w-10 h-10 rounded overflow-hidden bg-[var(--bg-primary)] border border-white/10 shrink-0 cursor-pointer">
+                                                <div className="relative w-10 h-10 rounded-control overflow-hidden bg-surface-2 border border-hairline shrink-0 cursor-pointer">
                                                     {bookCover ? (
                                                         <CachedImage
                                                             src={bookCover}
@@ -172,7 +172,7 @@ export default function SeriesDetailPage() {
                                                         />
                                                     ) : (
                                                         <div className="w-full h-full flex items-center justify-center">
-                                                            <Book className="w-4 h-4 text-white/10" />
+                                                            <Book className="w-4 h-4 text-[var(--text-muted)]" />
                                                         </div>
                                                     )}
                                                 </div>
@@ -182,8 +182,8 @@ export default function SeriesDetailPage() {
                                                 href={`/audiobooks/${book.id}`}
                                                 className="flex-1 min-w-0"
                                             >
-                                                <h3 className={`font-bold truncate text-sm tracking-tight ${
-                                                    isCurrentBook ? "text-brand" : "text-white"
+                                                <h3 className={`font-semibold truncate text-sm tracking-tight ${
+                                                    isCurrentBook ? "text-brand-fg" : "text-[var(--text-primary)]"
                                                 }`}>
                                                     {book.title}
                                                 </h3>
@@ -197,7 +197,7 @@ export default function SeriesDetailPage() {
                                                     {t("Finished")}
                                                 </span>
                                             ) : book.progress && book.progress.progress > 0 ? (
-                                                <span className="text-xs tabular-nums text-brand shrink-0">
+                                                <span className="text-xs tabular-nums text-brand-fg shrink-0">
                                                     {Math.round(book.progress.progress)}%
                                                 </span>
                                             ) : null}

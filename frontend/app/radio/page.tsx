@@ -23,7 +23,7 @@ function SectionSkeleton() {
     return (
         <div className="grid-media">
             {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="aspect-[4/3] rounded-lg bg-[var(--bg-primary)] border border-white/10 animate-pulse" />
+                <div key={i} className="aspect-[4/3] rounded-card bg-surface-1 border border-hairline animate-pulse" />
             ))}
         </div>
     );
@@ -75,7 +75,7 @@ function StationSection({ title, unit, noun, stations, isLoading, isError, onRet
     return (
         <section>
             <SectionHeader
-                type="track"
+                variant="plain"
                 title={translate(locale, title)}
                 count={!isLoading && !isError ? `${stations.length} ${translate(locale, unit)}` : undefined}
             />
@@ -136,7 +136,7 @@ export default function RadioPage() {
                 <div className="relative page-shell pb-32 pt-2 animate-rise">
                     <div className="section-stack">
                         <section>
-                            <SectionHeader title={t("Quick Start")} />
+                            <SectionHeader variant="plain" title={t("Quick Start")} />
                             <StationGrid stations={STATIC_STATIONS} loadingStation={loadingStation} onStart={startRadio} />
                         </section>
 

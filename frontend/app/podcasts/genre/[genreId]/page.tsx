@@ -99,17 +99,14 @@ export default function GenrePage() {
     }
 
     return (
-        <div className="min-h-screen relative bg-gradient-to-b from-[#0a0a0a] to-black">
-            <div className="fixed inset-0 pointer-events-none opacity-50">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-transparent" />
-            </div>
+        <div className="min-h-screen relative bg-surface-0">
 
             <div className="relative">
-                <div className="relative bg-gradient-to-b from-[#0a0a0a] via-[#0f0f0f] to-transparent pt-6 pb-8 page-shell border-b border-white/5">
+                <div className="relative pt-6 pb-8 page-shell border-b border-hairline">
                     <div>
                         <button
                             onClick={() => router.push("/podcasts")}
-                            className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-white transition-colors mb-6"
+                            className="-ml-1 mb-6 inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-brand"
                         >
                             <ArrowLeft className="w-4 h-4" />
                             {t("Back to Podcasts")}
@@ -122,7 +119,7 @@ export default function GenrePage() {
                             </span>
                         </div>
 
-                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-none mb-3">
+                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--text-primary)] leading-none mb-3">
                             {translate(locale, genre.name)}
                         </h1>
                         <p className="text-sm tabular-nums text-[var(--text-muted)]">

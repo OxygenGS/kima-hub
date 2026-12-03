@@ -67,29 +67,29 @@ export function UnifiedSongsList({
                 return (
                     <div
                         key={`slsk-${result.username}-${result.filename}-${index}`}
-                        className="flex items-center gap-3 p-2 rounded-md hover:bg-white/5 transition-colors"
+                        className="flex items-center gap-3 p-2 rounded-control hover:bg-white/[0.04] transition-colors"
                     >
                         {canDownloadTracks && (
                             <button
                                 onClick={() => !isDownloading && onDownload(result)}
                                 disabled={isDownloading}
-                                className="w-10 h-10 flex items-center justify-center flex-shrink-0"
+                                className="w-10 h-10 flex items-center justify-center flex-shrink-0 rounded-pill hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-brand"
                                 aria-label={t("Download track")}
                             >
                                 {isDownloading ? (
                                     <CheckCircle className="w-4 h-4 text-success" />
                                 ) : (
-                                    <Download className="w-4 h-4 text-brand" />
+                                    <Download className="w-4 h-4 text-brand-fg" />
                                 )}
                             </button>
                         )}
 
-                        <div className="w-10 h-10 bg-[#181818] rounded flex items-center justify-center flex-shrink-0">
+                        <div className="w-10 h-10 bg-surface-2 rounded-control flex items-center justify-center flex-shrink-0">
                             <Music className="w-5 h-5 text-[var(--text-secondary)]" />
                         </div>
 
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-white truncate">
+                            <p className="text-sm font-medium text-[var(--text-primary)] truncate">
                                 {parsed.title}
                             </p>
                             <p className="text-xs text-[var(--text-secondary)] truncate">

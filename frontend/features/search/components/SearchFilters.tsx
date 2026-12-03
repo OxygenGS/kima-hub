@@ -60,7 +60,7 @@ export function SearchFilters({
         // Same segmented control as the library tabs.
         <div className="relative">
             <div
-                className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-white/5 p-1"
+                className="inline-flex flex-wrap items-center gap-1 rounded-pill border border-hairline bg-surface-1 p-1"
                 data-tv-section="search-filters"
             >
                 {filters.map((filter, index) => {
@@ -76,10 +76,10 @@ export function SearchFilters({
                             aria-pressed={isActive}
                             onClick={() => onFilterChange(filter.id)}
                             className={cn(
-                                "flex items-center gap-2 rounded-lg px-3 sm:px-4 py-2 min-h-[44px] text-sm font-medium transition-colors duration-150",
+                                "flex items-center gap-2 rounded-pill px-3 sm:px-4 py-2 min-h-[44px] text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                 isActive
-                                    ? "bg-brand text-black"
-                                    : "text-[var(--text-secondary)] hover:text-white hover:bg-white/5",
+                                    ? "bg-brand text-brand-ink"
+                                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.07]",
                             )}
                         >
                             <span className="relative z-(--z-raised) flex items-center gap-2">
@@ -90,8 +90,8 @@ export function SearchFilters({
                                         className={cn(
                                             "px-2 py-0.5 text-xs font-semibold rounded-full",
                                             isActive
-                                                ? "bg-black/20 text-black"
-                                                : "bg-white/10 text-[var(--text-primary)]"
+                                                ? "bg-black/20 text-brand-ink"
+                                                : "bg-white/[0.08] text-[var(--text-primary)]"
                                         )}
                                     >
                                         {filter.count.toLocaleString(locale === "nl" ? "nl-NL" : "en-US")}

@@ -124,7 +124,7 @@ export function Chapters({ chapters, aside }: { chapters: Chapter[]; aside?: Rea
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center gap-6 border-b border-white/[0.08]">
+            <div className="flex items-center gap-6 border-b border-hairline">
                 <div
                     ref={tabRow}
                     role="tablist"
@@ -147,7 +147,7 @@ export function Chapters({ chapters, aside }: { chapters: Chapter[]; aside?: Rea
                                 onClick={() => go(i)}
                                 className={[
                                     "t-control shrink-0 whitespace-nowrap border-b-[1.5px] py-2.5 transition-colors",
-                                    "rounded-t focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60",
+                                    "rounded-t focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
                                     open
                                         ? "border-brand text-[var(--text-primary)]"
                                         : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]",

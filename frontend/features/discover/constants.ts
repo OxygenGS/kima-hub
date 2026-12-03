@@ -1,11 +1,11 @@
 export const tierColors: Record<string, string> = {
-    high: "text-green-400",
-    medium: "text-yellow-400",
-    explore: "text-orange-400",
-    wildcard: "text-purple-400",
+    high: "text-brand-fg",
+    medium: "text-[var(--text-primary)]",
+    explore: "text-[var(--text-secondary)]",
+    wildcard: "text-[var(--text-muted)]",
     // Tier names stored by earlier releases.
-    low: "text-orange-400",
-    wild: "text-purple-400",
+    low: "text-[var(--text-secondary)]",
+    wild: "text-[var(--text-muted)]",
 };
 
 export const tierLabels: Record<string, string> = {

@@ -326,7 +326,7 @@ export function ShapePlot({ listening, period }: { listening: ListeningStats; pe
                                 onFocus={() => setAt(i)}
                                 onClick={() => setAt(i)}
                                 aria-label={`${monthLabel(p.month, locale)}, ${plays(p.plays, locale)}`}
-                                className="flex-1 flex items-end h-full rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a]"
+                                className="flex-1 flex items-end h-full rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 title={`${monthLabel(p.month, locale)}: ${plays(p.plays, locale)}`.toLowerCase()}
                             >
                                 <span

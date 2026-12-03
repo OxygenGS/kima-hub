@@ -19,7 +19,7 @@ import { CachedImage } from "@/components/ui/CachedImage";
 import { cascadeStyle } from "@/lib/motion";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate } from "@/lib/i18n/translations";
+import { translate, type TranslationKey } from "@/lib/i18n/translations";
 
 /** Feeds advertise durations that drift; a listened-past-the-end row shows 100, not 107. */
 const clampPercent = (p: number) => Math.min(100, Math.max(0, Math.round(p)));
@@ -65,8 +65,8 @@ function EpisodeRow({
     return (
         <div
             className={cn(
-                "group rounded-xl transition-colors animate-rise [animation-delay:calc(var(--i)*var(--stagger))]",
-                isCurrentEpisode ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
+                "group rounded-control transition-colors animate-rise [animation-delay:calc(var(--i)*var(--stagger))]",
+                isCurrentEpisode ? "bg-brand-tint" : "hover:bg-white/[0.04]",
             )}
             style={{ "--i": index } as React.CSSProperties}
         >
@@ -76,12 +76,12 @@ function EpisodeRow({
                     type="button"
                     onClick={() => onPlayPause(episode)}
                     aria-label={`${t(isCurrentEpisode && isPlaying ? "Pause" : "Play")}: ${episode.title}`}
-                    className="relative w-14 h-14 shrink-0 rounded-lg overflow-hidden bg-[var(--color-type-podcast)]/20 border border-white/10 focus-visible:outline-2 focus-visible:outline-brand"
+                    className="relative w-14 h-14 shrink-0 rounded-control overflow-hidden bg-surface-2 border border-hairline focus-visible:outline-2 focus-visible:outline-brand"
                 >
                     {cover ? (
                         <CachedImage src={cover} alt="" sizes="56px" fill className="object-cover" />
                     ) : (
-                        <Disc3 className="absolute inset-0 m-auto w-6 h-6 text-white/40" />
+                        <Disc3 className="absolute inset-0 m-auto w-6 h-6 text-[var(--text-muted)]" />
                     )}
                     <span
                         className={cn(
@@ -106,12 +106,12 @@ function EpisodeRow({
                     type="button"
                     onClick={() => setExpanded((e) => !e)}
                     aria-expanded={expanded}
-                    className="min-w-0 text-left rounded-md focus-visible:outline-2 focus-visible:outline-brand"
+                    className="min-w-0 text-left rounded-control focus-visible:outline-2 focus-visible:outline-brand"
                 >
                     <h3
                         className={cn(
                             "text-sm font-semibold leading-snug tracking-tight line-clamp-2",
-                            isCurrentEpisode ? "text-brand" : "text-white",
+                            isCurrentEpisode ? "text-brand-fg" : "text-[var(--text-primary)]",
                         )}
                     >
                         {episode.title}
@@ -125,7 +125,7 @@ function EpisodeRow({
                             </span>
                         )}
                         {!finished && percent > 0 && (
-                            <span className="ml-2 align-middle text-brand">{percent}%</span>
+                            <span className="ml-2 align-middle text-brand-fg">{percent}%</span>
                         )}
                     </p>
                 </button>
@@ -135,7 +135,7 @@ function EpisodeRow({
                         <button
                             type="button"
                             onClick={() => onMarkComplete(episode.id, episode.duration)}
-                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-2 rounded-lg hover:bg-white/10 text-[var(--text-muted)] hover:text-white transition-all touch-reveal"
+                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-2 rounded-pill hover:bg-white/[0.07] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all touch-reveal focus-visible:outline-2 focus-visible:outline-brand"
                             title={t("Mark as complete")}
                             aria-label={`${t("Mark as complete")}: ${episode.title}`}
                         >
@@ -147,7 +147,7 @@ function EpisodeRow({
                             type="button"
                             onClick={() => setExpanded((e) => !e)}
                             aria-label={t(expanded ? "Hide description" : "Show description")}
-                            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition-colors"
+                            className="p-2 rounded-pill text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.07] transition-colors focus-visible:outline-2 focus-visible:outline-brand"
                         >
                             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </button>
@@ -230,7 +230,7 @@ export function EpisodeList({
         <section>
             <SectionHeader
                 title={t("Episodes")}
-                type="podcast"
+                variant="plain"
                 action={
                     <Button
                         size="sm"
@@ -242,14 +242,14 @@ export function EpisodeList({
                 }
             />
 
-            <div className="flex flex-wrap gap-1.5 px-3 pb-3" role="tablist" aria-label={t("Filter episodes")}>
+            <div className="flex flex-wrap gap-2 px-3 pb-3" role="tablist" aria-label={t("Filter episodes")}>
                 {(
                     [
                         ["all", "All"],
                         ["unplayed", "Unplayed"],
                         ["inProgress", "In progress"],
                         ["finished", "Finished"],
-                    ] as [Filter, string][]
+                    ] as [Filter, TranslationKey][]
                 ).map(([key, label]) => (
                     <button
                         key={key}
@@ -257,13 +257,14 @@ export function EpisodeList({
                         aria-selected={filter === key}
                         onClick={() => setFilter(key)}
                         className={cn(
-                            "px-3 py-1.5 rounded-full text-xs tabular-nums border transition-colors",
+                            "inline-flex min-h-9 items-center px-3 rounded-pill text-xs font-semibold tabular-nums transition-colors",
+                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                             filter === key
-                                ? "bg-brand/15 border-brand/40 text-brand"
-                                : "bg-white/[0.03] border-white/10 text-[var(--text-secondary)] hover:text-white hover:border-white/20",
+                                ? "bg-brand text-brand-ink"
+                                : "bg-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.12] hover:text-[var(--text-primary)]",
                         )}
                     >
-                        {translate(locale, label)}
+                        {t(label)}
                         {(key === "all" || allLoaded) && <span className="ml-1.5 opacity-60">{counts[key]}</span>}
                     </button>
                 ))}
@@ -281,7 +282,7 @@ export function EpisodeList({
                 <div style={cascadeStyle(Math.min(groups.reduce((n, [, g]) => n + g.length, 0), 40))}>
                     {groups.map(([label, group]) => (
                         <div key={label} className="pb-2">
-                            <div className="sticky top-0 z-[5] flex items-baseline gap-2 px-3 py-2 bg-[var(--bg-secondary)]/95 backdrop-blur-sm">
+                            <div className="sticky top-0 z-[5] flex items-baseline gap-2 px-3 py-2 bg-[var(--surface-glass)] backdrop-blur-md">
                                 <h4 className="text-[0.6875rem] tracking-[0.12em] text-[var(--text-muted)]">
                                     {translate(locale, label)}
                                 </h4>

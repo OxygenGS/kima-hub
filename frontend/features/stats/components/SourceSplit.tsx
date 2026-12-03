@@ -73,7 +73,7 @@ export function SourceSplit({ listening }: { listening: ListeningStats }) {
                 {segments.map((s) => (
                     <div
                         key={s.key}
-                        className="flex items-baseline justify-between gap-4 border-b border-white/[0.05] py-1.5 last:border-0"
+                        className="flex items-baseline justify-between gap-4 border-b border-hairline py-1.5 last:border-0"
                     >
                         <dt className="t-body">{t(SAY[s.key])}</dt>
                         <dd className="t-figure text-sm shrink-0">

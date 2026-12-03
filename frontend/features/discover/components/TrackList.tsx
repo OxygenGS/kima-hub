@@ -40,7 +40,7 @@ export function TrackList({
 
     return (
         <div className="w-full">
-            <div className="hidden md:grid grid-cols-[40px_minmax(200px,4fr)_minmax(100px,2fr)_80px_80px] gap-4 px-4 py-2 text-xs text-[var(--text-secondary)] border-b border-white/10 mb-2">
+            <div className="hidden md:grid grid-cols-[40px_minmax(200px,4fr)_minmax(100px,2fr)_80px_80px] gap-4 px-4 py-2 text-xs text-[var(--text-muted)] border-b border-hairline mb-2">
                 <span className="text-center">#</span>
                 <span>{t("Title")}</span>
                 <span>{t("Album")}</span>
@@ -58,8 +58,8 @@ export function TrackList({
                             onDoubleClick={() => activate(index)}
                             onTouchEnd={onTouchEnd}
                             className={cn(
-                                "grid grid-cols-[40px_minmax(0,1fr)_auto] md:grid-cols-[40px_minmax(200px,4fr)_minmax(100px,2fr)_80px_80px] gap-2 sm:gap-4 px-2 sm:px-4 py-2 rounded-md hover:bg-white/5 focus-within:bg-white/5 transition-colors group cursor-pointer touch-manipulation",
-                                isTrackPlaying && "bg-white/10"
+                                "grid grid-cols-[40px_minmax(0,1fr)_auto] md:grid-cols-[40px_minmax(200px,4fr)_minmax(100px,2fr)_80px_80px] gap-2 sm:gap-4 px-2 sm:px-4 py-2 rounded-control hover:bg-white/[0.04] focus-within:bg-white/[0.04] transition-colors group cursor-pointer touch-manipulation",
+                                isTrackPlaying && "bg-brand-tint"
                             )}
                         >
                             <div className="flex items-center justify-center">
@@ -68,33 +68,33 @@ export function TrackList({
                                         e.stopPropagation();
                                         activate(index);
                                     }}
-                                    className="group/play w-11 h-11 flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                                    className="group/play w-11 h-11 flex items-center justify-center rounded-pill focus-visible:outline-2 focus-visible:outline-brand"
                                     aria-label={t(isTrackPlaying && isPlaying ? "Pause" : "Play")}
                                 >
                                     <span
                                         className={cn(
                                             "hidden sm:block sm:group-hover:hidden sm:group-focus-visible/play:hidden text-sm",
                                             isTrackPlaying
-                                                ? "text-brand"
+                                                ? "text-brand-fg"
                                                 : "text-[var(--text-secondary)]"
                                         )}
                                     >
                                         {isTrackPlaying && isPlaying ? (
-                                            <Music className="w-4 h-4 text-brand motion-safe:animate-pulse" />
+                                            <Music className="w-4 h-4 text-brand-fg motion-safe:animate-pulse" />
                                         ) : (
                                             index + 1
                                         )}
                                     </span>
                                     {isTrackPlaying && isPlaying ? (
-                                        <Pause aria-hidden="true" className="w-4 h-4 text-white sm:hidden sm:group-hover:block sm:group-focus-visible/play:block" />
+                                        <Pause aria-hidden="true" className="w-4 h-4 text-[var(--text-primary)] sm:hidden sm:group-hover:block sm:group-focus-visible/play:block" />
                                     ) : (
-                                        <Play aria-hidden="true" className="w-4 h-4 text-white sm:hidden sm:group-hover:block sm:group-focus-visible/play:block" />
+                                        <Play aria-hidden="true" className="w-4 h-4 text-[var(--text-primary)] sm:hidden sm:group-hover:block sm:group-focus-visible/play:block" />
                                     )}
                                 </button>
                             </div>
 
                             <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-10 h-10 bg-[#282828] rounded shrink-0 overflow-hidden">
+                                <div className="w-10 h-10 bg-surface-2 rounded-control shrink-0 overflow-hidden">
                                     {track.coverUrl ? (
                                         <CachedImage
                                             src={api.getCoverArtUrl(
@@ -117,8 +117,8 @@ export function TrackList({
                                         className={cn(
                                             "text-sm font-medium truncate",
                                             isTrackPlaying
-                                                ? "text-brand"
-                                                : "text-white"
+                                                ? "text-brand-fg"
+                                                : "text-[var(--text-primary)]"
                                         )}
                                     >
                                         {track.title}
@@ -142,7 +142,7 @@ export function TrackList({
                             <div className="hidden md:flex items-center justify-center">
                                 <span
                                     className={cn(
-                                        "px-2 py-0.5 rounded-full text-xs font-medium bg-white/5",
+                                        "px-2.5 py-0.5 rounded-pill text-xs font-medium bg-white/[0.06]",
                                         tierColors[track.tier]
                                     )}
                                     title={translate(locale, tierLabels[track.tier] ?? "Explore")}
@@ -161,10 +161,10 @@ export function TrackList({
                                     aria-label={`${t(track.isLiked ? "unlike" : "like")} ${track.title}`}
                                     aria-pressed={track.isLiked}
                                     className={cn(
-                                        "p-2.5 min-w-[44px] min-h-[44px] rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand transition-all",
+                                        "p-2.5 min-w-[44px] min-h-[44px] rounded-pill opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand transition-all",
                                         track.isLiked
-                                            ? "text-brand hover:text-brand-light"
-                                            : "text-[var(--text-secondary)] hover:text-white"
+                                            ? "text-brand-fg"
+                                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                     )}
                                     title={
                                         t(track.isLiked ? "unlike" : "keep in library")

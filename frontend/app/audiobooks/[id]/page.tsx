@@ -53,7 +53,7 @@ export default function AudiobookDetailPage() {
         audiobook.description.replace(/<[^>]*>/g, "").trim().length > 20;
 
     return (
-        <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#0a0a0a] to-black">
+        <div className="min-h-screen flex flex-col bg-surface-0">
             <AudiobookHero
                 audiobook={audiobook}
                 heroImage={heroImage}
@@ -89,10 +89,10 @@ export default function AudiobookDetailPage() {
                     {showDescription && (
                         <div>
                             <section>
-                                <SectionHeader type="audiobook" title={t("About")} size="sm" />
-                                <div className="relative overflow-hidden rounded-lg border border-white/10 bg-[var(--bg-primary)] p-5">
+                                <SectionHeader variant="plain" title={t("About")} size="sm" />
+                                <div className="relative overflow-hidden rounded-card border border-hairline bg-surface-1 p-5 sm:p-6">
                                     <div
-                                        className="prose prose-invert prose-sm max-w-none text-[var(--text-secondary)] [&_a]:text-brand [&_a]:no-underline [&_a:hover]:underline text-sm leading-relaxed"
+                                        className="prose prose-invert prose-sm max-w-none text-[var(--text-secondary)] [&_a]:text-brand-fg [&_a]:no-underline [&_a:hover]:underline text-sm leading-relaxed"
                                         dangerouslySetInnerHTML={{
                                             __html: DOMPurify.sanitize(audiobook.description || ""),
                                         }}
@@ -105,9 +105,9 @@ export default function AudiobookDetailPage() {
                     {audiobook.series && (
                         <div>
                             <section>
-                                <SectionHeader type="audiobook" title={t("Series")} size="sm" />
+                                <SectionHeader variant="plain" title={t("Series")} size="sm" />
                                 <div className="flex items-center gap-3 text-sm">
-                                    <span className="text-brand font-bold tracking-tight">
+                                    <span className="text-brand-fg font-semibold tracking-tight">
                                         {audiobook.series.name}
                                     </span>
                                     <span className="text-[var(--text-muted)]">|</span>

@@ -103,12 +103,12 @@ export default function SearchPage() {
 
                 {!hasSearched && (
                     <div className="mb-12 text-center animate-rise">
-                        <div className="inline-flex items-center gap-3 mb-4 text-brand">
+                        <div className="inline-flex items-center gap-3 mb-4 text-brand-fg">
                             <span className="text-sm font-semibold">
                                 {t("Discovery Engine")}
                             </span>
                         </div>
-                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 text-white leading-tight">
+                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 text-[var(--text-primary)] leading-tight">
                             {t("Find Your Sound")}
                         </h1>
                         <p className="text-lg text-[var(--text-secondary)] max-w-2xl mx-auto">
@@ -121,11 +121,11 @@ export default function SearchPage() {
                     <div className="mb-8">
                         <div className="flex items-center justify-between mb-6">
                             <div>
-                                <h1 className="text-2xl font-semibold mb-2 tracking-tight">
+                                <h1 className="text-2xl font-extrabold mb-2 tracking-tight text-[var(--text-primary)]">
                                     {query}
                                 </h1>
                                 {isLoading && (
-                                    <div className="flex items-center gap-2 text-sm text-brand">
+                                    <div className="flex items-center gap-2 text-sm text-brand-fg">
                                         <div className="w-1 h-1 rounded-full bg-brand animate-ping" />
                                         <span className="font-medium">
                                             {t("Searching across sources...")}
@@ -166,7 +166,7 @@ export default function SearchPage() {
                         <div className="flex flex-col items-center justify-center py-24 relative">
                             <div className="relative">
                                 <GradientSpinner size="xl" className="mb-6" />
-                                <div className="absolute inset-0 bg-gradient-to-r from-brand to-brand-dark opacity-20 blur-xl animate-pulse" />
+                                <div className="absolute inset-0 rounded-full bg-brand-tint blur-xl animate-pulse" />
                             </div>
                             <p className="text-[var(--text-secondary)] text-sm animate-pulse">
                                 {t("Scanning library and network...")}
@@ -193,12 +193,12 @@ export default function SearchPage() {
                         {show2ColumnLayout ?
                             <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.5fr] gap-8 animate-fade-soft">
                                 <div className="space-y-4">
-                                    <SectionHeader title={t("Top Match")} className="mb-0" />
+                                    <SectionHeader variant="plain" title={t("Top Match")} className="mb-0" />
                                     {topMatch}
                                 </div>
 
                                 <div className="space-y-4">
-                                    <SectionHeader type="track" title={t("Tracks")} className="mb-0" />
+                                    <SectionHeader variant="plain" title={t("Tracks")} className="mb-0" />
                                     {trackList}
                                 </div>
                             </div>
@@ -207,14 +207,14 @@ export default function SearchPage() {
                                     (showDiscover || showLibrary) &&
                                     hasTopResult && (
                                         <section className="animate-fade-soft">
-                                            <SectionHeader title={t("Top Match")} />
+                                            <SectionHeader variant="plain" title={t("Top Match")} />
                                             {topMatch}
                                         </section>
                                     )}
 
                                 {hasSearched && hasTracks && (
                                     <section className="animate-fade-soft">
-                                        <SectionHeader type="track" title={t("Tracks")} />
+                                        <SectionHeader variant="plain" title={t("Tracks")} />
                                         {trackList}
                                     </section>
                                 )}
@@ -225,7 +225,7 @@ export default function SearchPage() {
                             showLibrary &&
                             (libraryResults?.albums?.length ?? 0) > 0 && (
                                 <section className="animate-fade-soft">
-                                    <SectionHeader type="album" title={t("Albums")} />
+                                    <SectionHeader variant="plain" title={t("Albums")} />
                                     <LibraryAlbumsGrid
                                         albums={libraryResults!.albums!}
                                     />
@@ -236,7 +236,7 @@ export default function SearchPage() {
                             showLibrary &&
                             (libraryResults?.podcasts?.length ?? 0) > 0 && (
                                 <section className="animate-fade-soft">
-                                    <SectionHeader type="podcast" title={t("Podcasts")} />
+                                    <SectionHeader variant="plain" title={t("Podcasts")} />
                                     <LibraryPodcastsGrid
                                         podcasts={libraryResults!.podcasts!}
                                     />
@@ -247,7 +247,7 @@ export default function SearchPage() {
                             showLibrary &&
                             (libraryResults?.audiobooks?.length ?? 0) > 0 && (
                                 <section className="animate-fade-soft">
-                                    <SectionHeader type="audiobook" title={t("Audiobooks")} />
+                                    <SectionHeader variant="plain" title={t("Audiobooks")} />
                                     <LibraryAudiobooksGrid
                                         audiobooks={libraryResults!.audiobooks!}
                                     />
@@ -258,7 +258,7 @@ export default function SearchPage() {
                             showDiscover &&
                             similarArtists.length > 0 && (
                                 <section className="animate-fade-soft">
-                                    <SectionHeader type="artist" title={t("Related Artists")} />
+                                    <SectionHeader variant="plain" title={t("Related Artists")} />
                                     <SimilarArtistsGrid
                                         similarArtists={similarArtists}
                                     />

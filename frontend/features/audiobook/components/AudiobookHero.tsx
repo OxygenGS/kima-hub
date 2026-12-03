@@ -30,7 +30,7 @@ export function AudiobookHero({
         { text: formatTime(audiobook.duration) },
         {
             text: isFinished ? t("Finished") : `${Math.round(progressPercent)}% ${t("complete")}`,
-            className: isFinished ? "text-success" : "text-brand",
+            className: isFinished ? "text-success" : "text-brand-fg",
         },
     ];
 
