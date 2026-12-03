@@ -132,8 +132,8 @@ function BrandingEditor({
     return (
         <SettingsSection
             id="branding"
-            title={t("Branding & Appearance")}
-            description={t("Personalize this installation for every listener. Changes survive Docker updates.")}
+            title={t("Installation branding")}
+            description={t("Name, colours, logo and icon for everyone on this installation. Changes survive Docker updates.")}
         >
             <div className="space-y-5 py-4">
                 <div className="flex items-center gap-4 rounded-control border border-hairline bg-surface-2 p-4">

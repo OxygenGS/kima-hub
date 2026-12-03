@@ -57,7 +57,6 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
     { id: "subsonic", label: "Native Apps", group: "personal", icon: Headphones },
     { id: "playback", label: "Playback", group: "personal", icon: MonitorPlay },
     { id: "scrobbling", label: "Scrobbling", group: "personal", icon: Radio },
-    { id: "branding", label: "Branding", group: "appearance", icon: Brush, adminOnly: true },
     { id: "download-preferences", label: "Download Preferences", group: "connections", icon: SlidersHorizontal, adminOnly: true },
     { id: "lidarr", label: "Download Services", group: "connections", icon: Download, adminOnly: true },
     { id: "audiobookshelf", label: "Media Servers", group: "connections", icon: AudioLines, adminOnly: true },
@@ -118,7 +117,8 @@ export function visibleSettingsItems(isAdmin: boolean, items: SettingsItem[] = S
 
 export function resolveSettingsHash(hash: string, isAdmin: boolean, items: SettingsItem[] = SETTINGS_ITEMS): string {
     const value = hash.replace(/^#/, "");
-    const target = value === "enrichment-failures" ? "cache" : value;
+    // Branding now lives on the Appearance page; keep old links working.
+    const target = value === "enrichment-failures" ? "cache" : value === "branding" ? "appearance" : value;
     if (target === "overview" || !target) return "overview";
     return visibleSettingsItems(isAdmin, items).some(item => item.id === target) ? target : "overview";
 }
