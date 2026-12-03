@@ -193,7 +193,7 @@ export function FalseStarts() {
                             {" "}
                             <button
                                 onClick={toggleIgnored}
-                                className="t-control text-[var(--text-secondary)] hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                className="t-control text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             >
                                 {tr("show")} {audit.ignored.length} {tr("ignored")}
                             </button>
@@ -204,7 +204,7 @@ export function FalseStarts() {
 
             {listing > 0 && (
                 <div className="flex min-h-0 flex-1 flex-col">
-                    <div className="flex items-center justify-between gap-4 pb-3 border-b border-white/[0.08]">
+                    <div className="flex items-center justify-between gap-4 pb-3 border-b border-hairline">
                         {showIgnored ? (
                             <span className="t-meta">
                                 {audit.ignored.length} {tr("ignored")}
@@ -213,7 +213,7 @@ export function FalseStarts() {
                             <>
                                 <button
                                     onClick={() => setPicked(allPicked ? new Set() : new Set(all.slice(0, MAX_PER_ACTION)))}
-                                    className="t-control text-[var(--text-secondary)] hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a]"
+                                    className="t-control text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 >
                                     {allPicked ? tr("select none") : `${tr("select all")} ${selectable.toLocaleString()}`}
                                 </button>
@@ -240,7 +240,7 @@ export function FalseStarts() {
                                         <button
                                             onClick={() => act("restore", [t.trackId], () => tr("restored"))}
                                             disabled={busy}
-                                            className="shrink-0 h-9 px-3 rounded-lg t-control text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                            className="shrink-0 h-9 px-3 rounded-control t-control text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                         >
                                             {tr("restore")}
                                         </button>
@@ -279,7 +279,7 @@ export function FalseStarts() {
                                                 </span>
                                                 <span className="min-w-0 max-w-[55%] text-right" title={`${counts}. ${rule}`.toLowerCase()}>
                                                     <span className="block truncate t-meta text-[var(--text-muted)]">
-                                                        <span className="text-brand">{t.skipped.toLocaleString()} {tr("skipped")}</span>
+                                                        <span className="text-brand-fg">{t.skipped.toLocaleString()} {tr("skipped")}</span>
                                                         {` · ${plays}`}
                                                         {t.heard > 0 && ` · ${t.heard} ${tr("confirmed")}`}
                                                     </span>
@@ -292,11 +292,11 @@ export function FalseStarts() {
                         </ul>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 border-t border-white/[0.08] pt-2">
+                    <div className="flex items-center justify-between gap-4 border-t border-hairline pt-2">
                         {audit.ignored.length > 0 ? (
                             <button
                                 onClick={toggleIgnored}
-                                className="h-9 t-control text-[var(--text-muted)] hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                className="h-9 t-control text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             >
                                 {showIgnored
                                     ? tr("back to results")
@@ -404,7 +404,7 @@ function PageButton({
             aria-label={label}
             disabled={disabled}
             onClick={onClick}
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] transition-colors disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="w-9 h-9 flex items-center justify-center rounded-control text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
             {children}
         </button>
@@ -416,7 +416,7 @@ function Figure({ n, label, tone }: { n: number; label: string; tone?: "brand" }
         <div className="flex flex-col gap-1.5">
             <span
                 className={`t-figure text-[length:var(--stat-figure)] ${
-                    tone === "brand" ? "text-brand" : ""
+                    tone === "brand" ? "text-brand-fg" : ""
                 }`}
             >
                 {n.toLocaleString()}

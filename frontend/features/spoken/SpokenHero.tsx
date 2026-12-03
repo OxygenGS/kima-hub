@@ -90,7 +90,7 @@ export function SpokenHero({
             <div className="relative page-shell pt-8 pb-6">
                 <button
                     onClick={() => router.push(backHref)}
-                    className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-white transition-colors mb-6"
+                    className="-ml-1 mb-6 inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-brand"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     {backLabel}
@@ -107,11 +107,11 @@ export function SpokenHero({
                         alt={title}
                         shape="square"
                         fallbackIcon={<Icon className="w-16 h-16 text-[var(--text-muted)]" />}
-                        bgClass="bg-[var(--bg-primary)]"
+                        bgClass="bg-surface-2"
                     />
 
                     <div className="flex-1 min-w-0 pb-1">
-                        <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-white leading-tight line-clamp-2 mb-2 tracking-tight">
+                        <h1 className="text-2xl md:text-4xl lg:text-5xl font-extrabold text-[var(--text-primary)] leading-tight line-clamp-2 mb-2 tracking-tight">
                             {title}
                         </h1>
 
@@ -122,7 +122,7 @@ export function SpokenHero({
                         )}
 
                         <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums text-[var(--text-secondary)]">
-                            <span className="font-bold text-white tracking-tight text-sm">
+                            <span className="font-semibold text-[var(--text-primary)] tracking-tight text-sm">
                                 {author}
                             </span>
                             {details.map(({ text, className }) => (
@@ -139,8 +139,8 @@ export function SpokenHero({
                                     <span
                                         key={tag}
                                         className={cn(
-                                            "px-2.5 py-0.5 bg-white/5 border border-white/10 rounded text-xs tabular-nums",
-                                            accent ? "text-brand" : "text-[var(--text-secondary)]",
+                                            "px-2.5 py-0.5 rounded-pill text-xs font-medium tabular-nums",
+                                            accent ? "bg-brand-tint text-brand-fg" : "bg-white/[0.06] text-[var(--text-secondary)]",
                                         )}
                                     >
                                         {tag}

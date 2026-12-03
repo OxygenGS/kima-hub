@@ -6,9 +6,9 @@ interface AliasResolutionBannerProps {
 
 export function AliasResolutionBanner({ aliasInfo }: AliasResolutionBannerProps) {
     return (
-        <div className="text-sm text-[#b3b3b3] mb-4">
+        <div className="text-sm text-[var(--text-secondary)] mb-4">
             Showing results for{" "}
-            <span className="text-white font-medium">{aliasInfo.canonical}</span>
+            <span className="text-[var(--text-primary)] font-medium">{aliasInfo.canonical}</span>
             {" "}(searched &quot;{aliasInfo.original}&quot;)
         </div>
     );

@@ -11,6 +11,9 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { translate, type Locale } from "@/lib/i18n/translations";
 import { Button } from "@/components/ui/Button";
 import { KimaMark } from "@/components/ui/KimaMark";
+import { ToggleTrack } from "@/components/ui/Toggle";
+import { settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
+import { cn } from "@/lib/cn";
 
 type IntegrationKey = "lidarr" | "audiobookshelf" | "soulseek";
 type IntegrationResult = { ok: boolean; message: string };
@@ -219,8 +222,8 @@ export default function OnboardingPage() {
 
     return (
         <div className="min-h-screen relative overflow-hidden">
-            <div className="absolute inset-0 bg-[#000]">
-                <div className="absolute inset-0 bg-gradient-to-br from-brand/5 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-surface-0">
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--brand-tint-soft),transparent_60%)]" />
             </div>
 
             {initialLoading ?
@@ -241,7 +244,7 @@ export default function OnboardingPage() {
                                 aria-label={t("Language")}
                                 value={locale}
                                 onChange={(event) => setLocale(event.target.value as Locale)}
-                                className="rounded-lg border border-white/20 bg-[#171717] px-3 py-2 text-sm text-white"
+                                className={cn(settingsFieldClass, "w-auto min-h-10 py-2")}
                             >
                                 <option value="en">{t("English")}</option>
                                 <option value="nl">{t("Nederlands")}</option>
@@ -250,10 +253,10 @@ export default function OnboardingPage() {
                         <div className="text-center mb-8">
                             <div className="inline-flex items-center gap-4 mb-4">
                                 <div className="relative">
-                                    <div className="absolute inset-0 bg-white/10 blur-xl rounded-full" />
+                                    <div className="absolute inset-0 bg-brand-tint blur-xl rounded-full" />
                                     <KimaMark size={48} className="relative z-(--z-raised)" />
                                 </div>
-                                <h1 className="text-4xl font-bold text-white">
+                                <h1 className="text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">
                                     {branding.name}
                                 </h1>
                             </div>
@@ -270,12 +273,12 @@ export default function OnboardingPage() {
                                 <div key={s.num} className="flex items-center">
                                     <div className="flex flex-col items-center">
                                         <div
-                                            className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm transition-all ${
+                                            className={`w-9 h-9 rounded-pill flex items-center justify-center font-bold text-sm transition-all ${
                                                 s.num === step ?
-                                                "bg-brand text-black scale-110"
+                                                "bg-brand text-brand-ink scale-110"
                                                 : s.num < step ?
-                                                "bg-white/5 text-[var(--text-primary)] border border-white/10"
-                                                : "bg-white/5 text-[var(--text-muted)] border border-white/10"
+                                                "bg-white/[0.05] text-[var(--text-primary)] border border-hairline"
+                                                : "bg-white/[0.05] text-[var(--text-muted)] border border-hairline"
                                             }`}
                                         >
                                             {s.num}
@@ -283,7 +286,7 @@ export default function OnboardingPage() {
                                         <span
                                             className={`text-xs mt-2 transition-all ${
                                                 s.num === step ?
-                                                "text-brand font-medium"
+                                                "text-brand-fg font-medium"
                                                 : "text-[var(--text-muted)]"
                                             }`}
                                         >
@@ -294,8 +297,8 @@ export default function OnboardingPage() {
                                         <div
                                             className={`w-16 h-0.5 mx-4 mb-6 transition-all ${
                                                 s.num < step ?
-                                                "bg-brand/25"
-                                                : "bg-white/10"
+                                                "bg-brand-tint-strong"
+                                                : "bg-white/[0.08]"
                                             }`}
                                         />
                                     )}
@@ -303,12 +306,12 @@ export default function OnboardingPage() {
                             ))}
                         </div>
 
-                        <div className="bg-[#111]/90 rounded-lg border border-white/10 overflow-hidden">
+                        <div className="bg-surface-1 rounded-tile border border-hairline overflow-hidden">
                             <div className="p-6 md:p-8">
                                 {step === 1 && (
                                     <div className="space-y-6">
                                         <div>
-                                            <h2 className="text-2xl font-bold text-white mb-1">
+                                            <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-1">
                                                 {t("Create Your Admin Account")}
                                             </h2>
                                             <p className="text-[var(--text-secondary)]">
@@ -336,7 +339,7 @@ export default function OnboardingPage() {
                                                             e.target.value,
                                                         )
                                                     }
-                                                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-transparent transition-all"
+                                                    className={settingsFieldClass}
                                                     placeholder={t("Choose a username")}
                                                     required
                                                     minLength={3}
@@ -359,11 +362,7 @@ export default function OnboardingPage() {
                                                             e.target.value,
                                                         )
                                                     }
-                                                    className={`w-full px-4 py-3 bg-white/5 border rounded-lg text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-transparent transition-all ${
-                                                        showPasswordTooShort ?
-                                                        "border-danger/50"
-                                                        : "border-white/10"
-                                                    }`}
+                                                    className={cn(settingsFieldClass, showPasswordTooShort && "border-danger/50")}
                                                     placeholder={t("At least 6 characters")}
                                                     required
                                                     minLength={6}
@@ -386,18 +385,14 @@ export default function OnboardingPage() {
                                                             e.target.value,
                                                         )
                                                     }
-                                                    className={`w-full px-4 py-3 bg-white/5 border rounded-lg text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-transparent transition-all ${
-                                                        showPasswordMismatch ?
-                                                        "border-danger/50"
-                                                        : "border-white/10"
-                                                    }`}
+                                                    className={cn(settingsFieldClass, showPasswordMismatch && "border-danger/50")}
                                                     placeholder={t("Confirm your password")}
                                                     required
                                                 />
                                             </div>
 
                                             {error && (
-                                                <div className="bg-danger/10 border border-danger/30 rounded-lg p-4 text-sm text-danger-light">
+                                                <div className="bg-danger/10 border border-danger/30 rounded-control p-4 text-sm text-danger-light">
                                                     {translate(locale, error)}
                                                 </div>
                                             )}
@@ -418,7 +413,7 @@ export default function OnboardingPage() {
                                 {step === 2 && (
                                     <div className="space-y-6">
                                         <div>
-                                            <h2 className="text-2xl font-bold text-white mb-1">
+                                            <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-1">
                                                 {t("Connect Your Services")}
                                             </h2>
                                             <p className="text-[var(--text-secondary)]">
@@ -529,14 +524,14 @@ export default function OnboardingPage() {
                                         </div>
 
                                         {error && (
-                                            <div className="flex items-center gap-2 p-4 rounded-lg bg-danger/10 border border-danger/20">
+                                            <div className="flex items-center gap-2 p-4 rounded-control bg-danger/10 border border-danger/20">
                                                 <p className="text-sm text-danger">
                                                     {translate(locale, error)}
                                                 </p>
                                             </div>
                                         )}
 
-                                        <p className="text-sm text-[var(--text-muted)] border-t border-white/10 pt-4">
+                                        <p className="text-sm text-[var(--text-muted)] border-t border-hairline pt-4">
                                             {t("After finishing, Kima will scan your music library and start enrichment in the background. This may take a few minutes for large collections.")}
                                         </p>
 
@@ -584,8 +579,7 @@ export default function OnboardingPage() {
     );
 }
 
-const INPUT_CLASS =
-    "w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-transparent transition-all";
+const INPUT_CLASS = settingsFieldClass;
 
 interface IntegrationShellProps {
     title: string;
@@ -615,26 +609,26 @@ function IntegrationShell({
     const { t, locale } = useLanguage();
     return (
         <div
-            className={`border rounded-lg transition-all ${
+            className={`border rounded-card transition-colors ${
                 enabled ?
-                "bg-[var(--bg-secondary)] border-brand/25"
-                : "bg-white/5 border-white/10"
+                "bg-surface-1 border-hairline-strong"
+                : "bg-white/[0.03] border-hairline"
             }`}
         >
             <div className="p-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <div
-                            className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                            className={`w-9 h-9 rounded-control flex items-center justify-center ${
                                 enabled ?
-                                "bg-brand/10 border border-brand/20 text-brand"
-                                : "bg-white/5 border border-white/10 text-[var(--text-muted)]"
+                                "bg-brand-tint text-brand-fg"
+                                : "bg-white/[0.05] border border-hairline text-[var(--text-muted)]"
                             }`}
                         >
                             {icon}
                         </div>
                         <div>
-                            <h3 className="text-white font-bold">{title}</h3>
+                            <h3 className="text-[var(--text-primary)] font-bold">{title}</h3>
                             <p className="text-sm text-[var(--text-secondary)]">
                                 {description}
                             </p>
@@ -644,20 +638,14 @@ function IntegrationShell({
                         onClick={onToggle}
                         aria-label={`${t(enabled ? "Disable" : "Enable")} ${title}`}
                         aria-pressed={enabled}
-                        className={`relative w-11 h-6 rounded-lg transition-all ${
-                            enabled ? "bg-brand" : "bg-white/20"
-                        } focus:outline-none focus:ring-2 focus:ring-brand/30`}
+                        className="inline-flex h-11 min-w-[52px] shrink-0 items-center justify-center rounded-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
-                        <div
-                            className={`absolute top-0.5 left-0.5 w-5 h-5 bg-brand rounded-lg transition-all ${
-                                enabled ? "translate-x-5" : ""
-                            }`}
-                        />
+                        <ToggleTrack checked={enabled} />
                     </button>
                 </div>
 
                 {enabled && (
-                    <div className="space-y-3 mt-4 pt-4 border-t border-white/10">
+                    <div className="space-y-3 mt-4 pt-4 border-t border-hairline">
                         {children}
                         {result && (
                             <p
@@ -779,7 +767,7 @@ function SoulseekCard({
                     href="https://www.slsknet.org/news/node/1"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-brand hover:underline"
+                    className="text-brand-fg hover:underline"
                 >
                     slsknet.org
                 </a>

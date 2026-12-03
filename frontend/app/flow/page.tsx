@@ -9,64 +9,52 @@ import { useAudioControls } from "@/lib/audio-controls-context";
 import { useAudioPlayback } from "@/lib/audio-playback-context";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import type { TranslationKey } from "@/lib/i18n/translations";
+import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { FlowDiscoveryRadar } from "@/components/flow/FlowDiscoveryRadar";
 
 type Prepared = { key: string; ownerId: string; preview: NovaFlowPreview };
 
 const COPY = {
-    en: {
-        badge: "From your own library", title: "Kima Flow", subtitle: "Press play. Let your own music surprise you.",
-        note: "A new way to listen, powered by your library and the Vibe engine.",
-        familiar: "My favorites", balanced: "A bit of both", adventurous: "Surprise me",
-        energy: "Energy", discovery: "Discovery",
-        calm: "Relaxed", intense: "Energetic", known: "Familiar", unknown: "More discoveries",
-        preview: "Your next listening session", current: "Start with the song you're listening to",
-        recent: "Start with recently played or library music",
-        preparing: "Finding music that fits...", empty: "No playable library tracks found. Check your music scan.",
-        failed: "Flow could not be prepared. Check your library and try again.",
-        retry: "Try again", refresh: "Refresh selection", play: "Start Flow",
-        continuing: "Keep playing current song with this Flow",
-        more: "Preview tracks", tracks: "tracks", library: "Your library only · no automatic downloads",
-        advanced: "Explore the Vibe map", already: "Flow queue ready in the player",
-        seed: "Starting song", favorite: "A favorite of yours", "new-to-you": "Less familiar to you",
-        similar: "Fits the sound", energyReason: "Matches the energy", "library-pick": "From your library", "more-like-this": "You asked for more like this", "matches-your-taste": "Similar to music you rated highly",
-        tasteIntro: "Teach Flow your taste", moreLike: "More like this", lessLike: "Less like this",
-        feedbackError: "Your preference could not be saved. Try again.", feedbackHint: "Tap the selected button again to undo.",
-        note2: "Flow keeps your local queue supplied while active. Give a track a thumbs up or down to improve future suggestions for your own account. Manual queue edits stop auto-refill without pausing the music.",
-        running: "Continuous Flow is active", stop: "Stop automatic Flow",
-    },
-    nl: {
-        badge: "Uit je eigen bibliotheek", title: "Kima Flow", subtitle: "Druk op afspelen. Laat je eigen muziek je verrassen.",
-        note: "Een nieuwe manier om te luisteren, met je bibliotheek en de Vibe-engine.",
-        familiar: "Mijn favorieten", balanced: "Van allebei wat", adventurous: "Verras me",
-        energy: "Energie", discovery: "Ontdekken",
-        calm: "Rustig", intense: "Energiek", known: "Vertrouwd", unknown: "Meer ontdekkingen",
-        preview: "Jouw volgende luistersessie", current: "Begin bij het nummer dat je nu luistert",
-        recent: "Begin met recent beluisterde muziek of je bibliotheek",
-        preparing: "Ik zoek muziek die bij je past...", empty: "Geen afspeelbare nummers gevonden. Controleer je bibliotheekscan.",
-        failed: "Flow voorbereiden mislukt. Controleer je bibliotheek en probeer opnieuw.",
-        retry: "Opnieuw proberen", refresh: "Andere selectie", play: "Start Flow",
-        continuing: "Ga verder met dit nummer en deze Flow",
-        more: "Voorproefje van nummers", tracks: "nummers", library: "Alleen je eigen muziek · geen automatische downloads",
-        advanced: "Bekijk de Vibe-kaart", already: "Flow-wachtrij staat klaar in de speler",
-        seed: "Startnummer", favorite: "Een van je favorieten", "new-to-you": "Nog niet vaak gehoord",
-        similar: "Past bij het geluid", energyReason: "Past bij de energie", "library-pick": "Uit je bibliotheek", "more-like-this": "Je wilt hier meer van horen", "matches-your-taste": "Lijkt op muziek die je goed vindt",
-        tasteIntro: "Leer Flow jouw smaak", moreLike: "Meer zoals dit", lessLike: "Minder zoals dit",
-        feedbackError: "Je voorkeur opslaan is mislukt. Probeer opnieuw.", feedbackHint: "Tik nogmaals op de gekozen knop om dit ongedaan te maken.",
-        note2: "Flow blijft je lokale wachtrij aanvullen. Geef een nummer een duim omhoog of omlaag om toekomstige aanbevelingen voor jouw account te verbeteren. Handmatige wijzigingen stoppen het aanvullen zonder de muziek te pauzeren.",
-        running: "Continuous Flow is actief", stop: "Automatisch aanvullen stoppen",
-    },
-} as const;
+    badge: "From your own library", subtitle: "Press play. Let your own music surprise you.",
+    note: "A new way to listen, powered by your library and the Vibe engine.",
+    familiar: "My favorites", balanced: "A bit of both", adventurous: "Surprise me",
+    energy: "Energy", discovery: "Discovery",
+    calm: "Relaxed", intense: "Energetic", known: "Familiar", unknown: "More discoveries",
+    preview: "Your next listening session", current: "Start with the song you're listening to",
+    recent: "Start with recently played or library music",
+    preparing: "Finding music that fits...", empty: "No playable library tracks found. Check your music scan.",
+    failed: "Flow could not be prepared. Check your library and try again.",
+    retry: "Try again", refresh: "Refresh selection", play: "Start Flow",
+    continuing: "Keep playing current song with this Flow",
+    tracks: "tracks", library: "Your library only · no automatic downloads",
+    advanced: "Explore the Vibe map", already: "Flow queue ready in the player",
+    seed: "Starting song", favorite: "A favorite of yours", "new-to-you": "Less familiar to you",
+    similar: "Fits the sound", energyReason: "Matches the energy", "library-pick": "From your library", "more-like-this": "You asked for more like this", "matches-your-taste": "Similar to music you rated highly",
+    tasteIntro: "Teach Flow your taste", moreLike: "More like this", lessLike: "Less like this",
+    feedbackError: "Your preference could not be saved. Try again.", feedbackHint: "Tap the selected button again to undo.",
+    note2: "Flow keeps your local queue supplied while active. Give a track a thumbs up or down to improve future suggestions for your own account. Manual queue edits stop auto-refill without pausing the music.",
+    running: "Continuous Flow is active", stop: "Stop automatic Flow", question: "What would you like to hear?",
+} as const satisfies Record<string, TranslationKey>;
 
-function reasonLabel(reason: NovaFlowReason, text: typeof COPY.en | typeof COPY.nl) {
+const FEEDBACK_BUTTON = "flex min-h-10 min-w-10 items-center justify-center rounded-pill border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+const FEEDBACK_ON = "border-transparent bg-brand-tint text-brand-fg";
+const FEEDBACK_OFF = "border-hairline text-[var(--text-secondary)] hover:border-hairline-strong hover:text-[var(--text-primary)]";
+
+type FlowText = Record<keyof typeof COPY, string> & { title: string };
+
+function reasonLabel(reason: NovaFlowReason, text: FlowText) {
     if (reason === "energy") return text.energyReason;
     return text[reason];
 }
 
 export default function FlowPage() {
-    const { locale } = useLanguage();
-    const text = COPY[locale];
+    const { t } = useLanguage();
+    const text = useMemo<FlowText>(() => ({
+        ...(Object.fromEntries(Object.entries(COPY).map(([id, key]) => [id, t(key)])) as Record<keyof typeof COPY, string>),
+        title: "Kima Flow",
+    }), [t]);
     const { user } = useAuth();
     const { playbackType, currentTrack, queue, currentIndex, activeOperation, setActiveOperation, setIsShuffle, setRepeatMode } = useAudioState();
     const { isPlaying } = useAudioPlayback();
@@ -185,46 +173,46 @@ export default function FlowPage() {
 
     return (
         <div className="min-h-full space-y-6 pb-24 animate-rise">
-            <div className="relative overflow-hidden rounded-3xl border border-brand/20 bg-[var(--bg-secondary)] p-6 sm:p-8">
-                <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand/10 blur-3xl" />
+            <div className="relative overflow-hidden rounded-tile border border-hairline bg-surface-1 p-6 sm:p-8">
+                <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand-tint blur-3xl" />
                 <div className="relative flex items-start justify-between gap-4">
                     <div className="space-y-3">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs font-medium text-brand">
+                        <div className="inline-flex items-center gap-2 rounded-pill bg-brand-tint px-3 py-1 text-xs font-semibold text-brand-fg">
                             <AudioLines size={14} aria-hidden="true" /> {text.badge}
                         </div>
                         <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">{text.title}</h1>
                         <p className="max-w-2xl text-base text-[var(--text-secondary)]">{text.subtitle}</p>
                         <p className="max-w-2xl text-sm text-[var(--text-muted)]">{text.note}</p>
                     </div>
-                    <Disc3 size={50} strokeWidth={1} className="hidden shrink-0 text-brand/50 sm:block" aria-hidden="true" />
+                    <Disc3 size={50} strokeWidth={1} className="hidden shrink-0 text-brand-fg opacity-50 sm:block" aria-hidden="true" />
                 </div>
             </div>
 
             <section aria-label={text.title} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-                <div className="space-y-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5 sm:p-6">
-                    <div className="flex items-center gap-2 text-base font-semibold">
-                        <SlidersHorizontal size={18} className="text-brand" aria-hidden="true" />
+                <div className="space-y-5 rounded-card border border-hairline bg-surface-1 p-5 sm:p-6">
+                    <div className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+                        <SlidersHorizontal size={18} className="text-brand-fg" aria-hidden="true" />
                         {text.title}
                     </div>
                     <fieldset className="space-y-2">
                         <legend className="mb-2 text-sm text-[var(--text-secondary)]">
-                            {locale === "nl" ? "Wat wil je horen?" : "What would you like to hear?"}
+                            {text.question}
                         </legend>
                         <div className="grid grid-cols-3 gap-2">
                             {modes.map((mode) => (
                                 <button type="button" key={mode.value} onClick={() => setStyle(mode.value)}
                                     aria-pressed={style === mode.value}
-                                    className={`min-h-12 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand ${style === mode.value
-                                        ? "border-brand bg-brand/15 text-brand"
-                                        : "border-white/10 bg-white/5 text-[var(--text-secondary)] hover:bg-white/10"}`}>
+                                    className={cn("min-h-12 rounded-control px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand", style === mode.value
+                                        ? "bg-brand text-brand-ink"
+                                        : "bg-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.12] hover:text-[var(--text-primary)]")}>
                                     {mode.label}
                                 </button>
                             ))}
                         </div>
                     </fieldset>
                     <div className="space-y-2">
-                        <label htmlFor="flow-energy" className="flex justify-between gap-3 text-sm font-medium">
-                            <span>{text.energy}</span><span className="tabular-nums text-brand">{energy}%</span>
+                        <label htmlFor="flow-energy" className="flex justify-between gap-3 text-sm font-medium text-[var(--text-primary)]">
+                            <span>{text.energy}</span><span className="tabular-nums text-brand-fg">{energy}%</span>
                         </label>
                         <input id="flow-energy" type="range" min="0" max="100" step="5" value={energy}
                             onChange={(e) => setEnergy(Number(e.target.value))}
@@ -232,8 +220,8 @@ export default function FlowPage() {
                         <div className="flex justify-between text-xs text-[var(--text-muted)]"><span>{text.calm}</span><span>{text.intense}</span></div>
                     </div>
                     <div className="space-y-2">
-                        <label htmlFor="flow-discovery" className="flex justify-between gap-3 text-sm font-medium">
-                            <span>{text.discovery}</span><span className="tabular-nums text-brand">{discovery}%</span>
+                        <label htmlFor="flow-discovery" className="flex justify-between gap-3 text-sm font-medium text-[var(--text-primary)]">
+                            <span>{text.discovery}</span><span className="tabular-nums text-brand-fg">{discovery}%</span>
                         </label>
                         <input id="flow-discovery" type="range" min="0" max="100" step="5" value={discovery}
                             onChange={(e) => setDiscovery(Number(e.target.value))}
@@ -247,18 +235,18 @@ export default function FlowPage() {
                         onClick={() => setGeneration(n => n + 1)}>
                         <RefreshCw size={16} aria-hidden="true" /> {text.refresh}
                     </Button>
-                    <Link href="/vibe" className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--text-secondary)] underline-offset-4 hover:text-brand hover:underline">
+                    <Link href="/vibe" className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--text-secondary)] underline-offset-4 hover:text-brand-fg hover:underline">
                         <Compass size={16} aria-hidden="true" /> {text.advanced}
                     </Link>
                 </div>
 
-                <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5 sm:p-6" aria-live="polite">
+                <div className="space-y-4 rounded-card border border-hairline bg-surface-1 p-5 sm:p-6" aria-live="polite">
                     <div className="flex items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-lg font-semibold">{text.preview}</h2>
+                            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">{text.preview}</h2>
                             <p className="text-xs text-[var(--text-muted)]">{text.library}</p>
                         </div>
-                        <Music2 className="shrink-0 text-brand" size={24} aria-hidden="true" />
+                        <Music2 className="shrink-0 text-brand-fg" size={24} aria-hidden="true" />
                     </div>
                     {loading && <p role="status" className="py-5 text-sm text-[var(--text-secondary)]">{text.preparing}</p>}
                     {!loading && failed && (
@@ -272,12 +260,12 @@ export default function FlowPage() {
                     )}
                     {!loading && !failed && preview && preview.tracks.length > 0 && (
                         <>
-                            <p className="text-xs font-semibold text-brand">{preview.tracks.length} {text.tracks}</p>
+                            <p className="text-xs font-semibold text-brand-fg">{preview.tracks.length} {text.tracks}</p>
                             <p className="text-xs text-[var(--text-muted)]">{text.tasteIntro}. {text.feedbackHint}</p>
-                            {feedbackFailed && <p role="alert" className="text-xs text-red-400">{text.feedbackError}</p>}
+                            {feedbackFailed && <p role="alert" className="text-xs text-danger-light">{text.feedbackError}</p>}
                             <ol className="space-y-1">
                                 {preview.tracks.slice(0, 8).map((track, index) => (
-                                    <li key={track.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-white/5">
+                                    <li key={track.id} className="flex items-center gap-3 rounded-control px-2 py-2 hover:bg-white/[0.04]">
                                         <span className="w-5 shrink-0 text-xs tabular-nums text-[var(--text-muted)]">{index + 1}</span>
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-sm font-medium text-[var(--text-primary)]">{track.title}</p>
@@ -291,9 +279,7 @@ export default function FlowPage() {
                                                 title={text.moreLike}
                                                 disabled={feedbackUpdating !== null}
                                                 onClick={() => { void changeFeedback(track.id, track.feedback ?? null, "more"); }}
-                                                className={`flex min-h-10 min-w-10 items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-brand ${track.feedback === "more"
-                                                    ? "border-brand bg-brand/15 text-brand"
-                                                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-brand"}`}>
+                                                className={cn(FEEDBACK_BUTTON, track.feedback === "more" ? FEEDBACK_ON : FEEDBACK_OFF)}>
                                                 <ThumbsUp size={15} aria-hidden="true" />
                                             </button>
                                             <button type="button"
@@ -302,9 +288,7 @@ export default function FlowPage() {
                                                 title={text.lessLike}
                                                 disabled={feedbackUpdating !== null}
                                                 onClick={() => { void changeFeedback(track.id, track.feedback ?? null, "less"); }}
-                                                className={`flex min-h-10 min-w-10 items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-brand ${track.feedback === "less"
-                                                    ? "border-brand bg-brand/15 text-brand"
-                                                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-brand"}`}>
+                                                className={cn(FEEDBACK_BUTTON, track.feedback === "less" ? FEEDBACK_ON : FEEDBACK_OFF)}>
                                                 <ThumbsDown size={15} aria-hidden="true" />
                                             </button>
                                         </div>
@@ -324,7 +308,7 @@ export default function FlowPage() {
             </section>
             <FlowDiscoveryRadar ownerId={user?.id ?? null} seedTrackId={seedTrackId ?? preview?.seedTrackId ?? null} />
             {isFlowActive && (
-                <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/25 bg-[var(--bg-secondary)] p-4">
+                <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hairline bg-surface-1 p-4">
                     <p className="text-sm font-medium text-[var(--text-primary)]">{text.running}</p>
                     <Button size="sm" variant="secondary" onClick={() => setActiveOperation({ type: "idle" })}>
                         {text.stop}

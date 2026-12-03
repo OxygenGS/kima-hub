@@ -187,8 +187,8 @@ export default function SyncPage() {
 
     return (
         <div className="min-h-screen w-full relative overflow-hidden">
-            <div className="absolute inset-0 bg-[#000]">
-                <div className="absolute inset-0 bg-gradient-to-br from-brand/5 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-surface-0">
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--brand-tint-soft),transparent_60%)]" />
             </div>
 
             <div className="relative z-(--z-raised) min-h-screen flex items-center justify-center p-6">
@@ -197,20 +197,20 @@ export default function SyncPage() {
                     <div className="text-center mb-8">
                         <div className="inline-flex items-center gap-4 mb-4">
                             <div className="relative">
-                                <div className="absolute inset-0 bg-white/10 blur-xl rounded-full" />
+                                <div className="absolute inset-0 bg-brand-tint blur-xl rounded-full" />
                                 <KimaMark size={48} className="relative z-(--z-raised)" />
                             </div>
-                            <h1 className="text-4xl font-bold text-white">
+                            <h1 className="text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">
                                 Kima Hub
                             </h1>
                         </div>
                     </div>
 
                     {/* Sync card -- same aesthetic as onboarding card */}
-                    <div className="bg-[#111]/90 rounded-lg border border-white/10 overflow-hidden">
+                    <div className="bg-surface-1 rounded-tile border border-hairline overflow-hidden">
                         <div className="p-6 md:p-8 space-y-6">
                             <div>
-                                <h2 className="text-2xl font-bold text-white mb-1">
+                                <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-1">
                                     {syncing ? t("Setting Things Up") : t("Ready to Go!")}
                                 </h2>
                                 <p className="text-[var(--text-secondary)]">
@@ -220,7 +220,7 @@ export default function SyncPage() {
 
                             {syncing && !error && (
                                 <div className="space-y-2">
-                                    <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
+                                    <div className="w-full bg-white/[0.08] rounded-pill h-1.5 overflow-hidden">
                                         <div
                                             className="h-full bg-brand transition-all duration-500 ease-out rounded-full"
                                             style={{ width: `${progress}%` }}
@@ -233,14 +233,14 @@ export default function SyncPage() {
                             )}
 
                             {error && (
-                                <div className="p-4 bg-danger/10 border border-danger/20 rounded-lg">
+                                <div className="p-4 bg-danger/10 border border-danger/20 rounded-control">
                                     <p className="text-danger-light text-sm">
                                         {translate(locale, error)}
                                     </p>
                                 </div>
                             )}
 
-                            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/10">
+                            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-hairline">
                                 {steps.map((step) => {
                                     const isComplete = completedSteps.includes(step.id);
                                     return (
@@ -251,13 +251,13 @@ export default function SyncPage() {
                                             <div
                                                 className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                                                     isComplete
-                                                        ? "bg-brand/20"
-                                                        : "bg-white/10"
+                                                        ? "bg-brand-tint-strong"
+                                                        : "bg-white/[0.08]"
                                                 }`}
                                             >
                                                 {isComplete && (
                                                     <svg
-                                                        className="w-2.5 h-2.5 text-brand"
+                                                        className="w-2.5 h-2.5 text-brand-fg"
                                                         fill="none"
                                                         stroke="currentColor"
                                                         viewBox="0 0 24 24"
@@ -290,7 +290,7 @@ export default function SyncPage() {
                     <div className="flex justify-end mt-4">
                         <button
                             onClick={handleSkip}
-                            className="px-4 py-2 text-sm text-[var(--text-secondary)] hover:text-white/70 transition-colors focus:outline-none focus:ring-2 focus:ring-brand/30 rounded"
+                            className="min-h-11 px-4 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors rounded-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         >
                             {t("Skip for now")}
                         </button>

@@ -26,6 +26,7 @@ import { shuffleArray } from "@/lib/shuffle";
 import { Pagination } from "@/components/ui/Pagination";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { scrollMainToTop } from "@/lib/scroll";
 import type { Audiobook } from "@/features/audiobook/types";
 import { coverArtUrl } from "@/lib/cover-art";
@@ -64,7 +65,7 @@ function BookSection({
 }) {
     return (
         <div>
-            <SectionHeader type="audiobook" title={title} count={count} />
+            <SectionHeader variant="plain" title={title} count={count} />
             <div className="grid-media" data-tv-section={section}>
                 {books.map((book, index) => (
                     <BookCard key={book.id} book={book} index={index} />
@@ -295,7 +296,7 @@ export default function AudiobooksPage() {
     if (error && isConfigured) {
         return (
             <div className="page-shell pt-8">
-                <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-6 max-w-xl">
+                <div role="alert" className="rounded-card border border-danger/30 bg-danger/10 p-6 max-w-xl">
                     <h1 className="text-lg font-semibold text-[var(--text-primary)]">
                         {t("Couldn\'t load audiobooks")}
                     </h1>
@@ -327,16 +328,16 @@ export default function AudiobooksPage() {
                         ] as const).map((step) => (
                             <div
                                 key={step.num}
-                                className="rounded-lg border border-white/10 bg-[var(--bg-primary)] p-6 hover:border-type-audiobook/30 transition-all"
+                                className="rounded-card border border-hairline bg-surface-1 p-6 hover:border-hairline-strong transition-colors"
                             >
                                 {/* 20% opacity put this at 1.4:1, and it is the
                                     only thing on the card saying which step
                                     comes first. 60% clears the 3:1 that text
                                     this size needs. */}
-                                <div className="text-3xl font-bold text-brand/60 mb-3 tracking-tight">
+                                <div className="text-3xl font-extrabold text-brand-fg mb-3 tracking-tight tabular-nums">
                                     {step.num}
                                 </div>
-                                <h3 className="text-sm font-bold text-white tracking-tight mb-2">
+                                <h3 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight mb-2">
                                     {t(step.title)}
                                 </h3>
                                 <p className="text-xs tabular-nums text-[var(--text-muted)] leading-relaxed">
@@ -369,7 +370,7 @@ export default function AudiobooksPage() {
                             href="https://github.com/advplyr/audiobookshelf"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-[var(--text-muted)] hover:text-white/60 transition-colors"
+                            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-fg underline-offset-4 hover:underline"
                         >
                             {t("View Documentation")}
                         </a>
@@ -393,20 +394,21 @@ export default function AudiobooksPage() {
                     {/* First Row: Filter Pills and Shuffle */}
                     <div className="flex flex-wrap items-center gap-2">
                         {(["all", "listening", "finished"] as FilterType[]).map((f) => (
-                            <Button
+                            <Chip
                                 key={f}
-                                variant={filter === f ? "primary" : "secondary"}
+                                selected={filter === f}
                                 size="sm"
                                 onClick={() => setFilter(f)}
                             >
                                 {f === "all" ? t("All Books") : f === "listening" ? t("In Progress") : t("Finished")}
-                            </Button>
+                            </Chip>
                         ))}
 
                         <Button
-                            variant="primary"
+                            variant="secondary"
                             size="sm"
                             onClick={handleShuffleAudiobooks}
+                            className="rounded-pill border-hairline bg-white/[0.05] text-[var(--text-primary)] hover:border-hairline-strong hover:bg-white/[0.09] hover:text-[var(--text-primary)]"
                         >
                             <Shuffle className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">{t("Random")}</span>
@@ -415,6 +417,7 @@ export default function AudiobooksPage() {
                         {isAdmin && <Button
                             variant="secondary"
                             size="sm"
+                            className="rounded-pill border-hairline bg-white/[0.05] text-[var(--text-primary)] hover:border-hairline-strong hover:bg-white/[0.09] hover:text-[var(--text-primary)]"
                             onClick={handleSync}
                             disabled={isSyncing}
                             title={t("sync audiobooks from audiobookshelf")}
@@ -430,12 +433,12 @@ export default function AudiobooksPage() {
 
                     {/* Second Row: Sort, Series View, Genre */}
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+                        <div className="flex min-h-11 items-center gap-2 px-3.5 rounded-control bg-surface-2 border border-hairline hover:border-hairline-strong focus-within:border-[var(--brand-ring)] focus-within:ring-2 focus-within:ring-[var(--brand-ring)] transition-colors">
                             <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                             <select
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value as SortType)}
-                                className="bg-transparent text-xs text-[var(--text-secondary)] focus:outline-none cursor-pointer [&>option]:bg-[var(--bg-primary)] [&>option]:text-white"
+                                className="bg-transparent text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer [&>option]:bg-surface-1 [&>option]:text-[var(--text-primary)]"
                             >
                                 <option value="title">{t("title")}</option>
                                 <option value="author">{t("author")}</option>
@@ -444,22 +447,22 @@ export default function AudiobooksPage() {
                             </select>
                         </div>
 
-                        <Button
-                            variant={groupBySeries ? "primary" : "secondary"}
+                        <Chip
+                            selected={groupBySeries}
                             size="sm"
                             onClick={() => setGroupBySeries(!groupBySeries)}
                             title={t("show series as single cards")}
+                            icon={<ListTree className="w-3.5 h-3.5" />}
                         >
-                            <ListTree className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">{t("Series View")}</span>
-                        </Button>
+                        </Chip>
 
                         {allGenres.length > 0 && (
-                            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+                            <div className="flex min-h-11 items-center gap-2 px-3.5 rounded-control bg-surface-2 border border-hairline hover:border-hairline-strong focus-within:border-[var(--brand-ring)] focus-within:ring-2 focus-within:ring-[var(--brand-ring)] transition-colors">
                                 <select
                                     value={selectedGenre || ""}
                                     onChange={(e) => setSelectedGenre(e.target.value || null)}
-                                    className="bg-transparent text-xs text-[var(--text-secondary)] focus:outline-none cursor-pointer min-w-0 max-w-[140px] truncate [&>option]:bg-[var(--bg-primary)] [&>option]:text-white"
+                                    className="bg-transparent text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer min-w-0 max-w-[140px] truncate [&>option]:bg-surface-1 [&>option]:text-[var(--text-primary)]"
                                 >
                                     <option value="">{t("all genres")}</option>
                                     {allGenres.map((genre) => (
@@ -471,14 +474,14 @@ export default function AudiobooksPage() {
                             </div>
                         )}
 
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+                        <div className="flex min-h-11 items-center gap-2 px-3.5 rounded-control bg-surface-2 border border-hairline hover:border-hairline-strong focus-within:border-[var(--brand-ring)] focus-within:ring-2 focus-within:ring-[var(--brand-ring)] transition-colors">
                             <select
                                 value={itemsPerPage}
                                 onChange={(e) => {
                                     setItemsPerPage(Number(e.target.value));
                                     setCurrentPage(1);
                                 }}
-                                className="bg-transparent text-xs tabular-nums text-[var(--text-secondary)] focus:outline-none cursor-pointer [&>option]:bg-[var(--bg-primary)] [&>option]:text-white"
+                                className="bg-transparent text-xs tabular-nums text-[var(--text-primary)] focus:outline-none cursor-pointer [&>option]:bg-surface-1 [&>option]:text-[var(--text-primary)]"
                             >
                                 <option value={25}>{t("25 per page")}</option>
                                 <option value={50}>{t("50 per page")}</option>
@@ -503,7 +506,7 @@ export default function AudiobooksPage() {
                             <>
                                 {pageSeries.length > 0 && (
                                     <div>
-                                        <SectionHeader type="audiobook" title={t("Series")} count={series.length} />
+                                        <SectionHeader variant="plain" title={t("Series")} count={series.length} />
                                         <div
                                             className="grid-media"
                                             data-tv-section="series"
@@ -522,7 +525,7 @@ export default function AudiobooksPage() {
                                                         type="audiobook"
                                                         aspect="portrait"
                                                         index={index}
-                                                        corner={<span className="block bg-brand text-black rounded px-2 py-0.5 text-xs font-semibold">{bookCount}</span>}
+                                                        corner={<span className="block bg-brand text-brand-ink rounded-pill px-2.5 py-0.5 text-xs font-semibold">{bookCount}</span>}
                                                     />
                                                 );
                                             })}

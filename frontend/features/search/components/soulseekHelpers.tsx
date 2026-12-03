@@ -9,27 +9,27 @@ export const formatFileSize = (bytes: number): string => {
 export const getQualityBadge = (result: SoulseekResult) => {
     if (result.format === "flac") {
         return (
-            <span className="px-2 py-1 text-xs font-semibold bg-purple-600/20 text-purple-400 rounded">
+            <span className="px-2.5 py-1 text-xs font-semibold bg-brand-tint text-brand-fg rounded-pill">
                 FLAC
             </span>
         );
     }
     if (result.bitrate >= 320) {
         return (
-            <span className="px-2 py-1 text-xs font-semibold bg-success/20 text-success rounded">
+            <span className="px-2.5 py-1 text-xs font-semibold bg-success/15 text-success rounded-pill">
                 320 kbps
             </span>
         );
     }
     if (result.bitrate >= 256) {
         return (
-            <span className="px-2 py-1 text-xs font-semibold bg-blue-600/20 text-blue-400 rounded">
+            <span className="px-2.5 py-1 text-xs font-semibold bg-white/[0.08] text-[var(--text-primary)] rounded-pill">
                 256 kbps
             </span>
         );
     }
     return (
-        <span className="px-2 py-1 text-xs font-semibold bg-gray-600/20 text-[var(--text-secondary)] rounded">
+        <span className="px-2.5 py-1 text-xs font-semibold bg-white/[0.05] text-[var(--text-secondary)] rounded-pill">
             {result.bitrate} kbps
         </span>
     );

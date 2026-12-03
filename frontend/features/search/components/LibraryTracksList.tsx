@@ -67,29 +67,29 @@ export function LibraryTracksList({ tracks, limit }: LibraryTracksListProps) {
                     <div
                         key={track.id}
                         className={cn(
-                            "flex items-center gap-3 p-2 rounded-md group transition-colors",
-                            isCurrentTrack ? "bg-white/10" : "hover:bg-white/5"
+                            "flex items-center gap-3 p-2 rounded-control group transition-colors",
+                            isCurrentTrack ? "bg-brand-tint" : "hover:bg-white/[0.04]"
                         )}
                     >
                         <button
                             onClick={() => handlePlayTrack(track, index)}
-                            className="w-10 h-10 flex items-center justify-center flex-shrink-0"
+                            className="w-10 h-10 flex items-center justify-center flex-shrink-0 rounded-pill focus-visible:outline-2 focus-visible:outline-brand"
                         >
                             {isPlayingThis ? (
-                                <Pause className="w-4 h-4 text-brand" />
+                                <Pause className="w-4 h-4 text-brand-fg" />
                             ) : isCurrentTrack ? (
-                                <Play className="w-4 h-4 text-brand ml-0.5" />
+                                <Play className="w-4 h-4 text-brand-fg ml-0.5" />
                             ) : (
                                 <>
                                     <span className="text-sm text-[var(--text-secondary)] group-hover:hidden">
                                         {index + 1}
                                     </span>
-                                    <Play className="w-4 h-4 text-white hidden group-hover:block ml-0.5" />
+                                    <Play className="w-4 h-4 text-[var(--text-primary)] hidden group-hover:block ml-0.5" />
                                 </>
                             )}
                         </button>
 
-                        <div className="w-10 h-10 bg-[#181818] rounded overflow-hidden flex-shrink-0">
+                        <div className="w-10 h-10 bg-surface-2 rounded-control overflow-hidden flex-shrink-0">
                             {coverUrl ? (
                                 <CachedImage
                                     src={coverUrl}
@@ -110,8 +110,8 @@ export function LibraryTracksList({ tracks, limit }: LibraryTracksListProps) {
                                 className={cn(
                                     "text-sm font-medium truncate",
                                     isCurrentTrack
-                                        ? "text-brand"
-                                        : "text-white"
+                                        ? "text-brand-fg"
+                                        : "text-[var(--text-primary)]"
                                 )}
                             >
                                 {track.title}
@@ -119,7 +119,7 @@ export function LibraryTracksList({ tracks, limit }: LibraryTracksListProps) {
                             <p className="text-xs text-[var(--text-secondary)] truncate">
                                 <Link
                                     href={`/artist/${track.album.artist.id}`}
-                                    className="hover:underline hover:text-white"
+                                    className="hover:underline hover:text-[var(--text-primary)]"
                                     onClick={(e) => e.stopPropagation()}
                                 >
                                     {track.album.artist.name}
@@ -127,7 +127,7 @@ export function LibraryTracksList({ tracks, limit }: LibraryTracksListProps) {
                                 <span className="mx-1">•</span>
                                 <Link
                                     href={`/album/${track.album.id}`}
-                                    className="hover:underline hover:text-white"
+                                    className="hover:underline hover:text-[var(--text-primary)]"
                                     onClick={(e) => e.stopPropagation()}
                                 >
                                     {track.album.title}

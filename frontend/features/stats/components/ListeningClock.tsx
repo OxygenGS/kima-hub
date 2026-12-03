@@ -228,9 +228,9 @@ export function ListeningClock({ listening, period }: { listening: ListeningStat
                             aria-disabled={n === 0}
                             aria-pressed={opened}
                             className={[
-                                "h-11 px-3 -mx-3 rounded-lg flex items-baseline justify-between gap-4",
+                                "h-11 px-3 -mx-3 rounded-control flex items-baseline justify-between gap-4",
                                 "transition-colors text-left",
-                                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a]",
+                                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                 opened ? "bg-white/[0.07]" : "active:bg-white/[0.04]",
                             ].join(" ")}
                         >
@@ -291,7 +291,7 @@ function HourPanel({ detail, loading }: { detail: HourDetail | null; loading: bo
                 {[0, 1, 2].map((i) => (
                     <div
                         key={i}
-                        className="h-3 rounded bg-white/[0.04] animate-pulse"
+                        className="h-3 rounded-pill bg-surface-2 animate-pulse"
                         style={{ width: `${60 - i * 12}%`, animationDelay: `${i * 90}ms` }}
                     />
                 ))}

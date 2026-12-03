@@ -39,13 +39,13 @@ export function AudiobookActionBar({
         <div className="flex items-center gap-4">
             <button
                 onClick={onPlayPause}
-                className="w-10 h-10 rounded-lg bg-brand hover:bg-brand-hover transition-all flex items-center justify-center hover:scale-105 active:scale-95"
+                className="h-12 w-12 rounded-pill bg-brand hover:bg-brand-hover text-brand-ink transition-all flex items-center justify-center hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 title={showingPause ? t("Pause") : (hasProgress && !isFinished ? t("Resume") : t("Play"))}
             >
                 {showingPause ? (
-                    <Pause className="w-4 h-4 text-black" />
+                    <Pause className="w-5 h-5 fill-current" />
                 ) : (
-                    <Play className="w-4 h-4 text-black ml-0.5" fill="black" />
+                    <Play className="w-5 h-5 ml-0.5 fill-current" />
                 )}
             </button>
 
@@ -58,7 +58,7 @@ export function AudiobookActionBar({
                         <span className="text-[var(--text-muted)] mx-1">/</span>
                         <span>{formatTime(audiobook.duration)}</span>
                     </div>
-                    <div className="w-24 h-1 bg-white/10 rounded-full overflow-hidden">
+                    <div className="w-24 h-1 bg-white/[0.08] rounded-pill overflow-hidden">
                         <div
                             className="h-full bg-brand rounded-full transition-all"
                             style={{
@@ -77,7 +77,7 @@ export function AudiobookActionBar({
                     <>
                         <button
                             onClick={() => setConfirmingReset(true)}
-                            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition-all"
+                            className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-45"
                             title={t("Reset progress")}
                             aria-label={t("Reset progress")}
                         >
@@ -85,7 +85,7 @@ export function AudiobookActionBar({
                         </button>
                         <button
                             onClick={onMarkAsCompleted}
-                            className="p-2 rounded-lg text-success/60 hover:text-success hover:bg-success/10 border border-transparent hover:border-success/20 transition-all"
+                            className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-control text-success/70 hover:text-success hover:bg-success/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             title={t("Mark as completed")}
                         >
                             <CheckCircle className="w-4 h-4" />
