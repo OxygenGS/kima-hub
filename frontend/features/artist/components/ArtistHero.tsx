@@ -88,7 +88,7 @@ export function ArtistHero({
                             {ownedAlbums.length > 0 && (
                                 <>
                                     <span aria-hidden="true">{"\u2022"}</span>
-                                    <span className="text-brand">{formatStatsCount(ownedAlbums.length, locale)} {t("owned")}</span>
+                                    <span className="text-brand-fg">{formatStatsCount(ownedAlbums.length, locale)} {t("owned")}</span>
                                 </>
                             )}
                         </>

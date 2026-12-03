@@ -39,10 +39,10 @@ export function LibraryTabs({ activeTab, onTabChange, onTabIntent }: LibraryTabs
             onClick={() => onTabChange(tab.id)}
             className={cn(
               // min-h meets the 44px touch target; the pill rounds fully.
-              "min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]",
+              "min-h-[44px] rounded-pill px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
               isActive
-                ? "text-brand bg-brand/10"
-                : "text-[var(--text-muted)] hover:text-white hover:bg-white/5",
+                ? "text-brand-fg bg-brand-tint"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06]",
             )}
           >
             {translate(locale, tab.label)}

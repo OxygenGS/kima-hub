@@ -53,6 +53,7 @@ import { formatTrackDisplay } from "@/lib/track-format";
 import { useDoubleTapList } from "@/hooks/useDoubleTap";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
+import { settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
 import { CachedImage } from "@/components/ui/CachedImage";
 import { PageMessage } from "@/components/ui/PageMessage";
 import { copyText } from "@/lib/clipboard";
@@ -640,7 +641,7 @@ export default function PlaylistDetailPage() {
                 return (
                     <div
                         key={`pending-${pending.id}`}
-                        className={cn("grid grid-cols-[40px_minmax(0,1fr)_96px]", TRACK_GRID_MD, "gap-2 md:gap-4 px-4 py-2 rounded-lg opacity-60 hover:opacity-80 group transition-opacity")}
+                        className={cn("grid grid-cols-[40px_minmax(0,1fr)_96px]", TRACK_GRID_MD, "gap-2 md:gap-4 px-4 py-2 rounded-control opacity-60 hover:opacity-80 group transition-opacity")}
                     >
                         <div className="flex items-center justify-center">
                             {isMissing ? (
@@ -651,17 +652,17 @@ export default function PlaylistDetailPage() {
                         </div>
 
                         <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 bg-[var(--bg-primary)] border border-white/10 rounded-lg shrink-0 overflow-hidden flex items-center justify-center">
+                            <div className="w-10 h-10 bg-surface-2 border border-hairline rounded-[6px] shrink-0 overflow-hidden flex items-center justify-center">
                                 <button
                                     onClick={() => handlePlayPreview(pending.id)}
-                                    className="w-full h-full flex items-center justify-center hover:bg-white/5 transition-colors"
+                                    className="w-full h-full flex items-center justify-center hover:bg-white/[0.04] transition-colors"
                                     aria-label={t("Play a 30-second preview")}
                                     title={t("Play a 30-second preview")}
                                 >
                                     {isPreviewPlaying ? (
-                                        <Volume2 className="w-5 h-5 text-brand animate-pulse" />
+                                        <Volume2 className="w-5 h-5 text-brand-fg animate-pulse" />
                                     ) : (
-                                        <Play className="w-5 h-5 text-[var(--text-muted)] hover:text-white/60" />
+                                        <Play className="w-5 h-5 text-[var(--text-muted)] hover:text-[var(--text-primary)]" />
                                     )}
                                 </button>
                             </div>
@@ -696,10 +697,10 @@ export default function PlaylistDetailPage() {
                                     }}
                                     disabled={isRetrying}
                                     className={cn(
-                                        "w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-lg hover:bg-white/10 transition-all",
+                                        "w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control hover:bg-white/[0.06] transition-all",
                                         isRetrying
-                                            ? "text-brand"
-                                            : "text-[var(--text-muted)] hover:text-white/60"
+                                            ? "text-brand-fg"
+                                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                                     )}
                                     aria-label={t("Retry download")}
                                     title={t("Retry download")}
@@ -718,7 +719,7 @@ export default function PlaylistDetailPage() {
                                         handleRemovePendingTrack(pending.id);
                                     }}
                                     disabled={isRemoving}
-                                    className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-lg hover:bg-white/10 text-[var(--text-muted)] hover:text-danger-light transition-all"
+                                    className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-danger-light transition-all"
                                     aria-label={t("Remove from playlist")}
                                     title={t("Remove from playlist")}
                                 >
@@ -761,10 +762,10 @@ export default function PlaylistDetailPage() {
                     className={cn(
                         "grid grid-cols-[40px_minmax(0,1fr)_96px]",
                         TRACK_GRID_MD,
-                        "gap-2 md:gap-4 px-4 py-2 rounded-lg hover:bg-white/[0.03] transition-all group cursor-pointer border border-transparent hover:border-white/5 touch-manipulation",
+                        "gap-2 md:gap-4 px-4 py-2 rounded-control hover:bg-white/[0.04] transition-colors group cursor-pointer border border-transparent hover:border-hairline touch-manipulation",
                         draggedItemId === playlistItem.id && "opacity-50",
-                        dragOverItemId === playlistItem.id && "border-brand/40 bg-brand/5",
-                        isCurrentlyPlaying && "bg-white/5 border-brand/30"
+                        dragOverItemId === playlistItem.id && "border-[var(--brand-ring)] bg-brand-tint",
+                        isCurrentlyPlaying && "bg-brand-tint border-[var(--brand-ring)]"
                     )}
                 >
                     <div className="flex items-center justify-center gap-1">
@@ -780,17 +781,17 @@ export default function PlaylistDetailPage() {
                                 className={cn(
                                     "text-xs group-hover:hidden",
                                     isCurrentlyPlaying
-                                        ? "text-brand font-bold"
+                                        ? "text-brand-fg font-bold"
                                         : "text-[var(--text-muted)]"
                                 )}
                             >
                                 {isCurrentlyPlaying && isPlaying ? (
-                                    <Music className="w-4 h-4 text-brand animate-pulse" />
+                                    <Music className="w-4 h-4 text-brand-fg animate-pulse" />
                                 ) : (
                                     trackIndex + 1
                                 )}
                             </span>
-                            <Play className="w-4 h-4 text-white hidden group-hover:block" />
+                            <Play className="w-4 h-4 text-[var(--text-primary)] hidden group-hover:block" />
                         </button>
                         {canEditItems && (
                             <button
@@ -803,7 +804,7 @@ export default function PlaylistDetailPage() {
                                 }}
                                 onDragEnd={handleDragEnd}
                                 aria-label={t("Drag to reorder")}
-                                className="touch-reveal w-6 h-6 flex items-center justify-center rounded opacity-0 group-hover:opacity-60 hover:opacity-100 focus-visible:opacity-100 transition-all cursor-grab active:cursor-grabbing text-[var(--text-muted)] hover:text-white"
+                                className="touch-reveal w-6 h-6 flex items-center justify-center rounded opacity-0 group-hover:opacity-60 hover:opacity-100 focus-visible:opacity-100 transition-all cursor-grab active:cursor-grabbing text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                             >
                                 <GripVertical className="w-4 h-4" />
                             </button>
@@ -811,7 +812,7 @@ export default function PlaylistDetailPage() {
                     </div>
 
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative w-10 h-10 bg-[var(--bg-primary)] rounded-lg shrink-0 overflow-hidden border border-white/10">
+                        <div className="relative w-10 h-10 bg-surface-2 rounded-[6px] shrink-0 overflow-hidden border border-hairline">
                             {playlistItem.track.album?.coverArt ? (
                                 <CachedImage
                                     src={api.getCoverArtUrl(
@@ -825,7 +826,7 @@ export default function PlaylistDetailPage() {
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center">
-                                    <Music className="w-5 h-5 text-white/10" />
+                                    <Music className="w-5 h-5 text-[var(--text-muted)]" />
                                 </div>
                             )}
                         </div>
@@ -834,8 +835,8 @@ export default function PlaylistDetailPage() {
                                 className={cn(
                                     "text-sm font-bold truncate tracking-tight",
                                     isCurrentlyPlaying
-                                        ? "text-brand"
-                                        : "text-white"
+                                        ? "text-brand-fg"
+                                        : "text-[var(--text-primary)]"
                                 )}
                             >
                                 {formatTrackDisplay(
@@ -867,7 +868,7 @@ export default function PlaylistDetailPage() {
 
                     <div className="flex items-center justify-end gap-1">
                         <button
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-lg hover:bg-white/10 text-[var(--text-muted)] hover:text-white transition-all"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 handleAddToQueue(playlistItem.track);
@@ -881,7 +882,7 @@ export default function PlaylistDetailPage() {
                             <>
                                 <button
                                     aria-label={t("Move up")}
-                                    className="hidden md:flex w-9 h-9 items-center justify-center rounded-lg hover:bg-white/10 text-[var(--text-muted)] hover:text-white transition-all"
+                                    className="hidden md:flex w-9 h-9 items-center justify-center rounded-control hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         handleMoveTrackUp(playlistItem.id);
@@ -892,7 +893,7 @@ export default function PlaylistDetailPage() {
                                 </button>
                                 <button
                                     aria-label={t("Move down")}
-                                    className="hidden md:flex w-9 h-9 items-center justify-center rounded-lg hover:bg-white/10 text-[var(--text-muted)] hover:text-white transition-all"
+                                    className="hidden md:flex w-9 h-9 items-center justify-center rounded-control hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         handleMoveTrackDown(playlistItem.id);
@@ -902,7 +903,7 @@ export default function PlaylistDetailPage() {
                                     <ChevronDown className="w-4 h-4" />
                                 </button>
                                 <button
-                                    className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-lg hover:bg-white/10 text-[var(--text-muted)] hover:text-danger-light transition-all"
+                                    className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-danger-light transition-all"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         handleRemoveTrack(playlistItem.track.id);
@@ -940,7 +941,7 @@ export default function PlaylistDetailPage() {
         ? api.getCoverArtUrl(coverUrls[0] as string, 500) : null);
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-[#0a0a0a] to-black section-stack">
+        <div className="min-h-screen bg-surface-0 section-stack">
             <div className="relative">
                 {heroImage && (
                     <div className="absolute inset-0 overflow-hidden">
@@ -954,7 +955,7 @@ export default function PlaylistDetailPage() {
                                 priority
                             />
                         </div>
-                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0a0a0a]/80 to-[#0a0a0a]" />
+                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-surface-0/80 to-surface-0" />
                     </div>
                 )}
 
@@ -962,7 +963,7 @@ export default function PlaylistDetailPage() {
                     <div>
                         <button
                             onClick={() => router.push("/playlists")}
-                            className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-white transition-colors mb-6"
+                            className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-6"
                         >
                             <ArrowLeft className="w-3.5 h-3.5" />
                             {t("Playlists")}
@@ -976,7 +977,7 @@ export default function PlaylistDetailPage() {
                         </div>
 
                         <div className="flex items-end gap-6">
-                            <div className="w-[140px] h-[140px] md:w-[192px] md:h-[192px] bg-[var(--bg-primary)] rounded-lg shrink-0 overflow-hidden relative border-2 border-white/10">
+                            <div className="w-[140px] h-[140px] md:w-[192px] md:h-[192px] bg-surface-2 rounded-tile shrink-0 overflow-hidden relative border border-hairline shadow-2xl">
                                 {customCoverUrl ? (
                                     <CachedImage
                                         src={customCoverUrl}
@@ -998,7 +999,7 @@ export default function PlaylistDetailPage() {
                                         {coverUrls.map((url, index) => {
                                             const proxiedUrl = api.getCoverArtUrl(url, 200);
                                             return (
-                                                <div key={index} className="relative bg-[var(--bg-primary)]">
+                                                <div key={index} className="relative bg-surface-0">
                                                     <CachedImage
                                                         src={proxiedUrl}
                                                         alt=""
@@ -1012,7 +1013,7 @@ export default function PlaylistDetailPage() {
                                     </div>
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center">
-                                        <ListMusic className="w-16 h-16 text-white/10" />
+                                        <ListMusic className="w-16 h-16 text-[var(--text-muted)]" />
                                     </div>
                                 )}
                                 {playlist.isOwner && (
@@ -1032,7 +1033,7 @@ export default function PlaylistDetailPage() {
                                             disabled={isUploadingCover}
                                             title={t("Change playlist cover")}
                                             aria-label={t("Change playlist cover")}
-                                            className="absolute bottom-2 right-2 z-10 h-10 w-10 rounded-lg border border-white/20 bg-black/80 flex items-center justify-center text-white hover:bg-black/95 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+                                            className="absolute bottom-2 right-2 z-10 h-10 w-10 rounded-control border border-hairline-strong bg-black/70 backdrop-blur-sm flex items-center justify-center text-[var(--text-primary)] hover:bg-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
                                         >
                                             {isUploadingCover
                                                 ? <GradientSpinner size="sm" />
@@ -1087,11 +1088,11 @@ export default function PlaylistDetailPage() {
                                             }
                                         }}
                                         autoFocus
-                                        className="text-2xl md:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight bg-transparent border-b border-white/30 outline-none w-full"
+                                        className="text-2xl md:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] leading-tight tracking-tight bg-transparent border-b border-hairline-strong outline-none w-full"
                                     />
                                 ) : (
                                     <h1
-                                        className={`text-2xl md:text-4xl lg:text-5xl font-bold text-white leading-tight line-clamp-2 mb-2 tracking-tight ${playlist.isOwner ? "cursor-text hover:underline hover:decoration-white/20 decoration-2 underline-offset-4" : ""}`}
+                                        className={`text-2xl md:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] leading-tight line-clamp-2 mb-2 tracking-tight ${playlist.isOwner ? "cursor-text hover:underline hover:decoration-white/20 decoration-2 underline-offset-4" : ""}`}
                                         onClick={() => {
                                             if (playlist.isOwner) {
                                                 setEditName(playlist.name);
@@ -1106,7 +1107,7 @@ export default function PlaylistDetailPage() {
                                 <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums text-[var(--text-secondary)]">
                                     {isShared && playlist.user?.username && (
                                         <>
-                                            <span className="font-bold text-white tracking-tight text-sm">
+                                            <span className="font-bold text-[var(--text-primary)] tracking-tight text-sm">
                                                 {playlist.user.username}
                                             </span>
                                             <span className="text-[var(--text-muted)]">|</span>
@@ -1115,7 +1116,7 @@ export default function PlaylistDetailPage() {
                                     {isSmart && (
                                         <>
                                             <span
-                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand/10 text-brand ring-1 ring-brand/20 font-medium"
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill bg-brand-tint text-brand-fg font-semibold"
                                                 title={t("Updates automatically from its rules")}
                                             >
                                                 <Sparkles className="w-3 h-3" aria-hidden="true" />
@@ -1154,12 +1155,12 @@ export default function PlaylistDetailPage() {
                         <button
                             onClick={handlePlayPlaylist}
                             aria-label={t(isThisPlaylistPlaying && isPlaying ? "Pause" : "Play all")}
-                            className="h-12 w-12 rounded-lg bg-brand hover:bg-brand-hover hover:scale-105 flex items-center justify-center transition-all"
+                            className="h-12 w-12 rounded-full bg-brand text-brand-ink hover:bg-brand-hover hover:scale-105 flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         >
                             {isThisPlaylistPlaying && isPlaying ? (
-                                <Pause className="w-5 h-5 fill-current text-black" />
+                                <Pause className="w-5 h-5 fill-current" />
                             ) : (
-                                <Play className="w-5 h-5 fill-current text-black ml-0.5" />
+                                <Play className="w-5 h-5 fill-current ml-0.5" />
                             )}
                         </button>
                     )}
@@ -1167,7 +1168,7 @@ export default function PlaylistDetailPage() {
                     {playlist.items && playlist.items.length > 1 && (
                         <button
                             onClick={() => playTracks(shuffleArray(playlist.items.map((item: PlaylistItem) => toAudioTrack(item.track))), 0)}
-                            className="h-8 w-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-all"
+                            className="h-10 w-10 rounded-control hover:bg-white/[0.06] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
                             title={t("Shuffle play")}
                         >
                             <Shuffle className="w-5 h-5" />
@@ -1183,7 +1184,7 @@ export default function PlaylistDetailPage() {
                                 onClick={() => setShowRulesEditor(true)}
                                 aria-label={t("Edit rules")}
                                 title={t("Edit rules")}
-                                className="h-10 min-w-10 rounded-lg px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand transition-all"
+                                className="h-10 min-w-10 rounded-control px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand transition-colors"
                             >
                                 <SlidersHorizontal className="w-5 h-5" />
                                 <span className="hidden lg:inline text-xs font-medium">{t("Edit rules")}</span>
@@ -1194,7 +1195,7 @@ export default function PlaylistDetailPage() {
                                 disabled={isRefreshingSmart}
                                 aria-label={t("Refresh now")}
                                 title={t("Refresh now")}
-                                className="h-10 min-w-10 rounded-lg px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand transition-all disabled:opacity-50"
+                                className="h-10 min-w-10 rounded-control px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand transition-colors disabled:opacity-50"
                             >
                                 <RefreshCw className={cn("w-5 h-5", isRefreshingSmart && "animate-spin")} />
                                 <span className="hidden lg:inline text-xs font-medium">{t("Refresh now")}</span>
@@ -1205,7 +1206,7 @@ export default function PlaylistDetailPage() {
                                 disabled={isConvertingSmart}
                                 aria-label={t("Convert to regular playlist")}
                                 title={t("Convert to regular playlist")}
-                                className="h-10 min-w-10 rounded-lg px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand transition-all disabled:opacity-50"
+                                className="h-10 min-w-10 rounded-control px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand transition-colors disabled:opacity-50"
                             >
                                 <Unlink className="w-5 h-5" />
                                 <span className="hidden xl:inline text-xs font-medium">{t("Convert to regular playlist")}</span>
@@ -1219,7 +1220,7 @@ export default function PlaylistDetailPage() {
                         disabled={isDuplicating}
                         aria-label={t("Duplicate playlist")}
                         title={t("Duplicate playlist")}
-                        className="h-10 min-w-10 rounded-lg px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand transition-all disabled:opacity-50"
+                        className="h-10 min-w-10 rounded-control px-2 flex items-center justify-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand transition-colors disabled:opacity-50"
                     >
                         {isDuplicating ? <GradientSpinner size="sm" /> : <Copy className="w-5 h-5" />}
                         <span className="hidden lg:inline text-xs font-medium">{t("Duplicate playlist")}</span>
@@ -1232,7 +1233,7 @@ export default function PlaylistDetailPage() {
                             disabled={isRemovingCover}
                             title={t("Remove playlist cover")}
                             aria-label={t("Remove playlist cover")}
-                            className="h-10 min-w-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+                            className="h-10 min-w-10 rounded-control flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
                         >
                             {isRemovingCover
                                 ? <GradientSpinner size="sm" />
@@ -1246,10 +1247,10 @@ export default function PlaylistDetailPage() {
                                 onClick={handleShare}
                                 disabled={shareLoading}
                                 className={cn(
-                                    "h-8 w-8 rounded-lg flex items-center justify-center transition-all",
+                                    "h-10 w-10 rounded-control flex items-center justify-center transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                     showSharePopover
-                                        ? "text-brand"
-                                        : "text-[var(--text-muted)] hover:text-white/60",
+                                        ? "text-brand-fg"
+                                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
                                     shareLoading && "opacity-50 cursor-not-allowed"
                                 )}
                                 title={t("Share playlist")}
@@ -1262,9 +1263,9 @@ export default function PlaylistDetailPage() {
                             </button>
 
                             {showSharePopover && shareUrl && (
-                                <div className="absolute right-0 top-full mt-2 z-(--z-dropdown) w-80 bg-[var(--bg-hover)] border border-white/10 rounded-lg p-3">
+                                <div className="absolute right-0 top-full mt-2 z-(--z-dropdown) w-80 max-w-[calc(100vw-2rem)] bg-surface-1 border border-hairline-strong rounded-card p-3 shadow-2xl">
                                     <div className="flex items-center gap-2 mb-2">
-                                        <LinkIcon className="w-3.5 h-3.5 text-brand" />
+                                        <LinkIcon className="w-3.5 h-3.5 text-brand-fg" />
                                         <span className="text-xs text-[var(--text-secondary)]">
                                             {t("Share Link")}
                                         </span>
@@ -1272,7 +1273,7 @@ export default function PlaylistDetailPage() {
                                             type="button"
                                             onClick={() => setShowSharePopover(false)}
                                             aria-label={t("Close")}
-                                            className="ml-auto text-[var(--text-muted)] hover:text-white/60"
+                                            className="ml-auto text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -1283,7 +1284,7 @@ export default function PlaylistDetailPage() {
                                             readOnly
                                             aria-label={t("Share Link")}
                                             value={shareUrl}
-                                            className="flex-1 bg-black/40 border border-white/10 rounded px-2.5 py-1.5 text-xs tabular-nums text-[var(--text-secondary)] outline-none select-all"
+                                            className="min-w-0 flex-1 rounded-control border border-hairline bg-surface-2 px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--text-secondary)] outline-none select-all focus:border-[var(--brand-ring)] focus:ring-2 focus:ring-[var(--brand-ring)]"
                                             onClick={(e) => (e.target as HTMLInputElement).select()}
                                         />
                                         <Button
@@ -1326,10 +1327,10 @@ export default function PlaylistDetailPage() {
                             onClick={handleTogglePublic}
                             disabled={isUpdatingPlaylist}
                             className={cn(
-                                "h-8 w-8 rounded-lg flex items-center justify-center transition-all",
+                                "h-10 w-10 rounded-control flex items-center justify-center transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                 playlist.isPublic
-                                    ? "text-brand"
-                                    : "text-[var(--text-muted)] hover:text-white/60",
+                                    ? "text-brand-fg"
+                                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
                                 isUpdatingPlaylist && "opacity-50 cursor-not-allowed"
                             )}
                             title={t(playlist.isPublic ? "Make private" : "Make public")}
@@ -1346,10 +1347,10 @@ export default function PlaylistDetailPage() {
                         onClick={handleToggleHide}
                         disabled={isHiding}
                         className={cn(
-                            "h-8 w-8 rounded-lg flex items-center justify-center transition-all",
+                            "h-10 w-10 rounded-control flex items-center justify-center transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                             playlist.isHidden
-                                ? "text-brand hover:text-brand-hover"
-                                : "text-[var(--text-muted)] hover:text-white/60",
+                                ? "text-brand-fg hover:text-brand-hover"
+                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
                             isHiding && "opacity-50 cursor-not-allowed"
                         )}
                         title={t(playlist.isHidden ? "Show playlist" : "Hide playlist")}
@@ -1364,7 +1365,7 @@ export default function PlaylistDetailPage() {
                     {playlist.isOwner && (
                         <button
                             onClick={() => setShowDeleteConfirm(true)}
-                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-danger-light transition-all"
+                            className="h-10 w-10 rounded-control flex items-center justify-center text-[var(--text-muted)] hover:text-danger-light hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             title={t("Delete Playlist")}
                         >
                             <Trash2 className="w-5 h-5" />
@@ -1376,13 +1377,13 @@ export default function PlaylistDetailPage() {
             <div className="relative page-shell pb-32">
                 <div>
                     {isSmart && playlist.isOwner && (
-                        <p className="mb-4 px-4 py-2 rounded-lg border border-brand/20 bg-brand/5 text-xs text-[var(--text-secondary)] flex items-start gap-2">
-                            <Sparkles className="w-4 h-4 text-brand shrink-0 mt-px" aria-hidden="true" />
+                        <p className="mb-4 px-4 py-3 rounded-card border border-hairline bg-surface-1 text-xs text-[var(--text-secondary)] flex items-start gap-2">
+                            <Sparkles className="w-4 h-4 text-brand-fg shrink-0 mt-px" aria-hidden="true" />
                             <span>{t("This smart playlist fills itself from its rules, so songs cannot be reordered or removed by hand. Edit the rules, or convert it to a regular playlist to edit tracks yourself.")}</span>
                         </p>
                     )}
                     {playlist.pendingCount > 0 && (
-                        <div className="mb-4 px-4 py-2 bg-danger/10 border border-danger/20 rounded-lg flex items-center justify-between">
+                        <div className="mb-4 px-4 py-2 bg-danger/10 border border-danger/20 rounded-card flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <AlertCircle className="w-4 h-4 text-danger-light" />
                                 <span className="text-xs tabular-nums text-danger-light">
@@ -1407,7 +1408,7 @@ export default function PlaylistDetailPage() {
 
                             {/* The number and the drag handle share a row's first cell,
                                 so they share one heading. See TRACK_GRID. */}
-                            <div className={cn("hidden md:grid", TRACK_GRID, "gap-4 px-4 py-2 text-xs text-[var(--text-muted)] border-b border-white/10 mb-2")}>
+                            <div className={cn("hidden md:grid", TRACK_GRID, "gap-4 px-4 py-2 text-xs text-[var(--text-muted)] border-b border-hairline mb-2")}>
                                 <span className="text-center">#</span>
                                 <span>{t("Title")}</span>
                                 <span>{t("Album")}</span>
@@ -1442,21 +1443,19 @@ export default function PlaylistDetailPage() {
                         </div>
                     ) : (
                         <div>
-                            <div className="relative overflow-hidden rounded-lg border-2 border-white/10 bg-gradient-to-br from-[#0f0f0f] to-[#0a0a0a] p-12">
-                                <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-brand to-brand-dark" />
-
-                                <div className="flex items-center gap-3 mb-8 pb-4 border-b border-white/10">
-                                    <div className="w-2 h-2 bg-brand" />
-                                    <span className="text-xs text-[var(--text-secondary)]">
+                            <div className="relative overflow-hidden rounded-tile border border-hairline bg-surface-1 p-8 sm:p-12">
+                                <div className="flex items-center gap-3 mb-8 pb-4 border-b border-hairline">
+                                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-brand" />
+                                    <span className="text-sm font-bold text-brand-fg">
                                         {t("Empty Playlist")}
                                     </span>
                                 </div>
 
                                 <div className="flex flex-col items-center text-center">
-                                    <div className="w-16 h-16 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center mb-6">
-                                        <ListMusic className="w-8 h-8 text-white/10" />
+                                    <div className="w-16 h-16 rounded-card bg-white/[0.05] border border-hairline flex items-center justify-center mb-6">
+                                        <ListMusic className="w-8 h-8 text-[var(--text-muted)]" />
                                     </div>
-                                    <h3 className="text-2xl font-bold tracking-tight text-white mb-2">
+                                    <h3 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
                                         {t("No tracks yet")}
                                     </h3>
                                     <p className="text-xs text-[var(--text-muted)]">
@@ -1498,7 +1497,7 @@ export default function PlaylistDetailPage() {
                             }}
                             disabled={isDuplicating}
                             aria-describedby="duplicate-playlist-help"
-                            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand/50"
+                            className={settingsFieldClass}
                         />
                     </div>
                     <p

@@ -180,18 +180,18 @@ export default function MixPage() {
                 className="relative pt-16 pb-10 page-shell"
                 style={{
                     background: mix.color
-                        ? `${mix.color}, linear-gradient(to bottom, transparent, #1a1a1a)`
-                        : 'linear-gradient(to bottom, rgba(88, 28, 135, 0.4), #1a1a1a, transparent)'
+                        ? `${mix.color}, linear-gradient(to bottom, transparent, var(--surface-0))`
+                        : 'linear-gradient(to bottom, var(--brand-tint-soft), var(--surface-0), transparent)'
                 }}
             >
                 <div className="flex items-end gap-6">
-                        <div className="w-[140px] h-[140px] md:w-[192px] md:h-[192px] bg-[#282828] rounded shrink-0 overflow-hidden">
+                        <div className="w-[140px] h-[140px] md:w-[192px] md:h-[192px] bg-surface-2 rounded-tile border border-hairline shadow-2xl shrink-0 overflow-hidden">
                             {mix.coverUrls && mix.coverUrls.length > 0 ? (
                                 <div className="grid grid-cols-2 gap-0 w-full h-full">
                                     {mix.coverUrls.slice(0, 4).map((url: string, index: number) => {
                                         const proxiedUrl = api.getCoverArtUrl(url, 200);
                                         return (
-                                            <div key={index} className="relative bg-[#181818]">
+                                            <div key={index} className="relative bg-surface-1">
                                                 <CachedImage
                                                     src={proxiedUrl}
                                                     alt=""
@@ -205,7 +205,7 @@ export default function MixPage() {
                                     {Array.from({
                                         length: Math.max(0, 4 - (mix.coverUrls?.length || 0)),
                                     }).map((_, index) => (
-                                        <div key={`empty-${index}`} className="relative bg-[#282828]" />
+                                        <div key={`empty-${index}`} className="relative bg-surface-2" />
                                     ))}
                                 </div>
                             ) : (
@@ -216,8 +216,8 @@ export default function MixPage() {
                         </div>
 
                         <div className="flex-1 min-w-0 pb-1">
-                            <p className="text-xs font-medium text-[var(--text-primary)] mb-1">{t("Mix")}</p>
-                            <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-white leading-tight line-clamp-2 mb-2">
+                            <p className="text-sm font-bold text-brand-fg mb-1">{t("Mix")}</p>
+                            <h1 className="text-2xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight line-clamp-2 mb-2">
                                 {mix.name}
                             </h1>
                             {mix.description && (
@@ -235,18 +235,18 @@ export default function MixPage() {
                 </div>
             </div>
 
-            <div className="bg-gradient-to-b from-[#1a1a1a]/60 to-transparent page-shell py-4">
+            <div className="page-shell py-4">
                 <div className="flex items-center gap-4">
                     {mix.tracks && mix.tracks.length > 0 && (
                         <button
                             onClick={handlePlayMix}
                             aria-label={`${t(isThisMixPlaying && isPlaying ? "Pause" : "Play")} ${mix.name}`}
-                            className="h-12 w-12 rounded-full bg-brand hover:bg-brand-hover hover:scale-105 flex items-center justify-center transition-all"
+                            className="h-12 w-12 rounded-full bg-brand text-brand-ink hover:bg-brand-hover hover:scale-105 flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         >
                             {isThisMixPlaying && isPlaying ? (
-                                <Pause className="w-5 h-5 fill-current text-black" />
+                                <Pause className="w-5 h-5 fill-current" />
                             ) : (
-                                <Play className="w-5 h-5 fill-current text-black ml-0.5" />
+                                <Play className="w-5 h-5 fill-current ml-0.5" />
                             )}
                         </button>
                     )}
@@ -255,7 +255,7 @@ export default function MixPage() {
                         <button
                             onClick={handleShuffle}
                             aria-label={`${t("shuffle play")} ${mix.name}`}
-                            className="h-8 w-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[var(--text-secondary)] hover:text-white transition-all"
+                            className="h-11 w-11 rounded-control hover:bg-white/[0.06] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         >
                             <Shuffle className="w-5 h-5" />
                         </button>
@@ -265,7 +265,7 @@ export default function MixPage() {
                         onClick={handleSaveAsPlaylist}
                         disabled={isSaving}
                         aria-label={isSaving ? t("Saving...") : t("Save as Playlist")}
-                        className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-white/5 hover:bg-white/10 text-[var(--text-primary)] hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex min-h-11 items-center gap-2 px-4 py-2 rounded-pill border border-hairline text-sm font-semibold bg-white/[0.05] hover:border-hairline-strong hover:bg-white/[0.09] text-[var(--text-primary)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                         <Save className="w-4 h-4" aria-hidden="true" />
                         <span className="hidden sm:inline">
@@ -278,7 +278,7 @@ export default function MixPage() {
             <div className="page-shell pb-32">
                 {mix.tracks && mix.tracks.length > 0 ? (
                     <div className="w-full">
-                        <div className="hidden md:grid grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-4 py-2 text-xs text-[var(--text-secondary)] border-b border-white/10 mb-2">
+                        <div className="hidden md:grid grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-4 py-2 text-xs text-[var(--text-secondary)] border-b border-hairline mb-2">
                             <span className="text-center">#</span>
                             <span>{t("Title")}</span>
                             <span>{t("Album")}</span>
@@ -295,8 +295,8 @@ export default function MixPage() {
                                         onDoubleClick={() => handlePlayTrack(index)}
                                         onTouchEnd={handleRowTouchEnd}
                                         className={cn(
-                                            "grid grid-cols-[40px_1fr_auto] md:grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-4 py-2 rounded-md hover:bg-white/5 transition-colors group cursor-pointer touch-manipulation",
-                                            isCurrentlyPlaying && "bg-white/10"
+                                            "grid grid-cols-[40px_1fr_auto] md:grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-4 py-2 rounded-control hover:bg-white/[0.04] transition-colors group cursor-pointer touch-manipulation",
+                                            isCurrentlyPlaying && "bg-brand-tint"
                                         )}
                                     >
                                         <div className="flex items-center justify-center">
@@ -311,21 +311,21 @@ export default function MixPage() {
                                                 <span
                                                     className={cn(
                                                         "text-sm group-hover:hidden",
-                                                        isCurrentlyPlaying ? "text-brand" : "text-[var(--text-secondary)]"
+                                                        isCurrentlyPlaying ? "text-brand-fg" : "text-[var(--text-secondary)]"
                                                     )}
                                                 >
                                                     {isCurrentlyPlaying && isPlaying ? (
-                                                        <Music className="w-4 h-4 text-brand animate-pulse" />
+                                                        <Music className="w-4 h-4 text-brand-fg animate-pulse" />
                                                     ) : (
                                                         index + 1
                                                     )}
                                                 </span>
-                                                <Play className="w-4 h-4 text-white hidden group-hover:block" />
+                                                <Play className="w-4 h-4 text-[var(--text-primary)] hidden group-hover:block" />
                                             </button>
                                         </div>
 
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <div className="relative w-10 h-10 bg-[#282828] rounded shrink-0 overflow-hidden">
+                                            <div className="relative w-10 h-10 bg-surface-2 rounded-[6px] shrink-0 overflow-hidden">
                                                 {track.album?.coverUrl ? (
                                                     <CachedImage
                                                         src={api.getCoverArtUrl(track.album.coverUrl, 100)}
@@ -344,7 +344,7 @@ export default function MixPage() {
                                                 <p
                                                     className={cn(
                                                         "text-sm font-medium truncate",
-                                                        isCurrentlyPlaying ? "text-brand" : "text-white"
+                                                        isCurrentlyPlaying ? "text-brand-fg" : "text-[var(--text-primary)]"
                                                     )}
                                                 >
                                                     {track.title}
@@ -361,7 +361,7 @@ export default function MixPage() {
 
                                         <div className="flex items-center justify-end gap-2">
                                             <button
-                                                className="min-h-[44px] min-w-[44px] rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-reveal hover:bg-white/10 text-[var(--text-secondary)] hover:text-white transition-all flex items-center justify-center"
+                                                className="min-h-[44px] min-w-[44px] rounded-control opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-reveal hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all flex items-center justify-center"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleAddToQueue(track);

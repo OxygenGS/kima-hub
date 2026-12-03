@@ -2657,6 +2657,22 @@ export const dutch: Record<TranslationKey, string> = {
     "This player did not confirm playback. The source keeps playing.": "Dit apparaat heeft het afspelen niet bevestigd. De bron blijft spelen.",
     "The source pauses only after this device starts playback and the receipt is delivered.": "De bron stopt pas nadat dit apparaat daadwerkelijk muziek afspeelt en de bevestiging ontvangt.",
     "Audiobook speed": "Luistersnelheid",
+    "Your music, your space": "Jouw muziek, jouw plek",
+    "Make room for a good listen.": "Tijd voor iets goeds.",
+    "Rediscover a favourite, find a new direction, or pick up where you left off.": "Herontdek een favoriet, vind iets nieuws of luister verder waar je gebleven was.",
+    "Open collection": "Open bibliotheek",
+    "Discover music": "Ontdek muziek",
+    "From your collection": "Uit jouw bibliotheek",
+    "A home for your music.": "Een thuis voor je muziek.",
+    "Your artists will appear here as your collection grows.": "Je artiesten verschijnen hier zodra je bibliotheek groeit.",
+    "Explore your music": "Verken je muziek",
+    "A whole record. A different world.": "Een heel album. Een andere wereld.",
+    "Go straight to your favourites.": "Meteen naar je favorieten.",
+    "Vibe Map": "Sfeermap",
+    "Follow the way your music feels.": "Volg het gevoel van je muziek.",
+    "Pick a station. Keep listening.": "Kies een station. Blijf luisteren.",
+    "{name}: found {found}, needs {needs}": "{name}: {found} gevonden, {needs} nodig",
+    "{genre} Playlists": "Playlists – {genre}",
 };
 
 /**
