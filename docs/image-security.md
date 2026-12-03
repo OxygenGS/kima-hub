@@ -2,7 +2,22 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.30.0 — current published release (2 December 2026)
+## v1.31.0 — current published release (3 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46969232388) passed on source commit `76cd4ccd0532b1429e448fbb8b9216c249509ac5`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47054431372) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47054486613) succeeded. Both architectures are native builds.
+
+| Native v1.31.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 472 | 17 | 0 |
+| linux/arm64 | 471 | 17 | 0 |
+
+There is one HIGH finding more than v1.30.0 on each architecture. Dependencies, lockfiles and the base image are unchanged apart from the version number, so this is an advisory published after v1.30.0 against an existing package, with no fix listed. The CRITICAL advisory list is identical to v1.30.0. This release changes only the frontend; it adds no server endpoints, migrations or dependencies.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/46969232388) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0)
+
+## Historical: v1.30.0 — published 2 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46931157194) passed on source commit `b6d2e5539e68d15e19504b23b097067ce294474f`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/46932912426) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/46932934748) succeeded. Both architectures are present in `ghcr.io/oxygengs/kima-hub:v1.30.0`.
 

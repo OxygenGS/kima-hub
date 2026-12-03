@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.31.0 — release preparation (unpublished)
+## OxygenGS fork v1.31.0 — released 2026-12-03
 
-Kima Hub v1.31.0 is a frontend redesign. There are no database migrations and no API changes.
+Kima Hub v1.31.0 is a frontend redesign. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.31.0` for native AMD64 and ARM64.
 
 ### Design system
 - New surface, border, radius and brand-tint tokens with matching Tailwind utilities and shared primitives (Surface, Chip, IconButton, Toggle, AmbientGlow).
@@ -22,6 +22,8 @@ Kima Hub v1.31.0 is a frontend redesign. There are no database migrations and no
 
 ### Upgrade
 - Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46969232388), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47054431372) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47054486613) succeeded with 472 HIGH / 17 CRITICAL (AMD64) and 471 HIGH / 17 CRITICAL (ARM64) image findings and no scanner-listed fixes: one HIGH more than v1.30.0 from a newly published advisory, with unchanged dependencies and the same CRITICAL list.
+- CI: backend tests now close each test file's database pool (fixes intermittent "too many clients" failures), and the app shell uses `overflow: clip` so off-screen panels can no longer shift the page sideways.
 
 ## OxygenGS fork v1.30.0 — released 2026-12-02
 
