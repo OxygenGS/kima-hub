@@ -74,7 +74,10 @@ export default function DiscoverWeeklyPage() {
     // Build discover settings element (stable across renders via the effect dep array)
     const discoverSettingsRef = useRef<React.ReactNode>(null);
     const settingsOwnerRef = useRef(settingsOwner);
-    settingsOwnerRef.current = settingsOwner;
+    // Declared before the effect below, so it sees the owner of this commit.
+    useEffect(() => {
+        settingsOwnerRef.current = settingsOwner;
+    }, [settingsOwner]);
 
     useEffect(() => {
         const handleBackToActivity = () => {

@@ -174,10 +174,6 @@ export default function PodcastsPage() {
     }, [sortedPodcasts, currentPage, itemsPerPage]);
 
     useEffect(() => {
-        setCurrentPage(1);
-    }, [sortBy]);
-
-    useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (
                 dropdownRef.current &&
@@ -399,7 +395,10 @@ export default function PodcastsPage() {
                                         </button>
                                         <select
                                             value={sortBy}
-                                            onChange={(e) => setSortBy(e.target.value as SortOption)}
+                                            onChange={(e) => {
+                                                setSortBy(e.target.value as SortOption);
+                                                setCurrentPage(1);
+                                            }}
                                             aria-label={t("Sort podcasts")}
                                             className={cn(settingsFieldClass, "w-auto min-h-9 py-1.5 text-xs cursor-pointer")}
                                         >

@@ -98,7 +98,7 @@ function StationSection({ title, unit, noun, stations, isLoading, isError, onRet
 }
 
 export default function RadioPage() {
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
     const { loadingStation, startRadio } = useRadioPlayer();
 
     const { data: genresData, isLoading: genresLoading, isError: genresError, refetch: refetchGenres } = useQuery({

@@ -61,8 +61,9 @@ jest.mock('../../services/fpcalc', () => ({
     },
 }));
 
-// music-metadata is pure ESM; provide a CJS-compatible stub
-jest.mock('music-metadata', () => ({ parseFile: jest.fn() }), { virtual: true });
+// music-metadata is mapped to backend/__mocks__/music-metadata.js in
+// jest.config.js. No second (virtual) factory here: it could hand the scanner a
+// different module than the mapped one, depending on worker module state.
 
 import { MusicScannerService } from '../musicScanner';
 import { normalizeArtistName } from '../artistIdentity';

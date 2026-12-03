@@ -608,9 +608,8 @@ export default function PlaylistsPage() {
     const displayedPlaylists = isPlaceholderData ? [] : (studio?.items ?? []);
     const resultCount = studio?.total ?? 0;
 
-    useEffect(() => {
-        if (!isPlaceholderData && studio && page > studio.pages) setPage(studio.pages);
-    }, [isPlaceholderData, studio, page]);
+    // A filter that leaves fewer pages clamps the current page to the last one.
+    if (!isPlaceholderData && studio && page > studio.pages) setPage(studio.pages);
 
     // ?new=playlist|smart, or the create-playlist event when already here (both
     // from the command palette), opens that create form. The parameter is dropped

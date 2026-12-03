@@ -216,12 +216,14 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
     }, [focusedTabIndex, isNavFocused]);
 
     // On initial mount and pathname change, set the correct focused tab
-    useEffect(() => {
+    const [focusedForPathname, setFocusedForPathname] = useState<string | null>(null);
+    if (pathname !== focusedForPathname) {
+        setFocusedForPathname(pathname);
         const currentIndex = tvActiveIndex(pathname);
         if (currentIndex >= 0) {
             setFocusedTabIndex(currentIndex);
         }
-    }, [pathname]);
+    }
 
     const activeIndex = tvActiveIndex(pathname);
 

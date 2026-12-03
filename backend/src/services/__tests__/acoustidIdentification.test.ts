@@ -11,8 +11,8 @@ jest.mock("../../utils/logger", () => ({
 }));
 jest.mock("../../utils/metrics", () => ({ acoustidTrackIdentityTotal: { inc: jest.fn() } }));
 
-const mockParseFile = jest.fn();
-jest.mock("music-metadata", () => ({ parseFile: (...a: unknown[]) => mockParseFile(...a) }));
+// music-metadata is mapped to backend/__mocks__/music-metadata.js in
+// jest.config.js; the service and this file share that one mock.
 
 const mockFingerprintFile = jest.fn();
 jest.mock("../fpcalc", () => ({
@@ -27,8 +27,11 @@ jest.mock("../acoustidService", () => ({
     acoustidService: { lookup: (...a: unknown[]) => mockLookup(...a) },
 }));
 
+import { parseFile } from "music-metadata";
 import { identifyTrackByAcoustid } from "../acoustidIdentification";
 import { answered } from "../../utils/outcome";
+
+const mockParseFile = parseFile as jest.Mock;
 
 const RECORDING = "8f3471b5-7e6a-48da-86a9-c1c07a0f47ae";
 const ACOUSTID_TRACK = "9ff43b6a-4f16-427c-93c2-92307ca505e0";

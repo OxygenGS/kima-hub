@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, Suspense, type CSSProperties } from "react";
-import { formatTime, plural } from "@/lib/format";
+import { formatTime } from "@/lib/format";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -484,7 +484,7 @@ function ImportPlaylistPageContent() {
                                 type="text"
                                 value={url}
                                 onChange={(e) => setUrl(e.target.value)}
-                                placeholder="https://www.deezer.com/playlist/... or https://open.spotify.com/playlist/..."
+                                placeholder={`https://www.deezer.com/playlist/... ${t("or")} https://open.spotify.com/playlist/...`}
                                 className={settingsFieldClass}
                                 onKeyDown={(e) =>
                                     e.key === "Enter" && handleFetchPreview()
@@ -565,7 +565,7 @@ function ImportPlaylistPageContent() {
                                 </h2>
                                 <p className="text-sm text-[var(--text-secondary)]">
                                     {preview.playlist.owner} ·{" "}
-                                    {preview.playlist.trackCount} songs
+                                    {preview.playlist.trackCount} {t("songs")}
                                 </p>
                                 {preview.playlist.description && (
                                     <p className="text-sm text-[var(--text-muted)] mt-1 line-clamp-1">
@@ -636,8 +636,7 @@ function ImportPlaylistPageContent() {
                                     <div className="flex items-center gap-2">
                                         <Check className="w-4 h-4 text-success" />
                                         <span className="text-sm font-medium text-[var(--text-primary)]">
-                                            {preview.summary.inLibrary} songs in
-                                            your library
+                                            {preview.summary.inLibrary} {t("songs in your library")}
                                         </span>
                                     </div>
                                     {expandedSection === "matched" ? (
@@ -714,7 +713,7 @@ function ImportPlaylistPageContent() {
                                                             "Unknown Album"
                                                 ).length
                                             }{" "}
-                                            albums to download
+                                            {t("albums to download")}
                                         </span>
                                     </div>
                                     {expandedSection === "download" ? (
@@ -732,11 +731,11 @@ function ImportPlaylistPageContent() {
                                             >
                                                 {selectedAlbums.size ===
                                                 preview.albumsToDownload.length
-                                                    ? "Deselect All"
-                                                    : "Select All"}
+                                                    ? t("Deselect All")
+                                                    : t("Select All")}
                                             </button>
                                             <span className="text-xs text-[var(--text-muted)]">
-                                                {selectedAlbums.size} selected
+                                                {selectedAlbums.size} {t("selected")}
                                             </span>
                                         </div>
                                         <div className="max-h-48 overflow-y-auto">
@@ -786,7 +785,7 @@ function ImportPlaylistPageContent() {
                                                                     {
                                                                         album.trackCount
                                                                     }{" "}
-                                                                    songs
+                                                                    {t("songs")}
                                                                 </div>
                                                             </div>
                                                         </label>
@@ -839,11 +838,13 @@ function ImportPlaylistPageContent() {
                                     t("Starting...")
                                 ) : preview.summary.inLibrary > 0 &&
                                   selectedAlbums.size > 0 ? (
-                                    `Import ${preview.summary.inLibrary} songs + Download ${selectedAlbums.size} albums`
+                                    t("Import {songs} songs + Download {albums} albums")
+                                        .replace("{songs}", String(preview.summary.inLibrary))
+                                        .replace("{albums}", String(selectedAlbums.size))
                                 ) : preview.summary.inLibrary > 0 ? (
-                                    `Import ${preview.summary.inLibrary} songs`
+                                    t("Import {songs} songs").replace("{songs}", String(preview.summary.inLibrary))
                                 ) : selectedAlbums.size > 0 ? (
-                                    `Download ${selectedAlbums.size} albums`
+                                    t("Download {albums} albums").replace("{albums}", String(selectedAlbums.size))
                                 ) : (
                                     t("Select albums to download")
                                 )}

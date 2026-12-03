@@ -512,19 +512,18 @@ export default function LibraryPage() {
                         })
                     }
                     onConfirm={handleDelete}
-                    title={`Delete ${
-                        deleteConfirm.type === "artist" ? "Artist"
-                        : deleteConfirm.type === "album" ? "Album"
-                        : "Track"
-                    }?`}
-                    message={
+                    title={t(
+                        deleteConfirm.type === "artist" ? "Delete Artist?"
+                        : deleteConfirm.type === "album" ? "Delete Album?"
+                        : "Delete Track?",
+                    )}
+                    message={`${t("Are you sure you want to delete")} "${deleteConfirm.title}"? ${t(
                         deleteConfirm.type === "track" ?
-                            `Are you sure you want to delete "${deleteConfirm.title}"? This will permanently delete the file from your system.`
+                            "This will permanently delete the file from your system."
                         : deleteConfirm.type === "album" ?
-                            `Are you sure you want to delete "${deleteConfirm.title}"? This will permanently delete all tracks and files from your system.`
-                        :   `Are you sure you want to delete "${deleteConfirm.title}"? This will permanently delete all albums, tracks, and files from your system.`
-
-                    }
+                            "This will permanently delete all tracks and files from your system."
+                        :   "This will permanently delete all albums, tracks, and files from your system.",
+                    )}`}
                     confirmText="Delete"
                     cancelText="Cancel"
                     variant="danger"
