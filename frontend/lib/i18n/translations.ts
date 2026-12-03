@@ -2748,6 +2748,18 @@ export const dutch: Record<TranslationKey, string> = {
     "Flow keeps your local queue supplied while active. Give a track a thumbs up or down to improve future suggestions for your own account. Manual queue edits stop auto-refill without pausing the music.": "Flow blijft je lokale wachtrij aanvullen. Geef een nummer een duim omhoog of omlaag om toekomstige aanbevelingen voor jouw account te verbeteren. Handmatige wijzigingen stoppen het aanvullen zonder de muziek te pauzeren.",
     "Continuous Flow is active": "Continuous Flow is actief",
     "What would you like to hear?": "Wat wil je horen?",
+    "Import {songs} songs + Download {albums} albums": "{songs} nummers importeren + {albums} albums downloaden",
+    "Import {songs} songs": "{songs} nummers importeren",
+    "Download {albums} albums": "{albums} albums downloaden",
+    "Deleted or not shared.": "Verwijderd of niet gedeeld.",
+    "This artist isn't in your library or on MusicBrainz.": "Deze artiest staat niet in je bibliotheek en ook niet op MusicBrainz.",
+    "Clear all": "Alles wissen",
+    "Cancel all": "Alles annuleren",
+    "Activity": "Activiteit",
+    "Delete Artist?": "Artiest verwijderen?",
+    "Delete Album?": "Album verwijderen?",
+    "Delete Track?": "Nummer verwijderen?",
+    "Couldn't save": "Opslaan mislukt",
 };
 
 /**

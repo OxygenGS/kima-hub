@@ -88,7 +88,7 @@ export function ActivityPanel({
             >
                 <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
                     <h2 className="text-lg font-semibold text-white">
-                        Activity
+                        {t("Activity")}
                     </h2>
                     <button
                         onClick={onToggle}

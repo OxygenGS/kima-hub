@@ -7,6 +7,8 @@ import type { ColorPalette } from "@/hooks/useImageColor";
 import { HeroBackdrop } from "@/components/ui/HeroBackdrop";
 import { HeroCover } from "@/components/ui/MediaHero";
 import { cn } from "@/lib/cn";
+import { useLanguage } from "@/lib/i18n/language-context";
+import type { TranslationKey } from "@/lib/i18n/translations";
 
 const KINDS = {
     audiobook: {
@@ -33,7 +35,7 @@ const KINDS = {
         Icon: Mic2,
         fallback: ["#251a33", "#120e18"] as [string, string],
     },
-};
+} satisfies Record<string, { backLabel: TranslationKey; label: TranslationKey; [key: string]: unknown }>;
 
 export interface SpokenHeroDetail {
     text: string;
@@ -75,6 +77,7 @@ export function SpokenHero({
     children,
 }: SpokenHeroProps) {
     const router = useRouter();
+    const { t } = useLanguage();
     const { backHref, backLabel, label, dot, Icon, fallback } = KINDS[kind];
 
     return (
@@ -93,12 +96,12 @@ export function SpokenHero({
                     className="-ml-1 mb-6 inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-brand"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    {backLabel}
+                    {t(backLabel)}
                 </button>
 
                 <div className="flex items-center gap-2 mb-4">
                     <div className={cn("w-1.5 h-1.5 rounded-full", dot)} />
-                    <span className="t-eyebrow">{label}</span>
+                    <span className="t-eyebrow">{t(label)}</span>
                 </div>
 
                 <div className="flex items-end gap-6">

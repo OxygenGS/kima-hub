@@ -42,7 +42,8 @@ export default function Link({ children, prefetch, onClick, ...props }: Componen
 }
 export function CachedImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
     const [failed, setFailed] = useState(false);
-    useEffect(() => { setFailed(false); }, [src]);
+    const [shownSrc, setShownSrc] = useState(src);
+    if (src !== shownSrc) { setShownSrc(src); setFailed(false); }
     return failed ? null : <img src={src} alt={alt} className={className} onError={() => setFailed(true)}
         style={{ position: "absolute", inset: 0, height: "100%", width: "100%" }} />;
 }

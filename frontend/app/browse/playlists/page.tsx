@@ -211,7 +211,7 @@ export default function BrowsePlaylistsPage() {
                             <Info className="w-4 h-4 text-brand-fg shrink-0 mt-0.5" />
                             <p className="text-xs tabular-nums text-[var(--text-secondary)] leading-relaxed">
                                 <span className="font-bold text-brand-fg">
-                                    Beta
+                                    {t("Beta")}
                                 </span>{" "}
                                 · {t("Importing playlists relies on Soulseek and your configured indexers. Results depend on track availability and metadata quality.")}
                             </p>

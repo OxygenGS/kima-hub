@@ -68,11 +68,14 @@ export function Sidebar() {
         enabled: isAuthenticated && !collapsed,
     });
 
-    useEffect(() => {
+    // Navigating closes the mobile menu and the create-playlist form.
+    const [lastPathname, setLastPathname] = useState(pathname);
+    if (pathname !== lastPathname) {
+        setLastPathname(pathname);
         setIsMobileMenuOpen(false);
         setShowCreatePlaylist(false);
         setNewPlaylistName("");
-    }, [pathname]);
+    }
 
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {

@@ -88,7 +88,7 @@ export function HistoryTab() {
                     onClick={handleClearAll}
                     className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-white/10 hover:text-white"
                 >
-                    Clear all
+                    {t("Clear all")}
                 </button>
             </div>
 

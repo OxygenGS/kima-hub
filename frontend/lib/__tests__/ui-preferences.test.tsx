@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
-    default: ({ children, prefetch, ...props }: React.ComponentProps<"a"> & { prefetch?: boolean }) =>
+    default: ({ children, prefetch: _prefetch, ...props }: React.ComponentProps<"a"> & { prefetch?: boolean }) =>
         <a {...props}>{children}</a>,
 }));
 vi.mock("@/lib/i18n/language-context", () => ({

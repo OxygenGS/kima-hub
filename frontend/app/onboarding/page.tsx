@@ -328,7 +328,7 @@ export default function OnboardingPage() {
                                                     htmlFor="username"
                                                     className="block text-sm font-medium text-[var(--text-primary)] mb-1.5"
                                                 >
-                                                    Username
+                                                    {t("Username")}
                                                 </label>
                                                 <input
                                                     id="username"
@@ -404,7 +404,7 @@ export default function OnboardingPage() {
                                                 isLoading={submitting}
                                                 className="w-full mt-8"
                                             >
-                                                {submitting ? "Creating Account..." : "Continue"}
+                                                {submitting ? t("Creating Account...") : t("Continue")}
                                             </Button>
                                         </form>
                                     </div>
