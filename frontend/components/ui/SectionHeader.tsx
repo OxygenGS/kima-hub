@@ -53,10 +53,13 @@ export const SectionHeader = memo(function SectionHeader({
     if (variant === "plain") {
         return (
             <div className={cn("flex items-baseline justify-between gap-4", size === "md" ? "mb-4" : "mb-3", className)}>
-                <Heading className={cn("min-w-0 font-extrabold tracking-tight text-[var(--text-primary)]", size === "md" ? "text-xl sm:text-[22px]" : "text-lg")}>
-                    {title}
-                    {count !== undefined && <span className="t-meta ml-3 font-normal">{count}</span>}
-                </Heading>
+                {/* The count sits next to the heading, so the heading's accessible name stays the title. */}
+                <div className="flex min-w-0 items-baseline gap-3">
+                    <Heading className={cn("min-w-0 font-extrabold tracking-tight text-[var(--text-primary)]", size === "md" ? "text-xl sm:text-[22px]" : "text-lg")}>
+                        {title}
+                    </Heading>
+                    {count !== undefined && <span className="t-meta shrink-0 font-normal">{count}</span>}
+                </div>
                 {action ? (
                     <span className="shrink-0">{action}</span>
                 ) : showAllHref ? (
