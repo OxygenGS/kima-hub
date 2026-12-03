@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.33.0 — release preparation (unpublished)
+## OxygenGS fork v1.33.0 — released 2026-12-03
 
-Kima Hub v1.33.0 continues the redesign. There are no database migrations and no API changes.
+Kima Hub v1.33.0 continues the redesign. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.33.0` for native AMD64 and ARM64.
 
 ### Appearance
 - Settings > Appearance and Branding are one page: a live glow preview, glow strength, glow colour, glow effect, film grain, text capitalization and the Browse shortcut, followed by the administrator-only installation branding. The separate Branding navigation item is gone; `#branding` links resolve to Appearance.
@@ -16,6 +16,7 @@ Kima Hub v1.33.0 continues the redesign. There are no database migrations and no
 
 ### Upgrade
 - Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47134711116), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47138720340) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47138794110) succeeded with 553 HIGH / 17 CRITICAL (AMD64) and 552 HIGH / 17 CRITICAL (ARM64) image findings and no scanner-listed fixes, identical to v1.32.0.
 
 ## OxygenGS fork v1.32.0 — released 2026-12-03
 
