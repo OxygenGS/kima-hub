@@ -2,9 +2,10 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/i18n/language-context", () => ({
-    useLanguage: () => ({ locale: "nl" }),
-}));
+vi.mock("@/lib/i18n/language-context", async () => {
+    const { translate } = await import("@/lib/i18n/translations");
+    return { useLanguage: () => ({ locale: "nl", t: (key: string) => translate("nl", key as never) }) };
+});
 
 import { AudiobookSpeedSelect } from "@/components/player/AudiobookSpeedSelect";
 import { AUDIOBOOK_SPEEDS, readAudiobookSpeed, setAudiobookSpeed } from "../audiobook-speed";

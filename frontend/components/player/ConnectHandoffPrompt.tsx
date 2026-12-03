@@ -26,8 +26,7 @@ export function ConnectHandoffPrompt({
     deviceId: string;
     onDismiss: () => void;
 }) {
-    const { locale } = useLanguage();
-    const nl = locale === "nl";
+    const { t } = useLanguage();
     const controls = useAudioControls();
     const controller = useAudioController();
     const [tracks, setTracks] = useState<Track[] | null>(null);
@@ -57,16 +56,14 @@ export function ConnectHandoffPrompt({
                 }
                 if (mounted) setTracks(found);
             } catch {
-                if (mounted) setMessage(nl
-                    ? "De wachtrij is niet volledig beschikbaar. Overdracht is geblokkeerd."
-                    : "The complete queue could not be loaded. Transfer is blocked.");
+                if (mounted) setMessage(t("The complete queue could not be loaded. Transfer is blocked."));
             } finally {
                 if (mounted) setPreparing(false);
             }
         };
         void prefetch();
         return () => { mounted = false; };
-    }, [handoff.id, handoff.trackIds, nl]);
+    }, [handoff.id, handoff.trackIds, t]);
 
     useEffect(() => () => {
         if (attempt.current) {
@@ -82,7 +79,7 @@ export function ConnectHandoffPrompt({
 
     const acknowledge = async () => {
         if (!controller || expired()) {
-            setMessage(nl ? "Overdracht verlopen." : "Transfer expired.");
+            setMessage(t("Transfer expired."));
             setStarting(false);
             return;
         }
@@ -92,7 +89,7 @@ export function ConnectHandoffPrompt({
         const snap = controller.getSnapshot();
         if (!track || snap.status !== "playing" ||
             snap.src?.split("?")[0] !== api.getStreamUrl(track.id).split("?")[0]) {
-            setMessage(nl ? "Afspelen is niet bevestigd." : "Playback has not been confirmed.");
+            setMessage(t("Playback has not been confirmed."));
             setStarting(false);
             return;
         }
@@ -100,9 +97,7 @@ export function ConnectHandoffPrompt({
             await api.updateConnectHandoff(handoff.id, deviceId, "started");
             onDismiss();
         } catch {
-            setMessage(nl
-                ? "Muziek speelt hier, maar bevestiging mislukte. De bron kan nog afspelen. Probeer opnieuw."
-                : "Audio started here, but confirmation failed. The source may still play. Retry acknowledgement.");
+            setMessage(t("Audio started here, but confirmation failed. The source may still play. Retry acknowledgement."));
             setStarting(false);
         }
     };
@@ -110,7 +105,7 @@ export function ConnectHandoffPrompt({
     const startHere = () => {
         if (starting || !controller || !tracks || !tracks[handoff.currentIndex]) return;
         if (expired()) {
-            setMessage(nl ? "Overdracht verlopen." : "Transfer expired.");
+            setMessage(t("Transfer expired."));
             return;
         }
         setMessage(null);
@@ -143,9 +138,7 @@ export function ConnectHandoffPrompt({
             unsubscribe();
             attempt.current = null;
             setStarting(false);
-            setMessage(nl
-                ? "Dit apparaat heeft het afspelen niet bevestigd. De bron blijft spelen."
-                : "This player did not confirm playback. The source keeps playing.");
+            setMessage(t("This player did not confirm playback. The source keeps playing."));
         }, START_TIMEOUT_MS);
         attempt.current = { unsubscribe, timeout };
         // Synchronous with the actual user click: never remotely auto-play.
@@ -160,23 +153,23 @@ export function ConnectHandoffPrompt({
             onDismiss();
         } catch {
             setStarting(false);
-            setMessage(nl ? "Weigeren mislukt. Probeer opnieuw." : "Could not decline the transfer.");
+            setMessage(t("Could not decline the transfer."));
         }
     };
 
     return (
         <div className="fixed inset-x-3 bottom-24 z-[100] mx-auto max-w-sm rounded-2xl border border-amber-400/30 bg-[#171b26] p-4 text-white shadow-2xl"
-            role="dialog" aria-label={nl ? "Overdracht van afspelen" : "Playback transfer"}>
+            role="dialog" aria-label={t("Playback transfer")}>
             <div className="flex items-start gap-3">
                 <ArrowRightLeft size={19} className="mt-1 shrink-0 text-amber-300" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-semibold">{nl ? "Muziek hier overnemen?" : "Play music on this device?"}</h2>
+                    <h2 className="text-sm font-semibold">{t("Play music on this device?")}</h2>
                     <p className="mt-1 text-xs text-white/70">
-                        {handoff.sourceName} {nl ? "biedt een overdracht aan." : "offered a playback transfer."}
+                        {handoff.sourceName} {t("offered a playback transfer.")}
                     </p>
                     {handoff.trackTitle && <p className="mt-1 truncate text-xs text-amber-200">{handoff.trackTitle}</p>}
                     <p className="mt-1 text-[11px] text-white/55">
-                        {handoff.trackIds.length} {nl ? "nummers in de wachtrij" : "tracks in the queue"}
+                        {handoff.trackIds.length} {t("tracks in the queue")}
                     </p>
                 </div>
             </div>
@@ -186,27 +179,25 @@ export function ConnectHandoffPrompt({
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-amber-400 px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">
                     {preparing || starting ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />}
                     {preparing
-                        ? (nl ? "Wachtrij voorbereiden" : "Preparing queue")
-                        : (nl ? "Hier afspelen" : "Play here")}
+                        ? (t("Preparing queue"))
+                        : (t("Play here"))}
                 </button>
                 {startedLocally ? (
                     <button type="button" disabled={starting} onClick={() => { void acknowledge(); }}
                         className="rounded-lg border border-white/25 px-3 py-2 text-xs disabled:opacity-40">
-                        {nl ? "Bevestiging opnieuw" : "Retry confirmation"}
+                        {t("Retry confirmation")}
                     </button>
                 ) : (
                     <button type="button" disabled={starting} onClick={() => { void decline(); }}
                         className="inline-flex items-center gap-1 rounded-lg border border-white/25 px-3 py-2 text-xs disabled:opacity-40">
                         <X size={14} aria-hidden="true" />
-                        {nl ? "Weigeren" : "Decline"}
+                        {t("Decline")}
                     </button>
                 )}
             </div>
             {message && <p role="status" className="mt-3 text-xs text-white/75">{message}</p>}
             <p className="mt-3 text-[11px] text-white/45">
-                {nl
-                    ? "De bron stopt pas nadat dit apparaat daadwerkelijk muziek afspeelt en de bevestiging ontvangt."
-                    : "The source pauses only after this device starts playback and the receipt is delivered."}
+                {t("The source pauses only after this device starts playback and the receipt is delivered.")}
             </p>
         </div>
     );
