@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.34.0
+    "1.34.0": {
+        "titles": {
+            "Kima Hub 1.34.0 \u2014 Every page in the new look": "Kima Hub 1.34.0 \u2014 Elke pagina in de nieuwe stijl"
+        },
+        "summaries": {
+            "The redesign now reaches every page: playlists, albums, artists, podcasts, audiobooks, Discover, stats, queue and search share one calm style.": "Het nieuwe ontwerp geldt nu voor elke pagina: afspeellijsten, albums, artiesten, podcasts, luisterboeken, Ontdekken, statistieken, wachtrij en zoeken delen \u00e9\u00e9n rustige stijl."
+        },
+        "items": {
+            "fork.134.pages": {
+                "title": "Elke pagina in het nieuwe ontwerp",
+                "summary": "E\u00e9n rustige stijl in de hele app, in de kleur van je huisstijl.",
+                "body": "Afspeellijsten, albums, artiesten, je bibliotheek, Home, podcasts, luisterboeken, Ontdekken, Flow, Release Radar, statistieken, de wachtrij met DJ Studio, zoeken, downloads en apparaten gebruiken nu dezelfde donkere vlakken, dunne randen, afgeronde vormen, velden en knoppen als Studio en Instellingen. Paginakoppen volgen dezelfde opbouw en de accentkleur komt overal uit je huisstijl in plaats van vaste paarse, groene of blauwe accenten. De pagina's werken precies zoals voorheen."
+            },
+            "fork.134.polish": {
+                "title": "TV-navigatie en vertalingen",
+                "summary": "De juiste TV-tab blijft geselecteerd op detailpagina's en er is meer tekst vertaald.",
+                "body": "In de TV-weergave blijft op pagina's van afspeellijsten, albums en artiesten de bijbehorende tab geselecteerd, en Terug brengt je naar die tab in plaats van naar Home. Zo'n 110 resterende teksten, waaronder het Sound Lab-paneel, de overdrachtsmelding van Kima Connect, DJ Studio, de wachtrij en Flow, komen nu uit de Engelse en Nederlandse vertalingen."
+            }
+        }
+    },
     // release-candidate:1.33.0
     "1.33.0": {
         "titles": {

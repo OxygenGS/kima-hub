@@ -1,0 +1,57 @@
+{
+  "release": {
+    "version": "1.34.0",
+    "title": "Kima Hub 1.34.0 — Every page in the new look",
+    "summary": "The redesign now reaches every page: playlists, albums, artists, podcasts, audiobooks, Discover, stats, queue and search share one calm style.",
+    "date": "2026-12-03",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.134.pages",
+        "title": "Every page in the new design",
+        "summary": "One calm style across the whole app, tinted by your Branding colour.",
+        "body": "Playlists, albums, artists, your library, Home, podcasts, audiobooks, Discover, Flow, Release Radar, stats, the queue with DJ Studio, search, downloads and devices now use the same dark surfaces, thin borders, rounded shapes, fields and buttons as Studio and Settings. Page headings follow the same layout, and the accent colour everywhere comes from your Branding settings instead of fixed purple, green or blue accents. Nothing changes in how the pages work.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.134.polish",
+        "title": "TV navigation and translations",
+        "summary": "The right TV tab stays selected on detail pages, and more text is translated.",
+        "body": "In the TV layout, playlist, album and artist pages now keep the matching tab selected, and Back returns to that tab instead of Home. About 110 remaining texts, including the Sound Lab panel, the Kima Connect transfer prompt, DJ Studio, the queue and Flow, now come from the English and Dutch translations.",
+        "links": [
+          {
+            "label": "Open Discover",
+            "href": "/discover"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.34.0 — Every page in the new look": "Kima Hub 1.34.0 — Elke pagina in de nieuwe stijl"
+    },
+    "summaries": {
+      "The redesign now reaches every page: playlists, albums, artists, podcasts, audiobooks, Discover, stats, queue and search share one calm style.": "Het nieuwe ontwerp geldt nu voor elke pagina: afspeellijsten, albums, artiesten, podcasts, luisterboeken, Ontdekken, statistieken, wachtrij en zoeken delen één rustige stijl."
+    },
+    "items": {
+      "fork.134.pages": {
+        "title": "Elke pagina in het nieuwe ontwerp",
+        "summary": "Eén rustige stijl in de hele app, in de kleur van je huisstijl.",
+        "body": "Afspeellijsten, albums, artiesten, je bibliotheek, Home, podcasts, luisterboeken, Ontdekken, Flow, Release Radar, statistieken, de wachtrij met DJ Studio, zoeken, downloads en apparaten gebruiken nu dezelfde donkere vlakken, dunne randen, afgeronde vormen, velden en knoppen als Studio en Instellingen. Paginakoppen volgen dezelfde opbouw en de accentkleur komt overal uit je huisstijl in plaats van vaste paarse, groene of blauwe accenten. De pagina's werken precies zoals voorheen."
+      },
+      "fork.134.polish": {
+        "title": "TV-navigatie en vertalingen",
+        "summary": "De juiste TV-tab blijft geselecteerd op detailpagina's en er is meer tekst vertaald.",
+        "body": "In de TV-weergave blijft op pagina's van afspeellijsten, albums en artiesten de bijbehorende tab geselecteerd, en Terug brengt je naar die tab in plaats van naar Home. Zo'n 110 resterende teksten, waaronder het Sound Lab-paneel, de overdrachtsmelding van Kima Connect, DJ Studio, de wachtrij en Flow, komen nu uit de Engelse en Nederlandse vertalingen."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.34.0 completes the redesign across the remaining pages. There are no database migrations and no API changes.\n\n### Pages\n- Playlist detail, playlists, browse playlists, playlist import, mix, album, artist, library, Home, podcasts, audiobooks, Discover, Flow, Release Radar, stats, queue and DJ Studio, search and the Soulseek browser, downloads, devices, sync and onboarding use the surface, hairline, radius and Branding tokens; fields and buttons match Settings; hard-coded violet, green and blue accents are removed. Artwork scrims, chart and mood colours stay.\n- `PageHeader` uses the Studio/Settings heading. Plain section headers keep the item count outside the heading's accessible name.\n\n### Fixes\n- TV layout: one helper decides the active tab for the highlight, initial focus and Back; detail pages map to their tab and Back no longer jumps to Home.\n- About 110 inline Dutch/English strings moved to translation keys.\n- The unused `MiniPlayer` component is removed.\n\n### Tests\n- Vitest now runs every unit test under `app/`, `components/` and `features/` as well (20 files, 106 tests that previously never ran).\n\n### Upgrade\n- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating."
+}
