@@ -55,7 +55,7 @@ export function AudiobookshelfSection({ settings, onUpdate, onTest, isTesting }:
                         />
                     </SettingsRow>
 
-                    <div className="pt-2">
+                    <div className="py-3">
                         <ConnectionTestButton
                             connection={connection}
                             disabled={isTesting || !settings.audiobookshelfUrl || !settings.audiobookshelfApiKey}

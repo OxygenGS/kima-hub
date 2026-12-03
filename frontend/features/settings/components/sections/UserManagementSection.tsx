@@ -144,10 +144,10 @@ export function UserManagementSection() {
                 description={t("Manage users who can access this instance")}
                 showSeparator={false}
             >
-                <div className="py-4 px-4 bg-white/5 rounded-lg border border-white/10 mb-4">
-                    <h3 className="text-xs text-[var(--text-secondary)] mb-3">{t("Create New User")}</h3>
+                <div className="my-4 rounded-control border border-hairline bg-white/[0.03] p-4">
+                    <h3 className="mb-3 text-sm font-bold text-[var(--text-primary)]">{t("Create New User")}</h3>
                     <div className="space-y-3">
-                        <div className="flex gap-3">
+                        <div className="flex flex-col gap-3 sm:flex-row">
                             <SettingsInput
                                 value={newUsername}
                                 onChange={setNewUsername}
@@ -162,7 +162,7 @@ export function UserManagementSection() {
                                 className="flex-1"
                             />
                         </div>
-                        <div className="inline-flex gap-3 items-center">
+                        <div className="flex flex-wrap items-center gap-3">
                             <SettingsSelect
                                 value={newRole}
                                 onChange={(v) => setNewRole(v as "user" | "admin")}
@@ -188,7 +188,7 @@ export function UserManagementSection() {
                     </div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="divide-y divide-hairline">
                     {loading ? (
                         <div className="py-4 text-xs text-[var(--text-muted)]">{t("Loading users...")}</div>
                     ) : users.length === 0 ? (
@@ -197,14 +197,14 @@ export function UserManagementSection() {
                         users.map((user) => (
                             <div
                                 key={user.id}
-                                className="flex items-center justify-between py-3 px-3 rounded-lg hover:bg-white/[0.03] border border-transparent hover:border-white/5 transition-all"
+                                className="flex items-center justify-between gap-3 px-1 py-3"
                             >
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-xs font-semibold text-brand">
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-3 text-[13px] font-bold text-[var(--text-primary)]">
                                         {user.username[0].toUpperCase()}
                                     </div>
                                     <div className="min-w-0">
-                                        <div className="text-sm font-medium text-white">
+                                        <div className="text-sm font-medium text-[var(--text-primary)]">
                                             {user.username}
                                             {currentUser?.id === user.id && (
                                                 <span className="text-xs text-[var(--text-muted)] ml-2">({t("you")})</span>
@@ -245,11 +245,12 @@ export function UserManagementSection() {
 
                                 {currentUser?.id !== user.id && (
                                     <button
+                                        type="button"
                                         onClick={() => openDelete(user.id)}
-                                        className="p-2 text-[var(--text-muted)] hover:text-danger-light transition-colors"
+                                        className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-muted)] transition-colors hover:bg-danger/10 hover:text-danger-light focus-visible:outline-2 focus-visible:outline-brand"
                                         aria-label={`${t("Delete user")}: ${user.username}`}
                                     >
-                                        <Trash2 className="w-4 h-4" />
+                                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                                     </button>
                                 )}
                             </div>

@@ -2,7 +2,7 @@
 import { useLanguage } from "@/lib/i18n/language-context";
 
 import { useState, useEffect } from "react";
-import { SettingsSection, SettingsRow, SettingsInput } from "../ui";
+import { SettingsSection, SettingsRow, SettingsInput, settingsButtonClass, settingsCodeClass } from "../ui";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import { InlineStatus, StatusType } from "@/components/ui/InlineStatus";
@@ -105,12 +105,13 @@ export function SubsonicSection() {
                 description={t("Enter this in your Subsonic-compatible client. Admins can set a persistent URL in Storage settings.")}
             >
                 <div className="flex items-center gap-2">
-                    <span className="text-sm text-white bg-white/5 border border-white/10 px-3 py-2 rounded-lg tabular-nums break-all flex-1 min-w-0">
+                    <span className="text-sm text-[var(--text-primary)] bg-surface-2 border border-hairline px-3 py-2 rounded-control tabular-nums break-all flex-1 min-w-0">
                         {serverUrl}
                     </span>
                     <button
+                        type="button"
                         onClick={() => void copyText(serverUrl)}
-                        className="text-xs text-brand hover:text-brand-hover transition-colors shrink-0"
+                        className={settingsButtonClass("secondary", "sm", "shrink-0")}
                     >
                         {t("Copy")}
                     </button>
@@ -155,17 +156,18 @@ export function SubsonicSection() {
             </SettingsRow>
 
             {newToken && (
-                <div className="py-4 space-y-3 border-t border-b border-white/5">
+                <div className="space-y-3 border-b border-hairline py-4">
                     <p className="text-xs text-warning">
                         {t("Save this key — it won't be shown again.")}
                     </p>
                     <div className="flex items-start gap-2 min-w-0 overflow-hidden">
-                        <code className="text-sm text-white bg-white/5 border border-white/10 px-3 py-2 rounded-lg font-mono break-all flex-1 min-w-0 overflow-hidden">
+                        <code className={settingsCodeClass + " min-w-0 flex-1 overflow-hidden break-all px-3 py-2"}>
                             {newToken}
                         </code>
                         <button
+                            type="button"
                             onClick={() => void copyText(newToken)}
-                            className="text-xs text-brand hover:text-brand-hover transition-colors shrink-0 pt-2"
+                            className={settingsButtonClass("secondary", "sm", "shrink-0")}
                         >
                             {t("Copy")}
                         </button>
@@ -195,10 +197,10 @@ export function SubsonicSection() {
                         {apiKeys.map((key) => (
                             <div
                                 key={key.id}
-                                className="flex items-center justify-between gap-4 bg-white/5 border border-white/10 px-3 py-2 rounded-lg"
+                                className="flex items-center justify-between gap-4 rounded-control border border-hairline bg-white/[0.03] px-3 py-2"
                             >
                                 <div className="min-w-0">
-                                    <p className="text-xs tabular-nums text-white truncate">{key.name}</p>
+                                    <p className="text-xs tabular-nums text-[var(--text-primary)] truncate">{key.name}</p>
                                     <p className="text-xs tabular-nums text-[var(--text-muted)]">
                                         {t("Created")} {formatDate(key.createdAt)}
                                         {key.lastUsed && ` · ${t("Last used")} ${formatDate(key.lastUsed)}`}
@@ -207,7 +209,8 @@ export function SubsonicSection() {
                                 <button
                                     onClick={() => setConfirmRevoke({ id: key.id, name: key.name })}
                                     disabled={revoking === key.id}
-                                    className="text-xs tabular-nums text-danger-light hover:brightness-125 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    type="button"
+                                    className={settingsButtonClass("danger", "sm", "shrink-0")}
                                 >
                                     {revoking === key.id ? t("Revoking...") : t("Revoke")}
                                 </button>

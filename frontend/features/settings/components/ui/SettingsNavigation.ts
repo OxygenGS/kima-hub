@@ -1,4 +1,4 @@
-import type { Locale } from "@/lib/i18n/translations";
+import { translate, type Locale, type TranslationKey } from "@/lib/i18n/translations";
 import type { LucideIcon } from "lucide-react";
 import {
     AudioLines,
@@ -35,14 +35,17 @@ export interface SettingsItem {
 export interface SettingsGroup {
     id: SettingsGroupId;
     icon: LucideIcon;
+    /** Translation keys: the English catalog holds the text, Dutch the translation. */
+    title: TranslationKey;
+    description: TranslationKey;
 }
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
-    { id: "personal", icon: UserRound },
-    { id: "appearance", icon: Brush },
-    { id: "connections", icon: Network },
-    { id: "library", icon: BookOpenText },
-    { id: "administration", icon: ShieldCheck },
+    { id: "personal", icon: UserRound, title: "Personal", description: "Account, language and listening preferences" },
+    { id: "appearance", icon: Brush, title: "Appearance", description: "Give your music space its own identity" },
+    { id: "connections", icon: Network, title: "Downloads & services", description: "Connect download sources and media services" },
+    { id: "library", icon: BookOpenText, title: "Music library", description: "Artwork, storage, maintenance and library health" },
+    { id: "administration", icon: ShieldCheck, title: "Administration", description: "Manage people and access" },
 ];
 
 // Keep these IDs aligned with the existing SettingsSection IDs. Never expose
@@ -73,71 +76,41 @@ interface GroupCopy {
     description: string;
 }
 
-interface SettingsCopy {
-    overview: string;
-    navigation: string;
-    search: string;
-    noResults: string;
-    jump: string;
-    categories: string;
-    intro: string;
-    overviewTitle: string;
-    overviewDescription: string;
-    openCategory: string;
-    administrator: string;
-    workspace: string;
-    sectionCount: string;
+/** The fixed Settings chrome copy, as translation keys. */
+export const SETTINGS_COPY_KEYS = {
+    overview: "Overview",
+    navigation: "Settings navigation",
+    search: "Find a setting",
+    noResults: "No matching settings",
+    jump: "Choose a setting",
+    intro: "Everything that makes this music space yours, organised in one place.",
+    overviewTitle: "Your settings, at a glance",
+    overviewDescription: "Choose an area to make changes. Other sections stay out of the way.",
+    workspace: "Your music space",
+} as const satisfies Record<string, TranslationKey>;
+
+type SettingsCopy = Record<keyof typeof SETTINGS_COPY_KEYS, string>;
+
+const LOCALES: Locale[] = ["en", "nl"];
+
+function copyFor(locale: Locale): SettingsCopy {
+    return Object.fromEntries(
+        Object.entries(SETTINGS_COPY_KEYS).map(([name, key]) => [name, translate(locale, key)]),
+    ) as SettingsCopy;
 }
 
-export const SETTINGS_COPY: Record<Locale, SettingsCopy> = {
-    en: {
-        overview: "Overview",
-        navigation: "Settings navigation",
-        search: "Find a setting",
-        noResults: "No matching settings",
-        jump: "Choose a setting",
-        categories: "Settings categories",
-        intro: "Everything that makes this music space yours, organised in one place.",
-        overviewTitle: "Your settings, at a glance",
-        overviewDescription: "Choose an area to make changes. Other sections stay out of the way.",
-        openCategory: "Open",
-        administrator: "Administrator",
-        workspace: "Your music space",
-        sectionCount: "settings",
-    },
-    nl: {
-        overview: "Overzicht",
-        navigation: "Navigatie instellingen",
-        search: "Zoek een instelling",
-        noResults: "Geen instellingen gevonden",
-        jump: "Kies een instelling",
-        categories: "Instellingencategorieën",
-        intro: "Alles voor jouw muziekserver, overzichtelijk op één plek.",
-        overviewTitle: "Jouw instellingen in één oogopslag",
-        overviewDescription: "Kies een onderdeel om iets aan te passen. De rest blijft uit beeld.",
-        openCategory: "Openen",
-        administrator: "Beheerder",
-        workspace: "Jouw muziekruimte",
-        sectionCount: "instellingen",
-    },
-};
+function groupCopyFor(locale: Locale): Record<SettingsGroupId, GroupCopy> {
+    return Object.fromEntries(SETTINGS_GROUPS.map(group => [
+        group.id,
+        { title: translate(locale, group.title), description: translate(locale, group.description) },
+    ])) as Record<SettingsGroupId, GroupCopy>;
+}
 
-export const SETTINGS_GROUP_COPY: Record<Locale, Record<SettingsGroupId, GroupCopy>> = {
-    en: {
-        personal: { title: "Personal", description: "Account, language and listening preferences" },
-        appearance: { title: "Appearance", description: "Give your music space its own identity" },
-        connections: { title: "Downloads & services", description: "Connect download sources and media services" },
-        library: { title: "Music library", description: "Artwork, storage, maintenance and library health" },
-        administration: { title: "Administration", description: "Manage people and access" },
-    },
-    nl: {
-        personal: { title: "Persoonlijk", description: "Account, taal en luistervoorkeuren" },
-        appearance: { title: "Weergave", description: "Geef je muziekserver een eigen uitstraling" },
-        connections: { title: "Downloads & diensten", description: "Beheer downloadbronnen en mediaservices" },
-        library: { title: "Muziekbibliotheek", description: "Artwork, opslag, onderhoud en bibliotheekcontrole" },
-        administration: { title: "Beheer", description: "Gebruikers en toegangsrechten beheren" },
-    },
-};
+/** Resolved per locale from the shared catalog (also used by the command palette). */
+export const SETTINGS_COPY = Object.fromEntries(LOCALES.map(locale => [locale, copyFor(locale)])) as Record<Locale, SettingsCopy>;
+export const SETTINGS_GROUP_COPY = Object.fromEntries(
+    LOCALES.map(locale => [locale, groupCopyFor(locale)]),
+) as Record<Locale, Record<SettingsGroupId, GroupCopy>>;
 
 export function visibleSettingsItems(isAdmin: boolean, items: SettingsItem[] = SETTINGS_ITEMS): SettingsItem[] {
     return items.filter(item => isAdmin || !item.adminOnly);

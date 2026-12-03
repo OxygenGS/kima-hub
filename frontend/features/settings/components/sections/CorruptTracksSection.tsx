@@ -58,7 +58,7 @@ export function CorruptTracksSection() {
                     <div className="px-4 py-2">
                         <button
                             onClick={() => setExpanded(!expanded)}
-                            className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-white/60 transition-colors"
+                            className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
                         >
                             {expanded ? (
                                 <ChevronUp className="w-3 h-3" />
@@ -73,7 +73,7 @@ export function CorruptTracksSection() {
                                 {tracks.map((track) => (
                                     <div
                                         key={track.id}
-                                        className="flex items-start gap-3 px-3 py-2 bg-white/[0.02] rounded-lg"
+                                        className="flex items-start gap-3 px-3 py-2 bg-white/[0.02] rounded-control"
                                     >
                                         <AlertTriangle className="w-3.5 h-3.5 text-warning/60 mt-0.5 shrink-0" />
                                         <div className="min-w-0 flex-1">

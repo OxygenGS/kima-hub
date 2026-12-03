@@ -106,7 +106,7 @@ export function PlaybackSection({ value, onChange, maxQueueLength, onMaxQueueLen
                 label={t("Track title format")}
                 description={t("Foobar2000-style format string. Leave empty for default.")}
             >
-                <div className="flex flex-col gap-1.5 w-full max-w-sm">
+                <div className="flex w-full flex-col gap-1.5">
                     <SettingsInput
                         value={format}
                         onChange={setFormat}

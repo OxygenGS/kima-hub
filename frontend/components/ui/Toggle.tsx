@@ -30,20 +30,32 @@ export function Toggle({ checked, onChange, label, className, disabled, ...props
             )}
             {...props}
         >
-            <span
-                aria-hidden="true"
-                className={cn(
-                    "relative inline-block h-[26px] w-[46px] rounded-pill transition-colors duration-200",
-                    checked ? "bg-brand" : "bg-white/[0.14]",
-                )}
-            >
-                <span
-                    className={cn(
-                        "absolute top-[3px] h-5 w-5 rounded-full transition-[left] duration-200 motion-reduce:transition-none",
-                        checked ? "left-[23px] bg-brand-ink" : "left-[3px] bg-[var(--text-primary)]",
-                    )}
-                />
-            </span>
+            <ToggleTrack checked={checked} />
         </button>
+    );
+}
+
+/**
+ * The drawn switch on its own, for a native checkbox that must keep its
+ * checkbox role (Settings forms): put it after an sr-only `peer` input and
+ * pass the peer focus classes through className.
+ */
+export function ToggleTrack({ checked, className }: { checked: boolean; className?: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            className={cn(
+                "relative inline-block h-[26px] w-[46px] shrink-0 rounded-pill transition-colors duration-200",
+                checked ? "bg-brand" : "bg-white/[0.14]",
+                className,
+            )}
+        >
+            <span
+                className={cn(
+                    "absolute top-[3px] h-5 w-5 rounded-full transition-[left] duration-200 motion-reduce:transition-none",
+                    checked ? "left-[23px] bg-brand-ink" : "left-[3px] bg-[var(--text-primary)]",
+                )}
+            />
+        </span>
     );
 }

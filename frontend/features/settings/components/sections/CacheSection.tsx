@@ -99,7 +99,7 @@ function EnrichmentStage({
     return (
         <div className="flex items-start gap-3 py-2">
             <div
-                className={`mt-0.5 p-1.5 rounded-lg ${
+                className={`mt-0.5 p-1.5 rounded-control ${
                     isComplete ? "bg-success/20" : "bg-white/5"
                 }`}
             >
@@ -113,11 +113,11 @@ function EnrichmentStage({
             </div>
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-[var(--text-primary)]">
                         {label}
                     </span>
                     {isBackground && !isComplete && (
-                        <span className="text-xs px-1.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[var(--text-muted)]">
+                        <span className="text-xs px-1.5 py-0.5 rounded-control bg-white/5 border border-hairline text-[var(--text-muted)]">
                             {t("background")}
                         </span>
                     )}
@@ -145,7 +145,7 @@ function EnrichmentStage({
                         </span>
                     )}
                     {processing > 0 && (
-                        <span className="text-brand">
+                        <span className="text-brand-fg">
                             {processing} {t("processing")}
                         </span>
                     )}
@@ -654,26 +654,26 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
         <>
             <SettingsSection id="cache" title={t("Library Enrichment")}>
                 {isProgressPending ? (
-                    <div className="mb-6 p-4 bg-white/5 rounded-lg border border-white/10 flex items-center gap-2">
+                    <div className="mb-6 p-4 bg-white/[0.03] rounded-control border border-hairline flex items-center gap-2">
                         <GradientSpinner size="sm" />
                         <span className="text-xs text-[var(--text-muted)]">{t("Loading enrichment status...")}</span>
                     </div>
                 ) : isProgressError && !enrichmentProgress ? (
-                    <div className="mb-6 p-4 bg-white/5 rounded-lg border border-danger/20 flex items-center justify-between">
+                    <div className="mb-6 p-4 bg-white/[0.03] rounded-control border border-danger/20 flex items-center justify-between">
                         <span className="text-xs text-danger-light">{t("Failed to load enrichment status")}</span>
                         <Button size="sm" onClick={() => refetchProgress()}>
                             {t("Retry")}
                         </Button>
                     </div>
                 ) : enrichmentProgress ? (
-                    <div className="mb-6 p-4 bg-white/5 rounded-lg border border-white/10">
+                    <div className="mb-6 p-4 bg-white/[0.03] rounded-control border border-hairline">
                         <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-sm font-medium text-white">
+                            <h3 className="text-sm font-medium text-[var(--text-primary)]">
                                 {t("Enrichment Status")}
                             </h3>
                             {enrichmentProgress.coreComplete &&
                                 !enrichmentProgress.isFullyComplete && (
-                                    <span className="text-xs tabular-nums text-brand flex items-center gap-1">
+                                    <span className="text-xs tabular-nums text-brand-fg flex items-center gap-1">
                                         <GradientSpinner size="sm" />
                                         {(enrichmentProgress.audioAnalysis?.pending ?? 0) > 0 || (enrichmentProgress.audioAnalysis?.processing ?? 0) > 0
                                             ? t("Audio analysis running")
@@ -780,7 +780,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                             ) : null}
                         </div>
 
-                        <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-white/10">
+                        <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-hairline">
                             <Button
                                 variant="primary"
                                 size="sm"
@@ -828,7 +828,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                                     {enrichmentState?.status === "running" ? (
                                         <button
                                             onClick={handlePause}
-                                            className="flex items-center gap-1.5 px-3 py-2.5 min-h-[44px] text-xs tabular-nums bg-warning/20 border border-warning/30 text-warning rounded-lg
+                                            className="flex items-center gap-1.5 px-3 py-2.5 min-h-[44px] text-xs tabular-nums bg-warning/20 border border-warning/30 text-warning rounded-control
                                             hover:bg-warning/30 transition-colors"
                                         >
                                             <Pause className="w-3 h-3" />
@@ -837,7 +837,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                                     ) : (
                                         <button
                                             onClick={handleResume}
-                                            className="flex items-center gap-1.5 px-3 py-2.5 min-h-[44px] text-xs tabular-nums bg-success/20 border border-success/30 text-success rounded-lg
+                                            className="flex items-center gap-1.5 px-3 py-2.5 min-h-[44px] text-xs tabular-nums bg-success/20 border border-success/30 text-success rounded-control
                                             hover:bg-success/30 transition-colors"
                                         >
                                             <Play className="w-3 h-3" />
@@ -846,7 +846,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                                     )}
                                     <button
                                         onClick={handleStop}
-                                        className="flex items-center gap-1.5 px-3 py-2.5 min-h-[44px] text-xs tabular-nums bg-danger/20 border border-danger/30 text-danger-light rounded-lg
+                                        className="flex items-center gap-1.5 px-3 py-2.5 min-h-[44px] text-xs tabular-nums bg-danger/20 border border-danger/30 text-danger-light rounded-control
                                         hover:bg-danger/30 transition-colors"
                                     >
                                         <StopCircle className="w-3 h-3" />
@@ -857,7 +857,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                         </div>
 
                         {totalFailures > 0 && (
-                            <div className="mt-4 pt-3 border-t border-white/10">
+                            <div className="mt-4 pt-3 border-t border-hairline">
                                 <button
                                     onClick={() => setShowInlineFailures(!showInlineFailures)}
                                     className="flex items-center gap-2 text-xs tabular-nums text-danger-light/70 hover:brightness-125 transition-colors"
@@ -873,7 +873,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                         <div aria-live="polite" aria-atomic="true">
                             {enrichmentState &&
                                 enrichmentState.status !== "idle" && (
-                                    <div className="mt-3 p-2 bg-white/[0.02] rounded-lg border border-white/5 text-xs">
+                                    <div className="mt-3 p-2 bg-white/[0.02] rounded-control border border-hairline text-xs">
                                         {enrichmentState.hung ? (
                                             <>
                                                 <div className="flex items-center gap-2">
@@ -1095,7 +1095,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                     />
                 )}
 
-                <div className="mt-6 rounded-lg border border-white/10 overflow-hidden">
+                <div className="mt-6 rounded-control border border-hairline overflow-hidden">
                     <button
                         onClick={() => setMaintenanceOpen((o) => !o)}
                         aria-expanded={maintenanceOpen}
@@ -1114,7 +1114,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                     </button>
 
                     {maintenanceOpen && (
-                        <div className="px-4 pt-3 pb-4 space-y-3 border-t border-white/10">
+                        <div className="px-4 pt-3 pb-4 space-y-3 border-t border-hairline">
                             <Button size="sm" onClick={handleClearCaches} disabled={clearingCaches}>
                                 {clearingCaches ? t("Clearing...") : t("Clear All Caches")}
                             </Button>
