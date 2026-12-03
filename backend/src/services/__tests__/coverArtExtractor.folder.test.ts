@@ -2,7 +2,10 @@
  * Local cover recovery is deliberately local-only: no remote provider calls.
  * Synthetic images exercise real decoding, JPEG normalization and symlink guards.
  */
-jest.mock("music-metadata", () => ({ parseFile: jest.fn() }), { virtual: true });
+// music-metadata is mapped to backend/__mocks__/music-metadata.js in
+// jest.config.js. A second, virtual factory here could hand the service a
+// different jest.fn than this file configures (it depended on what the worker
+// had resolved before), so both now share the one mapped mock.
 jest.mock("../../utils/logger", () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
@@ -75,6 +78,7 @@ describe("cover extraction from nearby album folders", () => {
         });
         fs.writeFileSync(path.join(albumDir, "cover.jpg"), await sampleImage("jpeg", 19));
         expect(await extractor.extractCoverArt(track, "alb-embedded")).toBe("alb-embedded.jpg");
+        expect(parseFile).toHaveBeenCalledWith(track);
         expect(fs.readFileSync(path.join(cacheDir, "alb-embedded.jpg"))).toEqual(embedded);
     });
 

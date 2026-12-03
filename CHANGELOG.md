@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.32.0 — release preparation (unpublished)
+## OxygenGS fork v1.32.0 — released 2026-12-03
 
-Kima Hub v1.32.0 continues the redesign. There are no database migrations and no API changes.
+Kima Hub v1.32.0 continues the redesign. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.32.0` for native AMD64 and ARM64.
 
 ### Settings
 - Studio-style header, an overview with one tile per group, a settings sidebar matching the main navigation (search, grouped rows, Branding-tinted active row) and a breadcrumb back to the overview.
@@ -15,6 +15,7 @@ Kima Hub v1.32.0 continues the redesign. There are no database migrations and no
 
 ### Upgrade
 - Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47083881551), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47112647030) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47112683548) succeeded with 553 HIGH / 17 CRITICAL (AMD64) and 552 HIGH / 17 CRITICAL (ARM64) image findings and no scanner-listed fixes. Image contents are unchanged from v1.31.0; the 81 additional HIGH findings come from the updated vulnerability database and apply equally to v1.31.0. The CRITICAL list is unchanged.
 
 ## OxygenGS fork v1.31.0 — released 2026-12-03
 

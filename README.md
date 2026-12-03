@@ -8,13 +8,13 @@
 
 A self-hosted music experience that combines your own library with intelligent discovery, a polished dark interface, flexible playback and practical tools for managing music. Run it on your own infrastructure, connect the services you choose, and keep control of your collection.
 
-[![Stable release](https://img.shields.io/badge/stable-v1.31.0-ffb000?style=flat-square)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0)
+[![Stable release](https://img.shields.io/badge/stable-v1.32.0-ffb000?style=flat-square)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0)
 [![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=flat-square&logo=docker&logoColor=white)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
 [![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-41434f?style=flat-square)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
 [![Languages](https://img.shields.io/badge/UI-English%20%2B%20Dutch-8150a1?style=flat-square)](docs/internationalization.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-555?style=flat-square)](LICENSE)
 
-**[What's new](#whats-new-in-v1310) · [Quick start](#quick-start) · [Experience](#the-experience) · [Features](#features) · [Integrations](#integrations) · [Documentation](#documentation)**
+**[What's new](#whats-new-in-v1320) · [Quick start](#quick-start) · [Experience](#the-experience) · [Features](#features) · [Integrations](#integrations) · [Documentation](#documentation)**
 
 <img src="assets/screenshots/desktop-home.png" alt="Kima Hub dashboard with personal listening and discovery sections" width="100%" />
 
@@ -27,36 +27,32 @@ A self-hosted music experience that combines your own library with intelligent d
 
 ---
 
-## What's new in v1.31.0
+## What's new in v1.32.0
 
-[**v1.31.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) Released on **3 December 2026** for native Linux AMD64 and ARM64. A new look for the whole app.
+[**v1.32.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) Released on **3 December 2026** for native Linux AMD64 and ARM64. The redesign continues.
 
-| New in v1.31.0 | What it means for you |
+| New in v1.32.0 | What it means for you |
 | :--- | :--- |
-| **Your color everywhere** | A calm near-black design where every accent follows the color you choose in Branding settings. |
-| **Simpler navigation** | Four clear areas — Home, Library, Discover and Studio — on desktop and phones. |
-| **Quick search** | Press ⌘K or Ctrl+K (or /) anywhere to find music or start an action such as Party mode. |
-| **Studio** | Sound Lab, Auto DJ transitions, DJ Studio and Party mode together in one place instead of hidden in menus. |
-| **New player** | A floating player with quick Studio buttons, and Now Playing with Queue, Lyrics, Sound and DJ tabs. Phones get a smaller mini player. |
+| **Settings, redesigned** | An overview with a tile per group, a settings menu that looks like the main navigation with a search box, and every section on a clean card with the same fields, buttons and switches as the rest of the app. One section picker on phones. |
+| **Expandable menus** | Arrows next to Library and Discover in the sidebar show or hide their pages without leaving the page you are on. Your choice is remembered. |
 
 Frontend-only: no database migration. As always, keep a cold `/data` backup before updating.
 
-[All v1.31.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
+[All v1.32.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
 
 <details>
-<summary>Earlier in v1.30: smoother playback, faster library, security hardening</summary>
+<summary>Earlier in v1.31: a new look, Studio, quick search and a new player</summary>
 
-[v1.30.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.30.0) made playback and pages smoother, large libraries and playlists faster, every page lighter, server-side downloads safer and metadata edits more precise. [v1.29.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.29.0) added Auto DJ, volume leveling, Artwork Studio, smart playlists and party mode.
+[v1.31.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) introduced the calm dark design in your Branding color, simpler navigation (Home, Library, Discover, Studio), the ⌘K command palette, the Studio area and the floating player with Now Playing tabs. [v1.30.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.30.0) made playback smoother, the library faster and server-side downloads safer.
 
 </details>
 
 ## Quick start
 
-**Current stable release:** [v1.31.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0)
+**Current stable release:** [v1.32.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0)
 
-**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.31.0`
+**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.32.0`
 
-**Unpublished release candidate:** [v1.32.0](CHANGELOG.md) — Settings redesign and expandable sidebar menus, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.31.0.
 
 
 
@@ -78,7 +74,7 @@ docker run -d \
   -p 3030:3030 \
   --mount type=bind,source=/absolute/path/to/music,target=/music \
   --mount type=volume,source=kima_data,target=/data \
-  ghcr.io/oxygengs/kima-hub:v1.31.0
+  ghcr.io/oxygengs/kima-hub:v1.32.0
 ```
 
 Replace the example music path with your existing library directory. Docker's bind-mount syntax rejects a missing source instead of creating an empty directory. On NAS or DAS storage, independently verify that the intended filesystem is mounted.
@@ -90,11 +86,11 @@ Open `http://localhost:3030` on the Docker host, or the appropriate server addre
 Use the [production Compose example](docker-compose.prod.yml) with an explicit image version and an existing music path:
 
 ```bash
-MUSIC_PATH=/absolute/path/to/music VERSION=v1.31.0 \
+MUSIC_PATH=/absolute/path/to/music VERSION=v1.32.0 \
   docker compose -f docker-compose.prod.yml up -d
 ```
 
-For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.31.0 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
+For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.32.0 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
 
 | Interface or mount | Purpose |
 | :--- | :--- |
@@ -111,7 +107,7 @@ For Dockge, use that production Compose file as your new stack and set the same 
 
 1. Record the current image version and configuration privately. Stop data writers and make a **complete cold backup of /data**.
 2. Verify restoration into a separate volume. Keep the original backup available for rollback.
-3. Select the versioned v1.31.0 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
+3. Select the versioned v1.32.0 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
 4. Verify login, playback, playlists, library data, downloads and integrations before retiring any old backup.
 
 Do not use `docker compose down -v` to update an existing installation. Reverting a Docker image does not reverse a database migration. If rollback requires the original schema, restore the pre-upgrade data into an independent volume before starting the older image.
@@ -247,11 +243,11 @@ The experimental Downtify connector was retired in v1.21.0. Previously imported 
 
 ## Security and release quality
 
-The versioned v1.31.0 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/46969232388), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47054431372) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47054486613).
+The versioned v1.32.0 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47083881551), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47112647030) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47112683548).
 
 The tested source also passed backend/frontend checks, Security E2E, real-browser EN/NL playback and DJ timing checks, database migration and recovery, and actual historical upstream-image upgrade and rollback on synthetic test data. These tests are not a guarantee for every real installation or external service.
 
-**Residual vulnerabilities remain:** the native v1.31.0 preflight reported **472 HIGH / 17 CRITICAL** findings on AMD64 and **471 HIGH / 17 CRITICAL** on ARM64, with no scanner-listed patched version. That is one HIGH more than v1.30.0 with unchanged dependencies and base image, so it is a newly published advisory without a fix; the CRITICAL list is unchanged. The counts were 471/470 from v1.28.2 to v1.30.0; the increase from v1.27.0 comes from newly published advisories against unchanged Debian packages, mainly `CVE-2026-135736` in FFmpeg 5.1.9 (nine packages). The same advisories therefore also apply to v1.27.0. Publication and passing policy checks do not establish that the findings are safe or unreachable.
+**Residual vulnerabilities remain:** the native v1.32.0 preflight reported **553 HIGH / 17 CRITICAL** findings on AMD64 and **552 HIGH / 17 CRITICAL** on ARM64, with no scanner-listed patched version. The image contents (Debian 12.15, 377 packages, base image and all dependencies) are unchanged from v1.31.0, which was scanned at 472/471 HIGH the day before; the 81 additional HIGH findings come from an updated vulnerability database and therefore apply equally to v1.31.0. The CRITICAL list is unchanged. The counts were 471/470 from v1.28.2 to v1.30.0; the increase from v1.27.0 comes from newly published advisories against unchanged Debian packages, mainly `CVE-2026-135736` in FFmpeg 5.1.9 (nine packages). The same advisories therefore also apply to v1.27.0. Publication and passing policy checks do not establish that the findings are safe or unreachable.
 
 Use a versioned image, restrict unnecessary public exposure, keep the host and reverse proxy updated, protect credentials, and verify separately restorable cold backups. Do not rely on the moving `:latest` alias; Kima does not promote it automatically. Publishing a release never upgrades existing installations on its own.
 
