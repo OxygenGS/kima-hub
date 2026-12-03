@@ -15,6 +15,7 @@ import { MediaCard } from "@/components/cards/MediaCard";
 import { PageMessage } from "@/components/ui/PageMessage";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/Button";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 
 interface ReleaseItem {
     id: number | string;
@@ -133,7 +134,7 @@ export default function ReleasesPage() {
             <div className="page-shell space-y-10 animate-rise">
                 {data?.upcoming && data.upcoming.length > 0 && (
                     <ReleaseSection
-                        icon={<Clock className="w-5 h-5 text-brand" />}
+                        icon={<Clock className="w-5 h-5 text-brand-fg" aria-hidden="true" />}
                         title={t("Coming Soon")}
                         releases={data.upcoming}
                         formatDate={formatDate}
@@ -144,7 +145,7 @@ export default function ReleasesPage() {
 
                 {data?.recent && data.recent.length > 0 && (
                     <ReleaseSection
-                        icon={<Disc className="w-5 h-5 text-success" />}
+                        icon={<Disc className="w-5 h-5 text-success" aria-hidden="true" />}
                         title={t("Just Dropped")}
                         releases={data.recent}
                         formatDate={formatDate}
@@ -187,11 +188,11 @@ function ReleaseSection({
 }) {
     return (
         <section>
-            <div className="flex items-center gap-3 mb-6">
-                {icon}
-                <h2 className="text-xl font-semibold text-white">{title}</h2>
-                <span className="text-[var(--text-muted)] text-sm">({releases.length})</span>
-            </div>
+            <SectionHeader
+                variant="plain"
+                title={<span className="inline-flex items-center gap-2.5">{icon}{title}</span>}
+                count={releases.length}
+            />
 
             <div className="grid-media">
                 {releases.map((release) => (
@@ -234,8 +235,8 @@ function ReleaseCard({
             badge={
                 <span
                     className={cn(
-                        "block px-2 py-1 rounded text-xs font-medium",
-                        isUpcoming ? "bg-brand text-black" : hasIt ? "bg-success/90 text-black" : "bg-white/20 text-white",
+                        "block px-2.5 py-1 rounded-pill text-xs font-semibold",
+                        isUpcoming ? "bg-brand text-brand-ink" : hasIt ? "bg-success/90 text-black" : "bg-black/60 text-white backdrop-blur-sm",
                     )}
                 >
                     {isUpcoming ? formatDate(release.releaseDate) : hasIt ? t("In Library") : t("Available")}

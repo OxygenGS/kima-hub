@@ -6,7 +6,8 @@ import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { QRCodeSVG } from "qrcode.react";
-import { Card } from "@/components/ui/Card";
+import { Surface } from "@/components/ui/Surface";
+import { settingsButtonClass } from "@/features/settings/components/ui/fieldStyles";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { formatTime } from "@/lib/format";
 import {
@@ -196,14 +197,14 @@ export default function DeviceLinkPage() {
                 <div className="max-w-4xl">
 
                     <div className="grid md:grid-cols-2 gap-8">
-                        <Card className="p-6 bg-white/[0.03] border border-white/5">
-                            <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                        <Surface padding="lg">
+                            <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-4 flex items-center gap-2">
                                 <Smartphone className="w-5 h-5" />
                                 {t("Device Link Code")}
                             </h2>
 
                             {error && (
-                                <div className="mb-4 p-3 bg-danger/10 border border-danger/20 rounded-lg text-danger-light text-sm flex items-center gap-2">
+                                <div className="mb-4 p-3 bg-danger/10 border border-danger/20 rounded-control text-danger-light text-sm flex items-center gap-2">
                                     <AlertCircle className="w-4 h-4" />
                                     {translate(locale, error)}
                                 </div>
@@ -236,7 +237,7 @@ export default function DeviceLinkPage() {
                                             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/20 flex items-center justify-center">
                                                 <Check className="w-8 h-8 text-success" />
                                             </div>
-                                            <h3 className="text-xl font-bold text-white mb-2">
+                                            <h3 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
                                                 {t("Device Linked!")}
                                             </h3>
                                             <p className="text-[var(--text-secondary)] mb-4">
@@ -244,7 +245,7 @@ export default function DeviceLinkPage() {
                                             </p>
                                             <button
                                                 onClick={generateCode}
-                                                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all text-sm"
+                                                className={settingsButtonClass("secondary", "md", "rounded-pill")}
                                             >
                                                 {t("Link Another Device")}
                                             </button>
@@ -254,7 +255,7 @@ export default function DeviceLinkPage() {
                                             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-danger/20 flex items-center justify-center">
                                                 <Clock className="w-8 h-8 text-danger-light" />
                                             </div>
-                                            <h3 className="text-xl font-bold text-white mb-2">
+                                            <h3 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
                                                 {t("Code Expired")}
                                             </h3>
                                             <p className="text-[var(--text-secondary)] mb-4">
@@ -270,8 +271,8 @@ export default function DeviceLinkPage() {
                                         </div>
                                     ) : askingDevice !== null ? (
                                         <div className="py-8" aria-live="polite">
-                                            <Smartphone className="w-12 h-12 text-brand mx-auto mb-4" />
-                                            <h3 className="text-xl font-bold text-white mb-2">{askingDevice || t("a device")} {t("wants to link")}</h3>
+                                            <Smartphone className="w-12 h-12 text-brand-fg mx-auto mb-4" />
+                                            <h3 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2">{askingDevice || t("a device")} {t("wants to link")}</h3>
                                             <p className="text-[var(--text-secondary)] mb-4">{t("Only approve if you entered this code on your device.")}</p>
                                             <div className="flex items-center justify-center gap-3">
                                                 <Button variant="primary" disabled={answering} onClick={() => answerDevice("approve")}>
@@ -284,7 +285,7 @@ export default function DeviceLinkPage() {
                                         </div>
                                     ) : (
                                         <>
-                                            <div className="bg-white p-4 rounded-xl inline-block mb-4">
+                                            <div className="bg-white p-4 rounded-card inline-block mb-4">
                                                 <QRCodeSVG
                                                     value={getQRValue()}
                                                     size={180}
@@ -297,16 +298,16 @@ export default function DeviceLinkPage() {
                                                     {t("Or enter this code manually:")}
                                                 </p>
                                                 <div className="flex items-center justify-center gap-2">
-                                                    <code className="text-3xl font-mono font-bold text-white tracking-widest bg-white/10 px-4 py-2 rounded-lg">
+                                                    <code className="text-3xl font-mono font-bold text-[var(--text-primary)] tracking-widest bg-surface-2 border border-hairline px-4 py-2 rounded-control">
                                                         {linkCode.code}
                                                     </code>
                                                     <button
                                                         onClick={copyCode}
                                                         className={cn(
-                                                            "p-2 min-h-[44px] min-w-[44px] rounded-lg transition-all flex items-center justify-center",
+                                                            "p-2 min-h-[44px] min-w-[44px] rounded-control transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                                             copied
                                                                 ? "bg-success/20 text-success"
-                                                                : "bg-white/10 hover:bg-white/20 text-[var(--text-secondary)]"
+                                                                : "bg-white/[0.05] border border-hairline hover:bg-white/[0.09] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                                         )}
                                                         aria-label={copied ? t("Code copied") : t("Copy code")}
                                                     >
@@ -329,10 +330,10 @@ export default function DeviceLinkPage() {
                                     )}
                                 </div>
                             )}
-                        </Card>
+                        </Surface>
 
-                        <Card className="p-6 bg-white/[0.03] border border-white/5">
-                            <h2 className="text-xl font-bold text-white mb-4">
+                        <Surface padding="lg">
+                            <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-4">
                                 {t("Linked Devices")}
                             </h2>
 
@@ -350,14 +351,14 @@ export default function DeviceLinkPage() {
                                     {devices.map((device) => (
                                         <div
                                             key={device.id}
-                                            className="flex items-center justify-between p-3 bg-white/5 rounded-lg"
+                                            className="flex items-center justify-between p-3 bg-surface-2 border border-hairline rounded-control"
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center">
-                                                    <Smartphone className="w-5 h-5 text-brand" />
+                                                <div className="w-10 h-10 rounded-full bg-brand-tint flex items-center justify-center">
+                                                    <Smartphone className="w-5 h-5 text-brand-fg" />
                                                 </div>
                                                 <div>
-                                                    <p className="text-white font-medium">
+                                                    <p className="text-[var(--text-primary)] font-medium">
                                                         {device.name}
                                                     </p>
                                                     <p className="text-[var(--text-muted)] text-sm">
@@ -368,7 +369,7 @@ export default function DeviceLinkPage() {
                                             </div>
                                             <button
                                                 onClick={() => setPendingRevoke(device)}
-                                                className="p-2 min-h-[44px] min-w-[44px] text-[var(--text-secondary)] hover:text-danger-light hover:bg-danger/10 rounded-lg transition-all flex items-center justify-center"
+                                                className="p-2 min-h-[44px] min-w-[44px] text-[var(--text-secondary)] hover:text-danger-light hover:bg-danger/10 rounded-control transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                                 aria-label={`${t("Unlink")} ${device.name}`}
                                             >
                                                 <Trash2 className="w-4 h-4" />
@@ -377,40 +378,40 @@ export default function DeviceLinkPage() {
                                     ))}
                                 </div>
                             )}
-                        </Card>
+                        </Surface>
                     </div>
 
-                    <Card className="mt-8 p-6 bg-white/[0.03] border border-white/5">
-                        <h2 className="text-xl font-bold text-white mb-4">
+                    <Surface padding="lg" className="mt-8">
+                        <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-4">
                             {t("How to Link Your Device")}
                         </h2>
                         <ol className="space-y-3 text-[var(--text-secondary)]">
                             <li className="flex gap-3">
-                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[var(--color-brand)]/20 text-brand text-sm font-bold flex items-center justify-center">
+                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-brand-tint text-brand-fg text-sm font-bold flex items-center justify-center">
                                     1
                                 </span>
                                 <span>{t("Open the Kima app on your mobile device")}</span>
                             </li>
                             <li className="flex gap-3">
-                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[var(--color-brand)]/20 text-brand text-sm font-bold flex items-center justify-center">
+                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-brand-tint text-brand-fg text-sm font-bold flex items-center justify-center">
                                     2
                                 </span>
                                 <span>{t('Tap "Scan QR Code" or "Enter Code" on the login screen')}</span>
                             </li>
                             <li className="flex gap-3">
-                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[var(--color-brand)]/20 text-brand text-sm font-bold flex items-center justify-center">
+                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-brand-tint text-brand-fg text-sm font-bold flex items-center justify-center">
                                     3
                                 </span>
                                 <span>{t("Scan the QR code above, or manually enter the 6-digit code")}</span>
                             </li>
                             <li className="flex gap-3">
-                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[var(--color-brand)]/20 text-brand text-sm font-bold flex items-center justify-center">
+                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-brand-tint text-brand-fg text-sm font-bold flex items-center justify-center">
                                     4
                                 </span>
                                 <span>{t("Your device will be automatically logged in and linked to your account")}</span>
                             </li>
                         </ol>
-                    </Card>
+                    </Surface>
                 </div>
             </div>
 

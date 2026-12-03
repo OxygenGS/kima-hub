@@ -28,7 +28,11 @@ vi.mock("@/lib/api", () => ({ api: {
     clearNovaFlowFeedback: fake.clearFeedback,
 } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: fake.user }) }));
-vi.mock("@/lib/i18n/language-context", () => ({ useLanguage: () => ({ locale: "en" }) }));
+vi.mock("@/lib/i18n/language-context", async () => {
+    const { translate } = await import("@/lib/i18n/translations");
+    const t = (key: string) => translate("en", key as never);
+    return { useLanguage: () => ({ locale: "en", t }) };
+});
 vi.mock("@/lib/audio-state-context", () => ({
     useAudioState: () => ({
         playbackType: fake.playbackType,

@@ -84,8 +84,11 @@ describe("NOVA Discovery Radar", () => {
         );
         expect(host.textContent).toContain("MusicBrainz Album");
         expect(host.querySelector('a[href="/album/550e8400-e29b-41d4-a716-446655440010"]')).not.toBeNull();
-        expect([...host.querySelectorAll("button")].filter(b =>
-            b.textContent?.includes("Preview albums"))).toHaveLength(1);
+        // Still exactly one album action for the artist, now offering a refresh.
+        const albumActions = [...host.querySelectorAll("button")].filter(b =>
+            /Preview albums|Refresh albums/.test(b.textContent ?? ""));
+        expect(albumActions).toHaveLength(1);
+        expect(albumActions[0].textContent).toContain("Refresh albums");
     });
 
     it("hides delayed album previews when the account or seed changes", async () => {

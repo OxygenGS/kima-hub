@@ -6,10 +6,10 @@ import { AUDIOBOOK_SPEEDS, isAudiobookSpeed, useAudiobookSpeed } from "@/lib/aud
 
 /** Applies only to the audiobook player; music and podcasts stay at 1x. */
 export function AudiobookSpeedSelect({ compact = false }: { compact?: boolean }) {
-    const { locale } = useLanguage();
+    const { t } = useLanguage();
     const { speed, setSpeed } = useAudiobookSpeed();
     const id = useId();
-    const text = locale === "nl" ? "Luistersnelheid" : "Audiobook speed";
+    const text = t("Audiobook speed");
     return (
         <label htmlFor={id} className="inline-flex min-h-10 items-center gap-2 text-xs text-[var(--text-secondary)]">
             {!compact && <span>{text}</span>}

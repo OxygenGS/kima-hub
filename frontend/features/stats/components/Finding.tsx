@@ -27,7 +27,7 @@ export function Finding({
 }) {
     return (
         <div className="flex flex-col gap-(--stat-gap-block)">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2 border-b border-white/[0.08] pb-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2 border-b border-hairline pb-4">
                 <h2 className="text-[length:var(--stat-claim)] leading-[1.2] font-light tracking-[-0.02em] text-[var(--text-primary)] max-w-[26ch] text-balance">
                     {claim}
                     {scope && <span className="ml-3 t-meta align-middle">{scope}</span>}

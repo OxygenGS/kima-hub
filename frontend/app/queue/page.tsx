@@ -13,7 +13,7 @@ import { moveUpcomingTrack } from "@/features/queue/queuePresentation";
 
 export default function QueuePage() {
     const router = useRouter();
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
     const { isAuthenticated, user } = useAuth();
     const { queue, currentTrack, currentIndex, playbackType, activeOperation, setActiveOperation, setQueue } = useAudioState();
     const { playTracks, removeFromQueue, clearQueue, pause, resumeWithGesture } = useAudioControls();
@@ -30,12 +30,12 @@ export default function QueuePage() {
     return (
         <>
             {activeOperation?.type === "flow" && activeOperation.ownerId === user?.id && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/20 bg-[var(--bg-secondary)] p-4">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-hairline bg-surface-1 p-4">
                     <p className="text-sm text-[var(--text-secondary)]">
-                        {locale === "nl" ? "Continuous Flow vult de wachtrij automatisch aan." : "Continuous Flow automatically adds upcoming music."}
+                        {t("Continuous Flow automatically adds upcoming music.")}
                     </p>
                     <Button size="sm" variant="secondary" onClick={() => setActiveOperation({ type: "idle" })}>
-                        {locale === "nl" ? "Automatisch aanvullen stoppen" : "Stop automatic Flow"}
+                        {t("Stop automatic Flow")}
                     </Button>
                 </div>
             )}

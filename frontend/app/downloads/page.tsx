@@ -102,7 +102,7 @@ function AccountDownloads() {
                 actions={
                     <button type="button" onClick={() => setReloadKey(n => n + 1)}
                         disabled={refreshing}
-                        className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-hairline bg-white/[0.05] px-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-hairline-strong hover:bg-white/[0.09] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         aria-label={t("Refresh download status")}>
                         <RefreshCw className={refreshing ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
                         {t("Refresh")}
@@ -115,9 +115,9 @@ function AccountDownloads() {
                     {t("Only your own jobs are shown. Completed transfers still need library verification.")}
                 </p>
                 <section aria-labelledby="kima-downloads-title"
-                    className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:p-6">
+                    className="rounded-card border border-hairline bg-surface-1 p-4 md:p-6">
                     <div className="mb-4 flex items-center justify-between gap-3">
-                        <h2 id="kima-downloads-title" className="text-lg font-semibold text-white">{t("Kima downloads")}</h2>
+                        <h2 id="kima-downloads-title" className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">{t("Kima downloads")}</h2>
                         <span className="text-xs text-[var(--text-muted)]">{downloads ? downloads.total : ""}</span>
                     </div>
                     {error ? (
@@ -129,17 +129,17 @@ function AccountDownloads() {
                     ) : (
                         <div className="space-y-2">
                             {downloads.items.map(job => (
-                                <article key={job.id} className="rounded-xl border border-white/[0.06] bg-black/10 px-4 py-3"
+                                <article key={job.id} className="rounded-control border border-hairline bg-surface-2 px-4 py-3"
                                     aria-label={job.subject}>
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate font-medium text-white" title={job.subject}>{job.subject}</p>
+                                            <p className="truncate font-medium text-[var(--text-primary)]" title={job.subject}>{job.subject}</p>
                                             <p className="mt-1 text-xs text-[var(--text-muted)]">
                                                 {job.engine === "soulseek" ? "Soulseek" : job.engine === "lidarr" ? "Lidarr" : t("Unknown source")}
                                                 {" · "}{formatTime(job.createdAt)}
                                             </p>
                                         </div>
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-[var(--text-secondary)]">
+                                        <span className="inline-flex items-center gap-1.5 rounded-pill bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]">
                                             {job.phase === "downloaded" ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
                                             {t(labels[job.phase] ?? labels.unknown)}
                                         </span>
@@ -161,7 +161,7 @@ function AccountDownloads() {
 
 function StatusMessage({ text, error = false }: { text: string; error?: boolean }) {
     return (
-        <div className="flex items-center gap-2 rounded-xl bg-white/[0.04] px-4 py-5 text-sm text-[var(--text-secondary)]" role="status">
+        <div className="flex items-center gap-2 rounded-control bg-white/[0.03] px-4 py-5 text-sm text-[var(--text-secondary)]" role="status">
             {error ? <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> :
                 <Download className="h-4 w-4 shrink-0" aria-hidden="true" />}
             {text}

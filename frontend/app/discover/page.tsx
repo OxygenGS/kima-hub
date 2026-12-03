@@ -194,7 +194,7 @@ export default function DiscoverWeeklyPage() {
                     {playlist && playlist.tracks.length > 0 ? (
                             <div className="section-stack">
                                 <section>
-                                    <SectionHeader type="track" title={t("Playlist")} count={`${(playlist?.totalCount || 0).toLocaleString(locale)} ${t(playlist?.totalCount === 1 ? "track" : "tracks")}`} className="mb-4" />
+                                    <SectionHeader variant="plain" title={t("Playlist")} count={`${(playlist?.totalCount || 0).toLocaleString(locale)} ${t(playlist?.totalCount === 1 ? "track" : "tracks")}`} className="mb-4" />
                                     <TrackList
                                         tracks={playlist.tracks}
                                         currentTrack={currentTrack}
@@ -223,19 +223,18 @@ export default function DiscoverWeeklyPage() {
                             </div>
                         ) : (
                             <div className="max-w-3xl mx-auto py-16">
-                                <div className="relative overflow-hidden rounded-lg border-2 border-white/10 bg-gradient-to-br from-[#0f0f0f] to-[#0a0a0a] p-12">
-                                    <div className="absolute top-0 left-0 w-1 h-full bg-brand" />
+                                <div className="relative overflow-hidden rounded-tile border border-hairline bg-surface-1 p-8 sm:p-12">
 
-                                    <div className="flex items-center gap-3 mb-8 pb-4 border-b border-white/10">
-                                        <div className="w-2 h-2 bg-[var(--color-brand)]" />
+                                    <div className="flex items-center gap-3 mb-8 pb-4 border-b border-hairline">
+                                        <div className="w-2 h-2 rounded-full bg-brand" />
                                         <span className="text-xs tabular-nums text-[var(--text-secondary)]">
                                             {t(isGenerating ? "Generating" : "Ready")}
                                         </span>
                                     </div>
 
-                                    <h3 className="text-4xl md:text-5xl font-bold tracking-tight text-white mb-4 leading-none">
+                                    <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] mb-4 leading-none">
                                         {t("This week's")}<br/>
-                                        <span className="text-[var(--color-brand)]">{t("playlist")}</span>
+                                        <span className="text-brand-fg">{t("playlist")}</span>
                                     </h3>
 
                                     <p className="text-sm text-[var(--text-muted)] mb-6 leading-relaxed">
@@ -244,31 +243,31 @@ export default function DiscoverWeeklyPage() {
 
                                     {/* What this does -- disk disclosure, visible before generating */}
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-                                        <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02]">
+                                        <div className="rounded-control border border-hairline bg-surface-2 p-4">
                                             <div className="text-xs text-[var(--text-muted)] mb-1">{t("Finds")}</div>
                                             <div className="text-xs text-[var(--text-secondary)] leading-snug">{t("Similar artists via ListenBrainz + local similarity, grouped by similarity tier")}</div>
                                         </div>
-                                        <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02]">
+                                        <div className="rounded-control border border-hairline bg-surface-2 p-4">
                                             <div className="text-xs text-[var(--text-muted)] mb-1">{t("Downloads")}</div>
                                             <div className="text-xs text-[var(--text-secondary)] leading-snug">{t("Full albums to")} <span className="text-[var(--text-muted)]">/music/discovery</span> {t("on your server")}</div>
                                         </div>
-                                        <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02]">
+                                        <div className="rounded-control border border-hairline bg-surface-2 p-4">
                                             <div className="text-xs text-[var(--text-muted)] mb-1">{t("Cleans up")}</div>
                                             <div className="text-xs text-[var(--text-secondary)] leading-snug">{t("Unliked albums are removed at week's end -- liked ones stay forever")}</div>
                                         </div>
                                     </div>
 
                                     <div className="grid grid-cols-3 gap-4 mb-8">
-                                        <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
-                                            <div className="text-2xl font-bold text-white mb-1">--</div>
+                                        <div className="rounded-control border border-hairline bg-surface-2 p-4">
+                                            <div className="text-2xl font-bold text-[var(--text-primary)] mb-1">--</div>
                                             <div className="text-xs text-[var(--text-muted)]">{t("Tracks")}</div>
                                         </div>
-                                        <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
-                                            <div className="text-2xl font-bold text-white mb-1">--</div>
+                                        <div className="rounded-control border border-hairline bg-surface-2 p-4">
+                                            <div className="text-2xl font-bold text-[var(--text-primary)] mb-1">--</div>
                                             <div className="text-xs text-[var(--text-muted)]">{t("Duration")}</div>
                                         </div>
-                                        <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
-                                            <div className="text-2xl font-bold text-white mb-1">--</div>
+                                        <div className="rounded-control border border-hairline bg-surface-2 p-4">
+                                            <div className="text-2xl font-bold text-[var(--text-primary)] mb-1">--</div>
                                             <div className="text-xs text-[var(--text-muted)]">{t("Artists")}</div>
                                         </div>
                                     </div>
@@ -278,10 +277,10 @@ export default function DiscoverWeeklyPage() {
                                         disabled={isGenerating}
                                         aria-label={t(isGenerating ? "Playlist generation in progress" : "Build this week's playlist")}
                                         className={cn(
-                                            "w-full py-4 px-6 border-2 rounded-lg font-bold text-sm transition-all duration-300 min-h-[52px] focus-visible:outline-2 focus-visible:outline-[var(--color-brand)] focus-visible:outline-offset-2",
+                                            "w-full py-4 px-6 rounded-pill font-bold text-sm transition-colors duration-200 min-h-[52px] focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2",
                                             isGenerating
-                                                ? "border-white/20 bg-white/5 text-[var(--text-muted)] cursor-not-allowed"
-                                                : "border-[var(--color-brand)] bg-[var(--color-brand)] text-black hover:bg-[var(--color-brand-hover)] hover:border-[var(--color-brand-hover)] hover:scale-[1.02]"
+                                                ? "border border-hairline bg-white/[0.05] text-[var(--text-muted)] cursor-not-allowed"
+                                                : "bg-brand text-brand-ink hover:bg-brand-hover"
                                         )}
                                     >
                                         {isGenerating ? (

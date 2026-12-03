@@ -1,14 +1,14 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { Surface } from "@/components/ui/Surface";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export function HowItWorks() {
     const { t } = useLanguage();
     return (
-        <Card className="p-6 bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
-            <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-white">
+        <Surface padding="lg">
+            <h3 className="text-lg font-bold tracking-tight mb-4 flex items-center gap-2 text-[var(--text-primary)]">
                 {t("How It Works")}
             </h3>
             <div className="space-y-3 text-sm text-[var(--text-secondary)]">
@@ -47,6 +47,6 @@ export function HowItWorks() {
                     </p>
                 </div>
             </div>
-        </Card>
+        </Surface>
     );
 }

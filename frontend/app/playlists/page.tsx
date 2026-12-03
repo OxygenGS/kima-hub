@@ -30,6 +30,7 @@ import { notify } from "@/lib/notify";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
 import { cn } from "@/lib/cn";
+import { settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
@@ -122,7 +123,7 @@ function PlaylistCard({
                         aria-label={t(playlist.isHidden ? "Show playlist" : "Hide playlist")}
                         title={t(playlist.isHidden ? "Show playlist" : "Hide playlist")}
                         className={cn(
-                            "w-10 h-10 rounded-lg flex items-center justify-center bg-black/70 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150",
+                            "w-10 h-10 rounded-control flex items-center justify-center bg-black/70 backdrop-blur-sm opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150",
                             playlist.isHidden ? "text-success" : "text-[var(--text-muted)]",
                             isHiding && "opacity-50 cursor-not-allowed",
                         )}
@@ -137,8 +138,8 @@ function PlaylistCard({
 
 // --- Inline action panels ---
 
-const PANEL_INPUT =
-    "px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:border-brand/50 focus:ring-1 focus:ring-brand/30";
+/** The Settings field look, sized to share a row with its buttons. */
+const PANEL_INPUT = cn(settingsFieldClass, "w-auto px-3 py-2");
 
 function PanelCloseButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
     const { t } = useLanguage();
@@ -149,7 +150,7 @@ function PanelCloseButton({ onClick, disabled }: { onClick: () => void; disabled
             title={t("Close")}
             onClick={onClick}
             disabled={disabled}
-            className="px-3 py-2 rounded-lg text-xs tabular-nums text-[var(--text-muted)] hover:text-white/70 transition-colors"
+            className="inline-grid h-11 w-11 place-items-center rounded-control text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
             <X className="w-4 h-4" />
         </button>
@@ -205,10 +206,10 @@ function CreatePanel({ onClose }: { onClose: () => void }) {
                 type="button"
                 onClick={() => setIsPublic(!isPublic)}
                 className={cn(
-                    "px-3 py-2 rounded-lg text-xs tabular-nums border transition-colors",
+                    "min-h-11 px-3 py-2 rounded-pill text-xs font-semibold border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                     isPublic
-                        ? "bg-brand/10 border-brand/30 text-brand"
-                        : "bg-white/5 border-white/10 text-[var(--text-muted)] hover:text-white/60"
+                        ? "bg-brand-tint border-[var(--brand-ring)] text-brand-fg"
+                        : "bg-white/[0.05] border-hairline text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.09]"
                 )}
             >
                 {t(isPublic ? "Public" : "Private")}
@@ -357,7 +358,7 @@ function ImportM3UPanel({ onClose }: { onClose: () => void }) {
     if (result) {
         return (
             <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2 text-sm text-white">
+                <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
                     <Check className="w-4 h-4 text-success shrink-0" />
                     <span>
                         {t("Created")} &ldquo;{playlistName}&rdquo; — {result.matched} {t("of")} {result.total} {t("tracks matched")}.
@@ -365,7 +366,7 @@ function ImportM3UPanel({ onClose }: { onClose: () => void }) {
                 </div>
                 <Link
                     href={`/playlist/${result.playlistId}`}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-black hover:bg-brand-hover transition-colors"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 px-3.5 rounded-control bg-brand text-brand-ink text-xs font-semibold hover:bg-brand-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                     {t("View Playlist")}
                 </Link>
@@ -385,8 +386,8 @@ function ImportM3UPanel({ onClose }: { onClose: () => void }) {
             />
             {file && (
                 <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums text-[var(--text-secondary)] shrink-0">
-                        <FileMusic className="w-3.5 h-3.5 text-brand" />
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-control bg-surface-2 border border-hairline text-xs tabular-nums text-[var(--text-secondary)] shrink-0">
+                        <FileMusic className="w-3.5 h-3.5 text-brand-fg" />
                         {file.name}
                     </div>
                     <input
@@ -439,14 +440,14 @@ function ActionButton({
             aria-label={label}
             aria-expanded={active}
             className={cn(
-                "flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-all",
+                "flex min-h-11 items-center gap-2 px-3.5 py-2 rounded-control border text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                 primary
                     ? active
-                        ? "bg-brand text-black ring-2 ring-brand/40"
-                        : "bg-brand text-black hover:bg-brand-hover"
+                        ? "border-transparent bg-brand text-brand-ink ring-2 ring-[var(--brand-ring)]"
+                        : "border-transparent bg-brand text-brand-ink hover:bg-brand-hover"
                     : active
-                        ? "bg-white/10 text-white border border-white/20"
-                        : "text-[var(--text-secondary)] hover:bg-white/5 border border-white/10 hover:text-white/70 hover:border-white/20"
+                        ? "bg-brand-tint text-brand-fg border-[var(--brand-ring)]"
+                        : "bg-white/[0.05] text-[var(--text-primary)] border-hairline hover:bg-white/[0.09] hover:border-hairline-strong"
             )}
         >
             <Icon className="w-4 h-4" />
@@ -474,19 +475,19 @@ function ActionRow({
 }) {
     return (
         <div className="space-y-3">
-            <button onClick={onClick} className="flex items-center gap-3 text-left group">
+            <button onClick={onClick} className="flex items-center gap-3 rounded-control text-left group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
                 <div
                     className={cn(
-                        "w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 transition-colors",
+                        "w-10 h-10 rounded-control border flex items-center justify-center shrink-0 transition-colors",
                         brand
-                            ? "bg-brand/10 border-brand/20 group-hover:bg-brand/20"
-                            : "bg-white/5 border-white/10 group-hover:bg-white/10"
+                            ? "bg-brand-tint border-transparent group-hover:bg-brand-tint-strong"
+                            : "bg-white/[0.05] border-hairline group-hover:bg-white/[0.09]"
                     )}
                 >
-                    <Icon className={cn("w-5 h-5", brand ? "text-brand" : "text-[var(--text-muted)]")} />
+                    <Icon className={cn("w-5 h-5", brand ? "text-brand-fg" : "text-[var(--text-muted)]")} />
                 </div>
                 <div>
-                    <h3 className="text-sm font-bold tracking-tight text-white">{title}</h3>
+                    <h3 className="text-sm font-bold tracking-tight text-[var(--text-primary)]">{title}</h3>
                     <p className="text-xs text-[var(--text-muted)]">{subtitle}</p>
                 </div>
             </button>
@@ -506,12 +507,10 @@ function GettingStarted({
 }) {
     const { t } = useLanguage();
     return (
-        <div className="relative overflow-hidden rounded-lg border-2 border-white/10 bg-gradient-to-br from-[#0f0f0f] to-[#0a0a0a] p-8 md:p-12">
-            <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-brand to-brand-dark" />
-
-            <div className="flex items-center gap-3 mb-8 pb-4 border-b border-white/10">
-                <div className="w-2 h-2 bg-brand" />
-                <span className="text-xs text-[var(--text-secondary)]">
+        <div className="relative overflow-hidden rounded-tile border border-hairline bg-surface-1 p-6 sm:p-8 md:p-10">
+            <div className="flex items-center gap-3 mb-8 pb-4 border-b border-hairline">
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-brand" />
+                <span className="text-sm font-bold text-brand-fg">
                     {t("Getting Started")}
                 </span>
             </div>
@@ -557,13 +556,13 @@ function GettingStarted({
                 <div>
                     <Link
                         href="/browse/playlists"
-                        className="flex items-center gap-3 text-left group"
+                        className="flex items-center gap-3 rounded-control text-left group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
                     >
-                        <div className="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:bg-white/10 transition-colors">
+                        <div className="w-10 h-10 rounded-control bg-white/[0.05] border border-hairline flex items-center justify-center shrink-0 group-hover:bg-white/[0.09] transition-colors">
                             <Compass className="w-5 h-5 text-[var(--text-muted)]" />
                         </div>
                         <div>
-                            <h3 className="text-sm font-bold tracking-tight text-white">{t("Browse public playlists")}</h3>
+                            <h3 className="text-sm font-bold tracking-tight text-[var(--text-primary)]">{t("Browse public playlists")}</h3>
                             <p className="text-xs text-[var(--text-muted)]">{t("Discover shared music")}</p>
                         </div>
                     </Link>
@@ -701,7 +700,7 @@ export default function PlaylistsPage() {
         !searchInput.trim() && ownerFilter === "all" && !isPlaceholderData && !isError;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-[#0a0a0a] to-black section-stack">
+        <div className="min-h-screen bg-surface-0 section-stack">
             <PageHeader
                 eyebrow={t("Your library")}
                 title={t("Playlists")}
@@ -751,7 +750,7 @@ export default function PlaylistsPage() {
                     <Link
                         href="/browse/playlists"
                         aria-label={t("Browse playlists")}
-                        className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:bg-white/5 border border-white/10 hover:text-white/70 hover:border-white/20 transition-all"
+                        className="flex min-h-11 items-center gap-2 px-3.5 py-2 rounded-control border border-hairline bg-white/[0.05] text-xs font-semibold text-[var(--text-primary)] hover:bg-white/[0.09] hover:border-hairline-strong transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                         <Compass className="w-4 h-4" />
                         <span className="hidden sm:inline">{t("Browse")}</span>
@@ -760,7 +759,7 @@ export default function PlaylistsPage() {
 
                 {/* Inline action panel; with no playlists the empty state below shows the same forms */}
                 {activeAction && !emptyStateHasForms && (
-                    <div className="mt-4 p-4 rounded-lg bg-white/[0.02] border border-white/10">
+                    <div className="mt-4 p-4 sm:p-5 rounded-card bg-surface-1 border border-hairline">
                         {activeAction === "create" && (
                             <CreatePanel onClose={() => setActiveAction(null)} />
                         )}
@@ -789,7 +788,7 @@ export default function PlaylistsPage() {
                             autoComplete="off"
                             aria-label={t("Search playlists by name")}
                             placeholder={t("Search playlists by name")}
-                            className="w-full rounded-lg bg-white/5 border border-white/10 py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-[var(--text-muted)] outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                            className={cn(settingsFieldClass, "pl-10 pr-3")}
                         />
                     </div>
                     <label className="sr-only" htmlFor="playlist-owner-filter">{t("Playlist ownership")}</label>
@@ -801,7 +800,7 @@ export default function PlaylistsPage() {
                             setOwnerFilter(event.target.value as typeof ownerFilter);
                             setPage(1);
                         }}
-                        className="rounded-lg bg-[#1a1a1a] border border-white/10 px-3 py-2.5 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                        className={cn(settingsFieldClass, "w-auto [color-scheme:dark]")}
                     >
                         <option value="all">{t("All owners")}</option>
                         <option value="mine">{t("My playlists")}</option>
@@ -816,7 +815,7 @@ export default function PlaylistsPage() {
                             setSortOrder(event.target.value as typeof sortOrder);
                             setPage(1);
                         }}
-                        className="rounded-lg bg-[#1a1a1a] border border-white/10 px-3 py-2.5 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                        className={cn(settingsFieldClass, "w-auto [color-scheme:dark]")}
                     >
                         <option value="recent">{t("Newest first")}</option>
                         <option value="oldest">{t("Oldest first")}</option>
@@ -828,7 +827,7 @@ export default function PlaylistsPage() {
                     {isFetching ? t("Searching playlists") : `${resultCount} ${t(resultCount === 1 ? "playlist" : "playlists")}`}
                 </p>
                 {showHiddenTab && (
-                    <div className="mb-6 px-4 py-3 bg-white/5 rounded-lg border border-white/10">
+                    <div className="mb-6 px-4 py-3 bg-surface-1 rounded-card border border-hairline">
                         <p className="text-xs text-[var(--text-muted)]">
                             {t("Unhide with the eye button.")}
                         </p>
@@ -836,7 +835,7 @@ export default function PlaylistsPage() {
                 )}
 
                 {isPlaceholderData ? (
-                    <div aria-live="polite" className="rounded-lg border border-white/10 bg-white/5 p-8 text-center text-sm text-[var(--text-muted)]">
+                    <div aria-live="polite" className="rounded-card border border-hairline bg-surface-1 p-8 text-center text-sm text-[var(--text-muted)]">
                         {t("Searching playlists")}
                     </div>
                 ) : displayedPlaylists.length > 0 ? (

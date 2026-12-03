@@ -49,7 +49,7 @@ export function ContinueListening({
 
     return (
         <section>
-            <SectionHeader title={t("Continue Listening")} type="podcast" />
+            <SectionHeader title={t("Continue Listening")} variant="plain" />
 
             <div className="space-y-0.5">
                 {previousEpisode && (
@@ -62,7 +62,7 @@ export function ContinueListening({
                 )}
 
                 <div
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/5 transition-all cursor-pointer animate-rise"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-card border border-hairline bg-surface-1 transition-all cursor-pointer animate-rise"
                     style={{ animationDelay: "45ms" }}
                     onClick={() => onPlayPause(recentEpisode)}
                 >
@@ -72,16 +72,16 @@ export function ContinueListening({
                             onPlayPause(recentEpisode);
                         }}
                         aria-label={t(isCurrentPlaying && isPlaying ? "Pause" : "Play")}
-                        className="w-10 h-10 rounded-lg bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] flex items-center justify-center shrink-0"
+                        className="w-11 h-11 rounded-pill bg-brand hover:bg-brand-hover text-brand-ink flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                         {isCurrentPlaying && isPlaying ? (
-                            <Pause className="w-4 h-4 text-black" />
+                            <Pause className="w-4 h-4 fill-current" />
                         ) : (
-                            <Play className="w-4 h-4 text-black ml-0.5" fill="black" />
+                            <Play className="w-4 h-4 ml-0.5 fill-current" />
                         )}
                     </button>
                     <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-[var(--color-brand)] truncate text-sm tracking-tight">
+                        <h3 className="font-semibold text-[var(--text-primary)] truncate text-sm tracking-tight">
                             {recentEpisode.title}
                         </h3>
                         <div className="flex items-center gap-3 mt-0.5 text-xs tabular-nums text-[var(--text-muted)]">
@@ -92,15 +92,15 @@ export function ContinueListening({
                         {recentEpisode.progress && (
                             <div className="mt-2">
                                 <div className="flex items-center gap-2">
-                                    <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
+                                    <div className="flex-1 h-1 bg-white/[0.08] rounded-pill overflow-hidden">
                                         <div
-                                            className="h-full bg-[var(--color-brand)] rounded-full transition-all"
+                                            className="h-full bg-brand rounded-pill transition-all"
                                             style={{
                                                 width: `${recentEpisode.progress.progress}%`,
                                             }}
                                         />
                                     </div>
-                                    <span className="text-micro tabular-nums text-[var(--color-brand)]">
+                                    <span className="text-micro tabular-nums text-brand-fg">
                                         {Math.floor(recentEpisode.progress.progress)}%
                                     </span>
                                 </div>
@@ -130,14 +130,14 @@ function AdjacentEpisode({ episode, which, delayMs, onPlay }: {
             type="button"
             onClick={() => onPlay(episode)}
             aria-label={`${t(which === "previous" ? "Play previous episode" : "Play next episode")}: ${episode.title}`}
-            className="w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent hover:bg-white/[0.02] hover:border-white/5 transition-all opacity-40 hover:opacity-60 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 animate-rise"
+            className="w-full text-left flex items-center gap-3 px-3 py-2 rounded-card hover:bg-white/[0.04] transition-all opacity-50 hover:opacity-80 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand animate-rise"
             style={{ animationDelay: `${delayMs}ms` }}
         >
-            <span className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-pill bg-white/[0.05] border border-hairline flex items-center justify-center shrink-0">
                 <Play className="w-3 h-3 text-[var(--text-secondary)]" />
             </span>
             <span className="flex-1 min-w-0">
-                <span className="block font-bold text-[var(--text-primary)] truncate text-sm tracking-tight">
+                <span className="block font-semibold text-[var(--text-primary)] truncate text-sm tracking-tight">
                     {episode.title}
                 </span>
                 <span className="block text-xs text-[var(--text-muted)]">{t(which === "previous" ? "previous episode" : "next episode")}</span>

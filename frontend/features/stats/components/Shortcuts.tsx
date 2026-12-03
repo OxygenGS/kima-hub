@@ -58,14 +58,14 @@ export function Shortcuts({
         <div
             role="dialog"
             aria-label={t("keyboard shortcuts")}
-            className="hidden sm:flex fixed bottom-24 right-6 z-(--z-dropdown) w-[19rem] flex-col gap-4 rounded-xl border border-white/10 bg-[var(--bg-secondary)] p-5 animate-rise"
+            className="hidden sm:flex fixed bottom-24 right-6 z-(--z-dropdown) w-[19rem] flex-col gap-4 rounded-card border border-hairline-strong bg-surface-1 p-5 shadow-2xl shadow-black/50 animate-rise"
         >
             <div className="flex items-baseline justify-between gap-4">
                 <h2 className="t-label text-[var(--text-secondary)]">{t("keyboard shortcuts")}</h2>
                 <button
                     onClick={() => setOpen(false)}
                     aria-label={t("close")}
-                    className="-mr-1 -mt-1 w-8 h-8 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="-mr-1 -mt-1 w-8 h-8 flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                     <X className="w-4 h-4" />
                 </button>
@@ -80,7 +80,7 @@ export function Shortcuts({
                 ))}
             </dl>
 
-            <div className="flex flex-col gap-2 border-t border-white/[0.08] pt-4">
+            <div className="flex flex-col gap-2 border-t border-hairline pt-4">
                 <div className="flex items-baseline justify-between gap-4">
                     <span className="t-meta text-[var(--text-secondary)]">{t("move in the hour grid")}</span>
                     <span className="flex gap-1"><Key>←</Key><Key>→</Key><Key>↑</Key><Key>↓</Key></span>

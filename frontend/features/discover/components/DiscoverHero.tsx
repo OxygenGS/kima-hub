@@ -40,7 +40,7 @@ export function DiscoverHero({ playlist, config, onOpenSettings }: DiscoverHeroP
             }
         >
             {playlist && playlist.totalCount > 0 && (
-                <div className="mt-4 inline-flex flex-wrap items-center gap-3 text-xs tabular-nums bg-white/[0.02] border border-white/10 rounded-lg px-4 py-2">
+                <div className="mt-4 inline-flex flex-wrap items-center gap-3 text-xs tabular-nums bg-surface-1 border border-hairline rounded-pill px-4 py-2">
                     <div className="flex items-center gap-2">
                         <span className="w-1 h-1 bg-brand rounded-full" />
                         <span className="text-[var(--text-secondary)]">
@@ -55,7 +55,7 @@ export function DiscoverHero({ playlist, config, onOpenSettings }: DiscoverHeroP
                     </div>
                     {totalDuration > 0 && (
                         <div className="flex items-center gap-2">
-                            <span className="w-1 h-1 bg-white/20 rounded-full" />
+                            <span className="w-1 h-1 bg-[var(--text-muted)] rounded-full" />
                             <span className="text-[var(--text-secondary)]">
                                 {formatTotalDuration(totalDuration)}
                             </span>
@@ -63,7 +63,7 @@ export function DiscoverHero({ playlist, config, onOpenSettings }: DiscoverHeroP
                     )}
                     {config?.lastGeneratedAt && (
                         <div className="flex items-center gap-2">
-                            <span className="w-1 h-1 bg-white/20 rounded-full" />
+                            <span className="w-1 h-1 bg-[var(--text-muted)] rounded-full" />
                             <span className="text-[var(--text-secondary)]">
                                 {t("Updated")} {new Intl.DateTimeFormat(dateLocale, { month: "short", day: "numeric" }).format(new Date(config.lastGeneratedAt))}
                             </span>

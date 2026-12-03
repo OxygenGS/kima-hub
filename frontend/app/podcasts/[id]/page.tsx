@@ -109,7 +109,7 @@ export default function PodcastDetailPage() {
     const isPlayingPodcast = sortedEpisodes.some((ep) => isEpisodePlaying(ep.id)) && isPlaying;
 
     return (
-        <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#0a0a0a] to-black">
+        <div className="min-h-screen flex flex-col bg-surface-0">
             <PodcastHero
                 title={displayData.title}
                 author={displayData.author}
@@ -188,8 +188,8 @@ export default function PodcastDetailPage() {
 
                     {podcast?.description && (
                         <div>
-                            <SectionHeader title={t("About")} type="podcast" />
-                            <div className="relative overflow-hidden rounded-lg border border-white/10 bg-[var(--bg-primary)] p-5">
+                            <SectionHeader title={t("About")} variant="plain" />
+                            <div className="relative overflow-hidden rounded-card border border-hairline bg-surface-1 p-5 sm:p-6">
                                 <div
                                     className="prose prose-invert prose-sm max-w-none text-[var(--text-secondary)] max-w-3xl text-sm leading-relaxed"
                                     dangerouslySetInnerHTML={{

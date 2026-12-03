@@ -3,7 +3,7 @@
 /**
  * The collection's masthead: the title, one line on how much of the library
  * has been played, and a thin band split by each mood's share of it in the
- * vibe map's colours, under a soft violet bleed from the top-right.
+ * vibe map's colours, under a soft Branding-tinted bleed from the top-right.
  */
 
 import { MOOD_COLORS, moodLabel, type MoodShare } from "@/features/vibe/mapUtils";
@@ -20,17 +20,17 @@ interface CollectionMastheadProps {
 export function CollectionMasthead({ title, heardLine, fallbackLine, shares }: CollectionMastheadProps) {
     return (
         <header className="relative">
-            {/* The cosmos bleed: soft violet from the top-right, reaching up past the column. */}
+            {/* A soft Branding-tinted bleed from the top-right, reaching up past the column. */}
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 -top-16 h-[300px]"
                 style={{
-                    background: "radial-gradient(280px 280px at 82% 14%, rgba(119, 59, 151, 0.30), transparent 70%)",
+                    background: "radial-gradient(280px 280px at 82% 14%, var(--brand-tint-soft), transparent 70%)",
                 }}
             />
 
             <div className="relative page-shell pt-8 pb-6">
-                <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-white leading-none">{title}</h1>
+                <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--text-primary)] leading-none">{title}</h1>
                 <p className="mt-3 text-sm tabular-nums text-[var(--text-secondary)] truncate transition-opacity duration-500">
                     {heardLine ?? fallbackLine}
                 </p>
@@ -50,8 +50,7 @@ function MoodBand({ shares }: { shares: MoodShare[] }) {
         <div
             role={shares.length ? "img" : undefined}
             aria-label={label}
-            className="mt-3 h-1 w-full overflow-hidden rounded-full"
-            style={{ background: "rgba(255, 240, 214, 0.06)" }}
+            className="mt-3 h-1 w-full overflow-hidden rounded-pill bg-white/[0.06]"
         >
             <div className="flex h-full w-full">
                 {shares.map((share) => {

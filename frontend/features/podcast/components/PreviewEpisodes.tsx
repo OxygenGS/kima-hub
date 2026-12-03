@@ -27,7 +27,7 @@ export function PreviewEpisodes({
 
     return (
         <section>
-            <SectionHeader title={t("Latest Episodes")} type="podcast" />
+            <SectionHeader title={t("Latest Episodes")} variant="plain" />
 
             {hasEpisodes ? (
                 // The subscribe fade below covers the episode list only, so the list holds it.
@@ -36,7 +36,7 @@ export function PreviewEpisodes({
                         {previewData.previewEpisodes!.map((episode, index) => (
                             <div
                                 key={index}
-                                className="flex items-center gap-4 px-3 py-2 rounded-lg opacity-50 cursor-not-allowed"
+                                className="flex items-center gap-4 px-3 py-2 rounded-control opacity-50 cursor-not-allowed"
                             >
                                 <div className="w-8 flex items-center justify-center shrink-0">
                                     <span className="text-xs tabular-nums text-[var(--text-muted)]">
@@ -44,7 +44,7 @@ export function PreviewEpisodes({
                                     </span>
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <h3 className="font-bold truncate text-sm text-white tracking-tight">
+                                    <h3 className="font-semibold truncate text-sm text-[var(--text-primary)] tracking-tight">
                                         {episode.title}
                                     </h3>
                                     <div className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)]">
@@ -61,7 +61,7 @@ export function PreviewEpisodes({
                         ))}
                     </div>
 
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0a0a0a]/80 to-[#0a0a0a] flex items-end justify-center pb-8 pointer-events-none">
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-surface-0/80 to-surface-0 flex items-end justify-center pb-8 pointer-events-none">
                         <Button
                             variant="primary"
                             onClick={onSubscribe}
@@ -78,7 +78,7 @@ export function PreviewEpisodes({
                     </div>
                 </div>
             ) : (
-                <div className="relative overflow-hidden rounded-lg border border-white/10 bg-gradient-to-br from-[#0f0f0f] to-[#0a0a0a] p-8 text-center">
+                <div className="relative overflow-hidden rounded-card border border-hairline bg-surface-1 p-8 text-center">
                     <p className="text-xs text-[var(--text-muted)] mb-4">
                         {t("No episodes available for preview")}
                     </p>
@@ -100,8 +100,8 @@ export function PreviewEpisodes({
 
             {previewData.description && (
                 <div className="mt-8">
-                    <SectionHeader title={t("About")} type="podcast" />
-                    <div className="relative overflow-hidden rounded-lg border border-white/10 bg-[var(--bg-primary)] p-4">
+                    <SectionHeader title={t("About")} variant="plain" />
+                    <div className="relative overflow-hidden rounded-card border border-hairline bg-surface-1 p-5">
                         <div
                             className="prose prose-invert prose-sm max-w-none text-[var(--text-secondary)] max-w-3xl text-xs leading-relaxed"
                             dangerouslySetInnerHTML={{

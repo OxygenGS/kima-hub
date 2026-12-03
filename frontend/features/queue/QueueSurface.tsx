@@ -267,7 +267,7 @@ export function QueueSurface({
                 <div>
                     <p className={styles.eyebrow}><ListMusic size={15} aria-hidden="true" />{t("Playing next")}</p>
                     <h1>{t("Queue")}</h1>
-                    <p className={styles.description}>{locale === "nl" ? "Jij bepaalt wat hierna komt." : "Your next listen, your way."}</p>
+                    <p className={styles.description}>{t("Your next listen, your way.")}</p>
                     <p className={styles.total}>{queue.length.toLocaleString(locale)} {t(queue.length === 1 ? "track" : "tracks")}</p>
                 </div>
                 {queue.length > 0 && <button type="button" className={styles.clear} onClick={onClear}>
@@ -289,7 +289,7 @@ export function QueueSurface({
                     {selected && <section className={styles.current} aria-labelledby="queue-current-heading">
                         <p className={styles.eyebrow} id="queue-current-heading">
                             <span className={styles.dot} aria-hidden="true" />
-                            {currentIsActive ? t("Now Playing") : (locale === "nl" ? "Geselecteerd nummer" : "Selected track")}
+                            {currentIsActive ? t("Now Playing") : t("Selected track")}
                         </p>
                         <QueueCover track={selected} large />
                         <h2 className={styles.currentTitle}>{selected.displayTitle ?? selected.title}</h2>
@@ -313,7 +313,7 @@ export function QueueSurface({
                             </div>
                             {upcoming.length > 0 ? <QueueList tracks={upcoming} startIndex={selectedIndex + 1} editable
                                 selectedIndex={selectedIndex} queueLength={queue.length} t={t} onAction={onAction} />
-                                : <p className={styles.end}>{locale === "nl" ? "Je bent aan het einde van de wachtrij." : "You have reached the end of the queue."}</p>}
+                                : <p className={styles.end}>{t("You have reached the end of the queue.")}</p>}
                         </section>
                         {previous.length > 0 && <section className={styles.listSection} aria-labelledby="queue-history-heading">
                             <div className={styles.sectionHeading}>

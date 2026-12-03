@@ -119,7 +119,7 @@ function Reading({
             <span
                 className={[
                     mono ? "t-data text-base" : "t-figure text-[length:var(--stat-lead)]",
-                    tone === "brand" ? "text-brand" : "text-[var(--text-primary)]",
+                    tone === "brand" ? "text-brand-fg" : "text-[var(--text-primary)]",
                 ].join(" ")}
             >
                 {value}

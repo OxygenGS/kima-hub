@@ -61,8 +61,8 @@ export function AlbumActionBar({
                     disabled={isPendingDownload}
                     aria-busy={isPendingDownload}
                     className={cn(
-                        "min-h-11 min-w-11 max-w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold normal-case transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]",
-                        isPendingDownload ? "bg-white/5 text-[var(--text-secondary)] cursor-not-allowed" : "bg-brand hover:bg-brand-hover text-[var(--color-on-brand)]",
+                        "min-h-11 min-w-11 max-w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-control text-sm font-semibold normal-case transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                        isPendingDownload ? "border border-hairline bg-white/[0.05] text-[var(--text-secondary)] cursor-not-allowed" : "bg-brand hover:bg-brand-hover text-brand-ink",
                     )}
                 >
                     <Download className="w-4 h-4 shrink-0" aria-hidden="true" />

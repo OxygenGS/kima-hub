@@ -14,6 +14,7 @@ import type {
     SoulseekFormatFilter,
 } from "../types";
 import { Button } from "@/components/ui/Button";
+import { settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
 import { useMusicPermissions } from "@/lib/auth-context";
 
 interface SoulseekBrowserProps {
@@ -213,7 +214,7 @@ export function SoulseekBrowser({
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center gap-3 px-4 py-3 bg-[#181818] rounded-lg">
+            <div className="flex items-center gap-3 px-4 py-3 bg-surface-1 border border-hairline rounded-card">
                 {isActive ? (
                     <>
                         <GradientSpinner size="sm" />
@@ -235,10 +236,10 @@ export function SoulseekBrowser({
                             key={pill.value}
                             onClick={() => handleFormatToggle(pill.value)}
                             className={cn(
-                                "px-3 py-1.5 text-xs font-semibold rounded-full transition-colors",
+                                "min-h-9 px-3 text-xs font-semibold rounded-pill transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                 formatFilters.has(pill.value)
-                                    ? "bg-[var(--color-brand)]/20 text-brand"
-                                    : "bg-[#282828] text-[var(--text-secondary)] hover:text-white hover:bg-[#333]",
+                                    ? "bg-brand text-brand-ink"
+                                    : "bg-white/[0.07] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.12]",
                             )}
                         >
                             {pill.value === "all" ? t("All") : pill.label}
@@ -249,7 +250,7 @@ export function SoulseekBrowser({
                 <select
                     value={sortField}
                     onChange={(e) => setSortField(e.target.value as SoulseekSortField)}
-                    className="bg-[#282828] text-sm text-[var(--text-primary)] rounded-md px-3 py-1.5 border border-white/10 focus:outline-none focus:border-[var(--color-brand)]/50"
+                    className={cn(settingsFieldClass, "w-auto min-h-9 py-1.5")}
                 >
                     {SORT_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -258,12 +259,12 @@ export function SoulseekBrowser({
                     ))}
                 </select>
 
-                <div className="flex gap-1 bg-[#282828] rounded-md p-0.5">
+                <div className="flex gap-1 bg-surface-2 border border-hairline rounded-pill p-0.5">
                     <button
                         onClick={() => setViewMode("flat")}
                         className={cn(
-                            "p-1.5 rounded transition-colors",
-                            viewMode === "flat" ? "bg-white/10 text-white" : "text-[var(--text-muted)] hover:text-gray-300",
+                            "p-2 rounded-pill transition-colors focus-visible:outline-2 focus-visible:outline-brand",
+                            viewMode === "flat" ? "bg-white/[0.1] text-[var(--text-primary)]" : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
                         )}
                         title={t("flat list")}
                     >
@@ -272,8 +273,8 @@ export function SoulseekBrowser({
                     <button
                         onClick={() => setViewMode("grouped")}
                         className={cn(
-                            "p-1.5 rounded transition-colors",
-                            viewMode === "grouped" ? "bg-white/10 text-white" : "text-[var(--text-muted)] hover:text-gray-300",
+                            "p-2 rounded-pill transition-colors focus-visible:outline-2 focus-visible:outline-brand",
+                            viewMode === "grouped" ? "bg-white/[0.1] text-[var(--text-primary)]" : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
                         )}
                         title={t("group by user")}
                     >
@@ -350,7 +351,7 @@ function FlatView({
 
     return (
         <div>
-            <div className={cn(RESULT_GRID, "text-xs text-[var(--text-muted)] border-b border-white/5")}>
+            <div className={cn(RESULT_GRID, "text-xs text-[var(--text-muted)] border-b border-hairline")}>
                 <div className="flex items-center justify-center">
                     {canDownloadTracks && (
                         <input
@@ -412,7 +413,7 @@ function ResultRow({
 
     return (
         <div
-            className={cn(RESULT_GRID, "items-center hover:bg-white/5 transition-colors rounded")}
+            className={cn(RESULT_GRID, "items-center hover:bg-white/[0.04] transition-colors rounded-control")}
             style={
                 animationDelay > 0
                     ? {
@@ -433,7 +434,7 @@ function ResultRow({
             </div>
 
             <div className="min-w-0">
-                <p className="text-sm text-white truncate">{parsed.title}</p>
+                <p className="text-sm text-[var(--text-primary)] truncate">{parsed.title}</p>
                 <p className="text-xs text-[var(--text-muted)] truncate">{parsed.artist}</p>
             </div>
 
@@ -456,10 +457,10 @@ function ResultRow({
                     onClick={() => onDownload(result)}
                     disabled={isDownloading}
                     className={cn(
-                        "p-1.5 rounded-full transition-colors",
+                        "p-1.5 rounded-pill transition-colors focus-visible:outline-2 focus-visible:outline-brand",
                         isDownloading
                             ? "text-success cursor-not-allowed"
-                            : "text-brand hover:bg-brand/10",
+                            : "text-brand-fg hover:bg-brand-tint",
                     )}
                 >
                     {isDownloading ? (
@@ -502,17 +503,17 @@ function GroupedView({
                 const isExpanded = expandedGroups.has(username);
 
                 return (
-                    <div key={username} className="bg-[#181818] rounded-lg overflow-hidden">
+                    <div key={username} className="bg-surface-1 border border-hairline rounded-card overflow-hidden">
                         <button
                             onClick={() => onToggleGroup(username)}
-                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 transition-colors"
+                            className="w-full flex items-center gap-3 px-4 py-3 min-h-11 hover:bg-white/[0.04] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                         >
                             {isExpanded ? (
                                 <ChevronDown className="w-4 h-4 text-[var(--text-secondary)] flex-shrink-0" />
                             ) : (
                                 <ChevronRight className="w-4 h-4 text-[var(--text-secondary)] flex-shrink-0" />
                             )}
-                            <span className="text-sm font-medium text-white">{username}</span>
+                            <span className="text-sm font-medium text-[var(--text-primary)]">{username}</span>
                             <span className="text-xs text-[var(--text-muted)]">
                                 ({userResults.length} {t(userResults.length === 1 ? "file" : "files")})
                             </span>

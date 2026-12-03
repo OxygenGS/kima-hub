@@ -63,8 +63,8 @@ export function ArtistActionBar({
                     onClick={onDownloadAll}
                     disabled={isPendingDownload}
                     className={cn(
-                        "min-h-11 min-w-11 max-w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-white/10 text-xs font-medium normal-case transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]",
-                        isPendingDownload ? "bg-white/5 text-[var(--text-secondary)] cursor-not-allowed" : "bg-white/5 hover:bg-white/10 text-[var(--text-primary)] hover:text-white",
+                        "min-h-11 min-w-11 max-w-full flex items-center justify-center gap-2 px-4 py-2 rounded-control border border-hairline text-xs font-medium normal-case transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                        isPendingDownload ? "bg-white/[0.05] text-[var(--text-secondary)] cursor-not-allowed" : "bg-white/[0.05] hover:border-hairline-strong hover:bg-white/[0.09] text-[var(--text-primary)]",
                     )}
                 >
                     <Download className="w-4 h-4 shrink-0" aria-hidden="true" />

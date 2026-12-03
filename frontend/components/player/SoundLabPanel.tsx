@@ -11,8 +11,7 @@ import { SOUND_LAB_BANDS as BANDS, SOUND_LAB_PRESETS as PRESETS, useSoundLab } f
  * original audio files are modified.
  */
 export function SoundLabPanel() {
-    const { locale } = useLanguage();
-    const nl = locale === "nl";
+    const { t } = useLanguage();
     const { session, supported, settings, status, crossfadeSeconds, beatGuided, autoDj, beatTimingStatus, apply, setPreset } = useSoundLab();
     const [open, setOpen] = useState(false);
     const [peak, setPeak] = useState(0);
@@ -27,44 +26,30 @@ export function SoundLabPanel() {
     }, [measuring, session]);
 
     const presetLabels: Record<SoundPreset, string> = {
-        flat: nl ? "Neutraal" : "Flat",
+        flat: t("Flat"),
         bass: "Bass",
-        voice: nl ? "Stem" : "Voice",
-        warm: nl ? "Warm" : "Warm",
-        custom: nl ? "Eigen instelling" : "Custom",
+        voice: t("Voice"),
+        warm: t("Warm"),
+        custom: t("Custom"),
     };
-    const bandLabels = nl ? ["Laag · 120 Hz", "Midden · 1 kHz", "Hoog · 6 kHz"] : ["Low · 120 Hz", "Mid · 1 kHz", "High · 6 kHz"];
-    const statusLabels = nl ? {
-        off: "Uit — originele speler",
-        starting: "Audioketen activeren…",
-        active: "Sound Lab actief",
-        bypass: "Bypass actief",
-        unsupported: "Niet beschikbaar op dit apparaat",
-        interrupted: "Audio onderbroken — hervat handmatig",
-        failed: "Audioketen niet beschikbaar — herlaad de pagina indien nodig",
-    } : {
-        off: "Off — original player",
-        starting: "Activating audio chain…",
-        active: "Sound Lab active",
-        bypass: "Bypass active",
-        unsupported: "Unavailable on this device",
-        interrupted: "Audio interrupted — resume manually",
-        failed: "Audio chain unavailable — reload the page if needed",
+    const bandLabels = [t("Low \u00b7 120 Hz"), t("Mid \u00b7 1 kHz"), t("High \u00b7 6 kHz")];
+    const statusLabels = {
+        off: t("Off — original player"),
+        starting: t("Activating audio chain…"),
+        active: t("Sound Lab active"),
+        bypass: t("Bypass active"),
+        unsupported: t("Unavailable on this device"),
+        interrupted: t("Audio interrupted — resume manually"),
+        failed: t("Audio chain unavailable — reload the page if needed"),
     };
     const level = measuring ? peak : 0;
     const db = level > 0 ? Math.max(-90, 20 * Math.log10(level)) : -90;
-    const timingLabels = nl ? {
-        idle: "Wacht op het volgende nummer",
-        checking: "Gemeten overgang controleren",
-        ready: "Gemeten timing beschikbaar",
-        guided: "Overlap volgt het gemeten timingadvies",
-        fallback: "Gewone overgang — timing niet betrouwbaar",
-    } : {
-        idle: "Waiting for the next track",
-        checking: "Checking measured transition",
-        ready: "Measured timing available",
-        guided: "Overlap following measured timing advice",
-        fallback: "Regular transition — timing not reliable",
+    const timingLabels = {
+        idle: t("Waiting for the next track"),
+        checking: t("Checking measured transition"),
+        ready: t("Measured timing available"),
+        guided: t("Overlap following measured timing advice"),
+        fallback: t("Regular transition — timing not reliable"),
     };
     const busy = status === "starting";
     const disabled = !supported || !session || busy;
@@ -79,19 +64,19 @@ export function SoundLabPanel() {
                     </p>
                 </div>
                 <Button size="sm" variant="secondary" onClick={() => setOpen(v => !v)} aria-expanded={open}>
-                    {open ? (nl ? "Sluiten" : "Close") : (nl ? "Geluid instellen" : "Sound controls")}
+                    {open ? (t("Close")) : (t("Sound controls"))}
                 </Button>
             </div>
             {open && <div className="mt-4 space-y-4">
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {nl ? "Experimentele desktopfunctie. Geldt alleen voor de Kima-webspeler. Je geluidsprofiel blijft lokaal bewaard; activeren doe je per browsersessie. Bypass gebruikt na activatie dezelfde audioketen zonder effecten. Herlaad de pagina voor volledig origineel afspelen." : "Experimental desktop feature. Applies only to Kima web playback. Your sound profile stays on this device; activation is per browser session. After activation, bypass uses the same audio chain without effects. Reload the page for the original native route."}
+                    {t("Experimental desktop feature. Applies only to Kima web playback. Your sound profile stays on this device; activation is per browser session. After activation, bypass uses the same audio chain without effects. Reload the page for the original native route.")}
                 </p>
                 <Button size="sm" variant={settings.enabled ? "secondary" : "primary"}
                     disabled={!supported || !session} onClick={() => apply({ enabled: !settings.enabled })}>
-                    {busy ? (nl ? "Annuleren" : "Cancel activation") : settings.enabled ? (nl ? "Sound Lab omzeilen" : "Bypass Sound Lab") : (nl ? "Sound Lab activeren" : "Enable Sound Lab")}
+                    {busy ? (t("Cancel activation")) : settings.enabled ? (t("Bypass Sound Lab")) : (t("Enable Sound Lab"))}
                 </Button>
                 <label className="flex flex-col gap-1 text-sm">
-                    {nl ? "Geluidsprofiel" : "Sound profile"}
+                    {t("Sound profile")}
                     <select value={settings.preset} disabled={disabled} onChange={event => setPreset(event.target.value as SoundPreset)} className="w-full rounded-lg border border-white/10 bg-[var(--bg-primary)] px-3 py-2">
                         {PRESETS.map(preset => <option key={preset} value={preset}>{presetLabels[preset]}</option>)}
                     </select>
@@ -105,26 +90,26 @@ export function SoundLabPanel() {
                 </div>
                 <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={settings.nightMode} disabled={disabled} onChange={event => apply({ nightMode: event.target.checked })} />
-                    {nl ? "Nachtmodus (kleiner dynamisch bereik)" : "Night mode (reduced dynamic range)"}
+                    {t("Night mode (reduced dynamic range)")}
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
-                    {nl ? "Crossfade (muziek)" : "Crossfade (music)"}
-                    <select aria-label={nl ? "Crossfade (muziek)" : "Crossfade (music)"} value={autoDj ? "auto" : crossfadeSeconds}
+                    {t("Crossfade (music)")}
+                    <select aria-label={t("Crossfade (music)")} value={autoDj ? "auto" : crossfadeSeconds}
                         disabled={!supported || !session || (status !== "active" && status !== "bypass")}
                         onChange={event => event.target.value === "auto"
                             ? session?.setAutoDj()
                             : session?.setCrossfadeSeconds(Number(event.target.value))}
                         className="w-full rounded-lg border border-white/10 bg-[var(--bg-primary)] px-3 py-2">
-                        {[0, 2, 4, 6, 8].map(seconds => <option key={seconds} value={seconds}>{seconds ? seconds + " s" : nl ? "Uit" : "Off"}</option>)}
-                        <option value="auto">{nl ? "Automatisch (DJ)" : "Auto (DJ)"}</option>
+                        {[0, 2, 4, 6, 8].map(seconds => <option key={seconds} value={seconds}>{seconds ? seconds + " s" : t("Off")}</option>)}
+                        <option value="auto">{t("Auto (DJ)")}</option>
                     </select>
                     <span className="text-xs text-[var(--text-secondary)]">
-                        {nl ? "Optionele overlap bij een natuurlijke nummerovergang. Activeer eerst Sound Lab; werkt ook in bypass. Alleen op de voorgrond." : "Optional overlap at natural song boundaries. Activate Sound Lab first; also works in bypass. Foreground only."}
+                        {t("Optional overlap at natural song boundaries. Activate Sound Lab first; also works in bypass. Foreground only.")}
                     </span>
                 </label>
                 {autoDj && <div className="space-y-1" data-auto-dj>
                     <p className="text-xs text-[var(--text-secondary)]">
-                        {nl ? "Automatisch kiest per nummer een overgangsduur op basis van de gemeten intro en outro, slaat stilte aan begin en eind over en laat tempo en toonhoogte ongewijzigd." : "Auto picks a fade length per song from Kima's measured intro and outro, skips silence at the start and end, and keeps tempo and pitch unchanged."}
+                        {t("Auto picks a fade length per song from Kima's measured intro and outro, skips silence at the start and end, and keeps tempo and pitch unchanged.")}
                     </p>
                     <p className="text-xs font-medium" role="status" data-beat-timing-status={beatTimingStatus}>{timingLabels[beatTimingStatus]}</p>
                 </div>}
@@ -133,16 +118,16 @@ export function SoundLabPanel() {
                         <input type="checkbox" checked={beatGuided}
                             disabled={!supported || !session || crossfadeSeconds === 0 || autoDj || (status !== "active" && status !== "bypass")}
                             onChange={event => session?.setBeatGuided(event.target.checked)} />
-                        {nl ? "Beatgestuurde crossfade" : "Beat-guided crossfade"}
+                        {t("Beat-guided crossfade")}
                     </label>
                     <p className="text-xs text-[var(--text-secondary)]">
-                        {nl ? "Gebruikt actuele gemeten beatposities. Past de overlap maximaal 0,75 seconde aan (binnen 2–8 s). Verandert geen tempo en slaat geen intro over. Bij ontbrekende metingen of browservertraging blijft de gewone overgang gelden." : "Uses current measured beat positions. Adjusts overlap by up to 0.75 seconds (within 2–8 s). No tempo changes or skipped intros. Missing measurements or browser timing delays use a regular transition."}
+                        {t("Uses current measured beat positions. Adjusts overlap by up to 0.75 seconds (within 2–8 s). No tempo changes or skipped intros. Missing measurements or browser timing delays use a regular transition.")}
                     </p>
                     {beatGuided && <p className="text-xs font-medium" role="status" data-beat-timing-status={beatTimingStatus}>{timingLabels[beatTimingStatus]}</p>}
                 </div>
                 <div className="space-y-1">
                     <div className="flex justify-between text-xs text-[var(--text-secondary)]">
-                        <span>{nl ? "Uitgangssignaal" : "Output signal"}</span>
+                        <span>{t("Output signal")}</span>
                         <span data-sound-peak={level.toFixed(6)} className="tabular-nums">{level > 0 ? Math.round(db) + " dBFS" : "—"}</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">

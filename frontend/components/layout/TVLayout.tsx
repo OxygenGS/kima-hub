@@ -27,6 +27,19 @@ const tvNavigation = [
     { name: "Playlists", href: "/playlists" },
 ];
 
+/** Detail pages that belong to a tab without sharing its URL prefix. */
+const TV_ALIASES: Record<string, string> = { "/playlist": "/playlists", "/album": "/collection", "/artist": "/collection" };
+
+/** Which TV tab is active: exact match, a nested page of it, or an alias. Never a mere prefix ("/playlists2"). */
+export function tvActiveIndex(pathname: string): number {
+    const within = (href: string) => pathname === href || pathname.startsWith(href + "/");
+    const direct = tvNavigation.findIndex(n => n.href !== "/" && within(n.href));
+    if (direct >= 0) return direct;
+    const alias = Object.entries(TV_ALIASES).find(([prefix]) => within(prefix));
+    if (alias) return tvNavigation.findIndex(n => n.href === alias[1]);
+    return pathname === "/" ? 0 : -1;
+}
+
 export function TVLayout({ children }: { children: React.ReactNode }) {
     const { locale } = useLanguage();
     const t = (label: string) => translate(locale, label);
@@ -46,7 +59,7 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
     } = useTVNavigation({
         onBack: () => {
             setIsNavFocused(true);
-            const currentIndex = tvNavigation.findIndex(n => n.href === pathname);
+            const currentIndex = tvActiveIndex(pathname);
             setFocusedTabIndex(currentIndex >= 0 ? currentIndex : 0);
         },
     });
@@ -204,13 +217,13 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
 
     // On initial mount and pathname change, set the correct focused tab
     useEffect(() => {
-        const currentIndex = tvNavigation.findIndex(n =>
-            n.href === pathname || (n.href !== "/" && pathname.startsWith(n.href))
-        );
+        const currentIndex = tvActiveIndex(pathname);
         if (currentIndex >= 0) {
             setFocusedTabIndex(currentIndex);
         }
     }, [pathname]);
+
+    const activeIndex = tvActiveIndex(pathname);
 
     return (
         <>
@@ -224,8 +237,7 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
 
                 <nav ref={navRef} className="tv-nav-links" aria-label={t("TV navigation")}>
                     {tvNavigation.map((item, index) => {
-                        const isActive = pathname === item.href ||
-                            (item.href !== "/" && pathname.startsWith(item.href));
+                        const isActive = index === activeIndex;
                         const isFocused = isNavFocused && focusedTabIndex === index;
 
                         return (

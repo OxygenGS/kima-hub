@@ -28,9 +28,11 @@ vi.mock("@/lib/audio-controller-context", () => ({
         subscribe: (fn: typeof fake.observer) => { fake.observer = fn; return () => { fake.observer = null; }; },
     }),
 }));
-vi.mock("@/lib/i18n/language-context", () => ({
-    useLanguage: () => ({ locale: "en" }),
-}));
+vi.mock("@/lib/i18n/language-context", async () => {
+    const { translate } = await import("@/lib/i18n/translations");
+    const t = (key: string) => translate("en", key as never);
+    return { useLanguage: () => ({ locale: "en", t }) };
+});
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Play, Pause, Music, ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { Surface } from "@/components/ui/Surface";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { UnavailableAlbum } from "../types";
@@ -33,13 +33,13 @@ export function UnavailableAlbums({
     }
 
     return (
-        <Card>
+        <Surface padding="none" className="overflow-hidden">
             <div className="p-4 flex items-center justify-between">
                 <button
                     onClick={() => setIsExpanded(!isExpanded)}
                     aria-expanded={isExpanded}
                     aria-controls="discover-unavailable-list"
-                    className="flex items-center gap-2 hover:bg-[var(--bg-hover)] transition-colors rounded-lg flex-1"
+                    className="flex min-h-11 items-center gap-2 px-2 -mx-2 hover:bg-white/[0.04] transition-colors rounded-control flex-1 focus-visible:outline-2 focus-visible:outline-brand"
                 >
                     <Music className="w-5 h-5 text-warning" />
                     <span className="text-sm font-medium text-[var(--text-secondary)]">
@@ -72,7 +72,7 @@ export function UnavailableAlbums({
                             {t("Listen to 30-second previews below!")}
                         </p>
                     </div>
-                    <div id="discover-unavailable-list" className="divide-y divide-[#1c1c1c]">
+                    <div id="discover-unavailable-list" className="divide-y divide-[var(--border-subtle)] border-t border-hairline">
                 {unavailable.map((album) => {
                     const isPreviewPlaying = currentPreview === album.id;
                     const attemptLabel =
@@ -84,9 +84,9 @@ export function UnavailableAlbums({
                         <div
                             key={album.id}
                             className={cn(
-                                "flex items-center gap-4 px-4 py-3 hover:bg-[var(--bg-hover)] transition-colors group",
+                                "flex items-center gap-4 px-4 py-3 hover:bg-white/[0.04] transition-colors group",
                                 (album.attemptNumber ?? 0) > 0 &&
-                                    "pl-12 bg-[var(--bg-hover)]/30"
+                                    "pl-12 bg-white/[0.02]"
                             )}
                         >
                             <div className="w-8 flex items-center justify-center">
@@ -100,7 +100,7 @@ export function UnavailableAlbums({
                                             )
                                         }
                                         aria-label={`${t(isPreviewPlaying ? "Pause preview" : "Play preview")}: ${album.album}`}
-                                        className="w-8 h-8 flex items-center justify-center"
+                                        className="w-8 h-8 flex items-center justify-center rounded-pill hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-brand"
                                     >
                                         {isPreviewPlaying ? (
                                             <Pause className="w-4 h-4 text-warning fill-current" />
@@ -113,12 +113,12 @@ export function UnavailableAlbums({
                                 )}
                             </div>
 
-                            <div className="w-12 h-12 bg-[#181818] rounded flex items-center justify-center shrink-0">
+                            <div className="w-12 h-12 bg-surface-2 rounded-control border border-hairline flex items-center justify-center shrink-0">
                                 <Music className="w-6 h-6 text-[var(--text-muted)]" />
                             </div>
 
                             <div className="flex-1 min-w-0">
-                                <h3 className="text-sm font-medium text-white truncate">
+                                <h3 className="text-sm font-medium text-[var(--text-primary)] truncate">
                                     {album.album}
                                 </h3>
                                 <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] truncate">
@@ -137,7 +137,7 @@ export function UnavailableAlbums({
                             <div className="hidden md:flex items-center gap-2">
                                 <span
                                     className={cn(
-                                        "px-2 py-1 rounded-full text-xs font-medium bg-white/5",
+                                        "px-2.5 py-1 rounded-pill text-xs font-medium bg-white/[0.06]",
                                         tierColors[album.tier]
                                     )}
                                 >
@@ -148,10 +148,10 @@ export function UnavailableAlbums({
                             <div className="flex items-center gap-2">
                                 <span
                                     className={cn(
-                                        "px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap",
+                                        "px-2.5 py-1 rounded-pill text-xs font-medium whitespace-nowrap",
                                         album.attemptNumber === 0
                                             ? "bg-warning/20 border border-warning/30 text-warning"
-                                            : "bg-white/10 border border-white/10 text-[var(--text-secondary)]"
+                                            : "bg-white/[0.06] border border-hairline text-[var(--text-secondary)]"
                                     )}
                                 >
                                     {attemptLabel}
@@ -163,6 +163,6 @@ export function UnavailableAlbums({
                     </div>
                 </>
             )}
-        </Card>
+        </Surface>
     );
 }

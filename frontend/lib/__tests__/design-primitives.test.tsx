@@ -1,10 +1,13 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/i18n/language-context", () => ({ useLanguage: () => ({ locale: "en", t: (k: string) => k }) }));
+
 import { IconButton } from "@/components/ui/IconButton";
 import { Toggle } from "@/components/ui/Toggle";
 import { Chip } from "@/components/ui/Chip";
 import { Surface } from "@/components/ui/Surface";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { AmbientGlow, glowBackground } from "@/components/ui/AmbientGlow";
 import { updateLayoutPreferences, readLayoutPreferences, LAYOUT_PREFERENCES_KEY } from "@/lib/layout-preferences";
 
@@ -57,6 +60,13 @@ describe("design primitives", () => {
         expect(section.getAttribute("aria-label")).toBe("Panel");
         expect(section.className).toContain("bg-surface-1");
         expect(section.className).toContain("border-hairline");
+    });
+
+    it("plain SectionHeader keeps the count outside the heading's accessible name", () => {
+        act(() => root.render(<SectionHeader variant="plain" title="Playlist" count="12 tracks" />));
+        const heading = host.querySelector("h2")!;
+        expect(heading.textContent).toBe("Playlist");
+        expect(host.textContent).toContain("12 tracks");
     });
 
     it("AmbientGlow is decorative, follows the accent and the per-device strength", () => {

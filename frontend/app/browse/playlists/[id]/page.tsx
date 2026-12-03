@@ -129,7 +129,7 @@ export default function DeezerPlaylistDetailPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-[#0a0a0a] to-black section-stack">
+        <div className="min-h-screen bg-surface-0 section-stack">
             <div className="relative">
                 {playlist.imageUrl && (
                     <div className="absolute inset-0 overflow-hidden">
@@ -142,7 +142,7 @@ export default function DeezerPlaylistDetailPage() {
                                 className="object-cover"
                             />
                         </div>
-                        <div className="absolute inset-0 bg-gradient-to-b from-type-track/10 via-[#0a0a0a]/90 to-[#0a0a0a]" />
+                        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-surface-0/90 to-surface-0" />
                     </div>
                 )}
 
@@ -150,21 +150,21 @@ export default function DeezerPlaylistDetailPage() {
                     <div>
                         <button
                             onClick={() => router.push("/browse/playlists")}
-                            className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-white transition-colors mb-6"
+                            className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-6"
                         >
                             <ArrowLeft className="w-3.5 h-3.5" />
                             {t("Browse")}
                         </button>
 
                         <div className="flex items-center gap-2 mb-4">
-                            <DeezerIcon className="w-3.5 h-3.5 text-brand" />
+                            <DeezerIcon className="w-3.5 h-3.5 text-brand-fg" />
                             <span className="text-xs text-[var(--text-secondary)]">
                                 {t("Deezer Playlist")}
                             </span>
                         </div>
 
                         <div className="flex items-end gap-6">
-                            <div className="w-[140px] h-[140px] md:w-[192px] md:h-[192px] bg-[var(--bg-primary)] rounded-lg shrink-0 overflow-hidden relative border-2 border-white/10">
+                            <div className="w-[140px] h-[140px] md:w-[192px] md:h-[192px] bg-surface-2 rounded-tile shrink-0 overflow-hidden relative border border-hairline shadow-2xl">
                                 {playlist.imageUrl ? (
                                     <CachedImage
                                         src={playlist.imageUrl}
@@ -175,13 +175,13 @@ export default function DeezerPlaylistDetailPage() {
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center">
-                                        <Music2 className="w-16 h-16 text-white/10" />
+                                        <Music2 className="w-16 h-16 text-[var(--text-muted)]" />
                                     </div>
                                 )}
                             </div>
 
                             <div className="flex-1 min-w-0 pb-1">
-                                <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-white leading-tight line-clamp-2 mb-2 tracking-tight">
+                                <h1 className="text-2xl md:text-4xl lg:text-5xl font-extrabold text-[var(--text-primary)] leading-tight line-clamp-2 mb-2 tracking-tight">
                                     {playlist.title}
                                 </h1>
                                 {playlist.description && (
@@ -190,7 +190,7 @@ export default function DeezerPlaylistDetailPage() {
                                     </p>
                                 )}
                                 <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums text-[var(--text-secondary)]">
-                                    <span className="font-bold text-white tracking-tight text-sm">
+                                    <span className="font-bold text-[var(--text-primary)] tracking-tight text-sm">
                                         {playlist.creator}
                                     </span>
                                     <span className="text-[var(--text-muted)]">|</span>
@@ -222,7 +222,7 @@ export default function DeezerPlaylistDetailPage() {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={toggleMute}
-                                    className="p-2 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition-all"
+                                    className="inline-grid h-11 w-11 place-items-center rounded-control border border-hairline bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.09] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 >
                                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                                 </button>
@@ -242,7 +242,7 @@ export default function DeezerPlaylistDetailPage() {
                             href={playlist.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-2.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition-all"
+                            className="inline-grid h-11 w-11 place-items-center rounded-control text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             title={t("Open in Deezer")}
                         >
                             <ExternalLink className="w-4 h-4" />
@@ -257,7 +257,7 @@ export default function DeezerPlaylistDetailPage() {
                         <div>
                             <SectionHeader type="track" title={t("Tracks")} count={playlist.trackCount} />
 
-                            <div className="hidden md:grid grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-3 py-2 text-xs text-[var(--text-muted)] border-b border-white/10 mb-1">
+                            <div className="hidden md:grid grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-3 py-2 text-xs text-[var(--text-muted)] border-b border-hairline mb-1">
                                 <span className="text-center">#</span>
                                 <span>{t("Title")}</span>
                                 <span>{t("Album")}</span>
@@ -283,11 +283,11 @@ export default function DeezerPlaylistDetailPage() {
                                                 }
                                             }}
                                             className={cn(
-                                                "grid grid-cols-[40px_1fr_auto] md:grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-3 py-2 rounded-lg transition-all group",
+                                                "grid grid-cols-[40px_1fr_auto] md:grid-cols-[40px_minmax(200px,4fr)_minmax(100px,1fr)_80px] gap-4 px-3 py-2 rounded-control border border-transparent transition-colors group",
                                                 hasPreview
-                                                    ? "hover:bg-white/[0.03] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                                    ? "hover:bg-white/[0.04] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                                     : "opacity-40 cursor-not-allowed",
-                                                isCurrentlyPlaying && "bg-white/5 border border-brand/30"
+                                                isCurrentlyPlaying && "bg-brand-tint border-[var(--brand-ring)]"
                                             )}
                                         >
                                             <div className="flex items-center justify-center">
@@ -298,15 +298,15 @@ export default function DeezerPlaylistDetailPage() {
                                                             isCurrentlyPlaying ? "hidden" : "text-[var(--text-muted)]"
                                                         )}>
                                                             {isCurrentlyPlaying && isPreviewPlaying ? (
-                                                                <Pause className="w-4 h-4 text-brand" />
+                                                                <Pause className="w-4 h-4 text-brand-fg" />
                                                             ) : (
                                                                 index + 1
                                                             )}
                                                         </span>
                                                         {isCurrentlyPlaying && isPreviewPlaying ? (
-                                                            <Pause className="w-4 h-4 text-brand hidden group-hover:block" />
+                                                            <Pause className="w-4 h-4 text-brand-fg hidden group-hover:block" />
                                                         ) : (
-                                                            <Play className="w-4 h-4 text-white hidden group-hover:block" />
+                                                            <Play className="w-4 h-4 text-[var(--text-primary)] hidden group-hover:block" />
                                                         )}
                                                     </>
                                                 ) : (
@@ -317,7 +317,7 @@ export default function DeezerPlaylistDetailPage() {
                                             </div>
 
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="relative w-10 h-10 bg-[var(--bg-primary)] rounded border border-white/10 shrink-0 overflow-hidden">
+                                                <div className="relative w-10 h-10 bg-surface-2 rounded-[6px] border border-hairline shrink-0 overflow-hidden">
                                                     {track.coverUrl ? (
                                                         <CachedImage
                                                             src={track.coverUrl}
@@ -328,14 +328,14 @@ export default function DeezerPlaylistDetailPage() {
                                                         />
                                                     ) : (
                                                         <div className="w-full h-full flex items-center justify-center">
-                                                            <Music2 className="w-4 h-4 text-white/10" />
+                                                            <Music2 className="w-4 h-4 text-[var(--text-muted)]" />
                                                         </div>
                                                     )}
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className={cn(
                                                         "text-sm font-bold truncate tracking-tight",
-                                                        isCurrentlyPlaying ? "text-brand" : "text-white"
+                                                        isCurrentlyPlaying ? "text-brand-fg" : "text-[var(--text-primary)]"
                                                     )}>
                                                         {track.title}
                                                     </p>

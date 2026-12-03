@@ -22,6 +22,7 @@ import { MediaCard } from "@/components/cards/MediaCard";
 import { scrollMainToTop } from "@/lib/scroll";
 import { PODCAST_GENRES } from "@/features/podcast/genres";
 import { coverArtUrl } from "@/lib/cover-art";
+import { settingsButtonClass, settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
 
 function PodcastCard({ podcast, index }: { podcast: { id: string; title: string; author: string; coverUrl?: string }; index: number }) {
     return (
@@ -256,7 +257,7 @@ export default function PodcastsPage() {
                                 aria-controls="podcast-search-listbox"
                                 aria-label={t("Search podcasts to subscribe")}
                                 aria-autocomplete="list"
-                                className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-primary)] border-2 border-white/10 rounded-lg text-white placeholder-gray-600 focus:outline-none focus:border-brand/50 transition-all text-sm tabular-nums"
+                                className={cn(settingsFieldClass, "pl-10 pr-4 tabular-nums")}
                             />
                             {isSearching && (
                                 <div className="absolute right-3 top-1/2 -translate-y-1/2 z-(--z-raised)">
@@ -269,7 +270,7 @@ export default function PodcastsPage() {
                                     id="podcast-search-listbox"
                                     role="listbox"
                                     aria-label={t("Podcast search results")}
-                                    className="absolute top-full left-0 mt-2 w-full bg-[var(--bg-secondary)] border-2 border-white/10 rounded-lg overflow-hidden z-(--z-dropdown) max-h-96 overflow-y-auto"
+                                    className="absolute top-full left-0 mt-2 w-full bg-surface-1 border border-hairline-strong rounded-card shadow-2xl shadow-black/50 overflow-hidden z-(--z-dropdown) max-h-96 overflow-y-auto p-1"
                                 >
                                     {searchResults.map((result) => {
                                         const imageUrl = coverArtUrl(result.coverUrl);
@@ -278,13 +279,13 @@ export default function PodcastsPage() {
                                                 key={result.id}
                                                 role="option"
                                                 aria-selected={false}
-                                                className="flex items-center gap-3 p-3 hover:bg-white/5 transition-colors cursor-pointer border-b border-white/5 last:border-b-0"
+                                                className="flex items-center gap-3 p-2.5 rounded-control hover:bg-surface-3 transition-colors cursor-pointer"
                                                 onClick={() => {
                                                     router.push(`/podcasts/${result.id}`);
                                                     setShowDropdown(false);
                                                 }}
                                             >
-                                                <div className="w-10 h-10 rounded-lg bg-[var(--bg-primary)] flex-shrink-0 overflow-hidden relative border border-white/10">
+                                                <div className="w-10 h-10 rounded-control bg-surface-2 flex-shrink-0 overflow-hidden relative border border-hairline">
                                                     {imageUrl ? (
                                                         <CachedImage
                                                             src={imageUrl}
@@ -300,7 +301,7 @@ export default function PodcastsPage() {
                                                     )}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <h3 className="text-sm font-bold text-white truncate tracking-tight">
+                                                    <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate tracking-tight">
                                                         {result.name}
                                                     </h3>
                                                     <p className="text-xs tabular-nums text-[var(--text-muted)] truncate">
@@ -315,9 +316,9 @@ export default function PodcastsPage() {
                                                             setShowDropdown(false);
                                                         }}
                                                         aria-label={`${t("Subscribe to")} ${result.name}`}
-                                                        className="min-h-[44px] min-w-[44px] rounded-lg bg-brand hover:bg-brand-hover flex items-center justify-center transition-colors"
+                                                        className="min-h-[44px] min-w-[44px] rounded-pill bg-brand hover:bg-brand-hover text-brand-ink flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                                     >
-                                                        <Plus className="w-3.5 h-3.5 text-white" />
+                                                        <Plus className="w-4 h-4" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -330,7 +331,7 @@ export default function PodcastsPage() {
                                 searchResults.length === 0 &&
                                 !isSearching &&
                                 searchQuery.length >= 2 && (
-                                    <div className="absolute top-full left-0 mt-2 w-full bg-[var(--bg-secondary)] border-2 border-white/10 rounded-lg p-4 z-(--z-dropdown)">
+                                    <div className="absolute top-full left-0 mt-2 w-full bg-surface-1 border border-hairline-strong rounded-card shadow-2xl shadow-black/50 p-4 z-(--z-dropdown)">
                                         <p className="text-xs text-[var(--text-muted)] text-center">
                                             {t("No podcasts found")}
                                         </p>
@@ -351,7 +352,7 @@ export default function PodcastsPage() {
                                     onKeyDown={(e) => e.key === "Enter" && handleRssSubscribe()}
                                     placeholder="https://example.com/feed.xml"
                                     aria-label={t("RSS feed URL")}
-                                    className="flex-1 px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-brand text-sm"
+                                    className={cn(settingsFieldClass, "flex-1")}
                                     autoFocus
                                 />
                                 <Button
@@ -367,7 +368,7 @@ export default function PodcastsPage() {
                                 <button
                                     onClick={() => { setShowRssInput(false); setRssUrl(""); setRssError(null); }}
                                     aria-label={t("Cancel")}
-                                    className="p-2.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 transition-all"
+                                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-pill text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.07] transition-colors focus-visible:outline-2 focus-visible:outline-brand"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -382,7 +383,7 @@ export default function PodcastsPage() {
                 <div className="section-stack">
                     {podcasts.length > 0 && (
                         <section>
-                            <SectionHeader type="podcast"
+                            <SectionHeader variant="plain"
                                 title={t("My Podcasts")}
                                 count={podcasts.length}
                                 action={
@@ -390,7 +391,7 @@ export default function PodcastsPage() {
                                         <button
                                             onClick={handleRefreshAll}
                                             disabled={isRefreshingAll}
-                                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition-all text-xs disabled:opacity-50"
+                                            className={settingsButtonClass("secondary", "sm", "gap-2 text-xs")}
                                             title={t("Check all podcasts for new episodes")}
                                         >
                                             <RefreshCw className={cn("w-3.5 h-3.5", isRefreshingAll && "animate-spin")} />
@@ -400,7 +401,7 @@ export default function PodcastsPage() {
                                             value={sortBy}
                                             onChange={(e) => setSortBy(e.target.value as SortOption)}
                                             aria-label={t("Sort podcasts")}
-                                            className="px-3 py-1.5 bg-[var(--bg-primary)] border-2 border-white/10 rounded-lg text-white text-xs focus:outline-none focus:border-brand/50 [&>option]:bg-[var(--bg-primary)] [&>option]:text-white cursor-pointer"
+                                            className={cn(settingsFieldClass, "w-auto min-h-9 py-1.5 text-xs cursor-pointer")}
                                         >
                                             <option value="title">{t("Title")}</option>
                                             <option value="author">{t("Author")}</option>
@@ -413,7 +414,7 @@ export default function PodcastsPage() {
                                                 setCurrentPage(1);
                                             }}
                                             aria-label={t("Podcasts per page")}
-                                            className="px-3 py-1.5 bg-[var(--bg-primary)] border-2 border-white/10 rounded-lg text-white text-xs tabular-nums focus:outline-none focus:border-brand/50 [&>option]:bg-[var(--bg-primary)] [&>option]:text-white cursor-pointer"
+                                            className={cn(settingsFieldClass, "w-auto min-h-9 py-1.5 text-xs tabular-nums cursor-pointer")}
                                         >
                                             <option value={25}>25</option>
                                             <option value={50}>50</option>
@@ -437,7 +438,7 @@ export default function PodcastsPage() {
 
                     {topPodcasts.length > 0 && (
                         <section>
-                            <SectionHeader type="podcast" title={t("Top Podcasts")} />
+                            <SectionHeader variant="plain" title={t("Top Podcasts")} />
                             <PodcastGrid podcasts={topPodcasts} section="top-podcasts" />
                         </section>
                     )}
@@ -446,12 +447,12 @@ export default function PodcastsPage() {
                         const genrePodcasts = relatedPodcasts[genreId] || [];
                         return genrePodcasts.length > 0 ? (
                             <section key={genreId}>
-                                <SectionHeader type="podcast"
+                                <SectionHeader variant="plain"
                                     title={translate(locale, genreName)}
                                     action={
                                         <button
                                             onClick={() => router.push(`/podcasts/genre/${genreId}`)}
-                                            className="text-xs text-[var(--text-muted)] hover:text-brand transition-colors"
+                                            className="-my-3 inline-flex min-h-11 items-center rounded-control px-1 text-sm font-semibold text-brand-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
                                         >
                                             {t("View All")}
                                         </button>
@@ -464,11 +465,10 @@ export default function PodcastsPage() {
 
                     {podcasts.length === 0 && topPodcasts.length === 0 && (
                         <section>
-                            <div className="relative overflow-hidden rounded-lg border-2 border-white/10 bg-gradient-to-br from-[#0f0f0f] to-[#0a0a0a] p-12">
-                                <div className="absolute top-0 left-0 w-1 h-full bg-type-podcast" />
+                            <div className="relative overflow-hidden rounded-tile border border-hairline bg-surface-1 p-12">
                                 <div className="flex flex-col items-center text-center">
                                     <Mic2 className="w-16 h-16 text-[var(--text-muted)] mb-6" />
-                                    <h2 className="text-2xl font-bold tracking-tight text-white mb-2">
+                                    <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
                                         {t("Discover Podcasts")}
                                     </h2>
                                     <p className="text-sm text-[var(--text-muted)] max-w-md">

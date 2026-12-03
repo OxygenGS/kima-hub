@@ -18,11 +18,11 @@ export function FeaturedPlaylistsSkeleton() {
         <div className="flex gap-3 overflow-hidden animate-fade-soft">
             {[...Array(8)].map((_, i) => (
                 <div key={i} className="flex-shrink-0 w-[140px] sm:w-[160px] md:w-[170px] lg:w-[180px]">
-                    <div className="bg-[var(--bg-primary)] border border-white/10 rounded-lg overflow-hidden mx-1">
-                        <div className="aspect-square bg-[#181818] animate-pulse" />
+                    <div className="bg-surface-1 border border-hairline rounded-tile overflow-hidden mx-1">
+                        <div className="aspect-square bg-surface-2 animate-pulse" />
                         <div className="p-3">
-                            <div className="h-4 bg-white/5 rounded animate-pulse w-3/4 mb-2" />
-                            <div className="h-3 bg-white/5 rounded animate-pulse w-1/2" />
+                            <div className="h-4 bg-white/[0.06] rounded-control animate-pulse w-3/4 mb-2" />
+                            <div className="h-3 bg-white/[0.05] rounded-control animate-pulse w-1/2" />
                         </div>
                     </div>
                 </div>
@@ -54,8 +54,8 @@ export const FeaturedPlaylistsGrid = memo(function FeaturedPlaylistsGrid({
                         sizes="180px"
                         className="mx-1"
                         badge={
-                            <span className="block p-1 bg-black/60 rounded">
-                                <DeezerIcon className="w-3.5 h-3.5 text-brand" />
+                            <span className="block p-1 bg-black/60 rounded-[6px] backdrop-blur-sm">
+                                <DeezerIcon className="w-3.5 h-3.5 text-brand-fg" />
                             </span>
                         }
                     />
