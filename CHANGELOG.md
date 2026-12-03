@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.34.0 — release preparation (unpublished)
+## OxygenGS fork v1.34.0 — released 2026-12-03
 
-Kima Hub v1.34.0 completes the redesign across the remaining pages. There are no database migrations and no API changes.
+Kima Hub v1.34.0 completes the redesign across the remaining pages. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.34.0` for native AMD64 and ARM64.
 
 ### Pages
 - Playlist detail, playlists, browse playlists, playlist import, mix, album, artist, library, Home, podcasts, audiobooks, Discover, Flow, Release Radar, stats, queue and DJ Studio, search and the Soulseek browser, downloads, devices, sync and onboarding use the surface, hairline, radius and Branding tokens; fields and buttons match Settings; hard-coded violet, green and blue accents are removed. Artwork scrims, chart and mood colours stay.
@@ -18,6 +18,7 @@ Kima Hub v1.34.0 completes the redesign across the remaining pages. There are no
 
 ### Upgrade
 - Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47187075631), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47189735946) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47189780474) succeeded with 553 HIGH / 17 CRITICAL (AMD64) and 552 HIGH / 17 CRITICAL (ARM64) image findings and no scanner-listed fixes, identical to v1.33.0.
 
 ## OxygenGS fork v1.33.0 — released 2026-12-03
 
