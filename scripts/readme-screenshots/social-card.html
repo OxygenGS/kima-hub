@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Source of assets/social-card.png (1280×640). Render with render-social-card.js. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Montserrat"; src: url("../../frontend/public/fonts/montserrat-latin.woff2") format("woff2"); font-weight: 100 900; }
+html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+body {
+    font-family: Montserrat, sans-serif;
+    background:
+        radial-gradient(520px 420px at 170px 250px, rgba(252, 162, 0, .22), transparent 70%),
+        radial-gradient(600px 500px at 1150px 40px, rgba(119, 49, 210, .22), transparent 70%),
+        radial-gradient(520px 420px at 980px 700px, rgba(5, 131, 205, .16), transparent 70%),
+        linear-gradient(135deg, #131315, #0a0a0b 60%, #070708);
+    color: #f5f5f4;
+    position: relative;
+}
+.copy { position: absolute; left: 80px; top: 112px; width: 520px; }
+.mark { width: 104px; height: 104px; filter: drop-shadow(0 0 28px rgba(252, 162, 0, .35)); }
+.eyebrow { margin-top: 34px; font-size: 16px; font-weight: 700; letter-spacing: .22em; color: #fca200; }
+h1 { margin: 10px 0 0; font-size: 84px; line-height: 1; font-weight: 800; letter-spacing: -.035em; }
+h1 span { color: #fca200; }
+p { margin: 22px 0 0; font-size: 28px; font-weight: 500; color: #a8a29e; }
+.chips { margin-top: 34px; display: flex; gap: 10px; flex-wrap: wrap; }
+.chip { font-size: 15px; font-weight: 600; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); color: #d6d3d1; }
+.shot {
+    position: absolute; left: 640px; top: 92px; width: 760px; border-radius: 18px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 40px 90px rgba(0,0,0,.65), 0 0 0 8px rgba(255,255,255,.025);
+    transform: perspective(1600px) rotateY(-14deg) rotateX(4deg);
+    transform-origin: left center;
+}
+.shot img { display: block; width: 100%; }
+.phone {
+    position: absolute; left: 1000px; top: 250px; width: 190px; border-radius: 26px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.16); box-shadow: 0 30px 70px rgba(0,0,0,.7);
+}
+.phone img { display: block; width: 100%; }
+</style>
+</head>
+<body>
+<div class="copy">
+    <img class="mark" src="../../assets/kima-mark.svg" alt="">
+    <div class="eyebrow">SELF-HOSTED MUSIC SERVER</div>
+    <h1>Kima <span>Hub</span></h1>
+    <p>Your music. Your space.</p>
+    <div class="chips"><span class="chip">Studio</span><span class="chip">Auto DJ</span><span class="chip">Vibe Map</span><span class="chip">OpenSubsonic</span></div>
+</div>
+<div class="shot"><img src="../../assets/screenshots/desktop-home.png" alt=""></div>
+<div class="phone"><img src="../../assets/screenshots/mobile-now-playing.png" alt=""></div>
+</body>
+</html>
