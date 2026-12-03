@@ -37,7 +37,7 @@ export function ArtistSectionNav({
                             href={`#${section.id}`}
                             data-tv-card
                             data-tv-card-index={index}
-                            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-brand/40 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none"
+                            className="inline-flex min-h-11 shrink-0 items-center rounded-pill border border-hairline bg-white/[0.04] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-hairline-strong hover:bg-white/[0.08] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
                         >
                             {section.title}
                         </a>

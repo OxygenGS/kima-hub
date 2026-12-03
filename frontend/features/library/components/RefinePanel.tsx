@@ -127,12 +127,12 @@ export function RefinePanel({
                 className={cn(
                     // Matches the segmented control beside it: sentence case,
                     // medium weight, a hairline border.
-                    "relative flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border transition-colors min-h-[44px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                    "relative flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-pill border transition-colors min-h-[44px] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                     open
-                        ? "border-[var(--color-brand)] bg-[var(--color-brand)]/10 text-[var(--color-brand)]"
+                        ? "border-[var(--brand-ring)] bg-brand-tint text-brand-fg"
                         : hasRefinements
-                          ? "border-[var(--color-brand)]/50 bg-white/5 text-[var(--color-brand)] hover:border-[var(--color-brand)] hover:bg-[var(--color-brand)]/10"
-                          : "border-white/10 bg-white/5 text-[var(--text-secondary)] hover:text-white hover:bg-white/10 hover:border-white/20",
+                          ? "border-[var(--brand-ring)] bg-white/[0.05] text-brand-fg hover:bg-brand-tint"
+                          : "border-hairline bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.09] hover:border-hairline-strong",
                 )}
             >
                 <SlidersHorizontal className="w-3.5 h-3.5 flex-shrink-0" />
@@ -140,7 +140,7 @@ export function RefinePanel({
                 {hasRefinements && !open && (
                     <span
                         aria-label={translate(locale, "Refinements active")}
-                        className="w-1.5 h-1.5 rounded-full bg-[var(--color-brand)] flex-shrink-0"
+                        className="w-1.5 h-1.5 rounded-full bg-brand flex-shrink-0"
                     />
                 )}
             </button>
@@ -153,10 +153,10 @@ export function RefinePanel({
                     aria-label={translate(locale, "Refine options")}
                     // Anchored to the button's left edge: the trigger starts the
                     // toolbar at every width, so right-0 would push the panel off the page.
-                    className="absolute left-0 top-full mt-2 z-(--z-dropdown) w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4 flex flex-col gap-5 animate-panel-up"
+                    className="absolute left-0 top-full mt-2 z-(--z-dropdown) w-72 max-w-[calc(100vw-2rem)] rounded-card border border-hairline bg-surface-1 p-4 shadow-2xl flex flex-col gap-5 animate-panel-up"
                 >
                     <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-white">{translate(locale, "Refine")}</span>
+                        <span className="text-sm font-medium text-[var(--text-primary)]">{translate(locale, "Refine")}</span>
                         <button
                             type="button"
                             aria-label={translate(locale, "Close refine panel")}
@@ -164,7 +164,7 @@ export function RefinePanel({
                                 setOpen(false);
                                 buttonRef.current?.focus();
                             }}
-                            className="p-1 rounded text-[var(--text-muted)] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-brand)] transition-colors"
+                            className="p-1 rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand transition-colors"
                         >
                             <X className="w-3.5 h-3.5" />
                         </button>
@@ -182,16 +182,16 @@ export function RefinePanel({
                                         aria-pressed={isActive}
                                         onClick={() => onFilterChange(opt.value)}
                                         className={cn(
-                                            "flex flex-col items-start px-3 py-2.5 rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                                            "flex flex-col items-start px-3 py-2.5 rounded-control border text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                             isActive
-                                                ? "border-[var(--color-brand)]/50 bg-[var(--color-brand)]/10"
-                                                : "border-white/5 bg-white/3 hover:bg-white/8 hover:border-white/15",
+                                                ? "border-[var(--brand-ring)] bg-brand-tint"
+                                                : "border-hairline bg-white/[0.03] hover:bg-white/[0.06] hover:border-hairline-strong",
                                         )}
                                     >
                                         <span
                                             className={cn(
                                                 "text-sm font-medium",
-                                                isActive ? "text-[var(--color-brand)]" : "text-white",
+                                                isActive ? "text-brand-fg" : "text-[var(--text-primary)]",
                                             )}
                                         >
                                             {translate(locale, opt.label)}
@@ -215,10 +215,10 @@ export function RefinePanel({
                                     aria-pressed={sortBy === opt.value}
                                     onClick={() => onSortChange(opt.value)}
                                     className={cn(
-                                        "px-3 py-2 min-h-[44px] text-sm font-medium rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                                        "px-3 py-2 min-h-[44px] text-sm font-medium rounded-control border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                         sortBy === opt.value
-                                            ? "border-[var(--color-brand)]/50 bg-[var(--color-brand)]/10 text-[var(--color-brand)]"
-                                            : "border-white/5 bg-white/3 text-[var(--text-secondary)] hover:bg-white/8 hover:border-white/15 hover:text-white",
+                                            ? "border-[var(--brand-ring)] bg-brand-tint text-brand-fg"
+                                            : "border-hairline bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:border-hairline-strong hover:text-[var(--text-primary)]",
                                     )}
                                 >
                                     {translate(locale, opt.label)}
@@ -237,10 +237,10 @@ export function RefinePanel({
                                     aria-pressed={itemsPerPage === n}
                                     onClick={() => onItemsPerPageChange(n)}
                                     className={cn(
-                                        "py-2 min-h-[44px] text-sm font-medium tabular-nums rounded-lg border transition-colors",
+                                        "py-2 min-h-[44px] text-sm font-medium tabular-nums rounded-control border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                         itemsPerPage === n
-                                            ? "border-[var(--color-brand)]/50 bg-[var(--color-brand)]/10 text-[var(--color-brand)]"
-                                            : "border-white/5 bg-white/3 text-[var(--text-secondary)] hover:bg-white/8 hover:border-white/15 hover:text-white",
+                                            ? "border-[var(--brand-ring)] bg-brand-tint text-brand-fg"
+                                            : "border-hairline bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:border-hairline-strong hover:text-[var(--text-primary)]",
                                     )}
                                 >
                                     {n}

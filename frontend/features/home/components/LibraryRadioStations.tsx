@@ -106,7 +106,7 @@ export function LibraryRadioStations() {
                 {allStations.map((station, i) => renderCard(station, true, i))}
                 {isLoading &&
                     Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="flex-shrink-0 w-[180px] h-[80px] rounded-lg bg-[var(--bg-primary)] border border-white/10 animate-pulse" />
+                        <div key={i} className="flex-shrink-0 w-[180px] h-[80px] rounded-card bg-surface-1 border border-hairline animate-pulse" />
                     ))}
             </HorizontalCarousel>
         );
@@ -135,7 +135,7 @@ export function LibraryRadioStations() {
                 {isLoading && (
                     <div className="flex-shrink-0 snap-start w-full grid grid-cols-2 grid-rows-3 sm:grid-cols-3 sm:grid-rows-2 gap-2">
                         {Array.from({ length: 6 }).map((_, i) => (
-                            <div key={i} className="aspect-[5/3] rounded-lg bg-[var(--bg-primary)] border border-white/10 animate-pulse" />
+                            <div key={i} className="aspect-[5/3] rounded-card bg-surface-1 border border-hairline animate-pulse" />
                         ))}
                     </div>
                 )}
@@ -157,7 +157,7 @@ export function LibraryRadioStations() {
                             <span
                                 className={cn(
                                     "w-1.5 h-1.5 rounded-full transition-colors",
-                                    index === currentPage ? "bg-white" : "bg-white/30 group-hover/dot:bg-white/50",
+                                    index === currentPage ? "bg-brand" : "bg-white/30 group-hover/dot:bg-white/50",
                                 )}
                             />
                         </button>

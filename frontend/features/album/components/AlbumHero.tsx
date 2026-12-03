@@ -80,7 +80,7 @@ export function AlbumHero({
             meta={
                 <>
                     {album.artist && (
-                        <Link href={`/artist/${album.artist.id}`} className="font-medium text-white hover:underline">
+                        <Link href={`/artist/${album.artist.id}`} className="font-medium text-[var(--text-primary)] hover:underline">
                             {album.artist.name}
                         </Link>
                     )}
@@ -105,7 +105,7 @@ export function AlbumHero({
                 </>
             }
             metaExtra={album.genre ? (
-                <span className="inline-block px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs text-[var(--text-secondary)]">
+                <span className="inline-block px-3 py-1 bg-white/[0.05] border border-hairline rounded-pill text-xs text-[var(--text-secondary)]">
                     {album.genre}
                 </span>
             ) : undefined}

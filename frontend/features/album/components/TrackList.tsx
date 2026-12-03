@@ -96,8 +96,8 @@ const TrackRow = memo(
                 data-track-index={index}
                 tabIndex={0}
                 className={cn(
-                    "group grid grid-cols-[40px_minmax(0,1fr)_auto_auto] md:grid-cols-[40px_minmax(0,2fr)_96px_136px_100px] gap-1 sm:gap-2 md:gap-4 px-2 sm:px-4 py-2 rounded-lg hover:bg-[var(--bg-tertiary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 transition-colors cursor-pointer touch-manipulation",
-                    isPlaying && "bg-[var(--bg-hover)] border-l-2",
+                    "group grid grid-cols-[40px_minmax(0,1fr)_auto_auto] md:grid-cols-[40px_minmax(0,2fr)_96px_136px_100px] gap-1 sm:gap-2 md:gap-4 px-2 sm:px-4 py-2 rounded-control hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 transition-colors cursor-pointer touch-manipulation",
+                    isPlaying && "bg-brand-tint border-l-2",
                     isPreviewOnly && "opacity-70 hover:opacity-90",
                     "animate-rise [animation-delay:calc(var(--i)*var(--stagger))]"
                 )}
@@ -122,21 +122,21 @@ const TrackRow = memo(
                             e.stopPropagation();
                             handleRowClick();
                         }}
-                        className="w-11 h-11 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
+                        className="w-11 h-11 flex items-center justify-center rounded-control hover:bg-white/[0.06] transition-colors"
                         aria-label={t(isPlaying ? "Pause" : "Play")}
                     >
                         <span
                             className={cn(
                                 "group-hover:hidden text-sm",
                                 isPlaying
-                                    ? "text-brand font-bold animate-pulse"
+                                    ? "text-brand-fg font-bold animate-pulse"
                                     : "text-[var(--text-muted)]"
                             )}
                         >
                             {displayTrackNumber}
                         </span>
                         <Play
-                            className="hidden group-hover:inline-block w-4 h-4 text-white"
+                            className="hidden group-hover:inline-block w-4 h-4 text-[var(--text-primary)]"
                             fill="currentColor"
                         />
                     </button>
@@ -148,19 +148,19 @@ const TrackRow = memo(
                         <div
                             className={cn(
                                 "font-medium truncate text-sm md:text-base flex items-center gap-2",
-                                isPlaying ? "text-brand" : "text-white"
+                                isPlaying ? "text-brand-fg" : "text-[var(--text-primary)]"
                             )}
                         >
                             <span className="truncate">
                                 {track.displayTitle ?? track.title}
                             </span>
                             {isMissingTrack && (
-                                <span className="shrink-0 text-micro bg-warning/20 text-warning px-1.5 py-0.5 rounded border border-warning/30 font-medium">
+                                <span className="shrink-0 text-micro bg-warning/20 text-warning px-1.5 py-0.5 rounded-pill border border-warning/30 font-medium">
                                     {t("MISSING")}
                                 </span>
                             )}
                             {isPreviewOnly && (
-                                <span className="shrink-0 text-micro bg-white/10 text-[var(--text-secondary)] px-1.5 py-0.5 rounded border border-white/10 font-medium">
+                                <span className="shrink-0 text-micro bg-white/[0.06] text-[var(--text-secondary)] px-1.5 py-0.5 rounded-pill border border-hairline font-medium">
                                     {t("Preview")}
                                 </span>
                             )}
@@ -178,7 +178,7 @@ const TrackRow = memo(
                 {isOwned &&
                     track.playCount !== undefined &&
                     track.playCount > 0 ? (
-                        <div className="hidden md:flex items-center gap-1.5 text-xs text-[var(--text-secondary)] bg-[var(--bg-hover)] px-2 py-1 rounded-full">
+                        <div className="hidden md:flex items-center gap-1.5 text-xs text-[var(--text-secondary)] bg-white/[0.05] px-2 py-1 rounded-pill">
                             <Play className="w-3 h-3" />
                             <span>{formatNumber(track.playCount)}</span>
                         </div>
@@ -192,7 +192,7 @@ const TrackRow = memo(
                         <>
                             <button
                                 onClick={handleAddToQueue}
-                                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors text-[var(--text-secondary)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
+                                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-control hover:bg-white/[0.06] transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 aria-label={t("Add to queue")}
                                 title={t("Add to queue")}
                             >
@@ -200,7 +200,7 @@ const TrackRow = memo(
                             </button>
                             <button
                                 onClick={handleAddToPlaylist}
-                                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors text-[var(--text-secondary)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
+                                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-control hover:bg-white/[0.06] transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 aria-label={t("Add to playlist")}
                                 title={t("Add to playlist")}
                             >
@@ -211,7 +211,7 @@ const TrackRow = memo(
                     {isPreviewOnly ? (
                         <button
                             onClick={handlePreview}
-                            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg bg-[var(--bg-hover)] hover:bg-white/10 transition-colors text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
+                            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-control border border-hairline bg-white/[0.05] hover:bg-white/[0.09] transition-colors text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             aria-label={
                                 t(isPreviewPlaying ? "Pause preview" : "Play preview")
                             }
@@ -300,7 +300,7 @@ export const TrackList = memo(function TrackList({
         <section>
             <div
                 data-tv-section="tracks"
-                className="divide-y divide-[#1c1c1c]"
+                className="divide-y divide-[var(--border-subtle)]"
                 style={cascadeStyle(tracks.length)}
             >
                 {tracks.map((track, index) => {
@@ -318,7 +318,7 @@ export const TrackList = memo(function TrackList({
                     return (
                         <React.Fragment key={track.id}>
                             {showDiscHeader && (
-                                <div className="px-3 md:px-4 py-2 text-xs font-semibold tracking-wide text-[var(--text-secondary)] bg-[#121212]">
+                                <div className="px-3 md:px-4 py-2 text-xs font-semibold tracking-wide text-[var(--text-secondary)] bg-surface-1 rounded-control">
                                     {t("Disc")} {discNumber}{discLabel ? ` -- ${discLabel}` : ""}
                                 </div>
                             )}

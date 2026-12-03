@@ -41,7 +41,7 @@ function DiscographyView({
                         onChange={(e) =>
                             onSortChange(e.target.value as "year" | "dateAdded")
                         }
-                        className="px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)] focus:border-white/20 [&>option]:bg-[var(--bg-hover)] [&>option]:text-white"
+                        className="px-3 py-1.5 bg-surface-2 border border-hairline rounded-pill text-[var(--text-primary)] text-xs outline-none hover:border-hairline-strong focus:border-[var(--brand-ring)] focus:ring-2 focus:ring-[var(--brand-ring)] [&>option]:bg-surface-3 [&>option]:text-[var(--text-primary)]"
                     >
                         <option value="year">{t("year (newest)")}</option>
                         <option value="dateAdded">{t("date added (recent)")}</option>

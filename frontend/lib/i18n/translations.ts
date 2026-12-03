@@ -2631,6 +2631,22 @@ export const dutch: Record<TranslationKey, string> = {
     "A faint glow behind pages. 0% turns it off. Saved in this browser.": "Een zachte gloed achter de pagina's. Bij 0% staat hij uit. Opgeslagen in deze browser.",
     "Installation branding": "Huisstijl van deze installatie",
     "Name, colours, logo and icon for everyone on this installation. Changes survive Docker updates.": "Naam, kleuren, logo en icoon voor iedereen op deze installatie. Wijzigingen blijven behouden bij Docker-updates.",
+    "Your music, your space": "Jouw muziek, jouw plek",
+    "Make room for a good listen.": "Tijd voor iets goeds.",
+    "Rediscover a favourite, find a new direction, or pick up where you left off.": "Herontdek een favoriet, vind iets nieuws of luister verder waar je gebleven was.",
+    "Open collection": "Open bibliotheek",
+    "Discover music": "Ontdek muziek",
+    "From your collection": "Uit jouw bibliotheek",
+    "A home for your music.": "Een thuis voor je muziek.",
+    "Your artists will appear here as your collection grows.": "Je artiesten verschijnen hier zodra je bibliotheek groeit.",
+    "Explore your music": "Verken je muziek",
+    "A whole record. A different world.": "Een heel album. Een andere wereld.",
+    "Go straight to your favourites.": "Meteen naar je favorieten.",
+    "Vibe Map": "Sfeermap",
+    "Follow the way your music feels.": "Volg het gevoel van je muziek.",
+    "Pick a station. Keep listening.": "Kies een station. Blijf luisteren.",
+    "{name}: found {found}, needs {needs}": "{name}: {found} gevonden, {needs} nodig",
+    "{genre} Playlists": "Playlists – {genre}",
 };
 
 /**

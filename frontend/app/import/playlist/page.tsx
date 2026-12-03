@@ -22,6 +22,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/Button";
+import { settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { CachedImage } from "@/components/ui/CachedImage";
@@ -426,11 +427,11 @@ function ImportPlaylistPageContent() {
     if (!mayImport) {
         return (
             <div className="mx-auto max-w-2xl px-6 py-16 text-center">
-                <h1 className="text-xl font-semibold text-white">{t("Playlist import unavailable")}</h1>
+                <h1 className="text-xl font-semibold text-[var(--text-primary)]">{t("Playlist import unavailable")}</h1>
                 <p className="mt-3 text-sm text-[var(--text-secondary)]">
                     {t("Your administrator must allow both album requests and track downloads before you can import playlists.")}
                 </p>
-                <Link href="/collection" className="mt-6 inline-block text-brand hover:underline">
+                <Link href="/collection" className="mt-6 inline-block text-brand-fg hover:underline">
                     {t("Back to collection")}
                 </Link>
             </div>
@@ -443,13 +444,13 @@ function ImportPlaylistPageContent() {
                 <div className="flex items-center gap-4 mb-6">
                     <button
                         onClick={() => router.back()}
-                        className="p-2 hover:bg-white/5 rounded-full transition-colors"
+                        className="inline-grid h-11 w-11 place-items-center rounded-control hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         aria-label={t("Back")}
                     >
                         <ArrowLeft className="w-5 h-5 text-[var(--text-secondary)]" />
                     </button>
                     <div>
-                        <h1 className="text-2xl font-bold text-white">
+                        <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
                             {t("Import Playlist")}
                         </h1>
                         <p className="text-sm text-[var(--text-secondary)]">
@@ -459,12 +460,12 @@ function ImportPlaylistPageContent() {
                 </div>
 
                 {step === "input" && (
-                    <div className="mb-6 p-4 bg-white/5 rounded-lg border border-white/10">
+                    <div className="mb-6 p-4 bg-surface-1 rounded-card border border-hairline">
                         <p className="text-sm text-[var(--text-primary)]">
                             {t("Looking for playlists to import?")}{" "}
                             <Link
                                 href="/browse/playlists"
-                                className="text-brand hover:underline font-medium"
+                                className="text-brand-fg hover:underline font-medium"
                             >
                                 {t("Browse Deezer playlists & radio stations →")}
                             </Link>
@@ -484,16 +485,16 @@ function ImportPlaylistPageContent() {
                                 value={url}
                                 onChange={(e) => setUrl(e.target.value)}
                                 placeholder="https://www.deezer.com/playlist/... or https://open.spotify.com/playlist/..."
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]/50 focus:border-[var(--color-brand)] transition-colors"
+                                className={settingsFieldClass}
                                 onKeyDown={(e) =>
                                     e.key === "Enter" && handleFetchPreview()
                                 }
                             />
                             <p className="text-xs text-[var(--text-muted)] mt-2">
                                 {t("Paste a public")}{" "}
-                                <span className="text-[#AD47FF]">Deezer</span>{" "}
+                                <span className="text-[var(--text-secondary)]">Deezer</span>{" "}
                                 {t("or")}{" "}
-                                <span className="text-spotify">Spotify</span>{" "}
+                                <span className="text-[var(--text-secondary)]">Spotify</span>{" "}
                                 {t("playlist URL")}
                             </p>
                         </div>
@@ -505,7 +506,7 @@ function ImportPlaylistPageContent() {
                                 isLoading={isLoading}
                                 className="flex-1"
                             >
-                                {isLoading ? "Loading..." : "Preview First"}
+                                {isLoading ? t("Loading...") : t("Preview First")}
                             </Button>
                             <Button
                                 variant="primary"
@@ -514,7 +515,7 @@ function ImportPlaylistPageContent() {
                                 isLoading={isLoading}
                                 className="flex-1"
                             >
-                                {isLoading ? "Loading..." : (
+                                {isLoading ? t("Loading...") : (
                                     <>
                                         <Zap className="w-4 h-4" />
                                         {t("Import Now")}
@@ -528,7 +529,7 @@ function ImportPlaylistPageContent() {
                 {step === "previewing" && (
                     <div className="text-center py-12">
                         <GradientSpinner size="lg" className="mx-auto mb-4" />
-                        <h2 className="text-lg font-bold text-white mb-1">{t("Analysing Playlist")}</h2>
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-1">{t("Analysing Playlist")}</h2>
                         <p className="text-[var(--text-secondary)] text-sm">
                             {ssePreviewStatus?.message || t("Matching tracks to your library...")}
                         </p>
@@ -537,7 +538,7 @@ function ImportPlaylistPageContent() {
 
                 {step === "preview" && preview && (
                     <div className="space-y-4">
-                        <div className="flex items-start gap-4 p-4 bg-white/5 rounded-lg">
+                        <div className="flex items-start gap-4 p-4 bg-surface-1 rounded-card border border-hairline">
                             {preview.playlist.imageUrl ? (
                                 <div className="relative w-20 h-20">
                                     <CachedImage
@@ -545,11 +546,11 @@ function ImportPlaylistPageContent() {
                                         alt={preview.playlist.name}
                                         fill
                                         sizes="80px"
-                                        className="rounded-md object-cover"
+                                        className="rounded-control object-cover"
                                     />
                                 </div>
                             ) : (
-                                <div className="w-20 h-20 rounded-md bg-white/10 flex items-center justify-center">
+                                <div className="w-20 h-20 rounded-control bg-surface-2 flex items-center justify-center">
                                     <Image
                                         src="/assets/images/SpotIcon.png"
                                         alt="Spotify"
@@ -559,7 +560,7 @@ function ImportPlaylistPageContent() {
                                 </div>
                             )}
                             <div className="flex-1 min-w-0">
-                                <h2 className="text-lg font-bold text-white truncate">
+                                <h2 className="text-lg font-bold text-[var(--text-primary)] truncate">
                                     {preview.playlist.name}
                                 </h2>
                                 <p className="text-sm text-[var(--text-secondary)]">
@@ -579,22 +580,22 @@ function ImportPlaylistPageContent() {
                                 }
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[var(--text-secondary)] hover:text-spotify transition-colors"
+                                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                             >
                                 <ExternalLink className="w-4 h-4" />
                             </a>
                         </div>
 
                         <div className="grid grid-cols-4 gap-3">
-                            <div className="animate-rise text-center py-3 bg-white/5 rounded-lg" style={{ "--i": 0 } as CSSProperties}>
-                                <div className="text-xl font-bold text-white">
+                            <div className="animate-rise text-center py-3 bg-surface-1 border border-hairline rounded-control" style={{ "--i": 0 } as CSSProperties}>
+                                <div className="text-xl font-bold text-[var(--text-primary)]">
                                     {preview.summary.total}
                                 </div>
                                 <div className="text-xs text-[var(--text-muted)]">
                                     {t("Total")}
                                 </div>
                             </div>
-                            <div className="animate-rise text-center py-3 bg-success/10 rounded-lg" style={{ "--i": 1 } as CSSProperties}>
+                            <div className="animate-rise text-center py-3 bg-surface-1 border border-hairline rounded-control" style={{ "--i": 1 } as CSSProperties}>
                                 <div className="text-xl font-bold text-success">
                                     {preview.summary.inLibrary}
                                 </div>
@@ -602,15 +603,15 @@ function ImportPlaylistPageContent() {
                                     {t("In Library")}
                                 </div>
                             </div>
-                            <div className="animate-rise text-center py-3 bg-success/10 rounded-lg" style={{ "--i": 2 } as CSSProperties}>
-                                <div className="text-xl font-bold text-spotify">
+                            <div className="animate-rise text-center py-3 bg-surface-1 border border-hairline rounded-control" style={{ "--i": 2 } as CSSProperties}>
+                                <div className="text-xl font-bold text-brand-fg">
                                     {preview.summary.downloadable}
                                 </div>
                                 <div className="text-xs text-[var(--text-muted)]">
                                     {t("To Download")}
                                 </div>
                             </div>
-                            <div className="animate-rise text-center py-3 bg-success/10 rounded-lg" style={{ "--i": 3 } as CSSProperties}>
+                            <div className="animate-rise text-center py-3 bg-surface-1 border border-hairline rounded-control" style={{ "--i": 3 } as CSSProperties}>
                                 <div className="text-xl font-bold text-success">
                                     ✓
                                 </div>
@@ -621,7 +622,7 @@ function ImportPlaylistPageContent() {
                         </div>
 
                         {preview.summary.inLibrary > 0 && (
-                            <div className="bg-white/5 rounded-lg overflow-hidden">
+                            <div className="bg-surface-1 border border-hairline rounded-card overflow-hidden">
                                 <button
                                     onClick={() =>
                                         setExpandedSection(
@@ -630,11 +631,11 @@ function ImportPlaylistPageContent() {
                                                 : "matched"
                                         )
                                     }
-                                    className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors"
+                                    className="w-full min-h-11 flex items-center justify-between px-4 py-3 hover:bg-white/[0.04] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                                 >
                                     <div className="flex items-center gap-2">
                                         <Check className="w-4 h-4 text-success" />
-                                        <span className="text-sm font-medium text-white">
+                                        <span className="text-sm font-medium text-[var(--text-primary)]">
                                             {preview.summary.inLibrary} songs in
                                             your library
                                         </span>
@@ -646,7 +647,7 @@ function ImportPlaylistPageContent() {
                                     )}
                                 </button>
                                 {expandedSection === "matched" && (
-                                    <div className="border-t border-white/5 max-h-48 overflow-y-auto">
+                                    <div className="border-t border-hairline max-h-48 overflow-y-auto">
                                         {preview.matchedTracks
                                             .filter((m) => m.localTrack)
                                             .map((match, i) => (
@@ -655,13 +656,13 @@ function ImportPlaylistPageContent() {
                                                         match.spotifyTrack
                                                             .spotifyId
                                                     }
-                                                    className="flex items-center gap-3 px-4 py-2 hover:bg-white/5"
+                                                    className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04]"
                                                 >
                                                     <span className="text-xs text-[var(--text-muted)] w-5 text-right">
                                                         {i + 1}
                                                     </span>
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="text-sm text-white truncate">
+                                                        <div className="text-sm text-[var(--text-primary)] truncate">
                                                             {match.localTrack
                                                                 ?.title ||
                                                                 match
@@ -691,7 +692,7 @@ function ImportPlaylistPageContent() {
 
                         {preview.albumsToDownload.filter((a) => a.albumMbid)
                             .length > 0 && (
-                            <div className="bg-white/5 rounded-lg overflow-hidden">
+                            <div className="bg-surface-1 border border-hairline rounded-card overflow-hidden">
                                 <button
                                     onClick={() =>
                                         setExpandedSection(
@@ -700,11 +701,11 @@ function ImportPlaylistPageContent() {
                                                 : "download"
                                         )
                                     }
-                                    className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors"
+                                    className="w-full min-h-11 flex items-center justify-between px-4 py-3 hover:bg-white/[0.04] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                                 >
                                     <div className="flex items-center gap-2">
-                                        <Download className="w-4 h-4 text-spotify" />
-                                        <span className="text-sm font-medium text-white">
+                                        <Download className="w-4 h-4 text-brand-fg" />
+                                        <span className="text-sm font-medium text-[var(--text-primary)]">
                                             {
                                                 preview.albumsToDownload.filter(
                                                     (a) =>
@@ -723,11 +724,11 @@ function ImportPlaylistPageContent() {
                                     )}
                                 </button>
                                 {expandedSection === "download" && (
-                                    <div className="border-t border-white/5">
-                                        <div className="flex items-center justify-between px-4 py-2 bg-black/20">
+                                    <div className="border-t border-hairline">
+                                        <div className="flex items-center justify-between px-4 py-2 bg-white/[0.03]">
                                             <button
                                                 onClick={toggleAllAlbums}
-                                                className="text-xs text-spotify hover:underline"
+                                                className="text-xs text-brand-fg hover:underline"
                                             >
                                                 {selectedAlbums.size ===
                                                 preview.albumsToDownload.length
@@ -746,7 +747,7 @@ function ImportPlaylistPageContent() {
                                                     return (
                                                         <label
                                                             key={albumKey}
-                                                            className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-0"
+                                                            className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/[0.04] cursor-pointer border-b border-hairline last:border-0"
                                                         >
                                                             <input
                                                                 type="checkbox"
@@ -758,7 +759,7 @@ function ImportPlaylistPageContent() {
                                                                         albumKey
                                                                     )
                                                                 }
-                                                                className="w-4 h-4 rounded border-white/20 bg-transparent text-spotify focus:ring-spotify focus:ring-offset-0"
+                                                                className="w-4 h-4 rounded border-hairline-strong bg-transparent accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                                             />
                                                             {album.coverUrl && (
                                                                 <div className="relative w-10 h-10">
@@ -767,12 +768,12 @@ function ImportPlaylistPageContent() {
                                                                         alt={album.albumName}
                                                                         fill
                                                                         sizes="40px"
-                                                                        className="rounded object-cover"
+                                                                        className="rounded-[6px] object-cover"
                                                                     />
                                                                 </div>
                                                             )}
                                                             <div className="flex-1 min-w-0">
-                                                                <div className="text-sm text-white truncate">
+                                                                <div className="text-sm text-[var(--text-primary)] truncate">
                                                                     {
                                                                         album.albumName
                                                                     }
@@ -810,7 +811,7 @@ function ImportPlaylistPageContent() {
                                     setPlaylistName(e.target.value)
                                 }
                                 placeholder={t("Enter playlist name")}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-spotify/50 focus:border-spotify transition-colors"
+                                className={settingsFieldClass}
                             />
                         </div>
 
@@ -832,10 +833,10 @@ function ImportPlaylistPageContent() {
                                     selectedAlbums.size === 0
                                 }
                                 isLoading={isLoading}
-                                className="flex-1 bg-success hover:bg-success hover:brightness-110"
+                                className="flex-1"
                             >
                                 {isLoading ? (
-                                    "Starting..."
+                                    t("Starting...")
                                 ) : preview.summary.inLibrary > 0 &&
                                   selectedAlbums.size > 0 ? (
                                     `Import ${preview.summary.inLibrary} songs + Download ${selectedAlbums.size} albums`
@@ -844,7 +845,7 @@ function ImportPlaylistPageContent() {
                                 ) : selectedAlbums.size > 0 ? (
                                     `Download ${selectedAlbums.size} albums`
                                 ) : (
-                                    "Select albums to download"
+                                    t("Select albums to download")
                                 )}
                             </Button>
                         </div>
@@ -854,7 +855,7 @@ function ImportPlaylistPageContent() {
                 {step === "importing" && importJob && (
                     <div className="animate-rise text-center py-12">
                         <GradientSpinner size="lg" className="mx-auto mb-4" />
-                        <h2 className="text-lg font-bold text-white mb-1">
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-1">
                             {importJob.status === "fetching"
                                 ? t("Fetching Playlist")
                                 : importJob.status === "downloading"
@@ -893,9 +894,9 @@ function ImportPlaylistPageContent() {
                                 <>{t("Adding")} {importJob.tracksMatched} {t("songs")}</>
                             )}
                         </p>
-                        <div className="w-full max-w-xs mx-auto bg-white/10 rounded-full h-1.5">
+                        <div className="w-full max-w-xs mx-auto bg-white/[0.08] rounded-pill h-1.5">
                             <div
-                                className="bg-success h-1.5 rounded-full transition-all duration-200"
+                                className="bg-brand h-1.5 rounded-pill transition-all duration-200"
                                 style={{ width: `${importJob.progress}%` }}
                             />
                         </div>
@@ -929,13 +930,13 @@ function ImportPlaylistPageContent() {
                             }
                         >
                             {importJob.status === "failed" || importJob.status === "cancelled" ? (
-                                <X className="w-7 h-7 text-white" />
+                                <X className="w-7 h-7 text-[var(--text-primary)]" />
                             ) : (
                                 <Check className="w-7 h-7 text-black" />
                             )}
                         </div>
 
-                        <h2 className="text-lg font-bold text-white mb-1">
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-1">
                             {importJob.status === "failed"
                                 ? t("Import Failed")
                                 : importJob.status === "cancelled"
@@ -1044,7 +1045,6 @@ function ImportPlaylistPageContent() {
                                             `/playlist/${importJob.createdPlaylistId}`
                                         )
                                     }
-                                    className="bg-success hover:bg-success hover:brightness-110"
                                 >
                                     {t("View Playlist")}
                                 </Button>

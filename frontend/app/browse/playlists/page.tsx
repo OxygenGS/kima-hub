@@ -20,6 +20,9 @@ import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
+import { cn } from "@/lib/cn";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { DeezerIcon } from "@/features/home/components/DeezerIcon";
@@ -37,7 +40,7 @@ interface Genre {
 type BrowseTab = "playlists" | "genres";
 
 export default function BrowsePlaylistsPage() {
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
     const rights = useMusicPermissions();
     const mayImport = canImportExternalPlaylist(rights);
 
@@ -204,10 +207,10 @@ export default function BrowsePlaylistsPage() {
 
                 <div className="relative page-shell pb-24 animate-rise">
                     <div className="mb-6">
-                        <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-type-track/5 border border-type-track/20">
-                            <Info className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+                        <div className="flex items-start gap-3 px-4 py-3 rounded-card bg-surface-1 border border-hairline">
+                            <Info className="w-4 h-4 text-brand-fg shrink-0 mt-0.5" />
                             <p className="text-xs tabular-nums text-[var(--text-secondary)] leading-relaxed">
-                                <span className="font-bold text-brand">
+                                <span className="font-bold text-brand-fg">
                                     Beta
                                 </span>{" "}
                                 · {t("Importing playlists relies on Soulseek and your configured indexers. Results depend on track availability and metadata quality.")}
@@ -227,14 +230,14 @@ export default function BrowsePlaylistsPage() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder={t("Search playlists...")}
                                 aria-label={t("Search playlists")}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg pl-11 pr-10 py-2.5 text-sm text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:border-brand/40 transition-all tabular-nums"
+                                className={cn(settingsFieldClass, "pl-11 pr-10 tabular-nums")}
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
                                     onClick={clearSearch}
                                     aria-label={t("Clear search")}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-white transition-colors"
+                                    className="absolute right-3 top-1/2 rounded-control p-1 focus-visible:outline-2 focus-visible:outline-brand -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -255,20 +258,20 @@ export default function BrowsePlaylistsPage() {
 
                     {!selectedGenre && !hasSearched && (
                         <div className="flex items-center gap-2 mb-8">
-                            <Button
-                                variant={activeTab === "playlists" ? "primary" : "secondary"}
+                            <Chip
                                 size="sm"
+                                selected={activeTab === "playlists"}
                                 onClick={() => setActiveTab("playlists")}
                             >
                                 {t("Playlists")}
-                            </Button>
-                            <Button
-                                variant={activeTab === "genres" ? "primary" : "secondary"}
+                            </Chip>
+                            <Chip
                                 size="sm"
+                                selected={activeTab === "genres"}
                                 onClick={() => setActiveTab("genres")}
                             >
                                 {t("Genres")}
-                            </Button>
+                            </Chip>
                         </div>
                     )}
 
@@ -276,13 +279,13 @@ export default function BrowsePlaylistsPage() {
                         <div className="flex items-center gap-2 mb-6">
                             <button
                                 onClick={handleBackFromGenre}
-                                className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-white transition-colors"
+                                className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                             >
                                 <ArrowLeft className="w-3.5 h-3.5" />
                                 {t("Genres")}
                             </button>
                             <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                            <span className="text-xs font-semibold text-white tracking-tight">
+                            <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight">
                                 {selectedGenre.name}
                             </span>
                         </div>
@@ -328,7 +331,7 @@ export default function BrowsePlaylistsPage() {
                     {!isLoading && selectedGenre && (
                         <div>
                             <SectionHeader type="track"
-                                title={locale === "nl" ? `${t("Playlists")} – ${selectedGenre.name}` : `${selectedGenre.name} Playlists`}
+                                title={t("{genre} Playlists").replace("{genre}", selectedGenre.name)}
                                 count={genrePlaylists.length}
                             />
                             {genrePlaylists.length === 0 ?
@@ -425,35 +428,35 @@ export default function BrowsePlaylistsPage() {
                 }
             >
                 <div className="space-y-4">
-                    <div className="flex items-center gap-3 p-3 bg-white/[0.02] rounded-lg border border-white/5">
-                        <div className="flex items-center gap-2 px-2.5 py-1 bg-spotify/10 rounded border border-spotify/20">
+                    <div className="flex flex-wrap items-center gap-2 p-3 bg-white/[0.03] rounded-control border border-hairline">
+                        <div className="flex items-center gap-2 px-2.5 py-1 bg-white/[0.05] rounded-pill border border-hairline">
                             <svg
                                 viewBox="0 0 24 24"
-                                className="w-3.5 h-3.5 text-spotify"
+                                className="w-3.5 h-3.5 text-[var(--text-secondary)]"
                                 fill="currentColor"
                             >
                                 <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" />
                             </svg>
-                            <span className="text-xs font-semibold text-spotify">
+                            <span className="text-xs font-semibold text-[var(--text-secondary)]">
                                 Spotify
                             </span>
                         </div>
-                        <div className="flex items-center gap-2 px-2.5 py-1 bg-type-track/10 rounded border border-type-track/20">
-                            <DeezerIcon className="w-3.5 h-3.5 text-brand" />
-                            <span className="text-xs font-semibold text-brand">
+                        <div className="flex items-center gap-2 px-2.5 py-1 bg-white/[0.05] rounded-pill border border-hairline">
+                            <DeezerIcon className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                            <span className="text-xs font-semibold text-[var(--text-secondary)]">
                                 Deezer
                             </span>
                         </div>
-                        <div className="flex items-center gap-2 px-2.5 py-1 bg-[#FF0000]/10 rounded border border-[#FF0000]/20">
-                            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-[#FF0000]" fill="currentColor">
+                        <div className="flex items-center gap-2 px-2.5 py-1 bg-white/[0.05] rounded-pill border border-hairline">
+                            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-[var(--text-secondary)]" fill="currentColor">
                                 <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                             </svg>
-                            <span className="text-xs font-semibold text-[#FF0000]">
+                            <span className="text-xs font-semibold text-[var(--text-secondary)]">
                                 YouTube
                             </span>
                         </div>
-                        <div className="flex items-center gap-2 px-2.5 py-1 bg-[#FF5500]/10 rounded border border-[#FF5500]/20">
-                            <span className="text-xs font-semibold text-[#FF5500]">
+                        <div className="flex items-center gap-2 px-2.5 py-1 bg-white/[0.05] rounded-pill border border-hairline">
+                            <span className="text-xs font-semibold text-[var(--text-secondary)]">
                                 SC
                             </span>
                         </div>
@@ -470,7 +473,7 @@ export default function BrowsePlaylistsPage() {
                                     setUrlInput(e.target.value)
                                 }
                                 placeholder={t("Paste a playlist URL (Spotify, YouTube, SoundCloud...)")}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:border-brand/40 transition-all tabular-nums"
+                                className={cn(settingsFieldClass, "pr-10 tabular-nums")}
                                 onKeyDown={(e) =>
                                     e.key === "Enter" && handleUrlSubmit()
                                 }
@@ -479,7 +482,7 @@ export default function BrowsePlaylistsPage() {
                             {urlInput && (
                                 <button
                                     onClick={() => setUrlInput("")}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-white/5 rounded transition-colors"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-white/[0.06] rounded-control transition-colors focus-visible:outline-2 focus-visible:outline-brand"
                                 >
                                     <X className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                                 </button>

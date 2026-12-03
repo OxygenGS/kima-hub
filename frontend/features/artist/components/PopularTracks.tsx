@@ -66,8 +66,8 @@ export const PopularTracks = memo(function PopularTracks({
                             data-track-index={index}
                             tabIndex={0}
                             className={cn(
-                                "grid grid-cols-[44px_minmax(0,1fr)_auto] md:grid-cols-[44px_minmax(200px,4fr)_minmax(80px,1fr)_80px] gap-2 sm:gap-4 px-1 sm:px-3 py-2 rounded-lg hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70 transition-colors group cursor-pointer touch-manipulation",
-                                isPlaying && "bg-white/10",
+                                "grid grid-cols-[44px_minmax(0,1fr)_auto] md:grid-cols-[44px_minmax(200px,4fr)_minmax(80px,1fr)_80px] gap-2 sm:gap-4 px-1 sm:px-3 py-2 rounded-control hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand transition-colors group cursor-pointer touch-manipulation",
+                                isPlaying && "bg-brand-tint",
                                 "animate-rise motion-reduce:animate-none [animation-delay:calc(var(--i)*var(--stagger))]",
                             )}
                             style={{ "--i": index } as unknown as React.CSSProperties}
@@ -86,29 +86,29 @@ export const PopularTracks = memo(function PopularTracks({
                                         e.stopPropagation();
                                         activate(track);
                                     }}
-                                    className="group/play w-11 h-11 flex items-center justify-center rounded-lg hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
+                                    className="group/play w-11 h-11 flex items-center justify-center rounded-control hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                     aria-label={t(isPlaying ? "Pause" : "Play")}
                                 >
                                     <span
                                         className={cn(
                                             "text-sm group-hover:hidden group-focus-visible/play:hidden",
                                             isPlaying
-                                                ? "text-brand"
+                                                ? "text-brand-fg"
                                                 : "text-[var(--text-secondary)]"
                                         )}
                                     >
                                         {isPlaying ? (
-                                            <Music className="w-4 h-4 text-brand animate-pulse" />
+                                            <Music className="w-4 h-4 text-brand-fg animate-pulse" />
                                         ) : (
                                             index + 1
                                         )}
                                     </span>
-                                    <Play className="w-4 h-4 text-white hidden group-hover:block group-focus-visible/play:block" />
+                                    <Play className="w-4 h-4 text-[var(--text-primary)] hidden group-hover:block group-focus-visible/play:block" />
                                 </button>
                             </div>
 
                             <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-10 h-10 bg-[#282828] rounded shrink-0 overflow-hidden">
+                                <div className="w-10 h-10 bg-surface-2 rounded-[6px] shrink-0 overflow-hidden">
                                     {coverUrl ? (
                                         <CachedImage
                                             src={coverUrl}
@@ -128,15 +128,15 @@ export const PopularTracks = memo(function PopularTracks({
                                         className={cn(
                                             "text-sm font-medium truncate flex items-center gap-2",
                                             isPlaying
-                                                ? "text-brand"
-                                                : "text-white"
+                                                ? "text-brand-fg"
+                                                : "text-[var(--text-primary)]"
                                         )}
                                     >
                                         <span className="truncate">
                                             {track.displayTitle ?? track.title}
                                         </span>
                                         {isUnowned && (
-                                            <span className="shrink-0 text-micro bg-white/10 text-[var(--text-secondary)] px-1.5 py-0.5 rounded font-medium">
+                                            <span className="shrink-0 text-micro bg-white/[0.06] text-[var(--text-secondary)] px-1.5 py-0.5 rounded-pill border border-hairline font-medium">
                                                 {t("Preview")}
                                             </span>
                                         )}
@@ -165,7 +165,7 @@ export const PopularTracks = memo(function PopularTracks({
                                             onPreview(track);
                                         }}
                                         aria-label={isPreviewPlaying ? `${t("Pause preview")}: ${track.title}` : `${t("Play preview")}: ${track.title}`}
-                                        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 hover:bg-white/10 text-[var(--text-secondary)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
+                                        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-control opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                     >
                                         {isPreviewPlaying ? (
                                             <Pause className="w-4 h-4" />

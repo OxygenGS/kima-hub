@@ -9,6 +9,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { Button } from "@/components/ui/Button";
 import { CachedImage } from "@/components/ui/CachedImage";
+import { settingsFieldClass } from "@/features/settings/components/ui/fieldStyles";
 import {
     SMART_CONDITION_KINDS,
     SMART_KEYS,
@@ -68,8 +69,8 @@ const MOOD_LABEL: Record<SmartMood, TranslationKey> = {
     electronic: "Electronic",
 };
 
-const INPUT =
-    "min-h-[44px] px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:border-brand/50 focus:ring-1 focus:ring-brand/30";
+/** The Settings field look, sized to sit inline in a rule row. */
+const INPUT = cn(settingsFieldClass, "w-auto px-3 py-2");
 const SELECT = cn(INPUT, "pr-8 [color-scheme:dark]");
 const NUMBER = cn(INPUT, "w-24 tabular-nums");
 const PREVIEW_DEBOUNCE_MS = 450;
@@ -369,8 +370,8 @@ export function SmartPlaylistBuilder({
 
     return (
         <form onSubmit={handleSubmit} aria-labelledby={headingId} className="space-y-4" noValidate>
-            <h2 id={headingId} className="flex items-center gap-2 text-sm font-bold text-white">
-                <Sparkles className="w-4 h-4 text-brand" aria-hidden="true" />
+            <h2 id={headingId} className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+                <Sparkles className="w-4 h-4 text-brand-fg" aria-hidden="true" />
                 {t(isEdit ? "Edit rules" : "New smart playlist")}
             </h2>
 
@@ -393,10 +394,10 @@ export function SmartPlaylistBuilder({
                         aria-pressed={isPublic}
                         onClick={() => setIsPublic(!isPublic)}
                         className={cn(
-                            "min-h-[44px] px-3 py-2 rounded-lg text-xs border transition-colors",
+                            "min-h-[44px] px-3 py-2 rounded-pill text-xs font-semibold border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                             isPublic
-                                ? "bg-brand/10 border-brand/30 text-brand"
-                                : "bg-white/5 border-white/10 text-[var(--text-muted)] hover:text-white/60",
+                                ? "bg-brand-tint border-[var(--brand-ring)] text-brand-fg"
+                                : "bg-white/[0.05] border-hairline text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.09]",
                         )}
                     >
                         {t(isPublic ? "Public" : "Private")}
@@ -411,10 +412,10 @@ export function SmartPlaylistBuilder({
                     <label
                         key={match}
                         className={cn(
-                            "min-h-[44px] inline-flex items-center px-3 rounded-lg text-xs border cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brand/50",
+                            "min-h-[44px] inline-flex items-center px-3 rounded-pill text-xs font-semibold border cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand",
                             draft.match === match
-                                ? "bg-brand/10 border-brand/30 text-brand"
-                                : "bg-white/5 border-white/10 text-[var(--text-secondary)] hover:text-white",
+                                ? "bg-brand-tint border-[var(--brand-ring)] text-brand-fg"
+                                : "bg-white/[0.05] border-hairline text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                         )}
                     >
                         <input
@@ -437,8 +438,8 @@ export function SmartPlaylistBuilder({
                         <li
                             key={condition.id}
                             className={cn(
-                                "flex flex-wrap items-center gap-2 p-2 rounded-lg border bg-white/[0.02]",
-                                isInvalid ? "border-danger/50" : "border-white/10",
+                                "flex flex-wrap items-center gap-2 p-2 rounded-control border bg-white/[0.03]",
+                                isInvalid ? "border-danger/50" : "border-hairline",
                             )}
                         >
                             <span className="sr-only">{`${t("Rule")} ${index + 1}`}</span>
@@ -461,7 +462,7 @@ export function SmartPlaylistBuilder({
                                 onClick={() => removeCondition(condition.id)}
                                 aria-label={`${t("Remove rule")} ${index + 1}`}
                                 title={t("Remove rule")}
-                                className="ml-auto w-11 h-11 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-danger-light hover:bg-white/10 transition-colors"
+                                className="ml-auto w-11 h-11 flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-danger-light hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             >
                                 <Trash2 className="w-4 h-4" />
                             </button>
@@ -513,12 +514,12 @@ export function SmartPlaylistBuilder({
             <section
                 aria-live="polite"
                 aria-busy={previewState === "loading"}
-                className="rounded-lg border border-white/10 bg-black/20 p-3"
+                className="rounded-control border border-hairline bg-white/[0.03] p-3"
             >
                 <div className="flex items-center justify-between gap-2 mb-2">
                     <h3 className="text-xs font-semibold text-[var(--text-secondary)]">{t("Preview")}</h3>
                     {result.ok && preview && (
-                        <span className="text-xs tabular-nums text-white">
+                        <span className="text-xs tabular-nums text-[var(--text-primary)]">
                             {preview.count} {t(preview.count === 1 ? "song" : "songs")}
                             {preview.matched > preview.count && (
                                 <span className="text-[var(--text-muted)]">
@@ -540,15 +541,15 @@ export function SmartPlaylistBuilder({
                     <ul className={cn("space-y-1 max-h-64 overflow-y-auto", previewState === "loading" && "opacity-60")}>
                         {preview.sample.map((track) => (
                             <li key={track.id} className="flex items-center gap-3 min-w-0">
-                                <div className="relative w-8 h-8 rounded bg-[var(--bg-primary)] shrink-0 overflow-hidden border border-white/10">
+                                <div className="relative w-8 h-8 rounded-[6px] bg-surface-2 shrink-0 overflow-hidden border border-hairline">
                                     {track.album.coverArt ? (
                                         <CachedImage src={api.getCoverArtUrl(track.album.coverArt, 100)} alt="" fill sizes="32px" className="object-cover" />
                                     ) : (
-                                        <Music className="w-4 h-4 m-2 text-white/10" aria-hidden="true" />
+                                        <Music className="w-4 h-4 m-2 text-[var(--text-muted)]" aria-hidden="true" />
                                     )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs text-white truncate">{track.title}</p>
+                                    <p className="text-xs text-[var(--text-primary)] truncate">{track.title}</p>
                                     <p className="text-micro text-[var(--text-muted)] truncate">{track.artist.name}</p>
                                 </div>
                                 <span className="text-micro tabular-nums text-[var(--text-muted)]">{formatTime(track.duration)}</span>

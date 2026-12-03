@@ -76,10 +76,10 @@ const TrackRow = memo(
                 tabIndex={0}
                 style={{ "--i": index } as React.CSSProperties}
                 className={cn(
-                    "grid grid-cols-[44px_minmax(0,1fr)] sm:grid-cols-[44px_minmax(0,1fr)_auto] md:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 px-2 sm:px-4 py-2 sm:py-3 rounded-lg border-2 transition-colors duration-200 group cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70",
+                    "grid grid-cols-[44px_minmax(0,1fr)] sm:grid-cols-[44px_minmax(0,1fr)_auto] md:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 px-2 sm:px-4 py-2 sm:py-3 rounded-control border transition-colors duration-200 group cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                     isCurrentlyPlaying
-                        ? "bg-brand/10 border-brand/30 "
-                        : "bg-[var(--bg-primary)] border-white/5 hover:border-brand/30 hover:bg-brand/5",
+                        ? "bg-brand-tint border-[var(--brand-ring)]"
+                        : "bg-surface-1 border-hairline hover:border-hairline-strong hover:bg-surface-2",
                     "animate-rise [animation-delay:calc(var(--i)*var(--stagger))]",
                 )}
             >
@@ -89,25 +89,25 @@ const TrackRow = memo(
                             e.stopPropagation();
                             onPlayTrack();
                         }}
-                        className="group/play w-11 h-11 flex items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                        className="group/play w-11 h-11 flex items-center justify-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         aria-label={translate(locale, isCurrentlyPlaying ? "Pause" : "Play")}
                     >
                         <span
                             className={cn(
                                 "text-sm tabular-nums font-bold group-hover:hidden",
-                                isCurrentlyPlaying ? "text-brand" : "text-[var(--text-muted)]",
+                                isCurrentlyPlaying ? "text-brand-fg" : "text-[var(--text-muted)]",
                             )}
                         >
                             {isCurrentlyPlaying ?
-                                <AudioLines className="w-4 h-4 text-brand" />
+                                <AudioLines className="w-4 h-4 text-brand-fg" />
                             :   displayTrackLabel}
                         </span>
-                        <Play className="w-4 h-4 text-brand opacity-0 group-hover:opacity-100 group-focus-visible/play:opacity-100 transition-opacity duration-150 fill-current" />
+                        <Play className="w-4 h-4 text-brand-fg opacity-0 group-hover:opacity-100 group-focus-visible/play:opacity-100 transition-opacity duration-150 fill-current" />
                     </button>
                 </div>
 
                 <div className="flex items-center gap-3 min-w-0">
-                    <div className="relative w-11 h-11 bg-[#181818] rounded border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="relative w-11 h-11 bg-surface-2 rounded-[6px] border border-hairline flex items-center justify-center overflow-hidden shrink-0">
                         {track.album?.coverArt ?
                             <CachedImage
                                 src={api.getCoverArtUrl(
@@ -125,7 +125,7 @@ const TrackRow = memo(
                         <h3
                             className={cn(
                                 "text-sm font-bold truncate tracking-tight",
-                                isCurrentlyPlaying ? "text-brand" : "text-white",
+                                isCurrentlyPlaying ? "text-brand-fg" : "text-[var(--text-primary)]",
                             )}
                         >
                             {track.displayTitle ?? track.title}
@@ -148,7 +148,7 @@ const TrackRow = memo(
                             e.stopPropagation();
                             onAddToQueue(track);
                         }}
-                        className="w-11 h-11 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-white hover:bg-white/10 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 transition-colors duration-150 border border-transparent hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
+                        className="w-11 h-11 rounded-control flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 transition-colors duration-150 border border-transparent hover:border-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         title={translate(locale, "Add to queue")}
                         aria-label={translate(locale, "Add to queue")}
                     >
@@ -159,7 +159,7 @@ const TrackRow = memo(
                             e.stopPropagation();
                             onShowAddToPlaylist(track.id);
                         }}
-                        className="w-11 h-11 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-white hover:bg-white/10 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 transition-colors duration-150 border border-transparent hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
+                        className="w-11 h-11 rounded-control flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 transition-colors duration-150 border border-transparent hover:border-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         title={translate(locale, "Add to playlist")}
                         aria-label={translate(locale, "Add to playlist")}
                     >
@@ -170,7 +170,7 @@ const TrackRow = memo(
                             e.stopPropagation();
                             onDelete(track.id, track.title);
                         }}
-                        className="w-11 h-11 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-danger hover:bg-danger/10 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 transition-colors duration-150 border border-transparent hover:border-danger/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/70"
+                        className="w-11 h-11 rounded-control flex items-center justify-center text-[var(--text-secondary)] hover:text-danger hover:bg-danger/10 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 transition-colors duration-150 border border-transparent hover:border-danger/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
                         title={translate(locale, "Delete Track")}
                         aria-label={translate(locale, "Delete Track")}
                     >
@@ -251,7 +251,7 @@ export function TracksList({
 
     return (
         <>
-            <div className="grid grid-cols-[44px_minmax(0,1fr)] sm:grid-cols-[44px_minmax(0,1fr)_auto] md:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 px-2 sm:px-4 py-3 bg-[var(--bg-primary)] border-2 border-white/10 rounded-lg mb-2">
+            <div className="grid grid-cols-[44px_minmax(0,1fr)] sm:grid-cols-[44px_minmax(0,1fr)_auto] md:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 px-2 sm:px-4 py-3 bg-surface-1 border border-hairline rounded-control mb-2">
                 <div className="w-11 text-center text-xs font-semibold text-[var(--text-muted)]">#</div>
                 <div className="text-xs font-semibold text-[var(--text-muted)]">{translate(locale, "Title")}</div>
                 <div className="hidden md:block text-xs font-semibold text-[var(--text-muted)]">{translate(locale, "Album")}</div>
