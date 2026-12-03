@@ -7,11 +7,12 @@ interface SettingsRowProps {
     htmlFor?: string;
 }
 
+/** One setting: label and help on the left, its control on the right; rows divide with a hairline. */
 export function SettingsRow({ label, description, children, htmlFor }: SettingsRowProps) {
-    const labelClass = "block text-sm font-medium leading-snug text-[var(--text-primary)]";
+    const labelClass = "block text-sm font-semibold leading-snug text-[var(--text-primary)]";
 
     return (
-        <div className="flex min-w-0 flex-col gap-3 border-b border-white/[0.055] py-4 last:border-b-0 sm:min-h-[68px] sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-hairline py-4 last:border-b-0 sm:min-h-[68px] sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <div className="min-w-0 flex-1">
                 {htmlFor ? (
                     <label htmlFor={htmlFor} className={labelClass + " cursor-pointer"}>{label}</label>

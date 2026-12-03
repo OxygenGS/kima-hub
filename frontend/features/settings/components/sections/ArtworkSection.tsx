@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { api, type AlbumCoverRecoveryStatus, type ArtistImageRecoveryStatus } from "@/lib/api";
 
-import { SettingsSection, SettingsRow, SettingsInput, SettingsToggle, ConnectionTestButton } from "../ui";
+import { SettingsSection, SettingsRow, SettingsInput, SettingsToggle, ConnectionTestButton, settingsButtonClass } from "../ui";
 import { ConnectionTestResult, SystemSettings } from "../../types";
 import { useConnectionTest } from "../../hooks/useConnectionTest";
 
@@ -124,14 +124,14 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
                         />
                     </SettingsRow>
 
-                    <div className="pt-2">
+                    <div className="py-3">
                         <ConnectionTestButton connection={fanartTest} disabled={isTesting || !settings.fanartApiKey} />
                     </div>
                 </>
             )}
 
             {isAdmin && (
-                <div className="mt-6 pt-6 border-t border-white/5">
+                <div className="mt-6 pt-6 border-t border-hairline">
                     <SettingsRow
                         label={t("Repair missing album covers")}
                         description={t("Repair covers for albums already in your library, without rescanning music or replacing existing artwork.")}
@@ -140,7 +140,7 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
                             type="button"
                             onClick={() => { void startRecovery(); }}
                             disabled={isStarting || recovery?.inProgress === true}
-                            className="rounded-lg border border-white/10 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
+                            className={settingsButtonClass("secondary")}
                         >
                             {isStarting || recovery?.inProgress
                                 ? t("Repairing covers...")
@@ -157,11 +157,11 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
                             {recovery.hasMore && !recovery.inProgress && (
                                 <p>{t("More albums remain; continue to process the next batch.")}</p>
                             )}
-                            {recovery.error && <p className="text-red-400">{t("Artwork repair stopped. Check the server logs.")}</p>}
+                            {recovery.error && <p className="text-danger-light">{t("Artwork repair stopped. Check the server logs.")}</p>}
                         </div>
                     )}
                     {repairError && (
-                        <p role="alert" className="mt-2 text-xs text-red-400">
+                        <p role="alert" className="mt-2 text-xs text-danger-light">
                             {repairError === "load"
                                 ? t("Could not load cover repair status")
                                 : t("Could not start cover repair")}
@@ -171,7 +171,7 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
             )}
 
             {isAdmin && (
-            <div className="mt-6 pt-6 border-t border-white/5">
+            <div className="mt-6 pt-6 border-t border-hairline">
                 <SettingsRow
                     label={t("Repair missing artist photos")}
                     description={t("Restore artist images for existing music without rescanning or replacing custom artwork.")}
@@ -180,7 +180,7 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
                         type="button"
                         onClick={() => { void startArtistRecovery(); }}
                         disabled={isStartingArtist || artistRecovery?.inProgress === true}
-                        className="rounded-lg border border-white/10 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={settingsButtonClass("secondary")}
                     >
                         {isStartingArtist || artistRecovery?.inProgress
                             ? t("Repairing artist photos...")
@@ -198,12 +198,12 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
                             <p>{t("More artists remain; continue with the next batch.")}</p>
                         )}
                         {artistRecovery.error && (
-                            <p className="text-red-400">{t("Artist photo repair stopped. Check the server logs.")}</p>
+                            <p className="text-danger-light">{t("Artist photo repair stopped. Check the server logs.")}</p>
                         )}
                     </div>
                 )}
                 {artistRepairError && (
-                    <p role="alert" className="mt-2 text-xs text-red-400">
+                    <p role="alert" className="mt-2 text-xs text-danger-light">
                         {artistRepairError === "load"
                             ? t("Could not load artist photo repair status")
                             : t("Could not start artist photo repair")}
@@ -212,7 +212,7 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
             </div>
         )}
 
-            <div className="mt-6 pt-6 border-t border-white/5">
+            <div className="mt-6 pt-6 border-t border-hairline">
                 <div className="mb-4">
                     <p className="text-xs text-[var(--text-muted)]">
                         {t("AcoustID identifies tracks by their audio fingerprint. Add your own API key for higher rate limits.")}

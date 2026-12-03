@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { api, type GuardianEvidence, type LibraryGuardianDuplicateReport } from "@/lib/api";
+import { settingsButtonClass } from "../ui";
 
 const COPY = {
     en: {
@@ -110,15 +111,15 @@ export function LibraryGuardianDuplicatesSection() {
     const format = (n: number) => new Intl.NumberFormat(locale).format(n);
 
     return (
-        <section className="space-y-3 rounded-lg border border-white/10 bg-white/[0.02] p-4" aria-label={text.title}>
+        <section className="space-y-3 rounded-control border border-hairline bg-white/[0.03] p-4" aria-label={text.title}>
             <div className="space-y-1">
-                <h3 className="text-base font-semibold text-white">{text.title}</h3>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{text.title}</h3>
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{text.description}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={() => { void inspect(); }}
                     disabled={!ownerId || loading}
-                    className="min-h-10 rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50">
+                    className={settingsButtonClass("secondary")}>
                     {loading ? text.inspecting : report ? text.refresh : text.action}
                 </button>
                 {report && <time dateTime={report.generatedAt} className="text-xs text-[var(--text-muted)]">
@@ -126,19 +127,19 @@ export function LibraryGuardianDuplicatesSection() {
                 </time>}
             </div>
             {loading && <p role="status" className="text-xs text-[var(--text-secondary)]">{text.inspecting}</p>}
-            {failed && <p role="alert" className="text-xs text-red-400">{text.failed}</p>}
+            {failed && <p role="alert" className="text-xs text-danger-light">{text.failed}</p>}
             {report && (
                 <div className="space-y-3" aria-live="polite">
-                    <p className="text-sm text-white">
+                    <p className="text-sm text-[var(--text-primary)]">
                         {format(report.candidates.length)} {text.candidates}
                     </p>
                     {report.candidates.length === 0 && <p className="text-xs text-[var(--text-secondary)]">{text.empty}</p>}
                     {report.hasMore && <p className="text-xs text-[var(--text-secondary)]">{text.more}</p>}
                     <div className="space-y-2">
                         {report.candidates.map(candidate => (
-                            <details key={candidate.recordingMbid} className="rounded-lg border border-white/10 bg-white/[0.02] p-3">
+                            <details key={candidate.recordingMbid} className="rounded-control border border-hairline bg-white/[0.03] p-3">
                                 <summary className="cursor-pointer space-y-1 text-sm">
-                                    <span className="block font-semibold text-white">
+                                    <span className="block font-semibold text-[var(--text-primary)]">
                                         {candidate.tracks[0]?.artistName} — {candidate.tracks[0]?.title}
                                     </span>
                                     <span className="block text-xs text-[var(--text-secondary)]">
@@ -148,12 +149,12 @@ export function LibraryGuardianDuplicatesSection() {
                                 <ul className="mt-3 space-y-2">
                                     {candidate.tracks.map(track => (
                                         <li key={track.id} className="rounded-md bg-white/[0.03] p-3">
-                                            <p className="text-sm font-medium text-white">{track.title}</p>
+                                            <p className="text-sm font-medium text-[var(--text-primary)]">{track.title}</p>
                                             <p className="text-xs text-[var(--text-secondary)]">{track.artistName} · {track.albumTitle}</p>
                                             <p className="mt-1 text-xs text-[var(--text-muted)]">{text.duration}: {durationLabel(track.duration)}</p>
                                             <p className="break-all text-xs text-[var(--text-muted)]">{text.path}: {track.filePath}</p>
                                             <Link href={`/album/${encodeURIComponent(track.albumId)}`}
-                                                className="mt-2 inline-flex min-h-10 items-center text-sm text-brand underline-offset-4 hover:underline">
+                                                className="mt-2 inline-flex min-h-10 items-center text-sm text-brand-fg underline-offset-4 hover:underline">
                                                 {text.album}
                                             </Link>
                                         </li>

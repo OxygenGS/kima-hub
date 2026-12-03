@@ -5,7 +5,7 @@ import Link from "next/link";
 import { api, type SmartDownloadInbox, type SmartDownloadInboxItem, type SmartImportSuggestion, type SmartImportSuggestionEvidence, type ConfirmSmartImportRepair } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationKey } from "@/lib/i18n/translations";
-import { SettingsSection } from "../ui";
+import { SettingsSection, settingsButtonClass } from "../ui";
 
 const statuses: Record<SmartDownloadInboxItem["stage"], TranslationKey> = {
     active: "Downloading",
@@ -143,17 +143,17 @@ export function SmartDownloadInboxSection() {
             title={t("Smart Download Inbox")}
             description={t("Check the indexing status of your own Soulseek downloads.")}
         >
-            <div className="space-y-4 rounded-lg border border-white/10 bg-white/[0.02] p-4">
+            <div className="space-y-4 rounded-control border border-hairline bg-white/[0.03] p-4">
                 <button type="button" onClick={() => { void inspect(); }} disabled={busy || mutatingId !== null}
-                    className="rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50">
+                    className={settingsButtonClass("secondary")}>
                     {busy ? t("Checking imports...") : t("Check Soulseek imports")}
                 </button>
                 <p className="text-xs text-[var(--text-muted)]">
                     {t("Reviewing does not change files. Album links are changed only after explicit confirmation, and can be undone.")}
                 </p>
                 {busy && <p role="status" className="text-xs text-[var(--text-secondary)]">{t("Checking imports...")}</p>}
-                {error && <p role="alert" className="text-xs text-red-400">{t("Import check failed. Try again.")}</p>}
-                {resultNotice && <p role="status" className="text-xs text-emerald-300">{resultNotice}</p>}
+                {error && <p role="alert" className="text-xs text-danger-light">{t("Import check failed. Try again.")}</p>}
+                {resultNotice && <p role="status" className="text-xs text-success">{resultNotice}</p>}
                 {inbox && <div className="space-y-4" aria-live="polite">
                     <p className="text-xs text-[var(--text-muted)]">
                         {t("Showing")} {inbox.displayed} {t("of")} {inbox.total} {t("Soulseek downloads")}.
@@ -161,8 +161,8 @@ export function SmartDownloadInboxSection() {
                     </p>
                     {stats && <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                         {stats.map((metric) => (
-                            <div key={metric.label} className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-                                <p className="text-xl font-semibold tabular-nums text-white">{metric.count}</p>
+                            <div key={metric.label} className="rounded-control border border-hairline bg-white/[0.03] p-3">
+                                <p className="text-xl font-semibold tabular-nums text-[var(--text-primary)]">{metric.count}</p>
                                 <p className="mt-1 text-xs text-[var(--text-muted)]">{metric.label}</p>
                             </div>
                         ))}
@@ -171,9 +171,9 @@ export function SmartDownloadInboxSection() {
                         ? <p className="text-sm text-[var(--text-secondary)]">{t("No recent Soulseek downloads found.")}</p>
                         : <ul className="max-h-96 space-y-2 overflow-y-auto">
                             {inbox.items.map((item) => (
-                                <li key={item.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                                <li key={item.id} className="rounded-control border border-hairline bg-white/[0.03] p-3">
                                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                        <p className="min-w-0 break-words text-sm font-medium text-white">{item.subject}</p>
+                                        <p className="min-w-0 break-words text-sm font-medium text-[var(--text-primary)]">{item.subject}</p>
                                         <time dateTime={item.createdAt} className="text-xs text-[var(--text-muted)]">
                                             {new Date(item.createdAt).toLocaleString(locale)}
                                         </time>
@@ -190,17 +190,17 @@ export function SmartDownloadInboxSection() {
                                     {item.filePath && <p className="mt-1 break-all text-xs text-[var(--text-muted)]">
                                         {item.filePath}
                                     </p>}
-                                    {item.stage === "review" && <div className="mt-3 border-t border-white/10 pt-3">
+                                    {item.stage === "review" && <div className="mt-3 border-t border-hairline pt-3">
                                         <button type="button"
                                             disabled={checkingId !== null || mutatingId !== null}
                                             onClick={() => { void checkSuggestion(item.id); }}
-                                            className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white hover:bg-white/10 disabled:opacity-50">
+                                            className={settingsButtonClass("secondary")}>
                                             {checkingId === item.id ? t("Finding match...") : t("Find possible match")}
                                         </button>
-                                        {suggestionErrors[item.id] && <p role="alert" className="mt-2 text-xs text-red-400">
+                                        {suggestionErrors[item.id] && <p role="alert" className="mt-2 text-xs text-danger-light">
                                             {t("Suggestion check failed. Try again.")}
                                         </p>}
-                                        {suggestions[item.id] && <div className="mt-3 space-y-2 rounded-md border border-white/10 bg-white/[0.03] p-3">
+                                        {suggestions[item.id] && <div className="mt-3 space-y-2 rounded-control border border-hairline bg-white/[0.03] p-3">
                                             <SuggestionDetails proposal={suggestions[item.id]} />
                                             <RepairConfirmation
                                                 proposal={suggestions[item.id]}
@@ -219,7 +219,7 @@ export function SmartDownloadInboxSection() {
                                             onUndo={() => { void undoRepair(item.id, item.repairId!); }}
                                         />
                                     )}
-                                    {mutationErrors[item.id] && <p role="alert" className="mt-2 text-xs text-red-400">
+                                    {mutationErrors[item.id] && <p role="alert" className="mt-2 text-xs text-danger-light">
                                         {mutationErrors[item.id]}
                                     </p>}
                                 </li>
@@ -250,7 +250,7 @@ function SuggestionDetails({ proposal }: { proposal: SmartImportSuggestion }) {
     const artist = proposal.proposedArtist;
     const album = proposal.proposedAlbum;
     return <>
-        <p className="text-xs font-semibold text-white">{t("Possible match (not verified)")}</p>
+        <p className="text-xs font-semibold text-[var(--text-primary)]">{t("Possible match (not verified)")}</p>
         {proposal.current && <p className="text-xs text-[var(--text-muted)]">
             {t("Current import")}: {proposal.current.artist} · {proposal.current.album}
         </p>}
@@ -262,9 +262,9 @@ function SuggestionDetails({ proposal }: { proposal: SmartImportSuggestion }) {
             {proposal.evidence.map((evidence) => <li key={evidence}>{t(evidenceText[evidence])}</li>)}
         </ul>
         <div className="flex flex-wrap gap-3 text-xs">
-            <Link className="text-brand hover:underline"
+            <Link className="text-brand-fg hover:underline"
                 href={"/artist/" + encodeURIComponent(artist.id)}>{t("Compare artist")}</Link>
-            {album && <Link className="text-brand hover:underline"
+            {album && <Link className="text-brand-fg hover:underline"
                 href={"/album/" + encodeURIComponent(album.id)}>{t("Compare album")}</Link>}
         </div>
     </>;
@@ -298,13 +298,13 @@ function RepairConfirmation({
     if (!isConfirming) return (
         <button type="button" onClick={() => setIsConfirming(true)}
             disabled={isMutating}
-            className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white hover:bg-white/10 disabled:opacity-50">
+            className={settingsButtonClass("secondary")}>
             {t("Prepare album link")}
         </button>
     );
 
-    return <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-        <p className="text-xs font-medium text-white">{t("Confirm album link change?")}</p>
+    return <div className="space-y-2 rounded-control border border-warning/30 bg-warning/5 p-3">
+        <p className="text-xs font-medium text-[var(--text-primary)]">{t("Confirm album link change?")}</p>
         <p className="break-words text-xs text-[var(--text-secondary)]">
             {source.artist} · {source.album} → {proposal.proposedArtist?.name} · {target.title}
         </p>
@@ -313,11 +313,11 @@ function RepairConfirmation({
         </p>
         <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => onApply(confirmation)} disabled={isMutating}
-                className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-500/20 disabled:opacity-50">
+                className={settingsButtonClass("secondary", "sm", "border-warning/40 bg-warning/10 hover:border-warning/60 hover:bg-warning/20")}>
                 {isMutating ? t("Applying...") : t("Confirm album link")}
             </button>
             <button type="button" onClick={() => setIsConfirming(false)} disabled={isMutating}
-                className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-white/10">
+                className={settingsButtonClass("ghost")}>
                 {t("Cancel")}
             </button>
         </div>
@@ -337,23 +337,23 @@ function UndoConfirmation({
     if (!isConfirming) return (
         <button type="button" disabled={isMutating}
             onClick={() => setIsConfirming(true)}
-            className="mt-3 rounded-md border border-white/15 px-3 py-1.5 text-xs text-white hover:bg-white/10 disabled:opacity-50">
+            className={settingsButtonClass("secondary", "sm", "mt-3")}>
             {t("Undo album link")}
         </button>
     );
 
-    return <div className="mt-3 space-y-2 rounded-md border border-amber-500/30 p-3">
+    return <div className="mt-3 space-y-2 rounded-control border border-warning/30 p-3">
         <p className="text-xs text-[var(--text-secondary)]">
             {t("Restore the original indexed album link? The audio file and tags will not change.")}
         </p>
         <p className="sr-only">{repairId}</p>
         <div className="flex flex-wrap gap-2">
             <button type="button" onClick={onUndo} disabled={isMutating}
-                className="rounded-md border border-amber-500/40 px-3 py-1.5 text-xs text-white hover:bg-amber-500/10 disabled:opacity-50">
+                className={settingsButtonClass("secondary", "sm", "border-warning/40 hover:border-warning/60 hover:bg-warning/10")}>
                 {isMutating ? t("Restoring...") : t("Confirm undo")}
             </button>
             <button type="button" onClick={() => setIsConfirming(false)} disabled={isMutating}
-                className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-white/10">
+                className={settingsButtonClass("ghost")}>
                 {t("Cancel")}
             </button>
         </div>

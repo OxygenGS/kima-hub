@@ -165,12 +165,12 @@ export default function SettingsPage() {
                 activeSection={activeSection === "overview" ? "account" : activeSection}
                 onSectionChange={handleSectionChange}
             >
-                <div role="alert" className="rounded-[24px] border border-danger/30 bg-danger/10 p-6">
-                    <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                <div role="alert" className="rounded-card border border-danger/30 bg-danger/10 p-5 sm:p-6">
+                    <h2 className="text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                         {translate(locale, "Settings could not be loaded")}
                     </h2>
                     <p className="mt-2 text-sm text-[var(--text-secondary)]">{loadError}</p>
-                    <Button variant="primary" onClick={retryLoad} className="mt-4">
+                    <Button variant="primary" onClick={retryLoad} className="mt-4 rounded-pill px-5">
                         {translate(locale, "Try again")}
                     </Button>
                 </div>
@@ -186,7 +186,7 @@ export default function SettingsPage() {
                 activeSection={activeSection === "overview" ? "account" : activeSection}
                 onSectionChange={handleSectionChange}
             >
-                <div className="flex justify-center rounded-[24px] border border-white/10 bg-[var(--bg-secondary)] py-20" aria-busy="true">
+                <div className="flex justify-center rounded-card border border-hairline bg-surface-1 py-20" aria-busy="true">
                     <GradientSpinner size="md" />
                 </div>
             </SettingsLayout>
@@ -203,7 +203,7 @@ export default function SettingsPage() {
                 <div
                     role="status"
                     className={cn(
-                        "sticky z-(--z-raised) mt-5 flex flex-wrap items-center justify-end gap-3 rounded-[18px] border border-brand/20 bg-[var(--bg-secondary)] px-4 py-3 shadow-[0_12px_42px_rgba(0,0,0,0.35)]",
+                        "sticky z-(--z-raised) mt-5 flex flex-wrap items-center justify-end gap-3 rounded-card border border-hairline-strong bg-[var(--surface-glass)] px-4 py-3 shadow-2xl backdrop-blur-xl",
                         (!hasPhoneChrome || !hasMiniPlayer) && "bottom-4",
                         hasPhoneChrome && hasMiniPlayer && "bottom-[94px]",
                     )}
@@ -214,7 +214,7 @@ export default function SettingsPage() {
                             <span className="mr-auto text-sm font-medium text-[var(--text-secondary)]">
                                 {translate(locale, "Unsaved changes")}
                             </span>
-                            <Button variant="primary" onClick={handleSaveAll} disabled={isSaving}>
+                            <Button variant="primary" onClick={handleSaveAll} disabled={isSaving} className="rounded-pill px-5">
                                 {isSaving ? translate(locale, "Saving...") : translate(locale, "Save changes")}
                             </Button>
                         </>
