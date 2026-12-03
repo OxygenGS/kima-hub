@@ -13,10 +13,8 @@ const noData = { kind: "absent", evidence: { mocked: true } } as const;
 const answeredWith = (value: unknown) =>
     ({ kind: "answered", value, evidence: { mocked: true } }) as const;
 
-const mockParseFile = jest.fn();
-jest.mock("music-metadata", () => ({
-    parseFile: (...args: unknown[]) => mockParseFile(...args),
-}));
+// music-metadata is mapped to backend/__mocks__/music-metadata.js in
+// jest.config.js; the service and this file share that one mock.
 
 const mockIsAvailable = jest.fn().mockResolvedValue(true);
 const mockFingerprintFile = jest.fn();
@@ -154,8 +152,11 @@ jest.mock("../utils/logger", () => ({
 
 // ── Imports (after mocks) ──────────────────────────────────────────────
 
+import { parseFile } from "music-metadata";
 import { prisma } from "../utils/db";
 import { enrichSingleTrack } from "../workers/unifiedEnrichment";
+
+const mockParseFile = parseFile as jest.Mock;
 
 const PREFIX = "afp";
 const id = (n: string) => `${PREFIX}_${n}`;

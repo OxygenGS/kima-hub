@@ -3,6 +3,7 @@ import * as os from "os";
 import * as path from "path";
 import { EventEmitter, PassThrough } from "stream";
 import { parseRangeHeader } from "../../utils/rangeParser";
+import { parseFile } from "music-metadata";
 import { AudioStreamingService } from "../audioStreaming";
 
 // ---------------------------------------------------------------------------
@@ -21,7 +22,8 @@ jest.mock("../../utils/db", () => ({
     },
 }));
 
-jest.mock("music-metadata");
+// music-metadata is mapped to backend/__mocks__/music-metadata.js in
+// jest.config.js; the service and this file share that one mock.
 
 // fluent-ffmpeg mock factory -- each test replaces this to control behavior
 let ffmpegCommandFactory: (() => FakeCommand) | null = null;
@@ -624,7 +626,6 @@ describe("transcodeQueue max concurrency", () => {
 
         jest.spyOn(svc as any, "getCachedTranscode").mockResolvedValue(null);
         jest.spyOn(svc, "getCacheSize").mockResolvedValue(0);
-        const { parseFile } = require("music-metadata");
         (parseFile as jest.Mock).mockResolvedValue({ format: { bitrate: null } });
 
         const promises = Array.from({ length: 10 }, (_, i) =>
