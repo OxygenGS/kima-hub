@@ -384,7 +384,7 @@ export default function AudiobooksPage() {
         <div className="min-h-screen">
             <PageHeader
                 eyebrow={t("Your library")}
-                title="Audiobooks"
+                title={t("Audiobooks")}
                 description={`${audiobooks.length} ${audiobooks.length === 1 ? t("book") : t("books")}`}
                 className="pb-2"
             />

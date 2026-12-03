@@ -74,7 +74,7 @@ export function ActiveDownloadsTab() {
                     onClick={handleCancelAll}
                     className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-white/10 hover:text-danger-light"
                 >
-                    Cancel all
+                    {t("Cancel all")}
                 </button>
             </div>
 
