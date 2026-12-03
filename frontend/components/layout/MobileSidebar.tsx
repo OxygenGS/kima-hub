@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Settings, RefreshCw, LogOut, X, Sparkles } from "lucide-react";
+import { Settings, RefreshCw, LogOut, X, Sparkles, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -14,6 +14,7 @@ import { APP_VERSION } from "@/lib/version";
 import { openWhatsNew } from "@/components/whats-new/WhatsNewGate";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiPreferences } from "@/lib/ui-preferences";
+import { useNavExpansion } from "@/lib/nav-expansion";
 import { NAV_AREAS, isNavigationActive, visibleChildren } from "@/lib/navigation";
 import type { Locale } from "@/lib/i18n/translations";
 import { useDialog } from "@/hooks/useDialog";
@@ -30,13 +31,17 @@ const LOCALES: Locale[] = ["en", "nl"];
 /**
  * The phone "menu" drawer: every secondary destination grouped under its
  * area (the tab bar holds the four areas), plus sync, settings, language,
- * What's new and sign-out.
+ * What's new and sign-out. Each group opens and closes with a chevron; groups
+ * start open here (this drawer is where the sub-pages live on a phone) and a
+ * choice made with the chevron is remembered in this browser, shared with the
+ * desktop sidebar.
  */
 export function MobileSidebar({ isOpen, onClose, audiobookshelfEnabled = false }: MobileSidebarProps) {
     const pathname = usePathname();
     const { t, locale, setLocale } = useLanguage();
     const { branding } = useBranding();
     const { hideBrowse } = useUiPreferences();
+    const { isExpanded, setExpanded } = useNavExpansion();
     const { logout } = useAuth();
     const [isSyncing, setIsSyncing] = useState(false);
     const isFirstRender = useRef(true);
@@ -125,29 +130,53 @@ export function MobileSidebar({ isOpen, onClose, audiobookshelfEnabled = false }
                 </div>
 
                 <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label={t("Mobile menu")}>
-                    {NAV_AREAS.filter((area) => area.children.length > 0).map((area) => (
-                        <div key={area.id} className="mb-5">
-                            <Link
-                                href={area.href}
-                                className="mb-1 block px-3 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                            >
-                                {t(area.label)}
-                            </Link>
-                            <ul className="space-y-0.5">
-                                {visibleChildren(area, visibility).map((child) => {
-                                    const active = isNavigationActive(pathname, child.href);
-                                    return (
-                                        <li key={child.href}>
-                                            <Link href={child.href} aria-current={active ? "page" : undefined} className={rowClass(active)}>
-                                                <NavIcon name={child.icon} className="h-5 w-5 shrink-0" />
-                                                <span>{t(child.label)}</span>
-                                            </Link>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
-                    ))}
+                    {NAV_AREAS.map((area) => {
+                        const children = visibleChildren(area, visibility);
+                        if (children.length === 0) return null;
+                        const open = isExpanded(area.id, true);
+                        const childListId = `mobile-nav-children-${area.id}`;
+                        return (
+                            <div key={area.id} className="mb-4">
+                                <div className="flex items-center">
+                                    <Link
+                                        href={area.href}
+                                        className="flex min-h-11 flex-1 items-center rounded-control px-3 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-brand"
+                                    >
+                                        {t(area.label)}
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={childListId}
+                                        aria-label={area.toggleLabels ? t(open ? area.toggleLabels.hide : area.toggleLabels.show) : t(area.label)}
+                                        onClick={() => setExpanded(area.id, !open)}
+                                        data-nav-toggle={area.id}
+                                        className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-muted)] transition-colors hover:bg-white/5 hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-brand"
+                                    >
+                                        <ChevronRight
+                                            className={cn("h-4 w-4 motion-safe:transition-transform motion-safe:duration-200", open && "rotate-90")}
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </div>
+                                {open && (
+                                    <ul id={childListId} className="space-y-0.5">
+                                        {children.map((child) => {
+                                            const active = isNavigationActive(pathname, child.href);
+                                            return (
+                                                <li key={child.href}>
+                                                    <Link href={child.href} aria-current={active ? "page" : undefined} className={rowClass(active)}>
+                                                        <NavIcon name={child.icon} className="h-5 w-5 shrink-0" />
+                                                        <span>{t(child.label)}</span>
+                                                    </Link>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </div>
+                        );
+                    })}
 
                     <div className="border-t border-hairline pt-4">
                         <button

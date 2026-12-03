@@ -2582,6 +2582,10 @@ export const dutch: Record<TranslationKey, string> = {
     "Party mode is on": "Feestmodus staat aan",
     "Choose something to listen to": "Kies iets om te luisteren",
     "Your music": "Jouw muziek",
+    "Show Library pages": "Bibliotheekpagina's tonen",
+    "Hide Library pages": "Bibliotheekpagina's verbergen",
+    "Show Discover pages": "Ontdekpagina's tonen",
+    "Hide Discover pages": "Ontdekpagina's verbergen",
 };
 
 /**

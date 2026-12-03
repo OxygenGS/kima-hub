@@ -2557,4 +2557,8 @@ export const english = {
     "Party mode is on": "Party mode is on",
     "Choose something to listen to": "Choose something to listen to",
     "Your music": "Your music",
+    "Show Library pages": "Show Library pages",
+    "Hide Library pages": "Hide Library pages",
+    "Show Discover pages": "Show Discover pages",
+    "Hide Discover pages": "Hide Discover pages",
 } as const;

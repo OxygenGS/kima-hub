@@ -44,6 +44,7 @@ import { BottomNavigation } from "@/components/layout/BottomNavigation";
 import { MobileSidebar } from "@/components/layout/MobileSidebar";
 import { activeAreaFor, areaCurrent, getArea } from "@/lib/navigation";
 import { LAYOUT_PREFERENCES_KEY, readLayoutPreferences } from "@/lib/layout-preferences";
+import { NAV_EXPANSION_KEY } from "@/lib/nav-expansion";
 import { OPEN_COMMAND_PALETTE_EVENT, FOCUS_SEARCH_EVENT } from "@/lib/command-palette-trigger";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -89,6 +90,61 @@ describe("desktop sidebar", () => {
 
         state.pathname = "/album/a1"; render(<Sidebar />);
         expect(areaLink("/collection")!.getAttribute("aria-current")).toBe("page");
+        expect(areaLink("/flow")).toBeNull();
+    });
+
+    it("opens and closes an area's pages with a chevron and remembers the choice", () => {
+        state.pathname = "/"; render(<Sidebar />);
+        const toggle = (area: string) => host.querySelector(`[data-nav-toggle="${area}"]`) as HTMLButtonElement;
+        // Only areas with sub-pages get a chevron; Home and Studio do not.
+        expect(host.querySelectorAll("nav [data-nav-toggle]")).toHaveLength(2);
+        expect(toggle("home")).toBeNull();
+        expect(toggle("studio")).toBeNull();
+        expect(host.querySelector('a[href="/studio"]')!.textContent).toContain("New");
+
+        // Inactive areas start closed; the chevron is a button, not a link.
+        const library = toggle("library");
+        expect(library.tagName).toBe("BUTTON");
+        expect(library.getAttribute("aria-expanded")).toBe("false");
+        expect(library.getAttribute("aria-label")).toBe("Show Library pages");
+        expect(library.getAttribute("aria-controls")).toBe("nav-children-library");
+        expect(areaLink("/queue")).toBeNull();
+
+        act(() => library.click());
+        expect(state.push).not.toHaveBeenCalled();
+        expect(library.getAttribute("aria-expanded")).toBe("true");
+        expect(library.getAttribute("aria-label")).toBe("Hide Library pages");
+        const list = host.querySelector("#nav-children-library")!;
+        expect(Array.from(list.querySelectorAll("a")).map((a) => a.getAttribute("href")))
+            .toEqual(["/playlists", "/queue", "/podcasts", "/downloads", "/stats"]);
+        expect(JSON.parse(localStorage.getItem(NAV_EXPANSION_KEY)!)).toEqual({ library: true });
+        // The area row itself stays a link to the hub.
+        expect(areaLink("/collection")!.tagName).toBe("A");
+
+        // The active area starts open, and can be closed.
+        state.pathname = "/flow"; render(<Sidebar />);
+        const discover = toggle("discover");
+        expect(discover.getAttribute("aria-expanded")).toBe("true");
+        expect(areaLink("/flow")!.getAttribute("aria-current")).toBe("page");
+        act(() => discover.click());
+        expect(discover.getAttribute("aria-expanded")).toBe("false");
+        expect(areaLink("/flow")).toBeNull();
+        expect(areaLink("/discover")!.getAttribute("aria-current")).toBe("true");
+
+        // Choices survive a remount.
+        act(() => root.unmount());
+        root = createRoot(host);
+        render(<Sidebar />);
+        expect(toggle("discover").getAttribute("aria-expanded")).toBe("false");
+        expect(toggle("library").getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("shows no chevrons in the collapsed rail", () => {
+        localStorage.setItem(LAYOUT_PREFERENCES_KEY, JSON.stringify({ sidebarCollapsed: true }));
+        localStorage.setItem(NAV_EXPANSION_KEY, JSON.stringify({ library: true }));
+        state.pathname = "/flow"; render(<Sidebar />);
+        expect(host.querySelector("[data-nav-toggle]")).toBeNull();
+        expect(areaLink("/queue")).toBeNull();
         expect(areaLink("/flow")).toBeNull();
     });
 
@@ -151,6 +207,21 @@ describe("mobile navigation", () => {
         expect(host.querySelector('a[href="/audiobooks"]')).toBeNull();
         render(<MobileSidebar isOpen onClose={vi.fn()} audiobookshelfEnabled />);
         expect(host.querySelector('a[href="/audiobooks"]')).not.toBeNull();
+    });
+
+    it("folds each menu group with a 44px chevron", () => {
+        render(<MobileSidebar isOpen onClose={vi.fn()} />);
+        const toggle = host.querySelector('[data-nav-toggle="discover"]') as HTMLButtonElement;
+        expect(toggle.className).toContain("h-11");
+        expect(toggle.className).toContain("w-11");
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        expect(toggle.getAttribute("aria-label")).toBe("Hide Discover pages");
+        act(() => toggle.click());
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        expect(host.querySelector('a[href="/flow"]')).toBeNull();
+        expect(host.querySelector('a[href="/discover"]')).not.toBeNull();
+        expect(host.querySelector('a[href="/queue"]')).not.toBeNull();
+        expect(JSON.parse(localStorage.getItem(NAV_EXPANSION_KEY)!)).toEqual({ discover: false });
     });
 });
 
