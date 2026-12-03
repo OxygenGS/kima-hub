@@ -1,47 +1,59 @@
 <div align="center">
 
-<img src="assets/readme-header.svg" alt="Kima Hub — OxygenGS fork. Your music. Your space." width="100%" />
+<img src="assets/readme-header.svg" alt="Kima Hub — Your music. Your space." width="100%" />
 
-# Kima Hub
+<h3>Your music. Your space. Your server.</h3>
 
-**Your music. Your space. Your server.**
+A self-hosted music experience that combines your own library with intelligent discovery,<br />
+a calm dark interface, flexible playback and practical tools for managing music.<br />
+Run it on your own infrastructure, connect the services you choose, and keep control of your collection.
 
-A self-hosted music experience that combines your own library with intelligent discovery, a polished dark interface, flexible playback and practical tools for managing music. Run it on your own infrastructure, connect the services you choose, and keep control of your collection.
+<br />
 
-[![Stable release](https://img.shields.io/badge/stable-v1.32.0-ffb000?style=flat-square)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0)
-[![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=flat-square&logo=docker&logoColor=white)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
-[![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-41434f?style=flat-square)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
-[![Languages](https://img.shields.io/badge/UI-English%20%2B%20Dutch-8150a1?style=flat-square)](docs/internationalization.md)
-[![License](https://img.shields.io/badge/license-GPL--3.0-555?style=flat-square)](LICENSE)
+[![Stable release](https://img.shields.io/badge/stable-v1.32.0-fca200?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0)
+[![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=for-the-badge&logo=docker&logoColor=white&labelColor=161618)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
+[![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-6b6b74?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
+[![Languages](https://img.shields.io/badge/UI-English%20%2B%20Dutch-8150a1?style=for-the-badge&labelColor=161618)](docs/internationalization.md)
+[![License](https://img.shields.io/badge/license-GPL--3.0-555?style=for-the-badge&labelColor=161618)](LICENSE)
 
-**[What's new](#whats-new-in-v1320) · [Quick start](#quick-start) · [Experience](#the-experience) · [Features](#features) · [Integrations](#integrations) · [Documentation](#documentation)**
+**[What's new](#whats-new-in-v1320) · [Quick start](#quick-start) · [Tour](#a-tour-of-kima) · [Features](#features) · [Integrations](#integrations) · [Security](#security-and-release-quality) · [Docs](#documentation)**
 
-<img src="assets/screenshots/desktop-home.png" alt="Kima Hub dashboard with personal listening and discovery sections" width="100%" />
+<br />
 
-<sub>Home — your library, listening and discoveries together</sub>
+<img src="assets/screenshots/desktop-home.png" alt="Kima Hub Home: a greeting, shortcuts to albums, tracks, Vibe Map and radio, and the floating player playing a track" width="100%" />
+
+<sub>Home — your library, listening and discoveries together, with the floating player docked below</sub>
 
 </div>
 
 > [!NOTE]
 > **This is an independent community fork.** OxygenGS Kima Hub builds on [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub) but is not an official upstream release, and its version numbers follow their own line. The fork publishes its own image, `ghcr.io/oxygengs/kima-hub`. Moving an existing upstream installation to it is a deliberate switch: follow [safe updates](docs/safe-aio-updates.md) with a verified cold backup first.
 
----
-
 ## What's new in v1.32.0
 
 [**v1.32.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) Released on **3 December 2026** for native Linux AMD64 and ARM64. The redesign continues.
 
-| New in v1.32.0 | What it means for you |
-| :--- | :--- |
-| **Settings, redesigned** | An overview with a tile per group, a settings menu that looks like the main navigation with a search box, and every section on a clean card with the same fields, buttons and switches as the rest of the app. One section picker on phones. |
-| **Expandable menus** | Arrows next to Library and Discover in the sidebar show or hide their pages without leaving the page you are on. Your choice is remembered. |
+<table>
+<tr>
+<td width="58%"><img src="assets/screenshots/desktop-settings.png" alt="The redesigned Settings overview: a tile per group and a settings menu with a search box" width="100%" /></td>
+<td width="42%">
+
+**Settings, redesigned**<br />
+An overview with a tile per group, a settings menu that looks like the main navigation with a search box, and every section on a clean card with the same fields, buttons and switches as the rest of the app. One section picker on phones.
+
+**Expandable menus**<br />
+Arrows next to Library and Discover in the sidebar show or hide their pages without leaving the page you are on. Your choice is remembered.
+
+</td>
+</tr>
+</table>
 
 Frontend-only: no database migration. As always, keep a cold `/data` backup before updating.
 
 [All v1.32.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
 
 <details>
-<summary>Earlier in v1.31: a new look, Studio, quick search and a new player</summary>
+<summary><b>Earlier in v1.31: a new look, Studio, quick search and a new player</b></summary>
 
 [v1.31.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) introduced the calm dark design in your Branding color, simpler navigation (Home, Library, Discover, Studio), the ⌘K command palette, the Studio area and the floating player with Now Playing tabs. [v1.30.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.30.0) made playback smoother, the library faster and server-side downloads safer.
 
@@ -52,14 +64,6 @@ Frontend-only: no database migration. As always, keep a cold `/data` backup befo
 **Current stable release:** [v1.32.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0)
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.32.0`
-
-
-
-
-
-
-
-
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
@@ -114,7 +118,53 @@ Do not use `docker compose down -v` to update an existing installation. Revertin
 
 [Read the complete backup, upgrade and rollback procedure](docs/safe-aio-updates.md).
 
-## The experience
+## A tour of Kima
+
+Four clear areas — **Home, Library, Discover and Studio** — on desktop and phones, in a calm near-black design where every accent follows the color you choose in [Branding](docs/instance-branding.md) settings.
+
+<sub>The screenshots below use an invented demo library: every artist, album and track name is fictional and all artwork is generated.</sub>
+
+### Studio — make it your sound
+
+Sound Lab, Auto DJ transitions, DJ Studio and Party mode together in one place instead of hidden in menus.
+
+<img src="assets/screenshots/desktop-studio.png" alt="Studio: Sound Lab with the Warm preset and three-band equalizer, Transitions set to Auto DJ, Party mode and DJ Studio" width="100%" />
+
+| Studio tile | What it does |
+| :--- | :--- |
+| **Sound Lab** | Three-band EQ with Flat, Bass, Voice, Warm and Custom presets, plus night compression, in an experimental desktop audio chain. |
+| **Transitions** | Crossfade Off, 2, 4, 6 or 8 seconds, or **Auto DJ**: a fade length per song from Kima's measured intro and outro, silence skipped, tempo and pitch never changed. Optional beat-guided overlap. |
+| **DJ Studio** | Prepare a set from your queue by tempo, key and energy. Review it first, then play. |
+| **Party mode** | Guests scan a QR code and request songs from your library on their phone. Music only plays on your device; guests never stream audio. |
+
+[DJ Studio and Sound Lab](docs/using-kima.md#dj-studio-and-sound-lab-v1280) · [Auto DJ](docs/using-kima.md#auto-dj-crossfades-v1290) · [Party mode](docs/using-kima.md#party-mode-v1290)
+
+### Now Playing and the floating player
+
+A floating player with quick Studio buttons follows you through the app. Expand it into **Now Playing** with **Queue, Lyrics, Sound and DJ** tabs. Phones get a smaller mini player.
+
+<img src="assets/screenshots/desktop-now-playing.png" alt="Now Playing: large artwork, transport controls and the Queue tab with the songs coming up next" width="100%" />
+
+### Find anything with ⌘K
+
+Press **⌘K** or **Ctrl+K** (or **/**) anywhere to find music or start an action such as Party mode.
+
+<img src="assets/screenshots/desktop-command-palette.png" alt="Command palette with actions, matching albums, tracks and playlists, and settings shortcuts" width="100%" />
+
+### Your library, beautifully organized
+
+Explore artists, albums, tracks, personal collections and playlists without losing ownership of your files. Search your local library and discover music beyond it. Review listening statistics, recently added albums, favorites and personalized recommendations.
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="assets/screenshots/desktop-library.png" alt="Collection with album artwork in a grid" width="100%" /><br /><sub>Your collection</sub></td>
+<td width="50%" align="center"><img src="assets/screenshots/desktop-album.png" alt="Album page with artwork, play controls and the track list" width="100%" /><br /><sub>Album detail and tracks</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="assets/screenshots/desktop-artist.png" alt="Artist page with play, shuffle, artist radio and popular tracks" width="100%" /><br /><sub>Artist pages</sub></td>
+<td width="50%" align="center"><img src="assets/screenshots/desktop-mood-mixer.png" alt="Mood Mixer with upbeat, energetic, calm, melancholic and intense moods" width="100%" /><br /><sub>Mood Mixer — shape your session</sub></td>
+</tr>
+</table>
 
 ### Discover your next favorite
 
@@ -132,40 +182,13 @@ Flow never starts playback merely because the server suggests a mix. Continuous 
 
 For deeper exploration, the original **3D Vibe Map** remains available. Use Match Vibe, Similar, Song Path and Blend to find connections between tracks or shape a listening journey.
 
-<table>
-<tr>
-<td width="50%" align="center"><img src="assets/screenshots/vibe-map.png" alt="Interactive 3D Vibe Map" width="100%"/><sub>Vibe Map — explore audio similarity</sub></td>
-<td width="50%" align="center"><img src="assets/screenshots/mood-mixer.png" alt="Mood Mixer interface" width="100%"/><sub>Mood Mixer — shape your session</sub></td>
-</tr>
-</table>
+<img src="assets/screenshots/desktop-vibe.png" alt="The 3D Vibe Map: tracks shown as stars grouped by mood, with Song Path and Blend tools" width="100%" />
 
 [Explore Flow and Vibe](docs/using-kima.md#kima-flow-v1260)
-
-### Your library, beautifully organized
-
-Explore artists, albums, tracks, personal collections and playlists without losing ownership of your files. Search your local library and discover music beyond it. Review listening statistics, recently added albums, favorites and personalized recommendations.
-
-<table>
-<tr>
-<td width="50%" align="center"><img src="assets/screenshots/desktop-library.png" alt="Desktop music library" width="100%"/><sub>Browse your library</sub></td>
-<td width="50%" align="center"><img src="assets/screenshots/desktop-artist.png" alt="Artist page with discography" width="100%"/><sub>Artist discography</sub></td>
-</tr>
-<tr>
-<td width="50%" align="center"><img src="assets/screenshots/desktop-album.png" alt="Album track listing" width="100%"/><sub>Album detail and tracks</sub></td>
-<td width="50%" align="center"><img src="assets/screenshots/desktop-collection.png" alt="Personal music collection" width="100%"/><sub>Your collection</sub></td>
-</tr>
-</table>
 
 ### Podcasts and audiobooks
 
 Subscribe to podcasts, resume episodes and connect your Audiobookshelf library. Audiobook playback saves your listening position back to Audiobookshelf and supports the adjustable playback speed introduced in v1.27.0.
-
-<table>
-<tr>
-<td width="50%" align="center"><img src="assets/screenshots/desktop-podcasts.png" alt="Podcast browsing interface" width="100%"/><sub>Podcasts</sub></td>
-<td width="50%" align="center"><img src="assets/screenshots/desktop-audiobooks.png" alt="Audiobook browsing interface" width="100%"/><sub>Audiobooks</sub></td>
-</tr>
-</table>
 
 ### Desktop, mobile and TV
 
@@ -173,18 +196,16 @@ Use responsive desktop and mobile layouts, install Kima as a PWA through a compa
 
 <table>
 <tr>
-<td width="33%" align="center"><img src="assets/screenshots/mobile-home.png" alt="Mobile home" width="100%"/></td>
-<td width="33%" align="center"><img src="assets/screenshots/mobile-player.png" alt="Mobile full-screen player" width="100%"/></td>
-<td width="33%" align="center"><img src="assets/screenshots/mobile-library.png" alt="Mobile music library" width="100%"/></td>
+<td width="33%" align="center"><img src="assets/screenshots/mobile-home.png" alt="Phone: Home with the mini player and the tab bar" width="100%" /></td>
+<td width="33%" align="center"><img src="assets/screenshots/mobile-now-playing.png" alt="Phone: Now Playing with Queue, Lyrics, Sound and Auto DJ" width="100%" /></td>
+<td width="33%" align="center"><img src="assets/screenshots/mobile-studio.png" alt="Phone: Studio with Sound Lab" width="100%" /></td>
 </tr>
-<tr><td align="center"><sub>Home</sub></td><td align="center"><sub>Player</sub></td><td align="center"><sub>Library</sub></td></tr>
+<tr><td align="center"><sub>Home and mini player</sub></td><td align="center"><sub>Now Playing</sub></td><td align="center"><sub>Studio</sub></td></tr>
 </table>
 
 **Kima Connect** discovers active Kima browsers belonging to the same account. Use remote playback controls or offer a queue handoff; the receiving browser must explicitly choose **Play here**. Kima Connect is not synchronized multiroom audio or remote control of third-party OpenSubsonic clients.
 
 [Kima Connect guide](docs/kima-connect.md) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
-
-Repository screenshots illustrate existing product features and may not reflect every detail of the current release.
 
 ## Features
 
@@ -204,11 +225,6 @@ Repository screenshots illustrate existing product features and may not reflect 
 ### Settings Studio
 
 Settings are organized into **Personal, Appearance, Downloads & Services, Music Library, and Administration**. Find settings through desktop navigation search or mobile category selection. Only authorized administrators can change server-wide settings and integrations.
-
-<div align="center">
-<img src="assets/settings-studio-showcase.svg" alt="Illustration of Settings Studio with grouped categories and focused panels" width="100%" />
-<sub>Settings Studio — illustrated interface overview</sub>
-</div>
 
 [Settings Studio and configuration](docs/configuration.md) · [Appearance preferences](docs/using-kima.md#appearance-preferences-v1270) · [User permissions](docs/user-permissions.md)
 
@@ -276,6 +292,8 @@ Licensed under [GNU GPL v3.0](LICENSE). Original contributions and third-party c
 ---
 
 <div align="center">
+
+<img src="assets/kima-mark.svg" alt="Kima" width="56" />
 
 **Your music. Your space. Your server.**
 

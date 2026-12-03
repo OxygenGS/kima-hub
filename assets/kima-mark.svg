@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 274 274" role="img" aria-labelledby="t">
+<title id="t">Kima</title>
+<defs>
+<linearGradient id="kima" x1="0" y1="0" x2="0" y2="274" gradientUnits="userSpaceOnUse">
+<stop offset=".02" stop-color="#fca506"/><stop offset=".17" stop-color="#fdb530"/><stop offset=".31" stop-color="#f69472"/>
+<stop offset=".46" stop-color="#cd45aa"/><stop offset=".61" stop-color="#7731d2"/><stop offset=".76" stop-color="#234ed9"/>
+<stop offset=".91" stop-color="#0583cd"/><stop offset=".98" stop-color="#0191c9"/>
+</linearGradient>
+</defs>
+<g fill="url(#kima)">
+<rect x="122" y="1" width="29" height="272" rx="14.5"/>
+<rect x="64" y="45" width="28" height="181" rx="14"/>
+<rect x="10" y="132" width="82" height="22" rx="11"/>
+<path d="M64 120V132H52A12 12 0 0 0 64 120Z"/>
+<path d="M64 166V154H52A12 12 0 0 1 64 166Z"/>
+<rect x="184" y="76" width="28" height="135" rx="14"/>
+<rect x="219" y="132" width="44" height="23" rx="11.5"/>
+<path d="M205 126H212C212 137 217 142 226 142V156H205Z"/>
+<path d="M212 155H228A16 16 0 0 0 212 171Z"/>
+</g>
+</svg>
