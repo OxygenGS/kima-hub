@@ -5,7 +5,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Toggle } from "@/components/ui/Toggle";
 import { Chip } from "@/components/ui/Chip";
 import { Surface } from "@/components/ui/Surface";
-import { AmbientGlow } from "@/components/ui/AmbientGlow";
+import { AmbientGlow, glowBackground } from "@/components/ui/AmbientGlow";
 import { updateLayoutPreferences, readLayoutPreferences, LAYOUT_PREFERENCES_KEY } from "@/lib/layout-preferences";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -75,10 +75,30 @@ describe("design primitives", () => {
         expect(host.querySelector("[data-ambient-glow]")).toBeNull();
     });
 
+    it("AmbientGlow renders the chosen effect and optional grain without filters", () => {
+        updateLayoutPreferences({ ambientGlow: 20, glowStyle: "aurora", grain: true });
+        act(() => root.render(<AmbientGlow color="#336699" />));
+        const glow = host.querySelector("[data-ambient-glow]") as HTMLElement;
+        expect(glow.getAttribute("data-glow-style")).toBe("aurora");
+        expect(host.querySelector("[data-ambient-grain]")).not.toBeNull();
+        expect(glow.style.filter).toBe("");
+        expect(glowBackground("aurora", "#336699", "50% 0%").match(/radial-gradient/g)).toHaveLength(2);
+        expect(glowBackground("wash", "#336699", "50% 0%")).toMatch(/^linear-gradient/);
+
+        act(() => updateLayoutPreferences({ ambientGlow: 0 }));
+        expect(host.querySelector("[data-ambient-glow]")).toBeNull();
+        expect(host.querySelector("[data-ambient-grain]")).not.toBeNull();
+        act(() => updateLayoutPreferences({ grain: false, glowStyle: "soft", ambientGlow: 14 }));
+    });
+
     it("clamps stored glow strength and ignores corrupt layout preferences", () => {
         updateLayoutPreferences({ ambientGlow: 400 });
         expect(readLayoutPreferences().ambientGlow).toBe(40);
         localStorage.setItem(LAYOUT_PREFERENCES_KEY, JSON.stringify({ sidebarCollapsed: "yes", ambientGlow: "loud" }));
-        expect(readLayoutPreferences()).toEqual({ sidebarCollapsed: false, ambientGlow: 14 });
+        expect(readLayoutPreferences()).toEqual({
+            sidebarCollapsed: false, ambientGlow: 14, glowSource: "cover", glowColor: "#7c5cff", glowStyle: "soft", grain: false,
+        });
+        localStorage.setItem(LAYOUT_PREFERENCES_KEY, JSON.stringify({ glowSource: "disco", glowColor: "red;}", glowStyle: "aurora", grain: true }));
+        expect(readLayoutPreferences()).toMatchObject({ glowSource: "cover", glowColor: "#7c5cff", glowStyle: "aurora", grain: true });
     });
 });

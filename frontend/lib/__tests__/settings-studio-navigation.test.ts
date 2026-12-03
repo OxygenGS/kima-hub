@@ -14,7 +14,7 @@ describe("Settings Studio navigation contract", () => {
         expect(new Set(ids).size).toBe(ids.length);
         expect(ids).toEqual([
             "account", "language", "appearance", "subsonic", "playback", "scrobbling",
-            "branding", "download-preferences", "lidarr", "audiobookshelf",
+            "download-preferences", "lidarr", "audiobookshelf",
             "soulseek", "artwork", "storage", "cache", "library-doctor",
             "smart-download-inbox", "corrupt-tracks", "users",
         ]);
@@ -27,13 +27,14 @@ describe("Settings Studio navigation contract", () => {
         const member = visibleSettingsItems(false);
         const admin = visibleSettingsItems(true);
         expect(member).toHaveLength(6);
-        expect(admin).toHaveLength(18);
+        expect(admin).toHaveLength(17);
         expect(member.every(item => !item.adminOnly)).toBe(true);
         expect(member.map(item => item.id)).not.toContain("users");
         expect(member.map(item => item.id)).not.toContain("lidarr");
         expect(resolveSettingsHash("#users", false)).toBe("overview");
         expect(resolveSettingsHash("#appearance", false)).toBe("appearance");
         expect(resolveSettingsHash("#users", true)).toBe("users");
+        expect(resolveSettingsHash("#branding", true)).toBe("appearance");
         expect(resolveSettingsHash("#enrichment-failures", false)).toBe("overview");
         expect(resolveSettingsHash("#enrichment-failures", true)).toBe("cache");
     });

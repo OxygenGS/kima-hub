@@ -10,10 +10,13 @@ vi.mock("@/lib/i18n/language-context", () => ({
     useLanguage: () => ({ locale: "en", t: (text: string) => text }),
 }));
 
+vi.mock("@/components/layout/NowPlayingGlow", () => ({ NowPlayingGlow: () => <div data-glow /> }));
+
 import { DesktopNavigation } from "@/components/layout/DesktopNavigation";
 import { AppearanceSection } from "@/features/settings/components/sections/AppearanceSection";
 import { UiPreferencesBridge } from "@/components/providers/UiPreferencesBridge";
 import { readUiPreferences, updateUiPreferences } from "../ui-preferences";
+import { readLayoutPreferences } from "../layout-preferences";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -91,5 +94,21 @@ describe("v1.27 per-browser appearance controls", () => {
         expect(readUiPreferences()).toEqual({ textCase: "lowercase", hideBrowse: false });
         mount();
         expect(document.documentElement.dataset.textCase).toBe("lowercase");
+    });
+
+    it("lets a listener choose the glow colour, effect and grain, and hides branding from members", () => {
+        mount();
+        expect(host.querySelector("[data-glow-preview]")).not.toBeNull();
+        expect(host.querySelector("#branding")).toBeNull();
+        const chip = (name: string) => [...host.querySelectorAll("button")].find(b => b.textContent === name)!;
+        act(() => chip("Aurora").click());
+        expect(readLayoutPreferences().glowStyle).toBe("aurora");
+        expect(chip("Aurora").getAttribute("aria-pressed")).toBe("true");
+        expect(host.querySelector('[aria-label="#3b82f6"]')).toBeNull();
+        act(() => chip("My own colour").click());
+        act(() => (host.querySelector('[aria-label="#3b82f6"]') as HTMLButtonElement).click());
+        expect(readLayoutPreferences()).toMatchObject({ glowSource: "custom", glowColor: "#3b82f6" });
+        act(() => (host.querySelector("#ambient-grain") as HTMLElement).click());
+        expect(readLayoutPreferences().grain).toBe(true);
     });
 });
