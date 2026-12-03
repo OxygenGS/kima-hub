@@ -1,5 +1,24 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.34.0 — release preparation (unpublished)
+
+Kima Hub v1.34.0 completes the redesign across the remaining pages. There are no database migrations and no API changes.
+
+### Pages
+- Playlist detail, playlists, browse playlists, playlist import, mix, album, artist, library, Home, podcasts, audiobooks, Discover, Flow, Release Radar, stats, queue and DJ Studio, search and the Soulseek browser, downloads, devices, sync and onboarding use the surface, hairline, radius and Branding tokens; fields and buttons match Settings; hard-coded violet, green and blue accents are removed. Artwork scrims, chart and mood colours stay.
+- `PageHeader` uses the Studio/Settings heading. Plain section headers keep the item count outside the heading's accessible name.
+
+### Fixes
+- TV layout: one helper decides the active tab for the highlight, initial focus and Back; detail pages map to their tab and Back no longer jumps to Home.
+- About 110 inline Dutch/English strings moved to translation keys.
+- The unused `MiniPlayer` component is removed.
+
+### Tests
+- Vitest now runs every unit test under `app/`, `components/` and `features/` as well (20 files, 106 tests that previously never ran).
+
+### Upgrade
+- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.33.0 — released 2026-12-03
 
 Kima Hub v1.33.0 continues the redesign. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.33.0` for native AMD64 and ARM64.

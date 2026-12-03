@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.34.0
+    {
+        "version": "1.34.0",
+        "title": "Kima Hub 1.34.0 \u2014 Every page in the new look",
+        "summary": "The redesign now reaches every page: playlists, albums, artists, podcasts, audiobooks, Discover, stats, queue and search share one calm style.",
+        "date": "2026-12-03",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.134.pages",
+                "title": "Every page in the new design",
+                "summary": "One calm style across the whole app, tinted by your Branding colour.",
+                "body": "Playlists, albums, artists, your library, Home, podcasts, audiobooks, Discover, Flow, Release Radar, stats, the queue with DJ Studio, search, downloads and devices now use the same dark surfaces, thin borders, rounded shapes, fields and buttons as Studio and Settings. Page headings follow the same layout, and the accent colour everywhere comes from your Branding settings instead of fixed purple, green or blue accents. Nothing changes in how the pages work.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.134.polish",
+                "title": "TV navigation and translations",
+                "summary": "The right TV tab stays selected on detail pages, and more text is translated.",
+                "body": "In the TV layout, playlist, album and artist pages now keep the matching tab selected, and Back returns to that tab instead of Home. About 110 remaining texts, including the Sound Lab panel, the Kima Connect transfer prompt, DJ Studio, the queue and Flow, now come from the English and Dutch translations.",
+                "links": [
+                    {
+                        "label": "Open Discover",
+                        "href": "/discover"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.33.0
     {
         "version": "1.33.0",
