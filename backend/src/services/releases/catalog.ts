@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.33.0
+    {
+        "version": "1.33.0",
+        "title": "Kima Hub 1.33.0 \u2014 Make the glow yours",
+        "summary": "Appearance and Branding on one page, with a choice of glow colour, glow effect and an optional film grain.",
+        "date": "2026-12-03",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.133.appearance",
+                "title": "Appearance and Branding on one page",
+                "summary": "Every visual choice now lives under Settings > Appearance, with a live preview.",
+                "body": "Appearance now starts with a live preview, followed by the ambient glow, text capitalization and the Browse shortcut. Administrators find the installation branding (name, colours, logo and icon) further down the same page, so Branding is no longer a separate menu item. Old links to the Branding section open the new page.",
+                "links": [
+                    {
+                        "label": "Open Appearance",
+                        "href": "/settings#appearance"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.133.glow",
+                "title": "Choose the glow colour and effect",
+                "summary": "Follow the cover, use the accent colour or pick your own, in four effects.",
+                "body": "The ambient glow can follow the cover of what is playing, use the accent colour, or use a colour of your own from seven calm presets or any colour you pick. Choose between Soft, Spotlight, Aurora (two blended tones) and Wash, and add an optional film grain. The glow stays a static gradient without blur or animation, and the choices are saved in this browser.",
+                "links": [
+                    {
+                        "label": "Try the glow",
+                        "href": "/settings#appearance"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.32.0
     {
         "version": "1.32.0",

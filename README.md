@@ -35,7 +35,7 @@ Run it on your own infrastructure, connect the services you choose, and keep con
 
 <table>
 <tr>
-<td width="58%"><img src="assets/screenshots/desktop-settings.png" alt="The redesigned Settings overview: a tile per group and a settings menu with a search box" width="100%" /></td>
+<td width="58%"><img src="assets/screenshots/desktop-settings.png" alt="Settings, Appearance: a live glow preview with glow strength, colour and effect controls" width="100%" /></td>
 <td width="42%">
 
 **Settings, redesigned**<br />
@@ -64,6 +64,8 @@ Frontend-only: no database migration. As always, keep a cold `/data` backup befo
 **Current stable release:** [v1.32.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0)
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.32.0`
+
+**Unpublished release candidate:** [v1.33.0](CHANGELOG.md) — one Appearance page with glow colour, effects and film grain, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.32.0.
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 

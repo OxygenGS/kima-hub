@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.32.0`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.32.0`\n\n**Unpublished release candidate:** [v1.33.0](CHANGELOG.md) — one Appearance page with glow colour, effects and film grain, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.32.0.\n"
+  }
+]
