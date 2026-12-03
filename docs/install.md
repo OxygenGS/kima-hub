@@ -1,8 +1,8 @@
 # Install OxygenGS Kima Hub
 
-**Current version:** [v1.33.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.33.0) — published 3 December 2026, with one Appearance page (including Branding) and a choice of glow colour, effect and film grain. v1.32.0 redesigned the Settings area and added expandable Library and Discover menus. v1.31.0 introduced the redesign with Branding-colored design, simpler navigation, a command palette, the Studio area and a new player. v1.30.0 was a quality release with smoother playback, faster library pages, security hardening and fixes. v1.29.0 added Auto DJ crossfades, volume leveling, Artwork Studio, smart playlists and party mode. v1.28.0 (1 December 2026) This release adds Playlist Studio (private copies, custom covers, server-side search and pagination), DJ Studio set preparation with measured cues, the experimental desktop Sound Lab and optional crossfades. Flow, Music DNA and Kima Connect remain available.
+**Current version:** [v1.34.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.0) — published 3 December 2026, bringing every page into the new design. v1.33.0 added one Appearance page (including Branding) and a choice of glow colour, effect and film grain. v1.32.0 redesigned the Settings area and added expandable Library and Discover menus. v1.31.0 introduced the redesign with Branding-colored design, simpler navigation, a command palette, the Studio area and a new player. v1.30.0 was a quality release with smoother playback, faster library pages, security hardening and fixes. v1.29.0 added Auto DJ crossfades, volume leveling, Artwork Studio, smart playlists and party mode. v1.28.0 (1 December 2026) This release adds Playlist Studio (private copies, custom covers, server-side search and pagination), DJ Studio set preparation with measured cues, the experimental desktop Sound Lab and optional crossfades. Flow, Music DNA and Kima Connect remain available.
 
-The published all-in-one image is `ghcr.io/oxygengs/kima-hub:v1.33.0` for **linux/amd64** and **linux/arm64**. The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47134711116), [explicit release approval](https://github.com/OxygenGS/kima-hub/actions/runs/47138720340) and [native Docker publisher](https://github.com/OxygenGS/kima-hub/actions/runs/47138794110) succeeded. Publication does not upgrade running installations automatically, and `:latest` is not automatically promoted.
+The published all-in-one image is `ghcr.io/oxygengs/kima-hub:v1.34.0` for **linux/amd64** and **linux/arm64**. The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47187075631), [explicit release approval](https://github.com/OxygenGS/kima-hub/actions/runs/47189735946) and [native Docker publisher](https://github.com/OxygenGS/kima-hub/actions/runs/47189780474) succeeded. Publication does not upgrade running installations automatically, and `:latest` is not automatically promoted.
 
 **Existing installations:** Keep the original Compose/Dockge project, explicit image pin, music/download mounts and persistent `/data` volume. v1.29.0 adds smart-playlist columns and party tables; v1.28.0 added two additive tables (custom playlist covers and DJ cue profiles); v1.26.0 added an additive Music DNA Prisma database migration. Stop data writers, make a **complete cold backup** of `/data` and verify a restore into a separate volume before upgrading. Reverting the Docker image does not reverse a database migration. [Safe update and recovery](safe-aio-updates.md).
 
@@ -19,7 +19,7 @@ docker run -d \
   -v /absolute/path/to/music:/music \
   -v kima_data:/data \
   --restart unless-stopped \
-  ghcr.io/oxygengs/kima-hub:v1.33.0
+  ghcr.io/oxygengs/kima-hub:v1.34.0
 ```
 
 Open `http://localhost:3030` on the Docker host, finish setup and create the administrator account. If connecting from a different computer, use your server's appropriate address.
@@ -34,14 +34,14 @@ Open `http://localhost:3030` on the Docker host, finish setup and create the adm
 
 ### Docker Compose / Dockge
 
-Use the repository's [production Compose file](../docker-compose.prod.yml) for the all-in-one stack. The [server Compose file](../docker-compose.server.yml) includes optional download-management companions; review its extra services and additional music/download mounts before deploying. **The optional full-stack example adds separate download services.** Its default Kima image is the published, versioned v1.33.0 release. Explicitly pin `VERSION` to your chosen version. It also requires an explicit existing `MUSIC_PATH` for Kima. Review the extra download-service mounts separately before using it. Existing installations should preserve their own pinned tag until their backup/restore is verified.
+Use the repository's [production Compose file](../docker-compose.prod.yml) for the all-in-one stack. The [server Compose file](../docker-compose.server.yml) includes optional download-management companions; review its extra services and additional music/download mounts before deploying. **The optional full-stack example adds separate download services.** Its default Kima image is the published, versioned v1.34.0 release. Explicitly pin `VERSION` to your chosen version. It also requires an explicit existing `MUSIC_PATH` for Kima. Review the extra download-service mounts separately before using it. Existing installations should preserve their own pinned tag until their backup/restore is verified.
 
-For a **new** production Compose installation, explicitly set `VERSION=v1.33.0` for the current published stable image. Compose uses a versioned fallback (never `:latest`). Set `MUSIC_PATH` to an existing **absolute path** to the intended music filesystem; Compose rejects a missing setting and does **not** create a missing host folder. For a NAS/DAS, independently confirm the correct disk or share is mounted: an existing but empty directory is not proof of storage identity.
+For a **new** production Compose installation, explicitly set `VERSION=v1.34.0` for the current published stable image. Compose uses a versioned fallback (never `:latest`). Set `MUSIC_PATH` to an existing **absolute path** to the intended music filesystem; Compose rejects a missing setting and does **not** create a missing host folder. For a NAS/DAS, independently confirm the correct disk or share is mounted: an existing but empty directory is not proof of storage identity.
 
 For an **existing** installation, continue pinning its exact image tag in `VERSION`, and preserve its Compose project name, `/data` and `/music` mounts. Do not let a changed example version trigger an upgrade before backup and restore validation:
 
 ```bash
-MUSIC_PATH=/absolute/path/to/music VERSION=v1.33.0 docker compose -f docker-compose.prod.yml up -d
+MUSIC_PATH=/absolute/path/to/music VERSION=v1.34.0 docker compose -f docker-compose.prod.yml up -d
 ```
 
 Minimal standalone Compose example:
@@ -49,7 +49,7 @@ Minimal standalone Compose example:
 ```yaml
 services:
   kima:
-    image: ghcr.io/oxygengs/kima-hub:v1.33.0
+    image: ghcr.io/oxygengs/kima-hub:v1.34.0
     ports:
       - "3030:3030"
     volumes:
@@ -72,10 +72,10 @@ For source development use [development.md](development.md); the general `docker
 1. Privately record the running image version, deployment configuration, Compose project name and volume mounts. Never post installation-specific values to this repository.
 2. Stop the current stack and make a **cold, complete backup** of its original `/data` volume, including secrets, plus the Compose/environment configuration.
 3. Verify an independent restore into a **different** volume. Keep the pre-upgrade original and backup intact for rollback.
-4. Once the pre-upgrade backup and independent restore are verified, select the published `ghcr.io/oxygengs/kima-hub:v1.33.0` image in the existing deployment without changing its music mount, `/data` volume or Compose project identity. Test with a separate non-production copy where possible.
+4. Once the pre-upgrade backup and independent restore are verified, select the published `ghcr.io/oxygengs/kima-hub:v1.34.0` image in the existing deployment without changing its music mount, `/data` volume or Compose project identity. Test with a separate non-production copy where possible.
 5. After updating, verify accounts, music playback/seek, playlists, user permissions, client authentication and language settings. If rolling back after a migration, restore the independent **pre-upgrade data backup** before starting the older image.
 
-**Database migration note:** v1.33.0, v1.32.0 and v1.31.0 add no migration. v1.30.0 adds three migrations: blank metadata overrides become NULL, Postgres JIT is turned off for the Kima database, and two indexes are added. v1.29.1 adds no migration. v1.29.0 adds two additive migrations (smart-playlist columns and party tables). v1.28.1 and v1.28.2 add no migration. v1.28.0 adds the additive `PlaylistCustomCover` and `TrackDjCue` tables. v1.26.0 added a private Music DNA feedback table. A complete pre-upgrade `/data` backup and verified independent restore are essential. v1.20.0 adds native import cursor, ledger and optional Lidarr-hand-off fields; v1.19.0 added the `DowntifyIntegration` table, and v1.18.0 added the `SpotifyDownloadIntent` and dispatch-claim migrations. Earlier versions also introduced reversible album links and search indexes. When upgrading from before v1.14.0, the earlier PostgreSQL `pg_trgm` extension and three search indexes may still need to be created. Allow disk space and I/O time, particularly with large libraries.
+**Database migration note:** v1.34.0, v1.33.0, v1.32.0 and v1.31.0 add no migration. v1.30.0 adds three migrations: blank metadata overrides become NULL, Postgres JIT is turned off for the Kima database, and two indexes are added. v1.29.1 adds no migration. v1.29.0 adds two additive migrations (smart-playlist columns and party tables). v1.28.1 and v1.28.2 add no migration. v1.28.0 adds the additive `PlaylistCustomCover` and `TrackDjCue` tables. v1.26.0 added a private Music DNA feedback table. A complete pre-upgrade `/data` backup and verified independent restore are essential. v1.20.0 adds native import cursor, ledger and optional Lidarr-hand-off fields; v1.19.0 added the `DowntifyIntegration` table, and v1.18.0 added the `SpotifyDownloadIntent` and dispatch-claim migrations. Earlier versions also introduced reversible album links and search indexes. When upgrading from before v1.14.0, the earlier PostgreSQL `pg_trgm` extension and three search indexes may still need to be created. Allow disk space and I/O time, particularly with large libraries.
 
 Follow the complete [safe all-in-one backup and rollback guide](safe-aio-updates.md). Its named-volume commands apply only to named Docker volumes, not arbitrary host-directory bind mounts. **Never use `docker compose down -v`** when the application data must be retained.
 
@@ -102,10 +102,10 @@ Create a new API key under **Settings → Native Apps** for each client; use the
 
 | Channel | Image | Recommendation |
 | :--- | :--- | :--- |
-| Stable | `ghcr.io/oxygengs/kima-hub:v1.33.0` | Versioned production release; pin a tag or immutable digest. |
+| Stable | `ghcr.io/oxygengs/kima-hub:v1.34.0` | Versioned production release; pin a tag or immutable digest. |
 | Historical test images | Older explicitly pinned `prerelease-…` tags, if retained | Unsupported test artifacts; do not treat as stable. |
 | `:latest` | Not automatically promoted | Avoid for controlled updates. |
 
-The [v1.33.0 native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47134711116), [explicit security approval](https://github.com/OxygenGS/kima-hub/actions/runs/47138720340) and [multi-architecture publication](https://github.com/OxygenGS/kima-hub/actions/runs/47138794110) all succeeded. Residual HIGH and CRITICAL advisories remain; automatic scanner success and explicit approval do not establish that an image is vulnerability-free. See the [image security report](image-security.md) and the exact release's native preflight for risk guidance.
+The [v1.34.0 native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47187075631), [explicit security approval](https://github.com/OxygenGS/kima-hub/actions/runs/47189735946) and [multi-architecture publication](https://github.com/OxygenGS/kima-hub/actions/runs/47189780474) all succeeded. Residual HIGH and CRITICAL advisories remain; automatic scanner success and explicit approval do not establish that an image is vulnerability-free. See the [image security report](image-security.md) and the exact release's native preflight for risk guidance.
 
 [Native preflights](https://github.com/OxygenGS/kima-hub/actions/workflows/v112-native-preflight.yml) · [All releases](https://github.com/OxygenGS/kima-hub/releases) · [GHCR image](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub) · [Safe updates](safe-aio-updates.md)
