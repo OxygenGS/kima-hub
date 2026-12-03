@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.32.0
+    {
+        "version": "1.32.0",
+        "title": "Kima Hub 1.32.0 \u2014 Settings in the new look",
+        "summary": "Settings redesigned to match the rest of the app, and expandable Library and Discover menus in the sidebar.",
+        "date": "2026-12-03",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.132.settings",
+                "title": "Settings in the new design",
+                "summary": "A calmer, clearer Settings page that matches Studio and the player.",
+                "body": "Settings has a new overview with a tile per group, a sidebar that looks like the main navigation with a search box, and every section on its own card with the same fields, buttons and switches as the rest of the app. On phones one section picker replaces the sideways-scrolling row. All settings work exactly as before, and the accent color follows your Branding settings.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.132.nav",
+                "title": "Expandable Library and Discover menus",
+                "summary": "Arrows in the sidebar show and hide the pages under Library and Discover.",
+                "body": "Library and Discover now have an arrow on the right of their sidebar row. Use it to open or close their pages without leaving the current page. The area you are in opens automatically and your choice is remembered in this browser. The mobile menu works the same way.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.31.0
     {
         "version": "1.31.0",

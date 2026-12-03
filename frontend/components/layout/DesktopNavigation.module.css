@@ -10,6 +10,20 @@
 .link:focus-visible, .childLink:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .link[aria-current] { opacity: 1; background: var(--brand-tint-soft); color: var(--color-brand-text); font-weight: 700; }
 .icon { flex-shrink: 0; }
+.item { position: relative; }
+/* Room for the chevron, which sits over the right end of the row so the
+   current-area tint spans both. */
+.link[data-expandable] { padding-right: 44px; }
+.chevron {
+    position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 36px; height: 36px;
+    padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+.chevron:hover { color: var(--text-primary); background: rgb(255 255 255 / .08); }
+.chevron:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 0; }
+.link[aria-current] + .chevron { color: var(--color-brand-text); }
+.chevronIcon { transition: transform 180ms ease; }
+.chevron[aria-expanded="true"] .chevronIcon { transform: rotate(90deg); }
 .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge {
     margin-left: auto; padding: 3px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -30,6 +44,6 @@
 .navigation[data-collapsed] .link { justify-content: center; width: 48px; height: 48px; min-height: 48px; padding: 0; margin-inline: auto; border-radius: 14px; }
 .navigation[data-collapsed] .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media (max-height: 760px) { .link { min-height: 40px; } .childLink { min-height: 32px; } }
-@media (hover: none) { .childLink { min-height: 44px; } }
-@media (prefers-reduced-motion: reduce) { .link, .childLink { transition: none; } }
+@media (max-height: 760px) { .link { min-height: 40px; } .childLink { min-height: 32px; } .chevron { top: 2px; } }
+@media (hover: none) { .childLink { min-height: 44px; } .chevron { top: 0; right: 0; width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .link, .childLink, .chevron, .chevronIcon { transition: none; } }

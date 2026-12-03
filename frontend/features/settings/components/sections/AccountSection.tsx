@@ -2,7 +2,7 @@
 import { useLanguage } from "@/lib/i18n/language-context";
 
 import { useState, useEffect } from "react";
-import { SettingsSection, SettingsRow, SettingsInput } from "../ui";
+import { SettingsSection, SettingsRow, SettingsInput, settingsButtonClass, settingsCodeClass } from "../ui";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import { useTwoFactor } from "../../hooks/useTwoFactor";
@@ -122,7 +122,7 @@ export function AccountSection() {
         <>
             <SettingsSection id="account" title={t("Account")}>
                 <SettingsRow label={t("Signed in as")} description={user?.role === "admin" ? t("Administrator") : t("Member")}>
-                    <span className="text-sm text-white">{user?.username}</span>
+                    <span className="text-sm font-semibold text-[var(--text-primary)]">{user?.username}</span>
                 </SettingsRow>
 
                 <SettingsRow
@@ -131,15 +131,17 @@ export function AccountSection() {
                 >
                     {!showPasswordForm ? (
                         <button
+                            type="button"
                             onClick={() => setShowPasswordForm(true)}
-                            className="text-xs text-brand hover:text-brand-hover transition-colors"
+                            className={settingsButtonClass("secondary")}
                         >
                             {t("Change")}
                         </button>
                     ) : (
                         <button
+                            type="button"
                             onClick={() => setShowPasswordForm(false)}
-                            className="text-xs text-[var(--text-muted)] hover:text-white/70 transition-colors"
+                            className={settingsButtonClass("ghost")}
                         >
                             {t("Cancel")}
                         </button>
@@ -147,7 +149,7 @@ export function AccountSection() {
                 </SettingsRow>
 
                 {showPasswordForm && (
-                    <div className="py-4 space-y-3 border-t border-b border-white/5">
+                    <div className="space-y-3 border-b border-hairline py-4">
                         <SettingsInput
                             type="password"
                             value={currentPassword}
@@ -166,7 +168,7 @@ export function AccountSection() {
                             onChange={setConfirmPassword}
                             placeholder={t("Confirm new password")}
                         />
-                        <div className="inline-flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <Button
                                 variant="primary"
                                 size="sm"
@@ -191,15 +193,17 @@ export function AccountSection() {
                     {!settingUpTwoFactor && !showDisableFlow && (
                         twoFactorEnabled ? (
                             <button
+                                type="button"
                                 onClick={() => setShowDisableFlow(true)}
-                                className="text-xs text-danger-light hover:brightness-125 transition-colors"
+                                className={settingsButtonClass("danger")}
                             >
                                 {t("Disable")}
                             </button>
                         ) : (
                             <button
+                                type="button"
                                 onClick={setup2FA}
-                            className="text-xs text-brand hover:text-brand-hover transition-colors"
+                                className={settingsButtonClass("secondary")}
                             >
                                 {t("Enable")}
                             </button>
@@ -208,14 +212,14 @@ export function AccountSection() {
                 </SettingsRow>
 
                 {settingUpTwoFactor && (
-                    <div className="py-4 space-y-4 border-t border-b border-white/5">
+                    <div className="space-y-4 border-b border-hairline py-4">
                         <p className="text-xs text-[var(--text-muted)]">
                             {t("Scan the QR code with your authenticator app, then enter the code below.")}
                         </p>
 
                         {twoFactorQR && (
                             <div className="flex justify-center">
-                                <div className="bg-white p-3 rounded-lg">
+                                <div className="rounded-control bg-white p-3">
                                     <CachedImage src={twoFactorQR} alt="2FA QR Code" width={160} height={160} className="w-40 h-40" />
                                 </div>
                             </div>
@@ -224,7 +228,7 @@ export function AccountSection() {
                         {twoFactorSecret && (
                             <div className="text-center">
                                 <p className="text-xs text-[var(--text-muted)] mb-1">{t("Manual entry code")}</p>
-                                <code className="text-sm text-white bg-white/5 border border-white/10 px-3 py-1 rounded-lg font-mono">
+                                <code className={settingsCodeClass + " px-3 py-1"}>
                                     {twoFactorSecret}
                                 </code>
                             </div>
@@ -237,7 +241,7 @@ export function AccountSection() {
                             placeholder={t("Enter 6-digit code")}
                         />
 
-                        <div className="inline-flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <Button
                                 variant="primary"
                                 size="sm"
@@ -263,7 +267,7 @@ export function AccountSection() {
                 )}
 
                 {showDisableFlow && (
-                    <div className="py-4 space-y-3 border-t border-b border-white/5">
+                    <div className="space-y-3 border-b border-hairline py-4">
                         <p className="text-xs tabular-nums text-warning">
                             {t("Enter your password and current code to disable 2FA.")}
                         </p>
@@ -279,14 +283,14 @@ export function AccountSection() {
                             onChange={(v) => setDisableToken(v.replace(/\D/g, "").slice(0, 6))}
                             placeholder={t("6-digit code")}
                         />
-                        <div className="inline-flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <Button
                                 variant="danger"
                                 size="sm"
                                 onClick={handleDisable2FA}
                                 disabled={!disablePassword || disableToken.length !== 6}
                             >
-                                Disable 2FA
+                                {t("Disable 2FA")}
                             </Button>
                             <Button
                                 variant="ghost"
@@ -307,14 +311,14 @@ export function AccountSection() {
 
             <Modal isOpen={showRecoveryCodes} onClose={closeRecoveryCodes} title={t("Recovery Codes")}>
                 <div className="space-y-4">
-                    <div className="bg-danger/10 border border-danger/30 rounded-lg p-3">
+                    <div className="rounded-control border border-danger/30 bg-danger/10 p-3">
                         <p className="text-xs text-danger-light">
                             {t("Save these codes! You'll need them if you lose your authenticator.")}
                         </p>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         {recoveryCodes.map((code, i) => (
-                            <code key={i} className="text-sm text-white bg-white/5 border border-white/10 px-3 py-2 rounded-lg font-mono">
+                            <code key={i} className={settingsCodeClass + " px-3 py-2"}>
                                 {code}
                             </code>
                         ))}

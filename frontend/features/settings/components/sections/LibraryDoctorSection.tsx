@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { api, type LibraryDoctorReport, type LibraryDoctorTrackSample } from "@/lib/api";
-import { SettingsSection } from "../ui";
+import { SettingsSection, settingsButtonClass } from "../ui";
 import { LibraryGuardianDuplicatesSection } from "./LibraryGuardianDuplicatesSection";
 
 /**
@@ -41,14 +41,14 @@ export function LibraryDoctorSection() {
     ] : [];
 
     const sampleList = (label: string, items: LibraryDoctorTrackSample[]) => (
-        <details className="rounded-lg border border-white/10 bg-white/[0.02] p-3">
+        <details className="rounded-control border border-hairline bg-white/[0.03] p-3">
             <summary className="cursor-pointer text-sm font-medium text-[var(--text-secondary)]">
                 {label} ({format(items.length)} {t("examples")})
             </summary>
             <ul className="mt-3 space-y-2">
                 {items.map((item) => (
                     <li key={item.id} className="min-w-0 rounded-md bg-white/[0.03] px-3 py-2">
-                        <p className="truncate text-sm text-white">{item.title}</p>
+                        <p className="truncate text-sm text-[var(--text-primary)]">{item.title}</p>
                         <p className="truncate text-xs text-[var(--text-muted)]">
                             {item.artist} · {item.album}
                         </p>
@@ -65,13 +65,13 @@ export function LibraryDoctorSection() {
             title={t("Library Doctor")}
             description={t("Inspect your indexed library for issues without changing your music.")}
         >
-            <div className="space-y-4 rounded-lg border border-white/10 bg-white/[0.02] p-4">
+            <div className="space-y-4 rounded-control border border-hairline bg-white/[0.03] p-4">
                 <div className="flex flex-wrap items-center gap-3">
                     <button
                         type="button"
                         onClick={() => { void inspect(); }}
                         disabled={loading}
-                        className="rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={settingsButtonClass("secondary")}
                     >
                         {loading ? t("Checking library...") : t("Run library check")}
                     </button>
@@ -86,7 +86,7 @@ export function LibraryDoctorSection() {
                 </p>
                 {loading && <p role="status" className="text-xs text-[var(--text-secondary)]">{t("Checking library...")}</p>}
                 {error && (
-                    <p role="alert" className="text-xs text-red-400">
+                    <p role="alert" className="text-xs text-danger-light">
                         {t("Library check failed. Verify the server connection and try again.")}
                     </p>
                 )}
@@ -94,8 +94,8 @@ export function LibraryDoctorSection() {
                     <div aria-live="polite" className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {metrics.map((metric) => (
-                                <div key={metric.label} className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
-                                    <p className="text-2xl font-semibold tabular-nums text-white">{format(metric.value)}</p>
+                                <div key={metric.label} className="rounded-control border border-hairline bg-white/[0.03] p-4">
+                                    <p className="text-2xl font-semibold tabular-nums text-[var(--text-primary)]">{format(metric.value)}</p>
                                     <p className="mt-1 text-xs text-[var(--text-muted)]">{metric.label}</p>
                                 </div>
                             ))}

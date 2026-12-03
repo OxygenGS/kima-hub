@@ -83,7 +83,7 @@ export function LidarrSection({ settings, onUpdate, onTest, isTesting }: LidarrS
                         />
                     </SettingsRow>
 
-                    <div className="pt-2">
+                    <div className="py-3">
                         <ConnectionTestButton
                             connection={connection}
                             disabled={isTesting || !settings.lidarrUrl || !settings.lidarrApiKey}

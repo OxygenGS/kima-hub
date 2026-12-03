@@ -94,13 +94,13 @@ export function ScrobblingSection({
                         type="checkbox"
                         checked={clearRequested}
                         onChange={(e) => setClearRequested(e.target.checked)}
-                        className="h-4 w-4"
+                        className="h-5 w-5 cursor-pointer rounded accent-brand"
                     />
                 </SettingsRow>
             )}
 
-            <div className="pt-2">
-                <div className="inline-flex items-center gap-3">
+            <div className="py-4">
+                <div className="flex flex-wrap items-center gap-3">
                     <Button
                         variant="secondary"
                         size="sm"

@@ -1,5 +1,21 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.32.0 — release preparation (unpublished)
+
+Kima Hub v1.32.0 continues the redesign. There are no database migrations and no API changes.
+
+### Settings
+- Studio-style header, an overview with one tile per group, a settings sidebar matching the main navigation (search, grouped rows, Branding-tinted active row) and a breadcrumb back to the overview.
+- Every section is a card with consistent headings, hairline-separated rows and shared field, button, danger and status styles; switches share the Toggle track while staying native checkboxes.
+- Phones get one section picker instead of a horizontally scrolling chip row; no horizontal overflow at 390 px or 1280 px.
+- Settings always uses normal case. Inline Dutch/English strings in the settings chrome moved to translation keys.
+
+### Navigation
+- Library and Discover have a chevron button in the desktop sidebar and mobile drawer to show or hide their pages without navigating (`aria-expanded`/`aria-controls`, 44 px touch targets). The active area opens by default; choices persist per browser.
+
+### Upgrade
+- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.31.0 — released 2026-12-03
 
 Kima Hub v1.31.0 is a frontend redesign. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.31.0` for native AMD64 and ARM64.

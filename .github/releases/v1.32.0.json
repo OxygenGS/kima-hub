@@ -1,0 +1,57 @@
+{
+  "release": {
+    "version": "1.32.0",
+    "title": "Kima Hub 1.32.0 — Settings in the new look",
+    "summary": "Settings redesigned to match the rest of the app, and expandable Library and Discover menus in the sidebar.",
+    "date": "2026-12-03",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.132.settings",
+        "title": "Settings in the new design",
+        "summary": "A calmer, clearer Settings page that matches Studio and the player.",
+        "body": "Settings has a new overview with a tile per group, a sidebar that looks like the main navigation with a search box, and every section on its own card with the same fields, buttons and switches as the rest of the app. On phones one section picker replaces the sideways-scrolling row. All settings work exactly as before, and the accent color follows your Branding settings.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.132.nav",
+        "title": "Expandable Library and Discover menus",
+        "summary": "Arrows in the sidebar show and hide the pages under Library and Discover.",
+        "body": "Library and Discover now have an arrow on the right of their sidebar row. Use it to open or close their pages without leaving the current page. The area you are in opens automatically and your choice is remembered in this browser. The mobile menu works the same way.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.32.0 — Settings in the new look": "Kima Hub 1.32.0 — Instellingen in de nieuwe stijl"
+    },
+    "summaries": {
+      "Settings redesigned to match the rest of the app, and expandable Library and Discover menus in the sidebar.": "Instellingen vernieuwd in dezelfde stijl als de rest van de app, en uitklapbare Bibliotheek- en Ontdekken-menu's in de zijbalk."
+    },
+    "items": {
+      "fork.132.settings": {
+        "title": "Instellingen in het nieuwe ontwerp",
+        "summary": "Een rustigere, duidelijkere instellingenpagina in dezelfde stijl als Studio en de speler.",
+        "body": "Instellingen heeft een nieuw overzicht met een tegel per groep, een menu dat eruitziet als de hoofdnavigatie met een zoekveld, en elk onderdeel op een eigen kaart met dezelfde velden, knoppen en schakelaars als de rest van de app. Op telefoons vervangt één keuzemenu de rij die opzij scrolde. Alle instellingen werken precies zoals voorheen en de accentkleur volgt je Branding-instellingen."
+      },
+      "fork.132.nav": {
+        "title": "Uitklapbare menu's voor Bibliotheek en Ontdekken",
+        "summary": "Pijltjes in de zijbalk tonen en verbergen de pagina's onder Bibliotheek en Ontdekken.",
+        "body": "Bibliotheek en Ontdekken hebben nu rechts in de zijbalk een pijltje. Daarmee open of sluit je hun pagina's zonder de huidige pagina te verlaten. Het onderdeel waar je bent gaat vanzelf open en je keuze wordt in deze browser onthouden. Het mobiele menu werkt op dezelfde manier."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.32.0 continues the redesign. There are no database migrations and no API changes.\n\n### Settings\n- Studio-style header, an overview with one tile per group, a settings sidebar matching the main navigation (search, grouped rows, Branding-tinted active row) and a breadcrumb back to the overview.\n- Every section is a card with consistent headings, hairline-separated rows and shared field, button, danger and status styles; switches share the Toggle track while staying native checkboxes.\n- Phones get one section picker instead of a horizontally scrolling chip row; no horizontal overflow at 390 px or 1280 px.\n- Settings always uses normal case. Inline Dutch/English strings in the settings chrome moved to translation keys.\n\n### Navigation\n- Library and Discover have a chevron button in the desktop sidebar and mobile drawer to show or hide their pages without navigating (`aria-expanded`/`aria-controls`, 44 px touch targets). The active area opens by default; choices persist per browser.\n\n### Upgrade\n- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating."
+}

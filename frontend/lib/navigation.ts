@@ -27,14 +27,18 @@ export interface NavAreaConfig extends NavDestination {
     id: NavArea;
     /** Route prefixes (besides href) that belong to this area. */
     matches: readonly string[];
-    /** Secondary destinations shown under the area while it is active, and on its hub page. */
+    /** Secondary destinations shown under the area (open while it is active, or
+     * when the user opens them with the chevron), and on its hub page. */
     children: readonly NavDestination[];
+    /** Accessible names of the chevron that opens and closes the children. */
+    toggleLabels?: { show: TranslationKey; hide: TranslationKey };
 }
 
 export const NAV_AREAS: readonly NavAreaConfig[] = [
     { id: "home", label: "Home", href: "/", icon: "home", matches: ["/mix"], children: [] },
     {
         id: "library", label: "Library", href: "/collection", icon: "library",
+        toggleLabels: { show: "Show Library pages", hide: "Hide Library pages" },
         matches: ["/artist", "/album", "/track", "/library", "/playlists", "/playlist", "/podcasts", "/audiobooks", "/downloads", "/stats", "/queue"],
         children: [
             { label: "Playlists", href: "/playlists", icon: "playlists" },
@@ -47,6 +51,7 @@ export const NAV_AREAS: readonly NavAreaConfig[] = [
     },
     {
         id: "discover", label: "Discover", href: "/discover", icon: "discover",
+        toggleLabels: { show: "Show Discover pages", hide: "Hide Discover pages" },
         matches: ["/flow", "/vibe", "/radio", "/releases", "/browse", "/import", "/search"],
         children: [
             { label: "Flow", href: "/flow", icon: "flow" },

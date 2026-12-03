@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.32.0
+    "1.32.0": {
+        "titles": {
+            "Kima Hub 1.32.0 \u2014 Settings in the new look": "Kima Hub 1.32.0 \u2014 Instellingen in de nieuwe stijl"
+        },
+        "summaries": {
+            "Settings redesigned to match the rest of the app, and expandable Library and Discover menus in the sidebar.": "Instellingen vernieuwd in dezelfde stijl als de rest van de app, en uitklapbare Bibliotheek- en Ontdekken-menu's in de zijbalk."
+        },
+        "items": {
+            "fork.132.settings": {
+                "title": "Instellingen in het nieuwe ontwerp",
+                "summary": "Een rustigere, duidelijkere instellingenpagina in dezelfde stijl als Studio en de speler.",
+                "body": "Instellingen heeft een nieuw overzicht met een tegel per groep, een menu dat eruitziet als de hoofdnavigatie met een zoekveld, en elk onderdeel op een eigen kaart met dezelfde velden, knoppen en schakelaars als de rest van de app. Op telefoons vervangt \u00e9\u00e9n keuzemenu de rij die opzij scrolde. Alle instellingen werken precies zoals voorheen en de accentkleur volgt je Branding-instellingen."
+            },
+            "fork.132.nav": {
+                "title": "Uitklapbare menu's voor Bibliotheek en Ontdekken",
+                "summary": "Pijltjes in de zijbalk tonen en verbergen de pagina's onder Bibliotheek en Ontdekken.",
+                "body": "Bibliotheek en Ontdekken hebben nu rechts in de zijbalk een pijltje. Daarmee open of sluit je hun pagina's zonder de huidige pagina te verlaten. Het onderdeel waar je bent gaat vanzelf open en je keuze wordt in deze browser onthouden. Het mobiele menu werkt op dezelfde manier."
+            }
+        }
+    },
     // release-candidate:1.31.0
     "1.31.0": {
         "titles": {

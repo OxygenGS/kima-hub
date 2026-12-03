@@ -69,11 +69,31 @@ describe("colours follow Settings > Branding", () => {
             "components/player/OverlayPlayer.tsx", "components/player/OverlayPlayer.module.css",
             "components/player/MobilePlayer.tsx", "components/player/MobilePlayer.module.css",
             "components/player/PlayerStudioPanels.tsx",
+            "features/settings/components/ui/SettingsLayout.tsx", "features/settings/components/ui/SettingsSidebar.tsx",
+            "features/settings/components/ui/SettingsToggle.tsx", "features/settings/components/ui/SettingsInput.tsx",
+            "features/settings/components/ui/fieldStyles.ts",
         ];
         for (const file of files) {
             const source = readFileSync(join(FRONTEND, file), "utf8");
             expect(source, file).toMatch(/var\(--color-brand|bg-brand|text-brand|brand-tint|outline-brand/);
             expect(source, file).not.toMatch(/#[0-9a-f]{6}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+/i);
+        }
+    });
+
+    it("Settings surfaces use the redesign tokens and no fixed hues", () => {
+        const dir = join(FRONTEND, "features/settings/components");
+        const files = [
+            ...readdirSync(join(dir, "ui")).map((name) => join(dir, "ui", name)),
+            ...readdirSync(join(dir, "sections")).filter((name) => !name.includes(".test.")).map((name) => join(dir, "sections", name)),
+            join(FRONTEND, "app/settings/page.tsx"),
+        ];
+        for (const file of files) {
+            const source = readFileSync(file, "utf8");
+            const rel = relative(FRONTEND, file);
+            // Hues outside the Branding/status tokens, and the old pre-redesign white borders.
+            expect(source, rel).not.toMatch(/\b(?:text|bg|border|ring|from|to|via)-(?:red|amber|emerald|green|yellow|orange|blue|purple|pink|sky|indigo|violet|teal|cyan|lime|rose|fuchsia)-\d{2,3}\b/);
+            expect(source, rel).not.toMatch(/border-white\/\d+/);
+            expect(source, rel).not.toMatch(/#[0-9a-f]{6}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+/i);
         }
     });
 
