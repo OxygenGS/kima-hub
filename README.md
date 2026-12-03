@@ -56,6 +56,8 @@ Frontend-only: no database migration. As always, keep a cold `/data` backup befo
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.31.0`
 
+**Unpublished release candidate:** [v1.32.0](CHANGELOG.md) — Settings redesign and expandable sidebar menus, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.31.0.
+
 
 
 
