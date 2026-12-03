@@ -62,7 +62,15 @@ const SHOTS = {
     "desktop-artist": { device: DESKTOP, path: "/artist/ar-velvet-meridian", async run(page) { await playing(page); } },
     "desktop-album": { device: DESKTOP, path: "/album/al-slow-light-theory", async run(page) { await playing(page); } },
     "desktop-studio": { device: DESKTOP, path: "/studio", run: studio },
-    "desktop-settings": { device: DESKTOP, path: "/settings", async run(page) { await playing(page); } },
+    "desktop-settings": { device: DESKTOP, path: "/settings#appearance", async run(page) {
+        await playing(page);
+        // Show the Appearance controls with a two-tone glow in the accent colour.
+        await page.evaluate(() => {
+            localStorage.setItem("kima-hub-layout-preferences-v1", JSON.stringify({ ambientGlow: 22, glowSource: "accent", glowStyle: "aurora" }));
+            window.dispatchEvent(new Event("kima-hub-layout-preferences-change"));
+        });
+        await page.waitForTimeout(800);
+    } },
     "desktop-command-palette": {
         device: DESKTOP, path: "/",
         async run(page) {

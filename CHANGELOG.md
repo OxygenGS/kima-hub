@@ -1,5 +1,22 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.33.0 — release preparation (unpublished)
+
+Kima Hub v1.33.0 continues the redesign. There are no database migrations and no API changes.
+
+### Appearance
+- Settings > Appearance and Branding are one page: a live glow preview, glow strength, glow colour, glow effect, film grain, text capitalization and the Browse shortcut, followed by the administrator-only installation branding. The separate Branding navigation item is gone; `#branding` links resolve to Appearance.
+- Glow colour: follow the cover (default), the accent colour, or a custom colour (seven presets or any colour).
+- Glow effects: Soft (default), Spotlight, Aurora (two-tone, second hue rotated in OKLCH) and Wash. All are static gradient layers with no blur filter and no animation; film grain is a tiled SVG noise layer.
+- Preferences are per browser and validated on read; unknown or corrupt values fall back to the defaults.
+- New strings in English and Dutch.
+
+### README
+- New header, logo mark, social card and screenshots captured from the app against an invented demo library.
+
+### Upgrade
+- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.32.0 — released 2026-12-03
 
 Kima Hub v1.32.0 continues the redesign. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.32.0` for native AMD64 and ARM64.

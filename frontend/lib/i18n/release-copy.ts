@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.33.0
+    "1.33.0": {
+        "titles": {
+            "Kima Hub 1.33.0 \u2014 Make the glow yours": "Kima Hub 1.33.0 \u2014 Een gloed naar jouw smaak"
+        },
+        "summaries": {
+            "Appearance and Branding on one page, with a choice of glow colour, glow effect and an optional film grain.": "Weergave en Huisstijl op \u00e9\u00e9n pagina, met keuze uit kleur en effect voor de gloed en optionele filmkorrel."
+        },
+        "items": {
+            "fork.133.appearance": {
+                "title": "Weergave en Huisstijl op \u00e9\u00e9n pagina",
+                "summary": "Alle visuele keuzes staan nu onder Instellingen > Weergave, met een live voorbeeld.",
+                "body": "Weergave begint nu met een live voorbeeld, gevolgd door de sfeergloed, hoofdletters en de Bladeren-snelkoppeling. Beheerders vinden de huisstijl van de installatie (naam, kleuren, logo en icoon) verderop op dezelfde pagina, dus Huisstijl is geen apart menu-item meer. Oude links naar Huisstijl openen de nieuwe pagina."
+            },
+            "fork.133.glow": {
+                "title": "Kies de kleur en het effect van de gloed",
+                "summary": "Volg de albumhoes, gebruik de accentkleur of kies zelf een kleur, in vier effecten.",
+                "body": "De sfeergloed kan de hoes volgen van wat er speelt, de accentkleur gebruiken of een eigen kleur: een van zeven rustige kleuren of elke kleur die je kiest. Kies uit Zacht, Spotlight, Aurora (twee in elkaar overlopende tinten) en Waas, en zet eventueel filmkorrel aan. De gloed blijft een stilstaand kleurverloop zonder vervaging of animatie, en de keuzes worden in deze browser bewaard."
+            }
+        }
+    },
     // release-candidate:1.32.0
     "1.32.0": {
         "titles": {
