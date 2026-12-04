@@ -101,6 +101,28 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.39.0
+    {
+        "version": "1.39.0",
+        "title": "Kima Hub 1.39.0 \u2014 A leaner image",
+        "summary": "The all-in-one image drops a second Python, removing 21 HIGH scanner findings.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1390.image",
+                "title": "One Python instead of two",
+                "summary": "The image no longer carries Debian's extra Python 3.13.",
+                "body": "Supervisor, the process manager that keeps Kima's services running, now runs on the image's own Python 3.11 instead of pulling in a second Python. The image scan drops from 516 to 495 HIGH findings. Nothing changes in how Kima works, and there is no database migration.",
+                "links": [
+                    {
+                        "label": "Open Home",
+                        "href": "/"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.38.0
     {
         "version": "1.38.0",
