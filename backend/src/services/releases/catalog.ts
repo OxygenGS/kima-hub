@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.36.0
+    {
+        "version": "1.36.0",
+        "title": "Kima Hub 1.36.0 \u2014 Speaks your language",
+        "summary": "Kima now speaks German, French and Spanish too, and loads only the language you use.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1360.languages",
+                "title": "Deutsch, Fran\u00e7ais, Espa\u00f1ol",
+                "summary": "Choose German, French or Spanish next to English and Dutch.",
+                "body": "Every screen of Kima is now available in German, French and Spanish. Pick your language in the top bar, the mobile menu or Settings; it is saved in this browser. Dates, numbers, relative times and the Stats labels follow your choice. Release notes like this one stay in English for the new languages.",
+                "links": [
+                    {
+                        "label": "Choose your language",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1360.lighter",
+                "title": "Lighter for everyone",
+                "summary": "Kima downloads only the language you use.",
+                "body": "Each language now loads only when someone picks it, Dutch included. English pages no longer download any translations, and a saved language starts loading before the page appears. Sentences with a name or a number in them are now translated as a whole, so every language can use its own word order.",
+                "links": [
+                    {
+                        "label": "Open Stats",
+                        "href": "/stats"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.35.0
     {
         "version": "1.35.0",
