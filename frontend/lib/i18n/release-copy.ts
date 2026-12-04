@@ -67,6 +67,11 @@ const dutch: Record<string, VersionCopy> = {
                 "title": "Rustigere code achter de schermen",
                 "summary": "Minder codewaarschuwingen en betrouwbaardere automatische tests; Kima werkt verder precies hetzelfde.",
                 "body": "Menu's en selecties worden nu direct teruggezet als je van pagina wisselt in plaats van een stap later, en een aantal automatische backend-tests deelt \u00e9\u00e9n vaste opzet zodat ze niet meer af en toe falen. Er verandert niets aan je bibliotheek, instellingen of koppelingen."
+            },
+            "fork.1341.security": {
+                "title": "Beveiligingsupdate voor het opschonen van tekst",
+                "summary": "De bibliotheek die HTML in beschrijvingen en notities opschoont is bijgewerkt voor een gemeld beveiligingsprobleem.",
+                "body": "Kima gebruikt DOMPurify om onveilige code uit teksten zoals podcastbeschrijvingen te halen voordat ze getoond worden. Versie 3.5.0 lost een ernstig probleem op dat in 3.4.17 was gemeld. Er verandert niets aan hoe deze teksten eruitzien."
             }
         }
     },

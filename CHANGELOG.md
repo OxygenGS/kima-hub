@@ -14,8 +14,11 @@ Kima Hub v1.34.1 is a polish release. There are no database migrations and no AP
 ### Tests
 - Backend tests for the music scanner, audio streaming and AcoustID use the single mapped `music-metadata` mock instead of duplicate virtual or automatic mocks, the pattern that made the cover-art test flaky.
 
+### Security
+- DOMPurify is updated from 3.4.17 to 3.5.0 for CVE-2026-144292 (HIGH), reported by the dependency scan of the release candidate.
+
 ### Upgrade
-- Frontend and test changes only. Preserve the complete `/data` volume and media mounts as usual before updating.
+- Frontend, dependency and test changes only. Preserve the complete `/data` volume and media mounts as usual before updating.
 
 ## OxygenGS fork v1.34.0 — released 2026-12-03
 

@@ -30,6 +30,19 @@
             "href": "/settings"
           }
         ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1341.security",
+        "title": "Security update for text cleaning",
+        "summary": "The library that cleans HTML in descriptions and notes is updated to fix a reported security issue.",
+        "body": "Kima uses DOMPurify to strip unsafe code from texts such as podcast descriptions before showing them. Version 3.5.0 fixes a high-severity issue reported in 3.4.17. Nothing changes in how these texts look.",
+        "links": [
+          {
+            "label": "Open podcasts",
+            "href": "/podcasts"
+          }
+        ]
       }
     ]
   },
@@ -50,8 +63,13 @@
         "title": "Rustigere code achter de schermen",
         "summary": "Minder codewaarschuwingen en betrouwbaardere automatische tests; Kima werkt verder precies hetzelfde.",
         "body": "Menu's en selecties worden nu direct teruggezet als je van pagina wisselt in plaats van een stap later, en een aantal automatische backend-tests deelt één vaste opzet zodat ze niet meer af en toe falen. Er verandert niets aan je bibliotheek, instellingen of koppelingen."
+      },
+      "fork.1341.security": {
+        "title": "Beveiligingsupdate voor het opschonen van tekst",
+        "summary": "De bibliotheek die HTML in beschrijvingen en notities opschoont is bijgewerkt voor een gemeld beveiligingsprobleem.",
+        "body": "Kima gebruikt DOMPurify om onveilige code uit teksten zoals podcastbeschrijvingen te halen voordat ze getoond worden. Versie 3.5.0 lost een ernstig probleem op dat in 3.4.17 was gemeld. Er verandert niets aan hoe deze teksten eruitzien."
       }
     }
   },
-  "changelog": "Kima Hub v1.34.1 is a polish release. There are no database migrations and no API changes.\n\n### UI\n- The shared `Button` uses the redesign tokens: `rounded-control`, hairline borders, the brand focus outline; `secondary` matches the Settings buttons and `primary` uses `bg-brand text-brand-ink`. It is covered by the brand-colour guard test.\n- Remaining hard-coded English UI text is translated (Audiobooks title, onboarding, playlist import counters and selection, collection delete dialogs, not-found messages, activity panel, SpokenHero labels, Beta badge); 12 new EN/NL keys.\n\n### Code quality\n- Frontend lint warnings drop from 35 to 23 (0 errors): state that was reset in an effect after a prop or path change is now reset during render (Sidebar, TV layout, TV search, player swipe offset, page clamps), and unused variables are removed.\n\n### Tests\n- Backend tests for the music scanner, audio streaming and AcoustID use the single mapped `music-metadata` mock instead of duplicate virtual or automatic mocks, the pattern that made the cover-art test flaky.\n\n### Upgrade\n- Frontend and test changes only. Preserve the complete `/data` volume and media mounts as usual before updating."
+  "changelog": "Kima Hub v1.34.1 is a polish release. There are no database migrations and no API changes.\n\n### UI\n- The shared `Button` uses the redesign tokens: `rounded-control`, hairline borders, the brand focus outline; `secondary` matches the Settings buttons and `primary` uses `bg-brand text-brand-ink`. It is covered by the brand-colour guard test.\n- Remaining hard-coded English UI text is translated (Audiobooks title, onboarding, playlist import counters and selection, collection delete dialogs, not-found messages, activity panel, SpokenHero labels, Beta badge); 12 new EN/NL keys.\n\n### Code quality\n- Frontend lint warnings drop from 35 to 23 (0 errors): state that was reset in an effect after a prop or path change is now reset during render (Sidebar, TV layout, TV search, player swipe offset, page clamps), and unused variables are removed.\n\n### Tests\n- Backend tests for the music scanner, audio streaming and AcoustID use the single mapped `music-metadata` mock instead of duplicate virtual or automatic mocks, the pattern that made the cover-art test flaky.\n\n### Security\n- DOMPurify is updated from 3.4.17 to 3.5.0 for CVE-2026-144292 (HIGH), reported by the dependency scan of the release candidate.\n\n### Upgrade\n- Frontend, dependency and test changes only. Preserve the complete `/data` volume and media mounts as usual before updating."
 }

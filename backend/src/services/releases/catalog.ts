@@ -133,6 +133,19 @@ export const RELEASES: Release[] = [
                         "href": "/settings"
                     }
                 ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1341.security",
+                "title": "Security update for text cleaning",
+                "summary": "The library that cleans HTML in descriptions and notes is updated to fix a reported security issue.",
+                "body": "Kima uses DOMPurify to strip unsafe code from texts such as podcast descriptions before showing them. Version 3.5.0 fixes a high-severity issue reported in 3.4.17. Nothing changes in how these texts look.",
+                "links": [
+                    {
+                        "label": "Open podcasts",
+                        "href": "/podcasts"
+                    }
+                ]
             }
         ]
     },
