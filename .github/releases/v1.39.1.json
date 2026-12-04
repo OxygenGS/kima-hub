@@ -1,0 +1,84 @@
+{
+  "release": {
+    "version": "1.39.1",
+    "title": "Kima Hub 1.39.1 — The right song in the player",
+    "summary": "While a song preview plays, the player now shows that song instead of the paused one.",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1391.preview",
+        "title": "Previews show in the player",
+        "summary": "The player shows the song you are previewing, not the paused one.",
+        "body": "Songs marked Preview are not in your library, so Kima plays a short sample and pauses your music. The player kept showing the paused song, which made it look as if the wrong song was playing. Now the player shows the previewing song with Preview playing, its play button becomes Stop preview, and the previewing row is highlighted. Stopping the preview resumes your music as before.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.39.1 — The right song in the player": "Kima Hub 1.39.1 — Het juiste nummer in de speler"
+    },
+    "summaries": {
+      "While a song preview plays, the player now shows that song instead of the paused one.": "Terwijl een voorbeeld speelt, toont de speler nu dat nummer in plaats van het gepauzeerde."
+    },
+    "items": {
+      "fork.1391.preview": {
+        "title": "Voorbeelden zichtbaar in de speler",
+        "summary": "De speler toont het nummer waarvan je een voorbeeld hoort, niet het gepauzeerde.",
+        "body": "Nummers met het label Voorbeeld staan niet in je bibliotheek, dus Kima speelt een kort fragment en pauzeert je muziek. De speler bleef het gepauzeerde nummer tonen, waardoor het leek alsof het verkeerde nummer speelde. Nu toont de speler het voorbeeldnummer met Voorbeeld speelt, wordt de afspeelknop Voorbeeld stoppen en is de rij van het voorbeeld gemarkeerd. Stop je het voorbeeld, dan gaat je muziek verder zoals voorheen."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.39.1 — The right song in the player": "Kima Hub 1.39.1 — Der richtige Titel im Player"
+    },
+    "summaries": {
+      "While a song preview plays, the player now shows that song instead of the paused one.": "Während eine Vorschau läuft, zeigt der Player jetzt diesen Titel statt des pausierten."
+    },
+    "items": {
+      "fork.1391.preview": {
+        "title": "Vorschauen im Player sichtbar",
+        "summary": "Der Player zeigt den Titel der Vorschau, nicht den pausierten.",
+        "body": "Titel mit der Markierung Vorschau sind nicht in deiner Bibliothek, daher spielt Kima einen kurzen Ausschnitt und pausiert deine Musik. Der Player zeigte weiter den pausierten Titel, sodass es aussah, als liefe der falsche. Jetzt zeigt der Player den Vorschautitel mit Vorschau läuft, die Wiedergabetaste wird zu Vorschau stoppen und die Zeile der Vorschau ist hervorgehoben. Stoppst du die Vorschau, läuft deine Musik wie bisher weiter."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.39.1 — The right song in the player": "Kima Hub 1.39.1 — Le bon titre dans le lecteur"
+    },
+    "summaries": {
+      "While a song preview plays, the player now shows that song instead of the paused one.": "Pendant un extrait, le lecteur affiche désormais ce titre au lieu de celui en pause."
+    },
+    "items": {
+      "fork.1391.preview": {
+        "title": "Les extraits s'affichent dans le lecteur",
+        "summary": "Le lecteur affiche le titre de l'extrait, pas celui en pause.",
+        "body": "Les titres marqués Aperçu ne sont pas dans ta bibliothèque : Kima joue un court passage et met ta musique en pause. Le lecteur continuait d'afficher le titre en pause, comme si le mauvais titre jouait. Désormais, le lecteur affiche le titre de l'extrait avec Extrait en cours, le bouton de lecture devient Arrêter l'extrait et la ligne de l'extrait est mise en évidence. Arrêter l'extrait relance ta musique comme avant."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.39.1 — The right song in the player": "Kima Hub 1.39.1 — La canción correcta en el reproductor"
+    },
+    "summaries": {
+      "While a song preview plays, the player now shows that song instead of the paused one.": "Mientras suena una vista previa, el reproductor muestra esa canción en lugar de la pausada."
+    },
+    "items": {
+      "fork.1391.preview": {
+        "title": "Las vistas previas aparecen en el reproductor",
+        "summary": "El reproductor muestra la canción de la vista previa, no la pausada.",
+        "body": "Las canciones marcadas como vista previa no están en tu biblioteca, así que Kima reproduce un fragmento y pausa tu música. El reproductor seguía mostrando la canción pausada y parecía que sonaba la equivocada. Ahora el reproductor muestra la canción de la vista previa con Vista previa en reproducción, el botón de reproducir pasa a ser Detener vista previa y la fila de la vista previa queda resaltada. Al detener la vista previa, tu música continúa como antes."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.39.1 is a bug-fix release. There are no database migrations and no API changes.\n\n### Player\n- A song preview (a top track or album track that is not in the library) plays in its own audio element and pauses the main player. The dock and the mobile player kept showing the paused track, and its row stayed highlighted, while a different song played. `usePreview` now publishes the active preview to `lib/preview-store.ts`; the desktop dock and mobile player show the previewing song with Preview playing / Loading preview and turn the play button into Stop preview, and the artist and album track lists mark the previewing row as playing. Four new strings in all five languages.\n\n### Upgrade\n- Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating."
+}

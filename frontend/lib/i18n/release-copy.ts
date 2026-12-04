@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.39.1
+    "1.39.1": {
+        "titles": {
+            "Kima Hub 1.39.1 \u2014 The right song in the player": "Kima Hub 1.39.1 \u2014 Het juiste nummer in de speler"
+        },
+        "summaries": {
+            "While a song preview plays, the player now shows that song instead of the paused one.": "Terwijl een voorbeeld speelt, toont de speler nu dat nummer in plaats van het gepauzeerde."
+        },
+        "items": {
+            "fork.1391.preview": {
+                "title": "Voorbeelden zichtbaar in de speler",
+                "summary": "De speler toont het nummer waarvan je een voorbeeld hoort, niet het gepauzeerde.",
+                "body": "Nummers met het label Voorbeeld staan niet in je bibliotheek, dus Kima speelt een kort fragment en pauzeert je muziek. De speler bleef het gepauzeerde nummer tonen, waardoor het leek alsof het verkeerde nummer speelde. Nu toont de speler het voorbeeldnummer met Voorbeeld speelt, wordt de afspeelknop Voorbeeld stoppen en is de rij van het voorbeeld gemarkeerd. Stop je het voorbeeld, dan gaat je muziek verder zoals voorheen."
+            }
+        }
+    },
     // release-candidate:1.39.0
     "1.39.0": {
         "titles": {
@@ -1368,6 +1384,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.39.1
+    "1.39.1": {
+        "titles": {
+            "Kima Hub 1.39.1 \u2014 The right song in the player": "Kima Hub 1.39.1 \u2014 Der richtige Titel im Player"
+        },
+        "summaries": {
+            "While a song preview plays, the player now shows that song instead of the paused one.": "W\u00e4hrend eine Vorschau l\u00e4uft, zeigt der Player jetzt diesen Titel statt des pausierten."
+        },
+        "items": {
+            "fork.1391.preview": {
+                "title": "Vorschauen im Player sichtbar",
+                "summary": "Der Player zeigt den Titel der Vorschau, nicht den pausierten.",
+                "body": "Titel mit der Markierung Vorschau sind nicht in deiner Bibliothek, daher spielt Kima einen kurzen Ausschnitt und pausiert deine Musik. Der Player zeigte weiter den pausierten Titel, sodass es aussah, als liefe der falsche. Jetzt zeigt der Player den Vorschautitel mit Vorschau l\u00e4uft, die Wiedergabetaste wird zu Vorschau stoppen und die Zeile der Vorschau ist hervorgehoben. Stoppst du die Vorschau, l\u00e4uft deine Musik wie bisher weiter."
+            }
+        }
+    },
     // release-candidate:1.39.0
     "1.39.0": {
         "titles": {
@@ -1467,6 +1499,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.39.1
+    "1.39.1": {
+        "titles": {
+            "Kima Hub 1.39.1 \u2014 The right song in the player": "Kima Hub 1.39.1 \u2014 Le bon titre dans le lecteur"
+        },
+        "summaries": {
+            "While a song preview plays, the player now shows that song instead of the paused one.": "Pendant un extrait, le lecteur affiche d\u00e9sormais ce titre au lieu de celui en pause."
+        },
+        "items": {
+            "fork.1391.preview": {
+                "title": "Les extraits s'affichent dans le lecteur",
+                "summary": "Le lecteur affiche le titre de l'extrait, pas celui en pause.",
+                "body": "Les titres marqu\u00e9s Aper\u00e7u ne sont pas dans ta biblioth\u00e8que : Kima joue un court passage et met ta musique en pause. Le lecteur continuait d'afficher le titre en pause, comme si le mauvais titre jouait. D\u00e9sormais, le lecteur affiche le titre de l'extrait avec Extrait en cours, le bouton de lecture devient Arr\u00eater l'extrait et la ligne de l'extrait est mise en \u00e9vidence. Arr\u00eater l'extrait relance ta musique comme avant."
+            }
+        }
+    },
     // release-candidate:1.39.0
     "1.39.0": {
         "titles": {
@@ -1566,6 +1614,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.39.1
+    "1.39.1": {
+        "titles": {
+            "Kima Hub 1.39.1 \u2014 The right song in the player": "Kima Hub 1.39.1 \u2014 La canci\u00f3n correcta en el reproductor"
+        },
+        "summaries": {
+            "While a song preview plays, the player now shows that song instead of the paused one.": "Mientras suena una vista previa, el reproductor muestra esa canci\u00f3n en lugar de la pausada."
+        },
+        "items": {
+            "fork.1391.preview": {
+                "title": "Las vistas previas aparecen en el reproductor",
+                "summary": "El reproductor muestra la canci\u00f3n de la vista previa, no la pausada.",
+                "body": "Las canciones marcadas como vista previa no est\u00e1n en tu biblioteca, as\u00ed que Kima reproduce un fragmento y pausa tu m\u00fasica. El reproductor segu\u00eda mostrando la canci\u00f3n pausada y parec\u00eda que sonaba la equivocada. Ahora el reproductor muestra la canci\u00f3n de la vista previa con Vista previa en reproducci\u00f3n, el bot\u00f3n de reproducir pasa a ser Detener vista previa y la fila de la vista previa queda resaltada. Al detener la vista previa, tu m\u00fasica contin\u00faa como antes."
+            }
+        }
+    },
     // release-candidate:1.39.0
     "1.39.0": {
         "titles": {
