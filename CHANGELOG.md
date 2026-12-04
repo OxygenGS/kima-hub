@@ -1,5 +1,25 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.34.1 — release preparation (unpublished)
+
+Kima Hub v1.34.1 is a polish release. There are no database migrations and no API changes.
+
+### UI
+- The shared `Button` uses the redesign tokens: `rounded-control`, hairline borders, the brand focus outline; `secondary` matches the Settings buttons and `primary` uses `bg-brand text-brand-ink`. It is covered by the brand-colour guard test.
+- Remaining hard-coded English UI text is translated (Audiobooks title, onboarding, playlist import counters and selection, collection delete dialogs, not-found messages, activity panel, SpokenHero labels, Beta badge); 12 new EN/NL keys.
+
+### Code quality
+- Frontend lint warnings drop from 35 to 23 (0 errors): state that was reset in an effect after a prop or path change is now reset during render (Sidebar, TV layout, TV search, player swipe offset, page clamps), and unused variables are removed.
+
+### Tests
+- Backend tests for the music scanner, audio streaming and AcoustID use the single mapped `music-metadata` mock instead of duplicate virtual or automatic mocks, the pattern that made the cover-art test flaky.
+
+### Security
+- DOMPurify is updated from 3.4.17 to 3.5.0 for CVE-2026-144292 (HIGH), reported by the dependency scan of the release candidate.
+
+### Upgrade
+- Frontend, dependency and test changes only. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.34.0 — released 2026-12-03
 
 Kima Hub v1.34.0 completes the redesign across the remaining pages. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.34.0` for native AMD64 and ARM64.

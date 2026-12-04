@@ -49,6 +49,32 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.34.1
+    "1.34.1": {
+        "titles": {
+            "Kima Hub 1.34.1 \u2014 Finishing touches": "Kima Hub 1.34.1 \u2014 De laatste puntjes op de i"
+        },
+        "summaries": {
+            "Buttons in the new style, the last texts translated into Dutch, and quieter code and tests behind the scenes.": "Knoppen in de nieuwe stijl, de laatste teksten in het Nederlands, en rustigere code en tests achter de schermen."
+        },
+        "items": {
+            "fork.1341.polish": {
+                "title": "Knoppen en vertalingen",
+                "summary": "Elke knop volgt het nieuwe ontwerp en de laatste Engelstalige teksten zijn vertaald.",
+                "body": "De gedeelde knoppen hebben nu dezelfde afgeronde vorm, dunne randen en focusrand in accentkleur als de rest van het nieuwe ontwerp, met de accentkleur uit je huisstijl. De titel van Luisterboeken, de onboarding, de tellers en selectieknoppen bij het importeren van afspeellijsten, de verwijderdialogen in de bibliotheek, meldingen als iets niet gevonden is en het activiteitenpaneel zijn nu in het Engels en Nederlands beschikbaar."
+            },
+            "fork.1341.quality": {
+                "title": "Rustigere code achter de schermen",
+                "summary": "Minder codewaarschuwingen en betrouwbaardere automatische tests; Kima werkt verder precies hetzelfde.",
+                "body": "Menu's en selecties worden nu direct teruggezet als je van pagina wisselt in plaats van een stap later, en een aantal automatische backend-tests deelt \u00e9\u00e9n vaste opzet zodat ze niet meer af en toe falen. Er verandert niets aan je bibliotheek, instellingen of koppelingen."
+            },
+            "fork.1341.security": {
+                "title": "Beveiligingsupdate voor het opschonen van tekst",
+                "summary": "De bibliotheek die HTML in beschrijvingen en notities opschoont is bijgewerkt voor een gemeld beveiligingsprobleem.",
+                "body": "Kima gebruikt DOMPurify om onveilige code uit teksten zoals podcastbeschrijvingen te halen voordat ze getoond worden. Versie 3.5.0 lost een ernstig probleem op dat in 3.4.17 was gemeld. Er verandert niets aan hoe deze teksten eruitzien."
+            }
+        }
+    },
     // release-candidate:1.34.0
     "1.34.0": {
         "titles": {

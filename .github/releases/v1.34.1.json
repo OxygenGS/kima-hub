@@ -1,0 +1,75 @@
+{
+  "release": {
+    "version": "1.34.1",
+    "title": "Kima Hub 1.34.1 — Finishing touches",
+    "summary": "Buttons in the new style, the last texts translated into Dutch, and quieter code and tests behind the scenes.",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1341.polish",
+        "title": "Buttons and translations",
+        "summary": "Every button follows the new design, and the last English-only texts are translated.",
+        "body": "The shared buttons now use the same rounded shape, thin borders and accent focus ring as the rest of the redesign, with the accent from your Branding settings. The Audiobooks title, onboarding, the playlist import counters and selection controls, the library delete dialogs, not-found messages and the activity panel are now available in English and Dutch.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1341.quality",
+        "title": "Quieter code behind the scenes",
+        "summary": "Fewer code warnings and more reliable automated tests; nothing changes in how Kima works.",
+        "body": "Navigation now resets menus and selections directly when you change pages instead of one step later, and several automated backend tests share one consistent setup so they no longer fail intermittently. There are no changes to your library, settings or integrations.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1341.security",
+        "title": "Security update for text cleaning",
+        "summary": "The library that cleans HTML in descriptions and notes is updated to fix a reported security issue.",
+        "body": "Kima uses DOMPurify to strip unsafe code from texts such as podcast descriptions before showing them. Version 3.5.0 fixes a high-severity issue reported in 3.4.17. Nothing changes in how these texts look.",
+        "links": [
+          {
+            "label": "Open podcasts",
+            "href": "/podcasts"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.34.1 — Finishing touches": "Kima Hub 1.34.1 — De laatste puntjes op de i"
+    },
+    "summaries": {
+      "Buttons in the new style, the last texts translated into Dutch, and quieter code and tests behind the scenes.": "Knoppen in de nieuwe stijl, de laatste teksten in het Nederlands, en rustigere code en tests achter de schermen."
+    },
+    "items": {
+      "fork.1341.polish": {
+        "title": "Knoppen en vertalingen",
+        "summary": "Elke knop volgt het nieuwe ontwerp en de laatste Engelstalige teksten zijn vertaald.",
+        "body": "De gedeelde knoppen hebben nu dezelfde afgeronde vorm, dunne randen en focusrand in accentkleur als de rest van het nieuwe ontwerp, met de accentkleur uit je huisstijl. De titel van Luisterboeken, de onboarding, de tellers en selectieknoppen bij het importeren van afspeellijsten, de verwijderdialogen in de bibliotheek, meldingen als iets niet gevonden is en het activiteitenpaneel zijn nu in het Engels en Nederlands beschikbaar."
+      },
+      "fork.1341.quality": {
+        "title": "Rustigere code achter de schermen",
+        "summary": "Minder codewaarschuwingen en betrouwbaardere automatische tests; Kima werkt verder precies hetzelfde.",
+        "body": "Menu's en selecties worden nu direct teruggezet als je van pagina wisselt in plaats van een stap later, en een aantal automatische backend-tests deelt één vaste opzet zodat ze niet meer af en toe falen. Er verandert niets aan je bibliotheek, instellingen of koppelingen."
+      },
+      "fork.1341.security": {
+        "title": "Beveiligingsupdate voor het opschonen van tekst",
+        "summary": "De bibliotheek die HTML in beschrijvingen en notities opschoont is bijgewerkt voor een gemeld beveiligingsprobleem.",
+        "body": "Kima gebruikt DOMPurify om onveilige code uit teksten zoals podcastbeschrijvingen te halen voordat ze getoond worden. Versie 3.5.0 lost een ernstig probleem op dat in 3.4.17 was gemeld. Er verandert niets aan hoe deze teksten eruitzien."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.34.1 is a polish release. There are no database migrations and no API changes.\n\n### UI\n- The shared `Button` uses the redesign tokens: `rounded-control`, hairline borders, the brand focus outline; `secondary` matches the Settings buttons and `primary` uses `bg-brand text-brand-ink`. It is covered by the brand-colour guard test.\n- Remaining hard-coded English UI text is translated (Audiobooks title, onboarding, playlist import counters and selection, collection delete dialogs, not-found messages, activity panel, SpokenHero labels, Beta badge); 12 new EN/NL keys.\n\n### Code quality\n- Frontend lint warnings drop from 35 to 23 (0 errors): state that was reset in an effect after a prop or path change is now reset during render (Sidebar, TV layout, TV search, player swipe offset, page clamps), and unused variables are removed.\n\n### Tests\n- Backend tests for the music scanner, audio streaming and AcoustID use the single mapped `music-metadata` mock instead of duplicate virtual or automatic mocks, the pattern that made the cover-art test flaky.\n\n### Security\n- DOMPurify is updated from 3.4.17 to 3.5.0 for CVE-2026-144292 (HIGH), reported by the dependency scan of the release candidate.\n\n### Upgrade\n- Frontend, dependency and test changes only. Preserve the complete `/data` volume and media mounts as usual before updating."
+}
