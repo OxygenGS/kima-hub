@@ -101,6 +101,27 @@ The published v1.27.0 source also passed the actual historical upstream `chevron
 
 v1.28.0 adds the additive `PlaylistCustomCover` and `TrackDjCue` tables; v1.28.1 and v1.28.2 add no further migration. v1.29.0 adds two more additive migrations (smart-playlist columns and party tables); the same cold backup and independent restore apply. v1.30.0 adds three more migrations: blank metadata overrides become NULL, Postgres JIT is disabled for the Kima database (falling back to the Kima role when it does not own the database), and two indexes. v1.31.0 through v1.34.1 add no migration. Keep the complete cold pre-upgrade data snapshot, the existing Compose/Dockge identity and media mounts. Both releases passed fresh-migration and actual-image upgrade/independent-rollback rehearsals on synthetic data in CI; that does not establish recovery of a particular real library, so verify your own restore before upgrading. Rolling back from v1.28.x to v1.27.0 requires restoring the pre-upgrade `/data` copy.
 
+## Debian 13 base image (next release after v1.34.1)
+
+The next image moves from Debian 12 to Debian 13. Its C library sorts text in a
+slightly different order, so on the first start PostgreSQL's text indexes must
+be rebuilt once. The start script does this automatically, before migrations,
+only for databases whose recorded sort-order version differs from the system:
+
+```
+C library sort order changed for database 'kima'; rebuilding its indexes once...
+✓ Indexes of 'kima' rebuilt for the current C library
+```
+
+This can take a few minutes on large libraries; ordinary restarts skip it. Table
+data is not rewritten. If the rebuild fails, the container stops with a FATAL
+message instead of starting on inconsistent indexes.
+
+After this first start, rolling back to a Debian 12 image (v1.34.1 or older)
+must use the **pre-upgrade `/data` copy**, as for any migration: the older
+image would otherwise warn about a newer collation version and use indexes
+built for the new order.
+
 ## Login failure after disk exhaustion
 
 When Redis stops loading its append-only file, **do not** delete `/data/redis`
