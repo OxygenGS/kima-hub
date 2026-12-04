@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { LanguageProvider } from "@/lib/i18n/language-context";
+import { serverLanguage } from "@/lib/i18n/server-locale";
 import { UiPreferencesBridge } from "@/components/providers/UiPreferencesBridge";
 import { BrandingProvider } from "@/lib/branding-context";
 import { getServerBranding } from "@/lib/branding-server";
@@ -64,15 +65,17 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode;
 }>) {
+    // Render in the saved or browser language right away, instead of English first.
+    const language = await serverLanguage();
     return (
-        <html lang="en">
+        <html lang={language.locale}>
             <body className={`${montserrat.variable} antialiased`}>
-                <LanguageProvider>
+                <LanguageProvider initialLocale={language.locale} initialTable={language.table}>
                 <UiPreferencesBridge />
                 <GlobalErrorBoundary>
                     <BrandingProvider>

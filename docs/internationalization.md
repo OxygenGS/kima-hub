@@ -6,6 +6,8 @@ OxygenGS Kima Hub offers English (default), Dutch (`nl`), German (`de`), French 
 
 - Changing language updates supported **user-facing UI** immediately; select a language in the top bar, the mobile menu or Settings. Each language's table loads only when it is chosen; until it arrives the interface stays in English.
 - The preference is saved locally in your browser (`kima-hub-language`) and shared with other tabs for the same origin when browser storage is available.
+- Without a saved choice, the first visit uses the browser's preferred language (`Accept-Language`) when Kima offers it, and English otherwise.
+- The choice is also kept in a first-party cookie with the same name, so the server renders each page directly in that language: no English text flashes before the translation loads.
 - Language choice is **not** stored in the user account, does **not** sync between different devices, and does **not** translate song titles, artist names, filenames or music-library metadata.
 - API identifiers, permissions, database values and stored playlists remain unchanged. The selector never changes a user's download privileges.
 

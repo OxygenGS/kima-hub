@@ -9,28 +9,49 @@ import {
     useSyncExternalStore,
     type ReactNode,
 } from "react";
-import { isLocale } from "./locales";
+import { isLocale, LOCALE_COOKIE } from "./locales";
 import {
     isTranslationLoaded,
     loadTranslations,
+    registerTranslations,
     translate,
     type Locale,
     type TranslationKey,
 } from "./translations";
 
-const STORAGE_KEY = "kima-hub-language";
+const STORAGE_KEY = LOCALE_COOKIE;
 const CHANGE_EVENT = "kima-hub-language-change";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 // Browsers that refuse localStorage can still change language for this tab.
 // The preference is intentionally not persisted when storage is unavailable.
-let memoryLocale: Locale = "en";
+let memoryLocale: Locale | null = null;
 
-function readChosenLocale(): Locale {
+function readStoredLocale(): Locale | null {
     try {
         const stored = window.localStorage.getItem(STORAGE_KEY);
-        return isLocale(stored) ? stored : "en";
+        return isLocale(stored) ? stored : null;
     } catch {
         return memoryLocale;
+    }
+}
+
+/** The saved choice, or `fallback`: the language the server rendered when this browser made none. */
+function readChosenLocale(fallback: Locale): Locale {
+    return readStoredLocale() ?? fallback;
+}
+
+function readCookieLocale(): string | null {
+    const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${STORAGE_KEY}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** Mirror an explicit choice into a cookie so the server renders the next page in it. */
+function writeCookie(locale: Locale): void {
+    try {
+        document.cookie = `${STORAGE_KEY}=${locale}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+    } catch {
+        // Without cookies the client still switches after loading the table.
     }
 }
 
@@ -50,9 +71,9 @@ function ensureLoaded(locale: Locale): void {
  * The language the interface shows: the chosen one once its table is present.
  * Until then English, so the page never mixes a language with raw keys.
  */
-function readLocale(): Locale {
-    if (typeof window === "undefined") return "en";
-    const chosen = readChosenLocale();
+function readLocale(fallback: Locale = "en"): Locale {
+    if (typeof window === "undefined") return fallback;
+    const chosen = readChosenLocale(fallback);
     return isTranslationLoaded(chosen) ? chosen : "en";
 }
 
@@ -67,13 +88,17 @@ export function hasStoredLocalePreference(): boolean {
 }
 
 // Start fetching a saved language as soon as this module runs in the browser,
-// before React mounts, so the switch from the English first paint is short.
-if (typeof window !== "undefined") ensureLoaded(readChosenLocale());
+// before React mounts. The server normally sends that table along already.
+if (typeof window !== "undefined") {
+    const stored = readStoredLocale();
+    if (stored) ensureLoaded(stored);
+}
 
 function subscribe(listener: () => void): () => void {
     // Another tab may pick a language whose table this tab has not fetched yet.
     const onStorage = () => {
-        ensureLoaded(readChosenLocale());
+        const stored = readStoredLocale();
+        if (stored) ensureLoaded(stored);
         listener();
     };
     onStorage();
@@ -95,16 +120,36 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 /** Locale from browser storage, available even outside LanguageProvider. */
 export function useStoredLocale(): Locale {
-    return useSyncExternalStore(subscribe, readLocale, () => "en" as Locale);
+    const context = useContext(LanguageContext);
+    const stored = useSyncExternalStore(subscribe, () => readLocale(), () => "en" as Locale);
+    return context?.locale ?? stored;
 }
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-    // A stable English snapshot on the server avoids hydration differences.
-    const locale = useStoredLocale();
+interface LanguageProviderProps {
+    children: ReactNode;
+    /** The language the server rendered: cookie, else Accept-Language. */
+    initialLocale?: Locale;
+    /** That language's table, so the first client render matches the server HTML. */
+    initialTable?: Partial<Record<TranslationKey, string>>;
+}
+
+export function LanguageProvider({ children, initialLocale = "en", initialTable }: LanguageProviderProps) {
+    // Register before the first render: hydration then reads the same text the server wrote.
+    if (initialTable && !isTranslationLoaded(initialLocale)) registerTranslations(initialLocale, initialTable);
+
+    const getSnapshot = useCallback(() => readLocale(initialLocale), [initialLocale]);
+    const locale = useSyncExternalStore(subscribe, getSnapshot, () => initialLocale);
 
     useEffect(() => {
         document.documentElement.lang = locale;
     }, [locale]);
+
+    // Choices saved before the cookie existed: copy them over once, so the
+    // server renders the next page in that language too.
+    useEffect(() => {
+        const stored = readStoredLocale();
+        if (stored && readCookieLocale() !== stored) writeCookie(stored);
+    }, []);
 
     const setLocale = useCallback((next: Locale) => {
         if (!isLocale(next)) return;
@@ -114,6 +159,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         } catch {
             // The choice remains active in this tab even if storage is blocked.
         }
+        writeCookie(next);
         notifyChange();
         ensureLoaded(next);
     }, []);
