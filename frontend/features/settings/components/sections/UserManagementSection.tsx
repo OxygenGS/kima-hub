@@ -6,7 +6,7 @@ import { SettingsSection, SettingsInput, SettingsSelect, SettingsToggle } from "
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate } from "@/lib/i18n/translations";
+import { translate, fill } from "@/lib/i18n/translations";
 import { api } from "@/lib/api";
 import { InlineStatus, StatusType } from "@/components/ui/InlineStatus";
 import { Button } from "@/components/ui/Button";
@@ -217,7 +217,7 @@ export function UserManagementSection() {
                                             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
                                                 <div className="flex items-center gap-2">
                                                     <SettingsToggle
-                                                        label={`${t("Allow")} ${user.username} ${t("to request albums")}`}
+                                                        label={fill(t("Allow {user} to request albums"), { user: user.username })}
                                                         checked={user.canRequestAlbums === true}
                                                         disabled={updatingUserId !== null}
                                                         onChange={(enabled) => void updatePermission(user, "canRequestAlbums", enabled)}
@@ -226,7 +226,7 @@ export function UserManagementSection() {
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     <SettingsToggle
-                                                        label={`${t("Allow")} ${user.username} ${t("to download tracks")}`}
+                                                        label={fill(t("Allow {user} to download tracks"), { user: user.username })}
                                                         checked={user.canDownloadTracks === true}
                                                         disabled={updatingUserId !== null}
                                                         onChange={(enabled) => void updatePermission(user, "canDownloadTracks", enabled)}
@@ -266,7 +266,9 @@ export function UserManagementSection() {
             >
                 <div className="space-y-4">
                     <p className="text-xs text-[var(--text-secondary)]">
-                        {t("Delete user")} {users.find((u) => u.id === confirmDelete)?.username ?? t("this user")} {t("and everything they made? This cannot be undone.")}
+                        {fill(t("Delete {user} and everything they made? This cannot be undone."), {
+                            user: users.find((u) => u.id === confirmDelete)?.username ?? t("this user"),
+                        })}
                     </p>
                     <div className="flex gap-2 justify-end items-center">
                         <InlineStatus

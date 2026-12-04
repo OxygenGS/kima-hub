@@ -12,7 +12,7 @@ import { X, Check, Loader2, ChevronLeft, ChevronRight, ArrowRight } from "lucide
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate } from "@/lib/i18n/translations";
+import { translate, fill } from "@/lib/i18n/translations";
 import { localizeRelease } from "@/lib/i18n/release-copy";
 import { DialogPortal } from "@/components/ui/DialogPortal";
 
@@ -468,7 +468,7 @@ export function WhatsNewWindow({
                                     data-testid="whatsnew-waiting"
                                     className="text-white underline underline-offset-4 decoration-white/30 hover:decoration-white"
                                 >
-                                    {waiting.length === 1 ? `${t("Needs you:")} ${waiting[0].title}` : `${waiting.length} ${t("things need you")}`}
+                                    {waiting.length === 1 ? `${t("Needs you:")} ${waiting[0].title}` : fill(t("{count} things need you"), { count: waiting.length })}
                                 </button>
                                 <span className="hidden sm:inline">. {t("Anything you don't answer stays as it is.")}</span>
                             </p>

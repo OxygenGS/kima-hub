@@ -8,7 +8,7 @@ import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { useAuth } from "@/lib/auth-context";
 import { useBranding } from "@/lib/branding-context";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate, type Locale } from "@/lib/i18n/translations";
+import { translate, type Locale, fill } from "@/lib/i18n/translations";
 import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
 import { Button } from "@/components/ui/Button";
 import { KimaMark } from "@/components/ui/KimaMark";
@@ -184,7 +184,7 @@ export default function OnboardingPage() {
             const errorMessage =
                 err instanceof Error ?
                     err.message
-                :   `${t("Failed to connect to")} ${type}`;
+                :   fill(t("Failed to connect to {service}"), { service: type });
             setIntegrationResults((prev) => ({
                 ...prev,
                 [type]: { ok: false, message: errorMessage },
@@ -572,7 +572,7 @@ export default function OnboardingPage() {
                         </div>
 
                         <p className="text-center text-[var(--text-muted)] text-sm mt-6" suppressHydrationWarning>
-                            &copy; {new Date().getFullYear()} Kima. Your music, your way.
+                            &copy; {new Date().getFullYear()} Kima. {t("Your music, your way")}.
                         </p>
                     </div>
                 </div>

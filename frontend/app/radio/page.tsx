@@ -17,7 +17,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate } from "@/lib/i18n/translations";
+import { translate, fill } from "@/lib/i18n/translations";
 
 function SectionSkeleton() {
     return (
@@ -84,9 +84,9 @@ function StationSection({ title, unit, noun, stations, isLoading, isError, onRet
             ) : isError ? (
                 <div className="flex items-center gap-3 py-4">
                     <p className="text-sm text-[var(--text-secondary)]">
-                        {t("Could not load")} {translate(locale, noun)} {t("stations")}.
+                        {fill(t("Could not load {genre} stations."), { genre: translate(locale, noun) })}
                     </p>
-                    <Button onClick={onRetry} aria-label={`${t("Retry loading")} ${translate(locale, noun)} ${t("stations")}`}>
+                    <Button onClick={onRetry} aria-label={fill(t("Retry loading {genre} stations"), { genre: translate(locale, noun) })}>
                         {t("Retry")}
                     </Button>
                 </div>

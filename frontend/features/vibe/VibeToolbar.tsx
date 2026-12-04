@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { Search, Waypoints, Blend, X } from "lucide-react";
 import { normalizeNFC } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate } from "@/lib/i18n/translations";
+import { translate, fill } from "@/lib/i18n/translations";
 import type { LibraryMatches } from "./librarySearch";
 import type { VibeMode } from "./types";
 
@@ -107,7 +107,7 @@ export function VibeToolbar({ mode, compact, onSearch, results, onPickResult, on
                     <p className="px-3 pb-1 pt-1.5 text-[11px] text-white/60" aria-live="polite">
                         {results.count === 0
                             ? `${t("No tracks match")} "${query.trim()}"`
-                            : `${results.count.toLocaleString()} ${t(results.count === 1 ? "match" : "matches")}${results.count > items.length ? ", " + t("showing the first") + " " + items.length : ""}`}
+                            : `${results.count.toLocaleString()} ${t(results.count === 1 ? "match" : "matches")}${results.count > items.length ? ", " + fill(t("showing the first {count}"), { count: items.length }) : ""}`}
                     </p>
                     {items.map((t, i) => (
                         <button

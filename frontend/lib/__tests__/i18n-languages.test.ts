@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { english, translations } from "../i18n/translation-tables";
 import {
+    fill,
     isTranslationLoaded,
     loadTranslations,
     registerTranslations,
@@ -106,5 +107,25 @@ describe("locale-aware formatting", () => {
         expect(discoverClearWarning("es")).toMatch(/^¿/);
         expect(discoverClearWarning("es", "changed upstream")).toBe("changed upstream");
         expect(discoverClearWarning("en")).toBe(ENGLISH_DISCOVER_CLEAR_WARNING);
+    });
+});
+
+describe("whole-sentence templates", () => {
+    it("fills named values and leaves unknown placeholders alone", () => {
+        expect(fill("Allow {user} to request albums", { user: "sam" })).toBe("Allow sam to request albums");
+        expect(fill("In {count} days", { count: 3 })).toBe("In 3 days");
+        expect(fill("{a} and {b}", { a: "x" })).toBe("x and {b}");
+    });
+
+    it("lets each language put the value where its grammar needs it", () => {
+        expect(fill(translations.de["{count} days ago"], { count: 3 })).toBe("Vor 3 Tagen");
+        expect(fill(translations.es["Delete {user} and everything they made? This cannot be undone."], { user: "sam" }))
+            .toMatch(/^¿Eliminar a sam /);
+        expect(fill(translations.nl["Allow {user} to download tracks"], { user: "sam" })).toBe("sam mag nummers downloaden");
+        expect(fill(translations.fr["Sign in to continue to {name}"], { name: "Kima" })).toBe("Connectez-vous pour accéder à Kima");
+    });
+
+    it("uses a standalone German label for the smart-playlist day field", () => {
+        expect(translations.de["Days"]).toBe("Tage");
     });
 });

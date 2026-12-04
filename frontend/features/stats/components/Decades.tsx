@@ -8,7 +8,7 @@
 import type { ShelfStats } from "../types";
 import { useReveal } from "../useReveal";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate } from "@/lib/i18n/translations";
+import { translate, fill } from "@/lib/i18n/translations";
 
 export function Decades({ decades }: { decades: ShelfStats["decades"] }) {
     const { locale } = useLanguage();
@@ -50,7 +50,7 @@ export function Decades({ decades }: { decades: ShelfStats["decades"] }) {
         <figure ref={ref} className="m-0 grid items-center gap-x-12 gap-y-8 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <div className="flex flex-col gap-2">
                 <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img"
-                     aria-label={`${t("albums by decade · most from the")} ${String(biggest.decade).slice(2)}s`}>
+                     aria-label={fill(t("albums by decade · most from the {decade}s"), { decade: String(biggest.decade).slice(2) })}>
                     <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="var(--chart-ink-rule)" strokeWidth="0.3" />
                     {decades.map((d, i) => {
                         const cx = at(i);
