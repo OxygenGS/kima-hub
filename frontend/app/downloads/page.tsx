@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { intlLocale } from "@/lib/i18n/locales";
 
 type Phase = "queued" | "processing" | "downloaded" | "failed" | "cancelled" | "unknown";
 type Engine = "soulseek" | "lidarr" | "unknown";
@@ -88,7 +89,7 @@ function AccountDownloads() {
     const formatTime = (value: string) => {
         const time = new Date(value);
         return Number.isFinite(time.valueOf())
-            ? time.toLocaleString(locale === "nl" ? "nl-NL" : "en-GB", {
+            ? time.toLocaleString(intlLocale(locale, "en-GB"), {
                 month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
             }) : "";
     };

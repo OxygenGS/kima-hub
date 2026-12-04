@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { LanguageProvider } from "@/lib/i18n/language-context";
+import { serverLanguage } from "@/lib/i18n/server-locale";
 import { UiPreferencesBridge } from "@/components/providers/UiPreferencesBridge";
 import { BrandingProvider } from "@/lib/branding-context";
 import { getServerBranding } from "@/lib/branding-server";
@@ -14,6 +15,7 @@ import { QueryProvider } from "@/lib/query-client";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { GlobalErrorBoundary } from "@/components/providers/GlobalErrorBoundary";
 import { ActivityPanelSettingsProvider } from "@/lib/activity-panel-settings-context";
+import { AccountLanguageSync } from "@/components/providers/AccountLanguageSync";
 
 const montserrat = localFont({
     src: "../public/fonts/montserrat-latin.woff2",
@@ -64,20 +66,23 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode;
 }>) {
+    // Render in the saved or browser language right away, instead of English first.
+    const locale = await serverLanguage();
     return (
-        <html lang="en">
+        <html lang={locale}>
             <body className={`${montserrat.variable} antialiased`}>
-                <LanguageProvider>
+                <LanguageProvider initialLocale={locale}>
                 <UiPreferencesBridge />
                 <GlobalErrorBoundary>
                     <BrandingProvider>
                     <ServiceWorkerRegistration />
                     <AuthProvider>
+                        <AccountLanguageSync />
                         <FeaturesProvider>
                             <QueryProvider>
                                 <DownloadProvider>

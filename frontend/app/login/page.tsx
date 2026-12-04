@@ -10,6 +10,7 @@ import { GalaxyBackground } from "@/components/ui/GalaxyBackground";
 import { Button } from "@/components/ui/Button";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { KimaMark } from "@/components/ui/KimaMark";
+import { fill } from "@/lib/i18n/translations";
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
     "session_expired": "Your session has expired. Please sign in again.",
@@ -155,7 +156,7 @@ export default function LoginPage() {
                             {t("Welcome back")}
                         </h1>
                         <p className="text-[var(--text-secondary)] text-center mb-8">
-                            {t("Sign in to continue to")} {branding.name}
+                            {fill(t("Sign in to continue to {name}"), { name: branding.name })}
                         </p>
 
                         <form onSubmit={handleSubmit} className="space-y-4">

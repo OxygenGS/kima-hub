@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { Locale } from "@/lib/i18n/translations";
+import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
 import { SettingsSection, SettingsRow, SettingsSelect } from "../ui";
 
 /** Each browser stores its own language; no account or database migration is required. */
@@ -23,10 +24,7 @@ export function LanguageSection() {
                     id="language-select"
                     value={locale}
                     onChange={(value) => setLocale(value as Locale)}
-                    options={[
-                        { value: "en", label: t("English") },
-                        { value: "nl", label: t("Nederlands") },
-                    ]}
+                    options={LOCALES.map((code) => ({ value: code, label: nativeLanguageName(code) }))}
                 />
             </SettingsRow>
         </SettingsSection>

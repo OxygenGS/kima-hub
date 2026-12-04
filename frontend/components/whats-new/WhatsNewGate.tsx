@@ -63,9 +63,9 @@ export function WhatsNewGate() {
     const [queue, setQueue] = useState<Release[]>([]);
     const [releaseCopy, setReleaseCopy] = useState<ReleaseCopy | null>(null);
     const hasQueue = queue.length > 0;
-    // Dutch release text is only needed once there is something to show.
+    // Translated release text is only needed once there is something to show.
     useEffect(() => {
-        if (!hasQueue || locale !== "nl" || releaseCopy) return;
+        if (!hasQueue || locale === "en" || releaseCopy) return;
         let cancelled = false;
         import("@/lib/i18n/release-copy")
             .then((mod) => { if (!cancelled) setReleaseCopy(mod); })

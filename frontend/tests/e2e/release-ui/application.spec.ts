@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { loginAsTestUser, getAuthToken } from "../fixtures/test-helpers";
 import { PLAYER, readPlayer } from "../fixtures/shared";
-import { translate } from "../../../lib/i18n/translations";
+import { translate } from "../i18n";
 import packageMetadata from "../../../package.json";
 
 // No page.route, provider mocks, synthetic playback state or forced currentTime.

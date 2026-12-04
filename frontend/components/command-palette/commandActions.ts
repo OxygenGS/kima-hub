@@ -29,22 +29,26 @@ import {
     Volume2,
 } from "lucide-react";
 import { translate, type Locale, type TranslationKey } from "@/lib/i18n/translations";
+import { LOCALES } from "@/lib/i18n/locales";
 import { SETTINGS_GROUP_COPY, visibleSettingsItems } from "@/features/settings/components/ui/SettingsNavigation";
 import { bestFuzzyScore, openPlaylistCreate } from "@/lib/command-palette";
 
 export type CommandGroup = "actions" | "goto";
+
+/** One label in every interface language, so a search in any of them finds the command. */
+export type Localized = Record<Locale, string>;
 
 /** One palette command. Titles hold both languages so either one matches. */
 export interface CommandAction {
     id: string;
     group: CommandGroup;
     icon: LucideIcon;
-    title: { en: string; nl: string };
-    subtitle?: { en: string; nl: string };
+    title: Localized;
+    subtitle?: Localized;
     /** Extra search terms in any language. */
     keywords?: readonly string[];
     /** Right-aligned context label, e.g. where the command lives. */
-    hint?: { en: string; nl: string };
+    hint?: Localized;
     available: () => boolean;
     /** Return "stay" to keep the palette open (e.g. to show another view). */
     run: () => void | "stay";
@@ -80,8 +84,19 @@ export interface CommandActionDeps {
     showShortcuts: () => void;
 }
 
-const both = (key: TranslationKey) => ({ en: translate("en", key), nl: translate("nl", key) });
+const localize = (make: (locale: Locale) => string): Localized =>
+    Object.fromEntries(LOCALES.map((locale) => [locale, make(locale)])) as Localized;
+const both = (key: TranslationKey) => localize((locale) => translate(locale, key));
 const always = () => true;
+
+/** One "switch language" command per interface language. */
+const LANGUAGE_COMMANDS: ReadonlyArray<{ locale: Locale; title: TranslationKey; keywords: string[] }> = [
+    { locale: "en", title: "Switch language to English", keywords: ["english", "engels", "englisch", "anglais", "inglés"] },
+    { locale: "nl", title: "Switch language to Dutch", keywords: ["dutch", "nederlands", "niederländisch", "néerlandais", "neerlandés"] },
+    { locale: "de", title: "Switch language to German", keywords: ["german", "deutsch", "duits", "allemand", "alemán"] },
+    { locale: "fr", title: "Switch language to French", keywords: ["french", "français", "frans", "französisch", "francés"] },
+    { locale: "es", title: "Switch language to Spanish", keywords: ["spanish", "español", "spaans", "spanisch", "espagnol"] },
+];
 
 /** Paths of the "Go to" commands. */
 const DESTINATIONS: ReadonlyArray<{ id: string; label: TranslationKey; href: string; icon: LucideIcon; keywords?: string[] }> = [
@@ -258,24 +273,15 @@ export function buildCommandActions(deps: CommandActionDeps): CommandAction[] {
             available: always,
             run: () => openPlaylistCreate("playlist", navigate),
         },
-        {
-            id: "language-en",
-            group: "actions",
+        ...LANGUAGE_COMMANDS.map(({ locale, title, keywords }) => ({
+            id: `language-${locale}`,
+            group: "actions" as const,
             icon: Languages,
-            title: both("Switch language to English"),
-            keywords: ["language", "taal", "english", "engels"],
-            available: () => deps.locale !== "en",
-            run: () => deps.setLocale("en"),
-        },
-        {
-            id: "language-nl",
-            group: "actions",
-            icon: Languages,
-            title: both("Switch language to Dutch"),
-            keywords: ["language", "taal", "dutch", "nederlands"],
-            available: () => deps.locale !== "nl",
-            run: () => deps.setLocale("nl"),
-        },
+            title: both(title),
+            keywords: ["language", "taal", "sprache", "langue", "idioma", ...keywords],
+            available: () => deps.locale !== locale,
+            run: () => deps.setLocale(locale),
+        })),
         {
             id: "shortcuts",
             group: "actions",
@@ -310,14 +316,8 @@ export function buildCommandActions(deps: CommandActionDeps): CommandAction[] {
             id: `settings-${item.id}`,
             group: "goto",
             icon: item.icon,
-            title: {
-                en: `${settingsTitle.en}: ${translate("en", item.label)}`,
-                nl: `${settingsTitle.nl}: ${translate("nl", item.label)}`,
-            },
-            subtitle: {
-                en: SETTINGS_GROUP_COPY.en[item.group].title,
-                nl: SETTINGS_GROUP_COPY.nl[item.group].title,
-            },
+            title: localize((locale) => `${settingsTitle[locale]}: ${translate(locale, item.label)}`),
+            subtitle: localize((locale) => SETTINGS_GROUP_COPY[locale][item.group].title),
             available: always,
             run: () => navigate(`/settings#${item.id}`),
         });
@@ -327,7 +327,7 @@ export function buildCommandActions(deps: CommandActionDeps): CommandAction[] {
 }
 
 export function commandSearchTerms(action: CommandAction): string[] {
-    return [action.title.en, action.title.nl, ...(action.keywords ?? [])];
+    return [...new Set([...Object.values(action.title), ...(action.keywords ?? [])])];
 }
 
 /** Fuzzy (letters-in-order) matches score at most this; substring matches score higher. */
@@ -349,7 +349,7 @@ export function scoreCommandActions(actions: readonly CommandAction[], query: st
     return available
         .map((action, index) => {
             const main = bestFuzzyScore(query, commandSearchTerms(action));
-            const sub = action.subtitle ? bestFuzzyScore(query, [action.subtitle.en, action.subtitle.nl]) : null;
+            const sub = action.subtitle ? bestFuzzyScore(query, [...new Set(Object.values(action.subtitle))]) : null;
             const subScore = sub !== null && sub > SCATTERED_MATCH_MAX ? sub / 2 : -1;
             return { action, index, score: Math.max(main ?? -1, subScore) };
         })

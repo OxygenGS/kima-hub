@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Compass, ExternalLink, LoaderCircle } from "lucide-react";
 import { api, type NovaDiscoveryResult } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
+import type { Locale } from "@/lib/i18n/locales";
 import { Button } from "@/components/ui/Button";
 import { FlowAlbumSpotlight } from "./FlowAlbumSpotlight";
 
@@ -39,7 +40,49 @@ const COPY = {
         localOnly: "Alleen voorstellen. Geen automatische downloads.",
         unavailable: "Start Flow of speel een nummer af om vergelijkbare artiesten te ontdekken.",
     },
-} as const;
+    de: {
+        title: "Jenseits deiner Bibliothek",
+        explanation: "Finde ähnliche Künstler, von denen du noch keine abspielbare Musik hast.",
+        action: "Neue Künstler finden",
+        again: "Erneut suchen",
+        loading: "Musikquellen werden geprüft...",
+        error: "Entdecken ist gerade nicht verfügbar. Deine Musik und Warteschlange bleiben unverändert.",
+        empty: "Keine bestätigten neuen Künstler für diesen Titel gefunden. Versuche einen anderen Titel.",
+        partial: "Einige Quellen sind nicht verfügbar, daher sind die Ergebnisse möglicherweise unvollständig.",
+        open: "Alben entdecken",
+        basedOn: "Basierend auf",
+        localOnly: "Nur Vorschläge. Keine automatischen Downloads.",
+        unavailable: "Starte Flow oder spiele einen Titel ab, um ähnliche Künstler zu entdecken.",
+    },
+    fr: {
+        title: "Au-delà de votre bibliothèque",
+        explanation: "Trouvez des artistes similaires dont vous n'avez pas encore de musique lisible.",
+        action: "Trouver de nouveaux artistes",
+        again: "Chercher à nouveau",
+        loading: "Vérification des sources de découverte musicale...",
+        error: "La découverte est indisponible pour le moment. Votre musique et votre file d'attente restent inchangées.",
+        empty: "Aucun nouvel artiste confirmé pour ce titre. Essayez un autre titre.",
+        partial: "Certaines sources sont indisponibles : ces résultats peuvent être incomplets.",
+        open: "Explorer les albums",
+        basedOn: "D'après",
+        localOnly: "Suggestions uniquement. Aucun téléchargement automatique.",
+        unavailable: "Lancez Flow ou écoutez un titre pour explorer des artistes similaires.",
+    },
+    es: {
+        title: "Más allá de tu biblioteca",
+        explanation: "Encuentra artistas similares de los que aún no tienes música reproducible.",
+        action: "Buscar artistas nuevos",
+        again: "Buscar de nuevo",
+        loading: "Consultando fuentes de descubrimiento musical...",
+        error: "El descubrimiento no está disponible ahora. Tu música y tu cola no cambian.",
+        empty: "No se encontraron artistas nuevos confirmados para esta canción. Prueba con otra.",
+        partial: "Algunas fuentes no están disponibles, así que estos resultados pueden estar incompletos.",
+        open: "Explorar álbumes",
+        basedOn: "Basado en",
+        localOnly: "Solo sugerencias. Sin descargas automáticas.",
+        unavailable: "Inicia Flow o reproduce una canción para explorar artistas relacionados.",
+    },
+} as const satisfies Record<Locale, Record<string, string>>;
 
 export function FlowDiscoveryRadar({
     ownerId,

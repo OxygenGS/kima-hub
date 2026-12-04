@@ -101,6 +101,124 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.38.0
+    {
+        "version": "1.38.0",
+        "title": "Kima Hub 1.38.0 \u2014 Your language, everywhere",
+        "summary": "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1380.account",
+                "title": "Your language on every device",
+                "summary": "Kima remembers your language in your account.",
+                "body": "When you're signed in, the language you pick is saved to your account. Sign in on another phone, computer or TV and Kima opens in that language right away. A language Kima only guessed from your browser is never saved.",
+                "links": [
+                    {
+                        "label": "Choose your language",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1380.lighter",
+                "title": "Lighter pages",
+                "summary": "Pages in your language are smaller and load faster.",
+                "body": "Kima no longer puts the whole translation into every page. Your browser downloads it once and keeps it, and pages still appear in your language straight away, without English first.",
+                "links": [
+                    {
+                        "label": "Open Home",
+                        "href": "/"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1380.copy",
+                "title": "Better German, French and Spanish",
+                "summary": "Release notes in your language, and smoother translations.",
+                "body": "What's New now appears in German, French and Spanish too. The translations were reviewed: one word per idea throughout, shorter button labels and a few corrected sentences, including the Discover line in Stats.",
+                "links": [
+                    {
+                        "label": "Open Stats",
+                        "href": "/stats"
+                    }
+                ]
+            }
+        ]
+    },
+    // release-candidate:1.37.0
+    {
+        "version": "1.37.0",
+        "title": "Kima Hub 1.37.0 \u2014 Your language from the first page",
+        "summary": "Kima opens in your browser's language and shows it straight away, without English first.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1370.detect",
+                "title": "Your language from the start",
+                "summary": "New visitors see Kima in their browser's language.",
+                "body": "On a first visit Kima uses your browser's language when it offers it: German, French, Spanish or Dutch, and English otherwise. A language you pick yourself always wins and is remembered in this browser.",
+                "links": [
+                    {
+                        "label": "Choose your language",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1370.noflash",
+                "title": "No English flash",
+                "summary": "Pages appear in your language straight away.",
+                "body": "Kima now builds each page in your language before it reaches the browser, so you no longer see English text for a moment while the translation loads. Choices you made earlier are carried over automatically.",
+                "links": [
+                    {
+                        "label": "Open Settings",
+                        "href": "/settings"
+                    }
+                ]
+            }
+        ]
+    },
+    // release-candidate:1.36.0
+    {
+        "version": "1.36.0",
+        "title": "Kima Hub 1.36.0 \u2014 Speaks your language",
+        "summary": "Kima now speaks German, French and Spanish too, and loads only the language you use.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1360.languages",
+                "title": "Deutsch, Fran\u00e7ais, Espa\u00f1ol",
+                "summary": "Choose German, French or Spanish next to English and Dutch.",
+                "body": "Every screen of Kima is now available in German, French and Spanish. Pick your language in the top bar, the mobile menu or Settings; it is saved in this browser. Dates, numbers, relative times and the Stats labels follow your choice. Release notes like this one stay in English for the new languages.",
+                "links": [
+                    {
+                        "label": "Choose your language",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1360.lighter",
+                "title": "Lighter for everyone",
+                "summary": "Kima downloads only the language you use.",
+                "body": "Each language now loads only when someone picks it, Dutch included. English pages no longer download any translations, and a saved language starts loading before the page appears. Sentences with a name or a number in them are now translated as a whole, so every language can use its own word order.",
+                "links": [
+                    {
+                        "label": "Open Stats",
+                        "href": "/stats"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.35.0
     {
         "version": "1.35.0",

@@ -58,12 +58,15 @@ describe("request status", () => {
 });
 
 describe("guest locale", () => {
-    it("picks Dutch or English from the browser's preferred languages", () => {
+    it("picks the first supported language from the browser's preferred languages", () => {
         expect(pickBrowserLocale(["nl-NL", "en-US"])).toBe("nl");
         expect(pickBrowserLocale(["nl-BE"])).toBe("nl");
         expect(pickBrowserLocale(["en-GB", "nl"])).toBe("en");
-        expect(pickBrowserLocale(["de-DE", "nl"])).toBe("nl");
-        expect(pickBrowserLocale(["fr-FR"])).toBe("en");
+        expect(pickBrowserLocale(["de-DE", "nl"])).toBe("de");
+        expect(pickBrowserLocale(["fr-FR"])).toBe("fr");
+        expect(pickBrowserLocale(["es_MX"])).toBe("es");
+        expect(pickBrowserLocale(["it-IT", "pt-BR", "nl"])).toBe("nl");
+        expect(pickBrowserLocale(["ja-JP"])).toBe("en");
         expect(pickBrowserLocale([])).toBe("en");
         expect(pickBrowserLocale(undefined)).toBe("en");
     });

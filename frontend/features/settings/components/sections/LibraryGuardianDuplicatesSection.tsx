@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import type { Locale } from "@/lib/i18n/locales";
 import { api, type GuardianEvidence, type LibraryGuardianDuplicateReport } from "@/lib/api";
 import { settingsButtonClass } from "../ui";
 
@@ -54,7 +55,76 @@ const COPY = {
             "shared-recording-id": "Dezelfde opname-ID; uitvoeringen kunnen verschillen",
         },
     },
-} satisfies Record<"en" | "nl", {
+    de: {
+        title: "Library Guardian – mögliche doppelte Aufnahmen",
+        description: "Vergleiche Titel mit derselben MusicBrainz-Aufnahme-ID. Es kann sich um verschiedene Albumausgaben handeln, lösche also nichts allein auf Grundlage dieses Berichts.",
+        action: "Mögliche Duplikate prüfen",
+        refresh: "Erneut prüfen",
+        inspecting: "Indexierte Aufnahmedaten werden geprüft...",
+        failed: "Duplikatprüfung fehlgeschlagen. In der Bibliothek wurde nichts geändert.",
+        empty: "Unter den verfügbaren lokalen Titeln wurden keine mehrfachen MusicBrainz-Aufnahme-IDs gefunden.",
+        candidates: "Aufnahmegruppen zu prüfen",
+        copies: "indexierte Kopien",
+        more: "Es gibt weitere Gruppen. Nur die am häufigsten wiederholten Aufnahmen werden angezeigt.",
+        sample: "Beispiele",
+        album: "Album ansehen",
+        duration: "Dauer",
+        path: "Indexierter Dateipfad",
+        warning: "Nur Lesezugriff. Eine übereinstimmende Aufnahme-ID oder ein akustischer Fingerabdruck beweist nicht, dass Dateien byte-identisch sind oder sicher entfernt werden können.",
+        basis: "Basiert auf der letzten Indexierung. Es wurde kein neuer Festplattenscan durchgeführt.",
+        evidence: {
+            "matching-acoustic-fingerprint": "Übereinstimmende akustische Signatur und ähnliche Dauer",
+            "same-recording-close-duration": "Gleiche Aufnahme-ID, gleicher Titel und ähnliche Dauer",
+            "shared-recording-id": "Gleiche Aufnahme-ID; Darbietungen können sich unterscheiden",
+        },
+    },
+    fr: {
+        title: "Library Guardian — enregistrements potentiellement en double",
+        description: "Compare les titres ayant le même identifiant d'enregistrement MusicBrainz. Il peut s'agir d'éditions d'album différentes : ne supprimez rien sur la seule base de ce rapport.",
+        action: "Examiner les doublons possibles",
+        refresh: "Vérifier à nouveau",
+        inspecting: "Vérification des données d'enregistrement indexées...",
+        failed: "La recherche de doublons a échoué. Rien n'a été modifié dans la bibliothèque.",
+        empty: "Aucun identifiant d'enregistrement MusicBrainz répété parmi les titres locaux disponibles.",
+        candidates: "groupes d'enregistrements à examiner",
+        copies: "copies indexées",
+        more: "D'autres groupes existent. Seuls les enregistrements les plus souvent répétés sont affichés.",
+        sample: "Exemples",
+        album: "Voir l'album",
+        duration: "Durée",
+        path: "Chemin du fichier indexé",
+        warning: "Lecture seule. Un identifiant d'enregistrement ou une empreinte acoustique identique ne prouve pas que les fichiers sont identiques à l'octet près ni qu'ils peuvent être supprimés sans risque.",
+        basis: "Basé sur la dernière indexation. Aucune nouvelle analyse du disque n'a été effectuée.",
+        evidence: {
+            "matching-acoustic-fingerprint": "Signature acoustique identique et durée similaire",
+            "same-recording-close-duration": "Même identifiant d'enregistrement, même titre et durée similaire",
+            "shared-recording-id": "Même identifiant d'enregistrement ; les interprétations peuvent différer",
+        },
+    },
+    es: {
+        title: "Library Guardian: posibles grabaciones duplicadas",
+        description: "Compara canciones con el mismo ID de grabación de MusicBrainz. Pueden ser ediciones distintas de un álbum, así que no elimines nada basándote solo en este informe.",
+        action: "Revisar posibles duplicados",
+        refresh: "Volver a comprobar",
+        inspecting: "Comprobando los datos de grabación indexados...",
+        failed: "La comprobación de duplicados falló. No se ha cambiado nada en la biblioteca.",
+        empty: "No se encontraron IDs de grabación de MusicBrainz repetidos entre las canciones locales disponibles.",
+        candidates: "grupos de grabaciones para revisar",
+        copies: "copias indexadas",
+        more: "Hay más grupos. Solo se muestran las grabaciones que más se repiten.",
+        sample: "Ejemplos",
+        album: "Ver álbum",
+        duration: "Duración",
+        path: "Ruta del archivo indexado",
+        warning: "Solo lectura. Que coincida el ID de grabación o la huella acústica no demuestra que los archivos sean idénticos byte a byte ni que se puedan eliminar con seguridad.",
+        basis: "Basado en la última indexación. No se ha realizado un nuevo escaneo del disco.",
+        evidence: {
+            "matching-acoustic-fingerprint": "Firma acústica coincidente y duración similar",
+            "same-recording-close-duration": "Mismo ID de grabación, título y duración similar",
+            "shared-recording-id": "Mismo ID de grabación; las interpretaciones pueden variar",
+        },
+    },
+} satisfies Record<Locale, {
     title: string; description: string; action: string; refresh: string;
     inspecting: string; failed: string; empty: string; candidates: string;
     copies: string; more: string; sample: string; album: string;

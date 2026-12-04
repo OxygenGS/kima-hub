@@ -7,6 +7,7 @@ import { Trash2, Loader2, ArrowLeft } from "lucide-react";
 import type { DiscoverConfig } from "@/features/discover/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { discoverClearWarning } from "@/lib/i18n/discover-warning";
+import { fill } from "@/lib/i18n/translations";
 
 interface ConfigSliderProps {
     id: string;
@@ -103,7 +104,7 @@ export function DiscoverSettingsTab({
 
             const albums = (n: number) => `${n.toLocaleString(locale)} ${t(n === 1 ? "album" : "albums")}`;
             const parts = [
-                result.likedMoved > 0 && `${t("Moved")} ${albums(result.likedMoved)} ${t("you liked to your library.")}`,
+                result.likedMoved > 0 && fill(t("Moved {albums} you liked to your library."), { albums: albums(result.likedMoved) }),
                 result.activeDeleted > 0 && `${t("Deleted")} ${albums(result.activeDeleted)}.`,
             ].filter(Boolean);
             notify.info(t("Discover playlist cleared"), {

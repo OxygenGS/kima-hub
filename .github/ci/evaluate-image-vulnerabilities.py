@@ -33,8 +33,13 @@ def evaluate(report: dict) -> dict:
          str(vuln.get("Status", "?")), str(vuln.get("FixedVersion") or "none reported"))
         for _, vuln in findings if vuln["Severity"] == "CRITICAL"
     ]
+    # Grouped by source package (Debian's SrcName, else the package itself), so
+    # a slimming decision can see which dependency trees carry the findings.
+    by_source = collections.Counter(
+        str(vuln.get("SrcName") or vuln.get("PkgName") or "?") for _, vuln in findings
+    )
     return {"total": len(findings), "high": severity["HIGH"], "critical": severity["CRITICAL"],
-            "fixable": fixable, "critical_entries": critical}
+            "fixable": fixable, "critical_entries": critical, "by_source": by_source}
 
 
 def self_test() -> None:
@@ -48,6 +53,13 @@ def self_test() -> None:
         {"Severity": "HIGH", "VulnerabilityID": "TEST-B", "PkgName": "example", "FixedVersion": "9.9"}
     ]}]})
     assert len(fixed["fixable"]) == 1
+    grouped = evaluate({"Results": [{"Target": "test", "Vulnerabilities": [
+        {"Severity": "HIGH", "PkgName": "libavcodec61", "SrcName": "ffmpeg"},
+        {"Severity": "HIGH", "PkgName": "libavformat61", "SrcName": "ffmpeg"},
+        {"Severity": "LOW", "PkgName": "libavutil59", "SrcName": "ffmpeg"},
+        {"Severity": "CRITICAL", "PkgName": "libxml2"},
+    ]}]})
+    assert grouped["by_source"] == {"ffmpeg": 2, "libxml2": 1}
     try:
         evaluate({"unexpected": []})
     except ValueError:
@@ -85,6 +97,10 @@ def main() -> int:
         for advisory, package, status, fix in sorted(set(stats["critical_entries"])):
             # Values originate in a scanner report, never treat them as GitHub Actions commands.
             lines.append(f"  - {advisory}: {package} (status: {status}; fix: {fix})")
+    if stats["by_source"]:
+        lines.append("- HIGH/CRITICAL findings by source package (top 25):")
+        for source, count in stats["by_source"].most_common(25):
+            lines.append(f"  - {source}: {count}")
     message = "\n".join(lines) + "\n"
     print(message)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")

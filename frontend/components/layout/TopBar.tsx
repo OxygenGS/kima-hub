@@ -17,11 +17,10 @@ import { openWhatsNew } from "@/components/whats-new/WhatsNewGate";
 import { ConnectButton } from "@/components/player/ConnectButton";
 import { IconButton } from "@/components/ui/IconButton";
 import { useLanguage } from "@/lib/i18n/language-context";
-import type { Locale } from "@/lib/i18n/translations";
+import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
 import { FOCUS_SEARCH_EVENT, openPaletteOrSearch } from "@/lib/command-palette-trigger";
 
 const scanEnded = (status?: string) => status === "completed" || status === "failed";
-const LOCALES: Locale[] = ["en", "nl"];
 
 /**
  * Desktop: the utility bar above the page (search on the left; What's new,
@@ -267,6 +266,7 @@ export function TopBar() {
                             key={code}
                             type="button"
                             lang={code}
+                            title={nativeLanguageName(code)}
                             aria-pressed={locale === code}
                             onClick={() => setLocale(code)}
                             className={cn(

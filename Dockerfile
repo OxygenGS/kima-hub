@@ -79,9 +79,12 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && apt-g
 # CI runners occasionally receive truncated HTTP/2 key responses (curl 18).
 # Download with HTTP/1.1 and bounded retries, THEN verify the whole response
 # before passing it to gpg. Do not mask curl failures behind a shell pipeline.
+# The codename comes from /etc/os-release: lsb-release would pull in Debian's
+# own Python 3.13 (20 scanner findings) next to the image's Python 3.11.
 RUN apt-get install -y --no-install-recommends \
-    gnupg lsb-release curl ca-certificates && \
-    echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list && \
+    gnupg curl ca-certificates && \
+    . /etc/os-release && \
+    echo "deb http://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" > /etc/apt/sources.list.d/pgdg.list && \
     curl --http1.1 --fail --silent --show-error --location \
       --retry 6 --retry-delay 3 --retry-all-errors \
       --connect-timeout 20 --max-time 120 \
@@ -101,7 +104,6 @@ RUN apt-get install -y --no-install-recommends \
     postgresql-contrib-16 \
     postgresql-16-pgvector=0.8.* \
     redis-server \
-    supervisor \
     ffmpeg \
     libchromaprint-tools \
     tini \
@@ -130,6 +132,41 @@ RUN apt-get install -y --no-install-recommends \
     && locale-gen en_US.UTF-8 \
     && locale -a | grep -Fxq 'en_US.utf8' \
     && rm -rf /var/lib/apt/lists/*
+
+# Supervisor from PyPI on the image's Python 3.11, pinned by hash. Debian's
+# package depends on Debian's Python 3.13, a second interpreter the image
+# does not otherwise need. 4.3.0 loads its plugins through importlib, so the
+# runtime stays free of setuptools. The layout matches Debian's package:
+# /etc/supervisor/supervisord.conf including conf.d/*.conf, and the commands
+# at /usr/bin.
+RUN printf 'supervisor==4.3.0 --hash=sha256:0bcb763fddafba410f35cbde226aa7f8514b9fb82eb05a0c85f6588d1c13f8db\n' > /tmp/supervisor-requirements.txt \
+    && pip3 install --no-cache-dir --break-system-packages --no-deps --require-hashes -r /tmp/supervisor-requirements.txt \
+    && rm /tmp/supervisor-requirements.txt \
+    && ln -s /usr/local/bin/supervisord /usr/bin/supervisord \
+    && ln -s /usr/local/bin/supervisorctl /usr/bin/supervisorctl \
+    && mkdir -p /etc/supervisor/conf.d /var/log/supervisor \
+    && printf '%s\n' \
+        '[unix_http_server]' \
+        'file=/var/run/supervisor.sock' \
+        'chmod=0700' \
+        '' \
+        '[supervisord]' \
+        'logfile=/var/log/supervisor/supervisord.log' \
+        'pidfile=/var/run/supervisord.pid' \
+        'childlogdir=/var/log/supervisor' \
+        '' \
+        '[rpcinterface:supervisor]' \
+        'supervisor.rpcinterface_factory = supervisor.rpcinterface:make_main_rpcinterface' \
+        '' \
+        '[supervisorctl]' \
+        'serverurl=unix:///var/run/supervisor.sock' \
+        '' \
+        '[include]' \
+        'files = /etc/supervisor/conf.d/*.conf' \
+        > /etc/supervisor/supervisord.conf \
+    && supervisord --version \
+    && if dpkg-query -W -f='${Status}' python3.13 2>/dev/null | grep -q 'install ok installed'; then \
+        echo "Debian Python 3.13 is installed again; find what pulled it in" >&2; exit 1; fi
 
 # Create directories
 RUN groupadd --system kimaweb && useradd --system --gid kimaweb --home-dir /app/frontend --shell /usr/sbin/nologin kimaweb \

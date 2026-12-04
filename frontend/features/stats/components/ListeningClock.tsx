@@ -33,10 +33,10 @@ interface HourDetail {
 export function ListeningClock({ listening, period }: { listening: ListeningStats; period?: string }) {
     const { locale } = useLanguage();
     const t = (label: string) => translate(locale, label);
-    const when = (dow: number, hour: number) => locale === "nl"
+    const when = (dow: number, hour: number) => locale !== "en"
         ? `${t(LONG_DAYS[dow])} ${String(hour).padStart(2, "0")}:00`
         : whenLabel(dow, hour);
-    const clockTime = (hour: number) => locale === "nl" ? `${String(hour).padStart(2, "0")}:00` : hourLabel(hour);
+    const clockTime = (hour: number) => locale !== "en" ? `${String(hour).padStart(2, "0")}:00` : hourLabel(hour);
     const { clock, peak, plays } = listening;
     const [at, setAt] = useState<{ dow: number; hour: number } | null>(null);
     const [open, setOpen] = useState<{ dow: number; hour: number } | null>(null);

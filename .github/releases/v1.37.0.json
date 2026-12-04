@@ -1,0 +1,57 @@
+{
+  "release": {
+    "version": "1.37.0",
+    "title": "Kima Hub 1.37.0 — Your language from the first page",
+    "summary": "Kima opens in your browser's language and shows it straight away, without English first.",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1370.detect",
+        "title": "Your language from the start",
+        "summary": "New visitors see Kima in their browser's language.",
+        "body": "On a first visit Kima uses your browser's language when it offers it: German, French, Spanish or Dutch, and English otherwise. A language you pick yourself always wins and is remembered in this browser.",
+        "links": [
+          {
+            "label": "Choose your language",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1370.noflash",
+        "title": "No English flash",
+        "summary": "Pages appear in your language straight away.",
+        "body": "Kima now builds each page in your language before it reaches the browser, so you no longer see English text for a moment while the translation loads. Choices you made earlier are carried over automatically.",
+        "links": [
+          {
+            "label": "Open Settings",
+            "href": "/settings"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.37.0 — Your language from the first page": "Kima Hub 1.37.0 — Jouw taal vanaf de eerste pagina"
+    },
+    "summaries": {
+      "Kima opens in your browser's language and shows it straight away, without English first.": "Kima opent in de taal van je browser en toont die meteen, zonder eerst Engels."
+    },
+    "items": {
+      "fork.1370.detect": {
+        "title": "Jouw taal vanaf het begin",
+        "summary": "Nieuwe bezoekers zien Kima in de taal van hun browser.",
+        "body": "Bij een eerste bezoek gebruikt Kima de taal van je browser als die beschikbaar is: Duits, Frans, Spaans of Nederlands, en anders Engels. Een taal die je zelf kiest gaat altijd voor en wordt in deze browser onthouden."
+      },
+      "fork.1370.noflash": {
+        "title": "Geen Engelse flits",
+        "summary": "Pagina's verschijnen meteen in jouw taal.",
+        "body": "Kima bouwt elke pagina nu in jouw taal op voordat die de browser bereikt, dus je ziet niet meer even Engelse tekst terwijl de vertaling laadt. Eerder gemaakte keuzes worden automatisch overgenomen."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.37.0 renders the interface language on the server and detects it on a first visit. There are no database migrations and no API changes.\n\n### Languages\n- Without a saved choice, the first visit uses the browser's `Accept-Language` (q-values respected) when it names English, Dutch, German, French or Spanish; English otherwise.\n- The root layout reads the `kima-hub-language` cookie or `Accept-Language`, renders `<html lang>` and the page in that language, and hands the table to `LanguageProvider`, so no English text flashes before the translation loads and hydration matches the server HTML.\n- Explicit choices are mirrored into a first-party cookie (`SameSite=Lax`, one year); choices saved only in browser storage before this release are copied over on the next visit.\n\n### Performance\n- A non-English full page load carries its table inline (about 60 KB gzipped) instead of fetching a separate chunk; English pages are unchanged and client-side navigations do not resend it."
+}

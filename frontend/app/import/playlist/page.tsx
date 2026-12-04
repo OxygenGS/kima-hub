@@ -491,11 +491,7 @@ function ImportPlaylistPageContent() {
                                 }
                             />
                             <p className="text-xs text-[var(--text-muted)] mt-2">
-                                {t("Paste a public")}{" "}
-                                <span className="text-[var(--text-secondary)]">Deezer</span>{" "}
-                                {t("or")}{" "}
-                                <span className="text-[var(--text-secondary)]">Spotify</span>{" "}
-                                {t("playlist URL")}
+                                {t("Paste a public Deezer or Spotify playlist URL")}
                             </p>
                         </div>
                         <div className="flex gap-3">

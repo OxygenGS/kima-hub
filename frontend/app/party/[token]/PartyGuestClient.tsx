@@ -7,6 +7,7 @@ import { CachedImage } from "@/components/ui/CachedImage";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { formatTime } from "@/lib/format";
 import { hasStoredLocalePreference, useLanguage } from "@/lib/i18n/language-context";
+import { LOCALES } from "@/lib/i18n/locales";
 import {
     type JoinProblem,
     type PartyRequestStatus,
@@ -90,7 +91,7 @@ export default function PartyGuestClient() {
 
     // Pick English or Dutch from the browser the first time; a choice made with the switch wins after that.
     useEffect(() => {
-        if (!hasStoredLocalePreference()) setLocale(pickBrowserLocale(navigator.languages ?? [navigator.language]));
+        if (!hasStoredLocalePreference()) setLocale(pickBrowserLocale(navigator.languages ?? [navigator.language]), { automatic: true });
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setGuestName(readName());
     }, [setLocale]);
@@ -189,7 +190,7 @@ export default function PartyGuestClient() {
 
     const languageSwitch = (
         <div className="flex gap-1 rounded-full bg-white/5 p-1 text-xs" role="group" aria-label={t("Language")}>
-            {(["en", "nl"] as const).map((code) => (
+            {LOCALES.map((code) => (
                 <button
                     key={code}
                     type="button"
