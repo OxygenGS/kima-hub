@@ -10,13 +10,13 @@ Run it on your own infrastructure, connect the services you choose, and keep con
 
 <br />
 
-[![Stable release](https://img.shields.io/badge/stable-v1.37.0-fca200?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0)
+[![Stable release](https://img.shields.io/badge/stable-v1.38.0-fca200?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.38.0)
 [![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=for-the-badge&logo=docker&logoColor=white&labelColor=161618)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
 [![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-6b6b74?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20NL%20%7C%20DE%20%7C%20FR%20%7C%20ES-8150a1?style=for-the-badge&labelColor=161618)](docs/internationalization.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-555?style=for-the-badge&labelColor=161618)](LICENSE)
 
-**[What's new](#whats-new-in-v1370) · [Quick start](#quick-start) · [Tour](#a-tour-of-kima) · [Features](#features) · [Integrations](#integrations) · [Security](#security-and-release-quality) · [Docs](#documentation)**
+**[What's new](#whats-new-in-v1380) · [Quick start](#quick-start) · [Tour](#a-tour-of-kima) · [Features](#features) · [Integrations](#integrations) · [Security](#security-and-release-quality) · [Docs](#documentation)**
 
 <br />
 
@@ -29,43 +29,41 @@ Run it on your own infrastructure, connect the services you choose, and keep con
 > [!NOTE]
 > **This is an independent community fork.** OxygenGS Kima Hub builds on [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub) but is not an official upstream release, and its version numbers follow their own line. The fork publishes its own image, `ghcr.io/oxygengs/kima-hub`. Moving an existing upstream installation to it is a deliberate switch: follow [safe updates](docs/safe-aio-updates.md) with a verified cold backup first.
 
-## What's new in v1.37.0
+## What's new in v1.38.0
 
-[**v1.37.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0) Released on **4 December 2026** for native Linux AMD64 and ARM64. Your language from the very first page.
+[**v1.38.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.38.0) Released on **4 December 2026** for native Linux AMD64 and ARM64. Your language, everywhere.
 
 <table>
 <tr>
 <td width="58%"><img src="assets/screenshots/desktop-home.png" alt="The Kima home page" width="100%" /></td>
 <td width="42%">
 
-**Your browser's language**<br />
-A first visit opens Kima in your browser's language when Kima offers it: English, Dutch, German, French or Spanish. A language you pick yourself always wins.
+**Your language on every device**<br />
+When you're signed in, the language you pick is saved to your account. Sign in on another phone, computer or TV and Kima opens in that language right away.
 
-**No English flash**<br />
-The server now builds each page in your language, so you no longer see English text for a moment while the translation loads.
+**Lighter pages, better translations**<br />
+Pages in your language no longer carry the whole translation; your browser keeps it. What's New now speaks German, French and Spanish, and those translations were reviewed.
 
 </td>
 </tr>
 </table>
 
-No database migration. As always, keep a cold `/data` backup before updating.
+One small database migration adds the language column. As always, keep a cold `/data` backup before updating.
 
-[All v1.37.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0) · [Full changelog](CHANGELOG.md) · [Interface languages](docs/internationalization.md)
+[All v1.38.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.38.0) · [Full changelog](CHANGELOG.md) · [Interface languages](docs/internationalization.md)
 
 <details>
-<summary><b>Earlier in v1.31 to v1.36: German, French and Spanish, Debian 13, the complete redesign, Appearance and glow, Studio and a new player</b></summary>
+<summary><b>Earlier in v1.31 to v1.37: your browser's language, German, French and Spanish, Debian 13, the complete redesign, Appearance and glow, Studio and a new player</b></summary>
 
-[v1.36.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.36.0) added German, French and Spanish to the interface, each loaded only when someone picks it. [v1.35.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.35.0) moved the all-in-one image to Debian 13 with current system libraries; its first start rebuilds the database's text indexes once (see [safe updates](docs/safe-aio-updates.md#debian-13-base-image-v1350)). [v1.34.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.1) put every button in the new style, finished the Dutch translations and updated DOMPurify for a security advisory. [v1.34.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.0) brought every page into the new design. [v1.33.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.33.0) put Appearance and Branding on one page and added glow colour, effects and film grain. [v1.32.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) redesigned Settings. [v1.31.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) introduced the calm dark design in your Branding color, simpler navigation, the ⌘K command palette, the Studio area and the floating player with Now Playing tabs.
+[v1.37.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0) opened Kima in the browser's language on a first visit, without an English flash. [v1.36.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.36.0) added German, French and Spanish to the interface, each loaded only when someone picks it. [v1.35.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.35.0) moved the all-in-one image to Debian 13 with current system libraries; its first start rebuilds the database's text indexes once (see [safe updates](docs/safe-aio-updates.md#debian-13-base-image-v1350)). [v1.34.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.1) put every button in the new style, finished the Dutch translations and updated DOMPurify for a security advisory. [v1.34.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.0) brought every page into the new design. [v1.33.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.33.0) put Appearance and Branding on one page and added glow colour, effects and film grain. [v1.32.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) redesigned Settings. [v1.31.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) introduced the calm dark design in your Branding color, simpler navigation, the ⌘K command palette, the Studio area and the floating player with Now Playing tabs.
 
 </details>
 
 ## Quick start
 
-**Current stable release:** [v1.37.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0)
+**Current stable release:** [v1.38.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.38.0)
 
-**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.37.0`
-
-**Unpublished release candidate:** [v1.38.0](CHANGELOG.md) — your interface language saved to your account, lighter non-English pages, and What's New in German, French and Spanish, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.37.0.
+**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.38.0`
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
@@ -80,7 +78,7 @@ docker run -d \
   -p 3030:3030 \
   --mount type=bind,source=/absolute/path/to/music,target=/music \
   --mount type=volume,source=kima_data,target=/data \
-  ghcr.io/oxygengs/kima-hub:v1.37.0
+  ghcr.io/oxygengs/kima-hub:v1.38.0
 ```
 
 Replace the example music path with your existing library directory. Docker's bind-mount syntax rejects a missing source instead of creating an empty directory. On NAS or DAS storage, independently verify that the intended filesystem is mounted.
@@ -92,11 +90,11 @@ Open `http://localhost:3030` on the Docker host, or the appropriate server addre
 Use the [production Compose example](docker-compose.prod.yml) with an explicit image version and an existing music path:
 
 ```bash
-MUSIC_PATH=/absolute/path/to/music VERSION=v1.37.0 \
+MUSIC_PATH=/absolute/path/to/music VERSION=v1.38.0 \
   docker compose -f docker-compose.prod.yml up -d
 ```
 
-For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.37.0 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
+For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.38.0 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
 
 | Interface or mount | Purpose |
 | :--- | :--- |
@@ -113,7 +111,7 @@ For Dockge, use that production Compose file as your new stack and set the same 
 
 1. Record the current image version and configuration privately. Stop data writers and make a **complete cold backup of /data**.
 2. Verify restoration into a separate volume. Keep the original backup available for rollback.
-3. Select the versioned v1.37.0 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
+3. Select the versioned v1.38.0 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
 4. Verify login, playback, playlists, library data, downloads and integrations before retiring any old backup.
 
 Do not use `docker compose down -v` to update an existing installation. Reverting a Docker image does not reverse a database migration. If rollback requires the original schema, restore the pre-upgrade data into an independent volume before starting the older image.
@@ -261,11 +259,11 @@ The experimental Downtify connector was retired in v1.21.0. Previously imported 
 
 ## Security and release quality
 
-The versioned v1.37.0 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47393035157), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47395667763) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47395711667).
+The versioned v1.38.0 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47405956927), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47408702666) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47408731496).
 
 The tested source also passed backend/frontend checks, Security E2E, real-browser EN/NL playback, EN/NL/DE/FR/ES language loading and DJ timing checks, database migration and recovery, and actual historical upstream-image upgrade and rollback on synthetic test data. These tests are not a guarantee for every real installation or external service.
 
-**Residual vulnerabilities remain:** the native v1.37.0 preflight reported **516 HIGH / 10 CRITICAL** findings on both AMD64 and ARM64, with no scanner-listed patched version, identical to v1.35.0 and v1.36.0 (v1.34.1 on Debian 12: 553/552 HIGH, 17 CRITICAL). v1.36.0 and v1.37.0 change only frontend code; v1.35.0 moved the OS layer from Debian 12 to Debian 13. Nine of the ten CRITICAL findings are `CVE-2026-135736` in the FFmpeg 7.1 packages, for which Debian has deferred a fix; the tenth is `CVE-2026-6653` in libxml2, which has no fix yet. Publication and passing policy checks do not establish that the findings are safe or unreachable.
+**Residual vulnerabilities remain:** the native v1.38.0 preflight reported **516 HIGH / 10 CRITICAL** findings on both AMD64 and ARM64, with no scanner-listed patched version, identical to v1.35.0 through v1.37.0 (v1.34.1 on Debian 12: 553/552 HIGH, 17 CRITICAL). v1.36.0 through v1.38.0 change only application code; v1.35.0 moved the OS layer from Debian 12 to Debian 13. Nine of the ten CRITICAL findings are `CVE-2026-135736` in the FFmpeg 7.1 packages, for which Debian has deferred a fix; the tenth is `CVE-2026-6653` in libxml2, which has no fix yet. Publication and passing policy checks do not establish that the findings are safe or unreachable.
 
 Use a versioned image, restrict unnecessary public exposure, keep the host and reverse proxy updated, protect credentials, and verify separately restorable cold backups. Do not rely on the moving `:latest` alias; Kima does not promote it automatically. Publishing a release never upgrades existing installations on its own.
 

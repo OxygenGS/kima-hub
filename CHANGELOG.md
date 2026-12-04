@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.38.0 — release preparation (unpublished)
+## OxygenGS fork v1.38.0 — released 2026-12-04
 
-Kima Hub v1.38.0 saves the interface language to the account, stops embedding translation tables in the HTML and adds German, French and Spanish release notes. It adds one database migration and one API route.
+Kima Hub v1.38.0 saves the interface language to the account, stops embedding translation tables in the HTML and adds German, French and Spanish release notes. It adds one database migration and one API route. The stable image is `ghcr.io/oxygengs/kima-hub:v1.38.0` for native AMD64 and ARM64.
 
 ### Languages
 - The interface language is saved to the signed-in account (`UserSettings.language`, nullable) through the new `PUT /api/settings/language`, kept apart from `POST /api/settings` so a whole-settings save can never revert it. At sign-in the account's language wins; an account without one takes the browser's explicit choice. Languages detected from the browser or applied from the account are never written back.
@@ -17,6 +17,9 @@ Kima Hub v1.38.0 saves the interface language to the account, stops embedding tr
 
 ### Release tooling
 - The image vulnerability summary lists HIGH/CRITICAL findings by source package. On the current image, 414 of the 526 come from the nine Debian FFmpeg 7.1 packages (46 advisories each).
+
+### Release
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47405956927), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47408702666) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47408731496) succeeded with 516 HIGH / 10 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.37.0.
 
 ## OxygenGS fork v1.37.0 — released 2026-12-04
 
