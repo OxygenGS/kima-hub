@@ -1,0 +1,57 @@
+{
+  "release": {
+    "version": "1.36.0",
+    "title": "Kima Hub 1.36.0 — Speaks your language",
+    "summary": "Kima now speaks German, French and Spanish too, and loads only the language you use.",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1360.languages",
+        "title": "Deutsch, Français, Español",
+        "summary": "Choose German, French or Spanish next to English and Dutch.",
+        "body": "Every screen of Kima is now available in German, French and Spanish. Pick your language in the top bar, the mobile menu or Settings; it is saved in this browser. Dates, numbers, relative times and the Stats labels follow your choice. Release notes like this one stay in English for the new languages.",
+        "links": [
+          {
+            "label": "Choose your language",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1360.lighter",
+        "title": "Lighter for everyone",
+        "summary": "Kima downloads only the language you use.",
+        "body": "Each language now loads only when someone picks it, Dutch included. English pages no longer download any translations, and a saved language starts loading before the page appears. Sentences with a name or a number in them are now translated as a whole, so every language can use its own word order.",
+        "links": [
+          {
+            "label": "Open Stats",
+            "href": "/stats"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.36.0 — Speaks your language": "Kima Hub 1.36.0 — Spreekt jouw taal"
+    },
+    "summaries": {
+      "Kima now speaks German, French and Spanish too, and loads only the language you use.": "Kima spreekt nu ook Duits, Frans en Spaans, en laadt alleen de taal die je gebruikt."
+    },
+    "items": {
+      "fork.1360.languages": {
+        "title": "Deutsch, Français, Español",
+        "summary": "Kies Duits, Frans of Spaans naast Engels en Nederlands.",
+        "body": "Elk scherm van Kima is nu beschikbaar in het Duits, Frans en Spaans. Kies je taal in de bovenbalk, het mobiele menu of Instellingen; die wordt in deze browser bewaard. Datums, getallen, relatieve tijden en de labels in Statistieken volgen je keuze. Releasenotes zoals deze blijven voor de nieuwe talen in het Engels."
+      },
+      "fork.1360.lighter": {
+        "title": "Lichter voor iedereen",
+        "summary": "Kima downloadt alleen de taal die je gebruikt.",
+        "body": "Elke taal laadt nu pas als iemand haar kiest, ook het Nederlands. Engelse pagina's downloaden geen vertalingen meer, en een bewaarde taal begint al te laden voordat de pagina verschijnt. Zinnen met een naam of getal erin worden nu als geheel vertaald, zodat elke taal haar eigen woordvolgorde kan gebruiken."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.36.0 adds German, French and Spanish to the interface. There are no database migrations and no API changes.\n\n### Languages\n- The interface is available in German, French and Spanish alongside English and Dutch. Every UI key is covered; the new tables are machine-translated with the Dutch table as reference. German and Spanish use the informal form, French uses `vous`. What's New release notes stay in English for these languages.\n- A language registry (`frontend/lib/i18n/locales.ts`) replaces the hard-coded English/Dutch pair. The pickers (top bar, mobile menu, Settings, onboarding, party guest page) and the command palette list every language by its own name; the party guest page detects German, French and Spanish browsers.\n- Dates, numbers, relative times and the Stats weekdays, months and ordinals follow the chosen language.\n\n### Performance\n- Every language, Dutch included, is a separate chunk that loads only when someone picks it, so English pages download no translations (about 167 KB less than before). A saved choice starts loading before React mounts; until its table arrives the interface stays in English, never half-translated.\n\n### Translations\n- Sentences built from fragments around names and counts (user permissions, delete confirmation, login subtitle, release countdown, radio errors, Discover clear result and more) are single sentences with placeholders, so each language can order them itself. 33 fragment keys that are no longer used are removed."
+}

@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.36.0
+    "1.36.0": {
+        "titles": {
+            "Kima Hub 1.36.0 \u2014 Speaks your language": "Kima Hub 1.36.0 \u2014 Spreekt jouw taal"
+        },
+        "summaries": {
+            "Kima now speaks German, French and Spanish too, and loads only the language you use.": "Kima spreekt nu ook Duits, Frans en Spaans, en laadt alleen de taal die je gebruikt."
+        },
+        "items": {
+            "fork.1360.languages": {
+                "title": "Deutsch, Fran\u00e7ais, Espa\u00f1ol",
+                "summary": "Kies Duits, Frans of Spaans naast Engels en Nederlands.",
+                "body": "Elk scherm van Kima is nu beschikbaar in het Duits, Frans en Spaans. Kies je taal in de bovenbalk, het mobiele menu of Instellingen; die wordt in deze browser bewaard. Datums, getallen, relatieve tijden en de labels in Statistieken volgen je keuze. Releasenotes zoals deze blijven voor de nieuwe talen in het Engels."
+            },
+            "fork.1360.lighter": {
+                "title": "Lichter voor iedereen",
+                "summary": "Kima downloadt alleen de taal die je gebruikt.",
+                "body": "Elke taal laadt nu pas als iemand haar kiest, ook het Nederlands. Engelse pagina's downloaden geen vertalingen meer, en een bewaarde taal begint al te laden voordat de pagina verschijnt. Zinnen met een naam of getal erin worden nu als geheel vertaald, zodat elke taal haar eigen woordvolgorde kan gebruiken."
+            }
+        }
+    },
     // release-candidate:1.35.0
     "1.35.0": {
         "titles": {

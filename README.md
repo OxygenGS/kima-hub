@@ -65,6 +65,8 @@ PostgreSQL stays at 16 and the audio analysis keeps its validated Python version
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.35.0`
 
+**Unpublished release candidate:** [v1.36.0](CHANGELOG.md) — German, French and Spanish interface, with languages loaded on demand, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.35.0.
+
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
 **Requirements:** Docker on a compatible Linux AMD64 or ARM64 host, a real existing music directory and sufficient storage and memory for the database, artwork cache and audio analysis. The production Compose example allows 6 GiB RAM and 8 GiB combined memory and swap; resource use depends on library size and analysis settings. NVIDIA acceleration is optional.

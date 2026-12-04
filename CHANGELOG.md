@@ -1,5 +1,20 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.36.0 — release preparation (unpublished)
+
+Kima Hub v1.36.0 adds German, French and Spanish to the interface. There are no database migrations and no API changes.
+
+### Languages
+- The interface is available in German, French and Spanish alongside English and Dutch. Every UI key is covered; the new tables are machine-translated with the Dutch table as reference. German and Spanish use the informal form, French uses `vous`. What's New release notes stay in English for these languages.
+- A language registry (`frontend/lib/i18n/locales.ts`) replaces the hard-coded English/Dutch pair. The pickers (top bar, mobile menu, Settings, onboarding, party guest page) and the command palette list every language by its own name; the party guest page detects German, French and Spanish browsers.
+- Dates, numbers, relative times and the Stats weekdays, months and ordinals follow the chosen language.
+
+### Performance
+- Every language, Dutch included, is a separate chunk that loads only when someone picks it, so English pages download no translations (about 167 KB less than before). A saved choice starts loading before React mounts; until its table arrives the interface stays in English, never half-translated.
+
+### Translations
+- Sentences built from fragments around names and counts (user permissions, delete confirmation, login subtitle, release countdown, radio errors, Discover clear result and more) are single sentences with placeholders, so each language can order them itself. 33 fragment keys that are no longer used are removed.
+
 ## OxygenGS fork v1.35.0 — released 2026-12-04
 
 Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.35.0` for native AMD64 and ARM64.
