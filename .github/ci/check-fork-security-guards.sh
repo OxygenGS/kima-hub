@@ -39,7 +39,7 @@ require_text backend/src/routes/offline.ts 'router.post("/tracks/:id/complete", 
 require_text backend/src/routes/soulseek.ts 'requireMusicPermission("canDownloadTracks")' "Soulseek file download guard"
 require_text backend/src/routes/releases.ts 'router.post("/download/:albumMbid", requireMusicPermission("canRequestAlbums")' "Release Radar album download guard"
 require_text backend/src/index.ts 'app.use("/api/branding"' "Instance branding API mounted"
-require_text frontend/app/layout.tsx '<LanguageProvider>' "EN/NL browser language provider mounted"
+require_text frontend/app/layout.tsx '<LanguageProvider initialLocale=' "Browser language provider mounted with the server-rendered language"
 require_text frontend/app/layout.tsx '<BrandingProvider>' "Instance branding provider mounted"
 require_text backend/src/index.ts 'app.listen(config.port, config.host, async () => {' "Backend must honor configured listen HOST"
 require_text Dockerfile 'HOST=127.0.0.1' "AIO backend must default to container loopback"
