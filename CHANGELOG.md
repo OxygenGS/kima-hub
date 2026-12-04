@@ -12,6 +12,12 @@ Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma mi
 ### Database
 - Debian 13's glibc 2.41 sorts text differently from 2.36. Before migrations, the start script runs `REINDEX DATABASE` and `ALTER DATABASE … REFRESH COLLATION VERSION` for every database whose recorded collation version differs. Ordinary restarts skip it; a failure stops the start.
 
+### Languages
+- The interface is now available in German, French and Spanish, alongside English and Dutch. All 2,726 UI strings are covered. These tables are machine-translated with the Dutch table as reference, so corrections from native speakers are welcome in `frontend/lib/i18n/locales/`. What's New release notes stay in English for these languages.
+- Each new language is a separate chunk that loads only when someone picks it, so English and Dutch users download nothing extra. Until a table arrives the interface stays in English, never half-translated.
+- The language pickers (top bar, mobile menu, Settings, onboarding, party guest page) and the command palette list every language by its own name. The party guest page detects German, French and Spanish browsers.
+- Dates, numbers, relative times and Stats weekdays, months and ordinals follow the chosen language.
+
 ### Upgrade
 - Keep a cold backup of the complete `/data` volume. The first start rebuilds text indexes once. Rolling back to v1.34.1 or older requires the pre-upgrade `/data` copy; see docs/safe-aio-updates.md.
 

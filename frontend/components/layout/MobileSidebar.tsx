@@ -16,7 +16,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiPreferences } from "@/lib/ui-preferences";
 import { useNavExpansion } from "@/lib/nav-expansion";
 import { NAV_AREAS, isNavigationActive, visibleChildren } from "@/lib/navigation";
-import type { Locale } from "@/lib/i18n/translations";
+import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
 import { useDialog } from "@/hooks/useDialog";
 import { NavIcon } from "./NavIcon";
 
@@ -26,7 +26,6 @@ interface MobileSidebarProps {
     audiobookshelfEnabled?: boolean;
 }
 
-const LOCALES: Locale[] = ["en", "nl"];
 
 /**
  * The phone "menu" drawer: every secondary destination grouped under its
@@ -188,13 +187,14 @@ export function MobileSidebar({ isOpen, onClose, audiobookshelfEnabled = false }
                             <RefreshCw className={cn("h-5 w-5", isSyncing && "motion-safe:animate-spin")} aria-hidden="true" />
                             <span>{isSyncing ? t("Syncing...") : t("Sync Library")}</span>
                         </button>
-                        <div role="group" aria-label={t("Language")} className="mt-2 flex items-center gap-2 px-3">
+                        <div role="group" aria-label={t("Language")} className="mt-2 flex flex-wrap items-center gap-2 px-3">
                             <span className="flex-1 text-sm font-semibold text-[var(--text-secondary)]">{t("Language")}</span>
                             {LOCALES.map((code) => (
                                 <button
                                     key={code}
                                     type="button"
                                     lang={code}
+                                    title={nativeLanguageName(code)}
                                     aria-pressed={locale === code}
                                     onClick={() => setLocale(code)}
                                     className={cn(

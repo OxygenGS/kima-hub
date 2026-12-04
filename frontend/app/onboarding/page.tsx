@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useBranding } from "@/lib/branding-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate, type Locale } from "@/lib/i18n/translations";
+import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
 import { Button } from "@/components/ui/Button";
 import { KimaMark } from "@/components/ui/KimaMark";
 import { ToggleTrack } from "@/components/ui/Toggle";
@@ -246,8 +247,9 @@ export default function OnboardingPage() {
                                 onChange={(event) => setLocale(event.target.value as Locale)}
                                 className={cn(settingsFieldClass, "w-auto min-h-10 py-2")}
                             >
-                                <option value="en">{t("English")}</option>
-                                <option value="nl">{t("Nederlands")}</option>
+                                {LOCALES.map((code) => (
+                                    <option key={code} value={code} lang={code}>{nativeLanguageName(code)}</option>
+                                ))}
                             </select>
                         </div>
                         <div className="text-center mb-8">

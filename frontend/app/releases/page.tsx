@@ -16,6 +16,7 @@ import { PageMessage } from "@/components/ui/PageMessage";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { intlLocale } from "@/lib/i18n/locales";
 
 interface ReleaseItem {
     id: number | string;
@@ -90,7 +91,7 @@ export default function ReleasesPage() {
         if (diffDays > 0 && diffDays <= 7) return `${t("In")} ${diffDays} ${t("days")}`;
         if (diffDays < 0 && diffDays >= -7) return `${Math.abs(diffDays)} ${t("days ago")}`;
 
-        return date.toLocaleDateString(locale === "nl" ? "nl-NL" : "en-US", {
+        return date.toLocaleDateString(intlLocale(locale), {
             month: "short",
             day: "numeric",
             year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,

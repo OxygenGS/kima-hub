@@ -5,6 +5,7 @@ import { Settings } from "lucide-react";
 import { DiscoverPlaylist, DiscoverConfig } from "../types";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { intlLocale } from "@/lib/i18n/locales";
 
 interface DiscoverHeroProps {
     playlist: DiscoverPlaylist | null;
@@ -14,7 +15,7 @@ interface DiscoverHeroProps {
 
 export function DiscoverHero({ playlist, config, onOpenSettings }: DiscoverHeroProps) {
     const { t, locale } = useLanguage();
-    const dateLocale = locale === "nl" ? "nl-NL" : "en-US";
+    const dateLocale = intlLocale(locale);
     const totalDuration =
         playlist?.tracks?.reduce((sum, t) => sum + (t.duration || 0), 0) || 0;
 

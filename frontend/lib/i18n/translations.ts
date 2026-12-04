@@ -5,6 +5,7 @@
 
 // Type-only: the full English catalog is never bundled (see english-catalog.ts).
 import type { english } from "./english-catalog";
+import type { Locale } from "./locales";
 
 export type TranslationKey = keyof typeof english;
 
@@ -28,7 +29,7 @@ export const ENGLISH_OVERRIDES: Partial<Record<TranslationKey, string>> = {
     "Couldn't load your mood mix.": "Couldn’t load your mood mix.",
 };
 
-export type Locale = "en" | "nl";
+export type { Locale } from "./locales";
 
 export const dutch: Record<TranslationKey, string> = {
     "Flow": "Flow",
@@ -2505,6 +2506,9 @@ export const dutch: Record<TranslationKey, string> = {
     "New playlist": "Nieuwe afspeellijst",
     "Switch language to English": "Taal wijzigen naar Engels",
     "Switch language to Dutch": "Taal wijzigen naar Nederlands",
+    "Switch language to German": "Taal wijzigen naar Duits",
+    "Switch language to French": "Taal wijzigen naar Frans",
+    "Switch language to Spanish": "Taal wijzigen naar Spaans",
     "Every shortcut at a glance": "Alle sneltoetsen op een rij",
     "Recent": "Recent",
     "Music": "Muziek",
@@ -2762,13 +2766,60 @@ export const dutch: Record<TranslationKey, string> = {
     "Couldn't save": "Opslaan mislukt",
 };
 
+type Table = Record<TranslationKey, string>;
+
+/**
+ * Tables available synchronously. Dutch ships in the main bundle; every other
+ * language is a separate chunk fetched only when someone picks it, so adding a
+ * language does not grow the download for everyone else.
+ */
+const loaded: Partial<Record<Locale, Partial<Table>>> = { en: ENGLISH_OVERRIDES, nl: dutch };
+
+const loaders: Partial<Record<Locale, () => Promise<Table>>> = {
+    de: () => import("./locales/de").then((m) => m.german),
+    fr: () => import("./locales/fr").then((m) => m.french),
+    es: () => import("./locales/es").then((m) => m.spanish),
+};
+
+const pending = new Map<Locale, Promise<void>>();
+
+export function isTranslationLoaded(locale: Locale): boolean {
+    return loaded[locale] !== undefined;
+}
+
+/** Make a table available to translate(). For loaders and tests. */
+export function registerTranslations(locale: Locale, table: Partial<Table>): void {
+    if (locale === "en") return;
+    loaded[locale] = table;
+}
+
+/** Fetch a language's table once; resolves immediately when it is already present. */
+export function loadTranslations(locale: Locale): Promise<void> {
+    if (isTranslationLoaded(locale)) return Promise.resolve();
+    const existing = pending.get(locale);
+    if (existing) return existing;
+    const loader = loaders[locale];
+    if (!loader) return Promise.resolve();
+    const promise = loader()
+        .then((table) => registerTranslations(locale, table))
+        .finally(() => pending.delete(locale));
+    pending.set(locale, promise);
+    return promise;
+}
+
 /**
  * Preserve unknown labels verbatim. The UI sometimes receives category names
  * from external providers; those are user content, not translation keys.
+ * A language whose table has not loaded yet falls back to English.
  */
 export function translate(locale: Locale, key: string): string {
-    const table: Partial<Record<TranslationKey, string>> = locale === "nl" ? dutch : ENGLISH_OVERRIDES;
-    if (!Object.prototype.hasOwnProperty.call(table, key)) return key;
-    const value = table[key as TranslationKey];
-    return typeof value === "string" ? value : key;
+    const table = loaded[locale] ?? ENGLISH_OVERRIDES;
+    if (Object.prototype.hasOwnProperty.call(table, key)) {
+        const value = table[key as TranslationKey];
+        if (typeof value === "string") return value;
+    }
+    if (Object.prototype.hasOwnProperty.call(ENGLISH_OVERRIDES, key)) {
+        return ENGLISH_OVERRIDES[key as TranslationKey] ?? key;
+    }
+    return key;
 }

@@ -22,7 +22,7 @@ import {
     type MusicEntityType,
     type RecentCommand,
 } from "@/lib/command-palette";
-import { buildCommandActions, filterCommandActions, scoreCommandActions, type CommandAction } from "./commandActions";
+import { buildCommandActions, filterCommandActions, scoreCommandActions, type CommandAction, type Localized } from "./commandActions";
 import { searchPaletteMusic, type PaletteMusicItem } from "./musicSearch";
 
 export const SEARCH_DEBOUNCE_MS = 200;
@@ -176,7 +176,7 @@ export default function CommandPalette({ initialQuery = "", onClose }: CommandPa
         soundLabSnapshot, leveling.supported, leveling.enabled, leveling.setEnabled]);
 
     const items = useMemo<PaletteItem[]>(() => {
-        const text = (value: { en: string; nl: string } | undefined) => (value ? value[locale] : undefined);
+        const text = (value: Localized | undefined) => (value ? value[locale] : undefined);
         const remember = (entry: RecentCommand) => setRecent(rememberRecentCommand(entry));
 
         const fromAction = (action: CommandAction, group: GroupId): PaletteItem => ({

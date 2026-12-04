@@ -277,7 +277,7 @@ export function WhatsNewWindow({
             {wide ? (
                 <>
                     <span className="lg:hidden">{t("What's new")}</span>
-                    <span className="hidden lg:inline">{locale === "nl" ? `${t("A note from")} ${release.note!.from}` : `${release.note!.from}'s note`}</span>
+                    <span className="hidden lg:inline">{locale !== "en" ? `${t("A note from")} ${release.note!.from}` : `${release.note!.from}'s note`}</span>
                 </>
             ) : (
                 t("What's new")
@@ -342,7 +342,7 @@ export function WhatsNewWindow({
                 {wide ? (
                     <>
                         <span className="lg:hidden">{t("What's new")}</span>
-                        <span className="hidden lg:inline">{locale === "nl" ? `${t("A note from")} ${release.note!.from}` : `${release.note!.from}'s note`}</span>
+                        <span className="hidden lg:inline">{locale !== "en" ? `${t("A note from")} ${release.note!.from}` : `${release.note!.from}'s note`}</span>
                     </>
                 ) : (
                     t("What's new")
