@@ -131,7 +131,8 @@ export default function ArtistPage() {
 
     const handlePreview = useLatestCallback((track: Track) => {
         if (!artist) return;
-        preview.toggle(track.id, api.getTrackPreviewStreamUrl(artist.name, track.title));
+        preview.toggle(track.id, api.getTrackPreviewStreamUrl(artist.name, track.title),
+            { title: track.displayTitle ?? track.title, artist: artist.name });
     });
 
     async function handleStartRadio() {

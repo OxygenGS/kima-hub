@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronUp, Music2, Play, Pause, Loader2, RefreshCw, X } from "lucide-react";
+import { ChevronLeft, ChevronUp, Music2, Play, Pause, Loader2, RefreshCw, Square, X } from "lucide-react";
+import { useActivePreview } from "@/lib/preview-store";
 import { usePlayerControls } from "@/hooks/usePlayerControls";
 import { useMediaInfo } from "@/hooks/useMediaInfo";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -20,7 +21,14 @@ export function MobilePlayer() {
         currentTrack, currentAudiobook, currentPodcast, playbackType,
         isPlaying, isBuffering, audioError, progress, pause, resumeWithGesture, setPlayerMode,
     } = usePlayerControls();
-    const { title, subtitle, coverUrl, hasMedia } = useMediaInfo(100);
+    const media = useMediaInfo(100);
+    // A song preview pauses the main player; show the preview, not the paused track.
+    const preview = useActivePreview();
+    const { hasMedia } = media;
+    const title = preview ? (preview.title ?? t("Preview")) : media.title;
+    const previewStatus = preview ? t(preview.playing ? "Preview playing" : "Loading preview") : "";
+    const subtitle = preview ? (preview.artist ? `${previewStatus} · ${preview.artist}` : previewStatus) : media.subtitle;
+    const coverUrl = preview ? null : media.coverUrl;
     const id = playbackType === "track" ? currentTrack?.id
         : playbackType === "audiobook" ? currentAudiobook?.id : currentPodcast?.id;
     const mediaKey = `${playbackType}:${id ?? ""}`;
@@ -77,20 +85,25 @@ export function MobilePlayer() {
                                 {audioError ? t("Tap retry to reconnect") : subtitle}
                             </span>
                         </button>
-                        <PlayCountLine trackId={playbackType === "track" ? currentTrack?.id : null} className={styles.count} />
+                        {!preview && <PlayCountLine trackId={playbackType === "track" ? currentTrack?.id : null} className={styles.count} />}
                     </div>
                     <div className={styles.controls} data-player-command role="group" aria-label={t("Playback controls")}>
                         <VibeToggleButton unavailable={playbackType !== "track"} hideWhenUnavailable
                             className={`${styles.button} ${styles.vibe}`} iconClassName="w-5 h-5"
                             idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />
-                        <button type="button" className={`${styles.button} ${styles.play}`} data-error={!!audioError}
+                        {preview ? (
+                            <button type="button" className={`${styles.button} ${styles.play}`} onClick={preview.stop}
+                                aria-label={t("Stop preview")} title={t("stop preview")}>
+                                <Square size={16} fill="currentColor" aria-hidden="true" />
+                            </button>
+                        ) : <button type="button" className={`${styles.button} ${styles.play}`} data-error={!!audioError}
                             onClick={audioError ? resumeWithGesture : isPlaying ? pause : resumeWithGesture}
                             aria-label={label} title={t(audioError ? "retry playback" : isBuffering ? "buffering..." : isPlaying ? "pause" : "play")}>
                             {audioError ? <RefreshCw size={20} aria-hidden="true" />
                                 : isBuffering ? <Loader2 size={20} className={styles.spinner} aria-hidden="true" />
                                 : isPlaying ? <Pause size={20} fill="currentColor" aria-hidden="true" />
                                 : <Play size={20} fill="currentColor" aria-hidden="true" />}
-                        </button>
+                        </button>}
                         <button type="button" className={`${styles.button} ${styles.options}`} onClick={() => setShowTools(!showTools)}
                             aria-expanded={showTools} aria-label={t("Player options")} title={t("Player options")}>
                             <ChevronUp size={18} aria-hidden="true" />

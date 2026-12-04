@@ -213,7 +213,7 @@ export default function DiscoverWeeklyPage() {
                                         unavailable={playlist.unavailable}
                                         currentPreview={preview.previewId}
                                         onTogglePreview={(albumId, artistName, title) =>
-                                            preview.toggle(albumId, api.getTrackPreviewStreamUrl(artistName, title))
+                                            preview.toggle(albumId, api.getTrackPreviewStreamUrl(artistName, title), { title, artist: artistName })
                                         }
                                         onRetryAll={handleRetryUnavailable}
                                         isRetrying={retryingUnavailable}

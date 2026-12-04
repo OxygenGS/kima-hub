@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FullPlayer } from "@/components/player/FullPlayer";
 import { translate } from "@/lib/i18n/translations";
+import { setActivePreview } from "@/lib/preview-store";
 
 const state = vi.hoisted(() => ({
     locale: "en" as "en" | "nl", hasMedia: true, isPlaying: false, isBuffering: false,
@@ -56,7 +57,7 @@ beforeEach(() => {
         soundLabel: null, autoDj: false, transitionsReady: true, party: false });
     host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
 });
-afterEach(() => { act(() => root.unmount()); host.remove(); });
+afterEach(() => { act(() => root.unmount()); host.remove(); setActivePreview(null); });
 
 describe("desktop dock preserves playback contracts", () => {
     it("keeps transport actions separate and resumes with the user gesture", () => {
@@ -147,5 +148,29 @@ describe("dock Studio quick buttons", () => {
         expect(party.getAttribute("aria-label")).toBe("Feestmodus staat aan");
         expect(button("Sound Lab")).not.toBeNull(); expect(button("Queue")).toBeNull();
         expect(host.querySelector('a[aria-label="Wachtrij"]')).not.toBeNull();
+    });
+});
+
+describe("FullPlayer while a song preview plays", () => {
+    it("shows the previewing song instead of the paused track, and its button stops the preview", () => {
+        const stop = vi.fn();
+        setActivePreview({ id: "p", title: "Holly Jolly Christmas", artist: "Michael Bublé", playing: true, stop });
+        render();
+        expect(host.textContent).toContain("Holly Jolly Christmas");
+        expect(host.textContent).toContain("Preview playing");
+        expect(host.textContent).not.toContain("Original title");
+        expect(button("Play")).toBeNull();
+        act(() => button("Stop preview").click());
+        expect(stop).toHaveBeenCalledTimes(1);
+        expect(state.resume).not.toHaveBeenCalled();
+    });
+
+    it("returns to the main track once the preview ends", () => {
+        setActivePreview({ id: "p", title: "Preview song", artist: null, playing: false, stop: vi.fn() });
+        render();
+        expect(host.textContent).toContain("Loading preview");
+        act(() => setActivePreview(null));
+        expect(host.textContent).toContain("Original title");
+        expect(button("Play")).not.toBeNull();
     });
 });

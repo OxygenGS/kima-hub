@@ -96,7 +96,8 @@ export default function DeezerPlaylistDetailPage() {
             notify.error(t("No preview available for this track"));
             return;
         }
-        preview.toggle(track.deezerId, api.getTrackPreviewStreamUrl(track.artist, track.title));
+        preview.toggle(track.deezerId, api.getTrackPreviewStreamUrl(track.artist, track.title),
+            { title: track.title, artist: track.artist });
     };
 
     const handleImport = () => {
