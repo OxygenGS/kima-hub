@@ -2,7 +2,22 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.36.0 — current published release (4 December 2026)
+## v1.37.0 — current published release (4 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47393035157) passed on source commit `dd33397aab49ba2e83c5b6f0552cc015004038c0`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47395667763) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47395711667) succeeded. Both architectures are native builds.
+
+| Native v1.37.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 516 | 10 | 0 |
+| linux/arm64 | 516 | 10 | 0 |
+
+The counts are identical to v1.36.0. This release changes only frontend code (server-rendered interface language and browser-language detection); the OS layer, Node.js, PostgreSQL and the analyzer are unchanged, and it adds no server endpoints or Prisma migrations. Nine of the ten CRITICAL findings remain `CVE-2026-135736` in the FFmpeg 7.1 packages (Debian: fix deferred); the tenth is `CVE-2026-6653` in libxml2 (no fix yet).
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47393035157) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0)
+
+## Historical: v1.36.0 — published 4 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47353402826) passed on source commit `2feee744270e4ff6ccd4ce6d14f140c6e27cbc73`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47356169513) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47356223286) succeeded. Both architectures are native builds.
 

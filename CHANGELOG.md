@@ -1,8 +1,26 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.37.0 — release preparation (unpublished)
+## OxygenGS fork v1.38.0 — release preparation (unpublished)
 
-Kima Hub v1.37.0 renders the interface language on the server and detects it on a first visit. There are no database migrations and no API changes.
+Kima Hub v1.38.0 saves the interface language to the account, stops embedding translation tables in the HTML and adds German, French and Spanish release notes. It adds one database migration and one API route.
+
+### Languages
+- The interface language is saved to the signed-in account (`UserSettings.language`, nullable) through the new `PUT /api/settings/language`, kept apart from `POST /api/settings` so a whole-settings save can never revert it. At sign-in the account's language wins; an account without one takes the browser's explicit choice. Languages detected from the browser or applied from the account are never written back.
+- What's New is translated into German, French and Spanish from v1.36.0 on; older releases keep the server's English for those languages. `prepare-release-candidate.py` accepts optional `german`, `french` and `spanish` blocks with the same completeness checks as `dutch`.
+- The German, French and Spanish tables were reviewed for consistent terminology, shorter labels and corrected meanings (80, 64 and 85 values). The Stats Discover-plays line is now one translatable sentence.
+
+### Performance
+- Non-English pages no longer serialize the whole translation table into the HTML (about 60 KB gzipped). `LanguageProvider` waits for the language's own immutable chunk before rendering, on the server and before hydration, so pages still appear in their language without an English flash.
+
+### Database
+- Migration `20261204180000_user_settings_language` adds the nullable `UserSettings.language` column. Older images ignore the column, but as always keep a cold `/data` backup before updating.
+
+### Release tooling
+- The image vulnerability summary lists HIGH/CRITICAL findings by source package. On the current image, 414 of the 526 come from the nine Debian FFmpeg 7.1 packages (46 advisories each).
+
+## OxygenGS fork v1.37.0 — released 2026-12-04
+
+Kima Hub v1.37.0 renders the interface language on the server and detects it on a first visit. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.37.0` for native AMD64 and ARM64.
 
 ### Languages
 - Without a saved choice, the first visit uses the browser's `Accept-Language` (q-values respected) when it names English, Dutch, German, French or Spanish; English otherwise.
@@ -11,6 +29,9 @@ Kima Hub v1.37.0 renders the interface language on the server and detects it on 
 
 ### Performance
 - A non-English full page load carries its table inline (about 60 KB gzipped) instead of fetching a separate chunk; English pages are unchanged and client-side navigations do not resend it.
+
+### Release
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47393035157), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47395667763) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47395711667) succeeded with 516 HIGH / 10 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.36.0.
 
 ## OxygenGS fork v1.36.0 — released 2026-12-04
 

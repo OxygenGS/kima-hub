@@ -101,6 +101,54 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.38.0
+    {
+        "version": "1.38.0",
+        "title": "Kima Hub 1.38.0 \u2014 Your language, everywhere",
+        "summary": "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1380.account",
+                "title": "Your language on every device",
+                "summary": "Kima remembers your language in your account.",
+                "body": "When you're signed in, the language you pick is saved to your account. Sign in on another phone, computer or TV and Kima opens in that language right away. A language Kima only guessed from your browser is never saved.",
+                "links": [
+                    {
+                        "label": "Choose your language",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1380.lighter",
+                "title": "Lighter pages",
+                "summary": "Pages in your language are smaller and load faster.",
+                "body": "Kima no longer puts the whole translation into every page. Your browser downloads it once and keeps it, and pages still appear in your language straight away, without English first.",
+                "links": [
+                    {
+                        "label": "Open Home",
+                        "href": "/"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1380.copy",
+                "title": "Better German, French and Spanish",
+                "summary": "Release notes in your language, and smoother translations.",
+                "body": "What's New now appears in German, French and Spanish too. The translations were reviewed: one word per idea throughout, shorter button labels and a few corrected sentences, including the Discover line in Stats.",
+                "links": [
+                    {
+                        "label": "Open Stats",
+                        "href": "/stats"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.37.0
     {
         "version": "1.37.0",
