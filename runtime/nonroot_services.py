@@ -120,7 +120,8 @@ def configure():
         section = 'program:' + service
         if not parser.has_section(section):
             raise RuntimeError('Missing supervised service: ' + service)
-        parser.set(section, 'command', '/usr/bin/python3 /app/nonroot-services.py launch ' + service)
+        # The image's own Python 3.11; the image ships no Debian /usr/bin/python3.
+        parser.set(section, 'command', '/usr/local/bin/python3 /app/nonroot-services.py launch ' + service)
     backend = pwd.getpwnam('kimabackend')
     audio = pwd.getpwnam('kimaaudio')
     shared_gid = grp.getgrnam(SHARED_GROUP).gr_gid
