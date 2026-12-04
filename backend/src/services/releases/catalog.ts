@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.37.0
+    {
+        "version": "1.37.0",
+        "title": "Kima Hub 1.37.0 \u2014 Your language from the first page",
+        "summary": "Kima opens in your browser's language and shows it straight away, without English first.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1370.detect",
+                "title": "Your language from the start",
+                "summary": "New visitors see Kima in their browser's language.",
+                "body": "On a first visit Kima uses your browser's language when it offers it: German, French, Spanish or Dutch, and English otherwise. A language you pick yourself always wins and is remembered in this browser.",
+                "links": [
+                    {
+                        "label": "Choose your language",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1370.noflash",
+                "title": "No English flash",
+                "summary": "Pages appear in your language straight away.",
+                "body": "Kima now builds each page in your language before it reaches the browser, so you no longer see English text for a moment while the translation loads. Choices you made earlier are carried over automatically.",
+                "links": [
+                    {
+                        "label": "Open Settings",
+                        "href": "/settings"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.36.0
     {
         "version": "1.36.0",
