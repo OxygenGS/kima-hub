@@ -1,0 +1,84 @@
+{
+  "release": {
+    "version": "1.39.0",
+    "title": "Kima Hub 1.39.0 — A leaner image",
+    "summary": "The all-in-one image drops a second Python, removing 21 HIGH scanner findings.",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1390.image",
+        "title": "One Python instead of two",
+        "summary": "The image no longer carries Debian's extra Python 3.13.",
+        "body": "Supervisor, the process manager that keeps Kima's services running, now runs on the image's own Python 3.11 instead of pulling in a second Python. The image scan drops from 516 to 495 HIGH findings. Nothing changes in how Kima works, and there is no database migration.",
+        "links": [
+          {
+            "label": "Open Home",
+            "href": "/"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.39.0 — A leaner image": "Kima Hub 1.39.0 — Een slanker image"
+    },
+    "summaries": {
+      "The all-in-one image drops a second Python, removing 21 HIGH scanner findings.": "Het all-in-one image laat een tweede Python vallen, goed voor 21 HIGH-scanbevindingen minder."
+    },
+    "items": {
+      "fork.1390.image": {
+        "title": "Eén Python in plaats van twee",
+        "summary": "Het image bevat niet langer Debians extra Python 3.13.",
+        "body": "Supervisor, de procesbeheerder die de diensten van Kima draaiende houdt, draait nu op de eigen Python 3.11 van het image in plaats van een tweede Python mee te nemen. De imagescan daalt van 516 naar 495 HIGH-bevindingen. Er verandert niets aan hoe Kima werkt en er is geen databasemigratie."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.39.0 — A leaner image": "Kima Hub 1.39.0 — Ein schlankeres Image"
+    },
+    "summaries": {
+      "The all-in-one image drops a second Python, removing 21 HIGH scanner findings.": "Das All-in-one-Image verzichtet auf ein zweites Python und hat 21 HIGH-Scanbefunde weniger."
+    },
+    "items": {
+      "fork.1390.image": {
+        "title": "Ein Python statt zwei",
+        "summary": "Das Image enthält Debians zusätzliches Python 3.13 nicht mehr.",
+        "body": "Supervisor, der Prozessmanager, der Kimas Dienste am Laufen hält, läuft jetzt auf dem eigenen Python 3.11 des Images, statt ein zweites Python mitzubringen. Der Image-Scan sinkt von 516 auf 495 HIGH-Befunde. An Kimas Funktionen ändert sich nichts, und es gibt keine Datenbankmigration."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.39.0 — A leaner image": "Kima Hub 1.39.0 — Une image plus légère"
+    },
+    "summaries": {
+      "The all-in-one image drops a second Python, removing 21 HIGH scanner findings.": "L'image tout-en-un abandonne un second Python et compte 21 alertes HIGH de moins."
+    },
+    "items": {
+      "fork.1390.image": {
+        "title": "Un seul Python au lieu de deux",
+        "summary": "L'image n'embarque plus le Python 3.13 supplémentaire de Debian.",
+        "body": "Supervisor, le gestionnaire de processus qui maintient les services de Kima en marche, utilise désormais le Python 3.11 de l'image au lieu d'en ajouter un second. L'analyse de l'image passe de 516 à 495 alertes HIGH. Rien ne change dans le fonctionnement de Kima et il n'y a pas de migration de base de données."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.39.0 — A leaner image": "Kima Hub 1.39.0 — Una imagen más ligera"
+    },
+    "summaries": {
+      "The all-in-one image drops a second Python, removing 21 HIGH scanner findings.": "La imagen todo en uno deja de incluir un segundo Python y tiene 21 avisos HIGH menos."
+    },
+    "items": {
+      "fork.1390.image": {
+        "title": "Un Python en lugar de dos",
+        "summary": "La imagen ya no incluye el Python 3.13 adicional de Debian.",
+        "body": "Supervisor, el gestor de procesos que mantiene en marcha los servicios de Kima, ahora usa el Python 3.11 propio de la imagen en lugar de añadir un segundo Python. El análisis de la imagen baja de 516 a 495 avisos HIGH. No cambia nada en el funcionamiento de Kima y no hay migración de base de datos."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.39.0 removes Debian's Python 3.13 from the all-in-one image. There are no database migrations and no API changes.\n\n### Image\n- Supervisor 4.3.0 is installed from PyPI on the image's Python 3.11, pinned by sha256 (`--require-hashes`, `--no-deps`), with Debian's config layout (`/etc/supervisor/supervisord.conf` including `conf.d/*.conf`) and `/usr/bin/supervisord` and `/usr/bin/supervisorctl` kept as links. It loads plugins through `importlib`, so the runtime stays free of setuptools.\n- `lsb-release` is no longer installed; the PostgreSQL repository codename comes from `/etc/os-release`. The build fails if `python3.13` is installed again.\n- The non-root service launcher runs on `/usr/local/bin/python3` (the image's Python 3.11) instead of `/usr/bin/python3`, which only existed through Debian's Python 3.13.\n- In the PR rehearsal the AMD64 image scan dropped from 516 to 495 HIGH findings (CRITICAL unchanged at 10). The remaining findings are dominated by the nine Debian FFmpeg 7.1 packages."
+}
