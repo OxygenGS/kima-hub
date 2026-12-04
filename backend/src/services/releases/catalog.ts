@@ -101,6 +101,28 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.39.1
+    {
+        "version": "1.39.1",
+        "title": "Kima Hub 1.39.1 \u2014 The right song in the player",
+        "summary": "While a song preview plays, the player now shows that song instead of the paused one.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1391.preview",
+                "title": "Previews show in the player",
+                "summary": "The player shows the song you are previewing, not the paused one.",
+                "body": "Songs marked Preview are not in your library, so Kima plays a short sample and pauses your music. The player kept showing the paused song, which made it look as if the wrong song was playing. Now the player shows the previewing song with Preview playing, its play button becomes Stop preview, and the previewing row is highlighted. Stopping the preview resumes your music as before.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.39.0
     {
         "version": "1.39.0",
