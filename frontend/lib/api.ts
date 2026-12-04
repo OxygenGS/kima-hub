@@ -1361,6 +1361,14 @@ class ApiClient {
         });
     }
 
+    /** Save (or clear, with null) the interface language on the signed-in account. */
+    async setAccountLanguage(language: string | null) {
+        return this.request<{ language: string | null }>("/settings/language", {
+            method: "PUT",
+            body: JSON.stringify({ language }),
+        });
+    }
+
     // System Features
     async getFeatures(): Promise<{ musicCNN: boolean; vibeEmbeddings: boolean; audiobookshelfEnabled: boolean }> {
         return this.request<{ musicCNN: boolean; vibeEmbeddings: boolean; audiobookshelfEnabled: boolean }>(

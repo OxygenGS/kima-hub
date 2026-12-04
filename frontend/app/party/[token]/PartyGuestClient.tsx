@@ -91,7 +91,7 @@ export default function PartyGuestClient() {
 
     // Pick English or Dutch from the browser the first time; a choice made with the switch wins after that.
     useEffect(() => {
-        if (!hasStoredLocalePreference()) setLocale(pickBrowserLocale(navigator.languages ?? [navigator.language]));
+        if (!hasStoredLocalePreference()) setLocale(pickBrowserLocale(navigator.languages ?? [navigator.language]), { automatic: true });
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setGuestName(readName());
     }, [setLocale]);

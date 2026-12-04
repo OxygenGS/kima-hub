@@ -15,6 +15,7 @@ import { QueryProvider } from "@/lib/query-client";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { GlobalErrorBoundary } from "@/components/providers/GlobalErrorBoundary";
 import { ActivityPanelSettingsProvider } from "@/lib/activity-panel-settings-context";
+import { AccountLanguageSync } from "@/components/providers/AccountLanguageSync";
 
 const montserrat = localFont({
     src: "../public/fonts/montserrat-latin.woff2",
@@ -81,6 +82,7 @@ export default async function RootLayout({
                     <BrandingProvider>
                     <ServiceWorkerRegistration />
                     <AuthProvider>
+                        <AccountLanguageSync />
                         <FeaturesProvider>
                             <QueryProvider>
                                 <DownloadProvider>

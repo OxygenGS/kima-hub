@@ -1132,6 +1132,9 @@ model UserSettings {
   listenbrainzToken  String?
   // Only read for KIMA_PUBLIC_VIBE_USER: false hides their live listening.
   shareLiveListening Boolean @default(true)
+  // Interface language (en, nl, de, fr, es) so it follows the user to other
+  // devices; NULL until they choose one.
+  language           String?
   user               User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 

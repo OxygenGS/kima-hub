@@ -8,7 +8,8 @@ OxygenGS Kima Hub offers English (default), Dutch (`nl`), German (`de`), French 
 - The preference is saved locally in your browser (`kima-hub-language`) and shared with other tabs for the same origin when browser storage is available.
 - Without a saved choice, the first visit uses the browser's preferred language (`Accept-Language`) when Kima offers it, and English otherwise.
 - The choice is also kept in a first-party cookie with the same name, so the server renders each page directly in that language: no English text flashes before the translation loads.
-- Language choice is **not** stored in the user account, does **not** sync between different devices, and does **not** translate song titles, artist names, filenames or music-library metadata.
+- When signed in, the choice is also saved to your account (`UserSettings.language`, via `PUT /api/settings/language`) so it follows you to other devices. At sign-in the account's language wins; an account without one takes this browser's explicit choice. A language detected from the browser is never saved to the account.
+- Changing language does **not** translate song titles, artist names, filenames or music-library metadata.
 - API identifiers, permissions, database values and stored playlists remain unchanged. The selector never changes a user's download privileges.
 
 Numerous existing views already have EN/NL support (including player controls, home, Stats, Discover, Vibe Map and Mood Mixer). However a translation **catalog entry does not mean the screen uses it**: some routes and nested dialogs still have literal English copy. Work is continuing in reviewable frontend-only PRs. Provide the screen path, label and expected Dutch wording when reporting remaining untranslated controls.

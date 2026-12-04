@@ -46,10 +46,18 @@ test.describe("Interface language", () => {
         });
     });
 
-    test("changes language on authenticated settings without modifying server preferences", async ({ page }) => {
+    test("changes language on authenticated settings and saves only the language to the account", async ({ page }) => {
+        const settingsWrites: string[] = [];
+        let accountLanguage: string | null = null;
         // Mock a regular signed-in account. No real user, token, or backend is needed.
         await page.route("**/api/**", async (route) => {
             const pathname = new URL(route.request().url()).pathname;
+            if (pathname.startsWith("/api/settings") && route.request().method() !== "GET") {
+                settingsWrites.push(`${route.request().method()} ${pathname} ${route.request().postData()}`);
+                accountLanguage = JSON.parse(route.request().postData() ?? "{}").language ?? null;
+                await route.fulfill({ status: 200, contentType: "application/json", body: route.request().postData() ?? "{}" });
+                return;
+            }
             const responses: Record<string, unknown> = {
                 "/api/auth/me": {
                     id: "locale-test-user",
@@ -64,6 +72,7 @@ test.describe("Interface language", () => {
                     wifiOnly: false,
                     offlineEnabled: false,
                     maxCacheSizeMb: 5120,
+                    language: accountLanguage,
                 },
                 "/api/api-keys": { apiKeys: [] },
                 "/api/auth/2fa/status": { enabled: false },
@@ -106,6 +115,30 @@ test.describe("Interface language", () => {
         await languageSelect.selectOption("en");
         await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("lang", "en");
+        expect(settingsWrites).toEqual([
+            'PUT /api/settings/language {"language":"nl"}',
+            'PUT /api/settings/language {"language":"en"}',
+        ]);
+    });
+
+    test("applies the account's language at sign-in on a new device", async ({ page }) => {
+        await page.route("**/api/**", async (route) => {
+            const pathname = new URL(route.request().url()).pathname;
+            const responses: Record<string, unknown> = {
+                "/api/auth/me": { id: "locale-test-user", username: "locale-test-user", role: "user", onboardingComplete: true },
+                "/api/settings": { playbackQuality: "original", wifiOnly: false, offlineEnabled: false, maxCacheSizeMb: 5120, language: "fr" },
+            };
+            await route.fulfill({
+                status: pathname in responses ? 200 : 404,
+                contentType: "application/json",
+                body: JSON.stringify(responses[pathname] ?? { error: "Unavailable in isolated locale test" }),
+            });
+        });
+        await page.addInitScript(() => localStorage.setItem("auth_token", "local-test-only-token"));
+        await page.goto("/settings#language");
+        await expect(page.getByRole("heading", { name: "Paramètres", exact: true })).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+        await expect(page.locator("#language-select")).toHaveValue("fr");
     });
 
 

@@ -77,6 +77,12 @@ function readLocale(fallback: Locale = "en"): Locale {
     return isTranslationLoaded(chosen) ? chosen : "en";
 }
 
+/** The language explicitly saved in this browser, if any (even while its table is still loading). */
+export function readSavedLocale(): Locale | null {
+    if (typeof window === "undefined") return null;
+    return readStoredLocale();
+}
+
 /** True once this browser has a saved language choice (public pages then respect it over the browser default). */
 export function hasStoredLocalePreference(): boolean {
     if (typeof window === "undefined") return false;
@@ -110,9 +116,31 @@ function subscribe(listener: () => void): () => void {
     };
 }
 
+type ChoiceListener = (locale: Locale) => void;
+const choiceListeners = new Set<ChoiceListener>();
+
+/**
+ * Hear about languages a person picks in this browser (not ones Kima applied
+ * automatically). Used to save the choice to the signed-in account.
+ */
+export function onLocaleChosen(listener: ChoiceListener): () => void {
+    choiceListeners.add(listener);
+    return () => {
+        choiceListeners.delete(listener);
+    };
+}
+
+interface SetLocaleOptions {
+    /**
+     * Applied by Kima (from the account or the browser), not picked by the
+     * person: switch here, but do not save it to the account.
+     */
+    automatic?: boolean;
+}
+
 interface LanguageContextValue {
     locale: Locale;
-    setLocale: (locale: Locale) => void;
+    setLocale: (locale: Locale, options?: SetLocaleOptions) => void;
     t: (key: TranslationKey) => string;
 }
 
@@ -151,7 +179,7 @@ export function LanguageProvider({ children, initialLocale = "en", initialTable 
         if (stored && readCookieLocale() !== stored) writeCookie(stored);
     }, []);
 
-    const setLocale = useCallback((next: Locale) => {
+    const setLocale = useCallback((next: Locale, options?: SetLocaleOptions) => {
         if (!isLocale(next)) return;
         memoryLocale = next;
         try {
@@ -162,6 +190,7 @@ export function LanguageProvider({ children, initialLocale = "en", initialTable 
         writeCookie(next);
         notifyChange();
         ensureLoaded(next);
+        if (!options?.automatic) choiceListeners.forEach((listener) => listener(next));
     }, []);
 
     const t = useCallback((key: TranslationKey) => translate(locale, key), [locale]);
