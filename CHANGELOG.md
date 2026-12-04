@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.34.1 — release preparation (unpublished)
+## OxygenGS fork v1.34.1 — released 2026-12-04
 
-Kima Hub v1.34.1 is a polish release. There are no database migrations and no API changes.
+Kima Hub v1.34.1 is a polish release. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.34.1` for native AMD64 and ARM64.
 
 ### UI
 - The shared `Button` uses the redesign tokens: `rounded-control`, hairline borders, the brand focus outline; `secondary` matches the Settings buttons and `primary` uses `bg-brand text-brand-ink`. It is covered by the brand-colour guard test.
@@ -19,6 +19,7 @@ Kima Hub v1.34.1 is a polish release. There are no database migrations and no AP
 
 ### Upgrade
 - Frontend, dependency and test changes only. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47296294664), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47298283205) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47298314442) succeeded with 553 HIGH / 17 CRITICAL (AMD64) and 552 HIGH / 17 CRITICAL (ARM64) image findings and no scanner-listed fixes, identical to v1.34.0.
 
 ## OxygenGS fork v1.34.0 — released 2026-12-03
 
