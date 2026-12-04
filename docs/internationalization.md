@@ -1,6 +1,6 @@
 # Interface languages — English, Dutch, German, French and Spanish
 
-OxygenGS Kima Hub offers English (default), Dutch (`nl`), German (`de`), French (`fr`) and Spanish (`es`) interface text. The German, French and Spanish tables (since v1.36.0) are machine-translated with the Dutch table as reference; corrections from native speakers are welcome. What's New release notes are available in English and Dutch only. Signed-in users switch languages under **Settings → Language**; the login screen follows the saved browser choice but has no language dropdown.
+OxygenGS Kima Hub offers English (default), Dutch (`nl`), German (`de`), French (`fr`) and Spanish (`es`) interface text. The German, French and Spanish tables (since v1.36.0) are machine-translated with the Dutch table as reference; corrections from native speakers are welcome. What's New release notes are available in English and Dutch, and from v1.36.0 also in German, French and Spanish; older releases show English in those languages. Signed-in users switch languages under **Settings → Language**; the login screen follows the saved browser choice but has no language dropdown.
 
 ## How it works
 
