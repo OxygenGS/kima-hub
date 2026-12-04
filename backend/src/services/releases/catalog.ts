@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.35.0
+    {
+        "version": "1.35.0",
+        "title": "Kima Hub 1.35.0 \u2014 A newer foundation",
+        "summary": "The all-in-one image now runs on Debian 13, with fewer known vulnerabilities and current system libraries.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1350.debian13",
+                "title": "Debian 13 under the hood",
+                "summary": "The image moves from Debian 12 to Debian 13, with fewer known vulnerabilities.",
+                "body": "Kima's all-in-one image now builds on Debian 13 with current system libraries, including FFmpeg 7.1. The scan of the image drops from 553 to 516 high and from 17 to 10 critical findings. PostgreSQL stays at version 16 and the audio analysis keeps the same validated Python versions, so your library, sound analysis and GPU setup carry over.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1350.reindex",
+                "title": "One-time index rebuild on the first start",
+                "summary": "The first start after updating rebuilds the database's text indexes once.",
+                "body": "Debian 13 sorts text slightly differently, so the first start rebuilds the database's text indexes before Kima opens. On large libraries this can take a few minutes; later restarts skip it. Keep a cold backup of /data before updating: going back to v1.34.1 or older afterwards requires that pre-update copy.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.34.1
     {
         "version": "1.34.1",

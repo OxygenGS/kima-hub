@@ -101,7 +101,7 @@ The published v1.27.0 source also passed the actual historical upstream `chevron
 
 v1.28.0 adds the additive `PlaylistCustomCover` and `TrackDjCue` tables; v1.28.1 and v1.28.2 add no further migration. v1.29.0 adds two more additive migrations (smart-playlist columns and party tables); the same cold backup and independent restore apply. v1.30.0 adds three more migrations: blank metadata overrides become NULL, Postgres JIT is disabled for the Kima database (falling back to the Kima role when it does not own the database), and two indexes. v1.31.0 through v1.34.1 add no migration. Keep the complete cold pre-upgrade data snapshot, the existing Compose/Dockge identity and media mounts. Both releases passed fresh-migration and actual-image upgrade/independent-rollback rehearsals on synthetic data in CI; that does not establish recovery of a particular real library, so verify your own restore before upgrading. Rolling back from v1.28.x to v1.27.0 requires restoring the pre-upgrade `/data` copy.
 
-## Debian 13 base image (next release after v1.34.1)
+## Debian 13 base image (v1.35.0)
 
 The next image moves from Debian 12 to Debian 13. Its C library sorts text in a
 slightly different order, so on the first start PostgreSQL's text indexes must
