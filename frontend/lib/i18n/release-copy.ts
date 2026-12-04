@@ -50,6 +50,32 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.38.0
+    "1.38.0": {
+        "titles": {
+            "Kima Hub 1.38.0 \u2014 Your language, everywhere": "Kima Hub 1.38.0 \u2014 Jouw taal, overal"
+        },
+        "summaries": {
+            "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Je taal volgt nu je account naar elk apparaat, pagina's laden lichter en Wat is er nieuw spreekt Duits, Frans en Spaans."
+        },
+        "items": {
+            "fork.1380.account": {
+                "title": "Jouw taal op elk apparaat",
+                "summary": "Kima onthoudt je taal in je account.",
+                "body": "Als je bent ingelogd, wordt de taal die je kiest in je account bewaard. Log in op een andere telefoon, computer of tv en Kima opent meteen in die taal. Een taal die Kima alleen uit je browser afleidde, wordt nooit bewaard."
+            },
+            "fork.1380.lighter": {
+                "title": "Lichtere pagina's",
+                "summary": "Pagina's in jouw taal zijn kleiner en laden sneller.",
+                "body": "Kima stopt niet langer de hele vertaling in elke pagina. Je browser downloadt die \u00e9\u00e9n keer en bewaart haar, en pagina's verschijnen nog steeds meteen in jouw taal, zonder eerst Engels."
+            },
+            "fork.1380.copy": {
+                "title": "Beter Duits, Frans en Spaans",
+                "summary": "Releasenotes in jouw taal en soepelere vertalingen.",
+                "body": "Wat is er nieuw verschijnt nu ook in het Duits, Frans en Spaans. De vertalingen zijn nagelopen: overal \u00e9\u00e9n woord per begrip, kortere knoplabels en een paar verbeterde zinnen, waaronder de Ontdekken-regel in Statistieken."
+            }
+        }
+    },
     // release-candidate:1.37.0
     "1.37.0": {
         "titles": {
@@ -1326,6 +1352,32 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.38.0
+    "1.38.0": {
+        "titles": {
+            "Kima Hub 1.38.0 \u2014 Your language, everywhere": "Kima Hub 1.38.0 \u2014 Deine Sprache, \u00fcberall"
+        },
+        "summaries": {
+            "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Deine Sprache folgt jetzt deinem Konto auf jedes Ger\u00e4t, Seiten laden leichter und die Neuigkeiten sprechen Deutsch, Franz\u00f6sisch und Spanisch."
+        },
+        "items": {
+            "fork.1380.account": {
+                "title": "Deine Sprache auf jedem Ger\u00e4t",
+                "summary": "Kima merkt sich deine Sprache in deinem Konto.",
+                "body": "Wenn du angemeldet bist, wird die Sprache, die du w\u00e4hlst, in deinem Konto gespeichert. Melde dich auf einem anderen Handy, Computer oder Fernseher an, und Kima \u00f6ffnet sich sofort in dieser Sprache. Eine Sprache, die Kima nur aus deinem Browser erraten hat, wird nie gespeichert."
+            },
+            "fork.1380.lighter": {
+                "title": "Leichtere Seiten",
+                "summary": "Seiten in deiner Sprache sind kleiner und laden schneller.",
+                "body": "Kima packt nicht mehr die ganze \u00dcbersetzung in jede Seite. Dein Browser l\u00e4dt sie einmal herunter und beh\u00e4lt sie, und Seiten erscheinen trotzdem sofort in deiner Sprache, ohne vorher Englisch."
+            },
+            "fork.1380.copy": {
+                "title": "Besseres Deutsch, Franz\u00f6sisch und Spanisch",
+                "summary": "Neuigkeiten in deiner Sprache und fl\u00fcssigere \u00dcbersetzungen.",
+                "body": "Die Neuigkeiten erscheinen jetzt auch auf Deutsch, Franz\u00f6sisch und Spanisch. Die \u00dcbersetzungen wurden \u00fcberarbeitet: durchgehend ein Begriff pro Sache, k\u00fcrzere Schaltfl\u00e4chen und einige korrigierte S\u00e4tze, darunter die Entdecken-Zeile in der Statistik."
+            }
+        }
+    },
     // release-candidate:1.37.0
     "1.37.0": {
         "titles": {
@@ -1383,6 +1435,32 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.38.0
+    "1.38.0": {
+        "titles": {
+            "Kima Hub 1.38.0 \u2014 Your language, everywhere": "Kima Hub 1.38.0 \u2014 Votre langue, partout"
+        },
+        "summaries": {
+            "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Votre langue suit d\u00e9sormais votre compte sur chaque appareil, les pages sont plus l\u00e9g\u00e8res et les nouveaut\u00e9s parlent allemand, fran\u00e7ais et espagnol."
+        },
+        "items": {
+            "fork.1380.account": {
+                "title": "Votre langue sur chaque appareil",
+                "summary": "Kima m\u00e9morise votre langue dans votre compte.",
+                "body": "Lorsque vous \u00eates connect\u00e9, la langue que vous choisissez est enregistr\u00e9e dans votre compte. Connectez-vous sur un autre t\u00e9l\u00e9phone, ordinateur ou t\u00e9l\u00e9viseur et Kima s'ouvre aussit\u00f4t dans cette langue. Une langue que Kima a seulement d\u00e9duite de votre navigateur n'est jamais enregistr\u00e9e."
+            },
+            "fork.1380.lighter": {
+                "title": "Des pages plus l\u00e9g\u00e8res",
+                "summary": "Les pages dans votre langue sont plus petites et se chargent plus vite.",
+                "body": "Kima n'ins\u00e8re plus toute la traduction dans chaque page. Votre navigateur la t\u00e9l\u00e9charge une fois et la conserve, et les pages s'affichent toujours imm\u00e9diatement dans votre langue, sans passer par l'anglais."
+            },
+            "fork.1380.copy": {
+                "title": "Un meilleur allemand, fran\u00e7ais et espagnol",
+                "summary": "Les nouveaut\u00e9s dans votre langue et des traductions plus fluides.",
+                "body": "Les nouveaut\u00e9s s'affichent d\u00e9sormais aussi en allemand, en fran\u00e7ais et en espagnol. Les traductions ont \u00e9t\u00e9 relues : un seul terme par notion, des libell\u00e9s de boutons plus courts et quelques phrases corrig\u00e9es, dont la ligne D\u00e9couvrir des statistiques."
+            }
+        }
+    },
     // release-candidate:1.37.0
     "1.37.0": {
         "titles": {
@@ -1440,6 +1518,32 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.38.0
+    "1.38.0": {
+        "titles": {
+            "Kima Hub 1.38.0 \u2014 Your language, everywhere": "Kima Hub 1.38.0 \u2014 Tu idioma, en todas partes"
+        },
+        "summaries": {
+            "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Tu idioma ahora sigue a tu cuenta en cada dispositivo, las p\u00e1ginas pesan menos y las novedades hablan alem\u00e1n, franc\u00e9s y espa\u00f1ol."
+        },
+        "items": {
+            "fork.1380.account": {
+                "title": "Tu idioma en cada dispositivo",
+                "summary": "Kima recuerda tu idioma en tu cuenta.",
+                "body": "Cuando has iniciado sesi\u00f3n, el idioma que eliges se guarda en tu cuenta. Inicia sesi\u00f3n en otro m\u00f3vil, ordenador o televisor y Kima se abre al instante en ese idioma. Un idioma que Kima solo dedujo de tu navegador nunca se guarda."
+            },
+            "fork.1380.lighter": {
+                "title": "P\u00e1ginas m\u00e1s ligeras",
+                "summary": "Las p\u00e1ginas en tu idioma son m\u00e1s peque\u00f1as y cargan m\u00e1s r\u00e1pido.",
+                "body": "Kima ya no mete toda la traducci\u00f3n en cada p\u00e1gina. Tu navegador la descarga una vez y la conserva, y las p\u00e1ginas siguen apareciendo al instante en tu idioma, sin pasar antes por el ingl\u00e9s."
+            },
+            "fork.1380.copy": {
+                "title": "Mejor alem\u00e1n, franc\u00e9s y espa\u00f1ol",
+                "summary": "Las novedades en tu idioma y traducciones m\u00e1s naturales.",
+                "body": "Las novedades ahora tambi\u00e9n aparecen en alem\u00e1n, franc\u00e9s y espa\u00f1ol. Las traducciones se revisaron: un solo t\u00e9rmino por concepto, etiquetas de botones m\u00e1s cortas y algunas frases corregidas, entre ellas la l\u00ednea de Descubrir en Estad\u00edsticas."
+            }
+        }
+    },
     // release-candidate:1.37.0
     "1.37.0": {
         "titles": {

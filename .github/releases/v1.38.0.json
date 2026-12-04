@@ -1,0 +1,150 @@
+{
+  "release": {
+    "version": "1.38.0",
+    "title": "Kima Hub 1.38.0 — Your language, everywhere",
+    "summary": "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1380.account",
+        "title": "Your language on every device",
+        "summary": "Kima remembers your language in your account.",
+        "body": "When you're signed in, the language you pick is saved to your account. Sign in on another phone, computer or TV and Kima opens in that language right away. A language Kima only guessed from your browser is never saved.",
+        "links": [
+          {
+            "label": "Choose your language",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1380.lighter",
+        "title": "Lighter pages",
+        "summary": "Pages in your language are smaller and load faster.",
+        "body": "Kima no longer puts the whole translation into every page. Your browser downloads it once and keeps it, and pages still appear in your language straight away, without English first.",
+        "links": [
+          {
+            "label": "Open Home",
+            "href": "/"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1380.copy",
+        "title": "Better German, French and Spanish",
+        "summary": "Release notes in your language, and smoother translations.",
+        "body": "What's New now appears in German, French and Spanish too. The translations were reviewed: one word per idea throughout, shorter button labels and a few corrected sentences, including the Discover line in Stats.",
+        "links": [
+          {
+            "label": "Open Stats",
+            "href": "/stats"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.38.0 — Your language, everywhere": "Kima Hub 1.38.0 — Jouw taal, overal"
+    },
+    "summaries": {
+      "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Je taal volgt nu je account naar elk apparaat, pagina's laden lichter en Wat is er nieuw spreekt Duits, Frans en Spaans."
+    },
+    "items": {
+      "fork.1380.account": {
+        "title": "Jouw taal op elk apparaat",
+        "summary": "Kima onthoudt je taal in je account.",
+        "body": "Als je bent ingelogd, wordt de taal die je kiest in je account bewaard. Log in op een andere telefoon, computer of tv en Kima opent meteen in die taal. Een taal die Kima alleen uit je browser afleidde, wordt nooit bewaard."
+      },
+      "fork.1380.lighter": {
+        "title": "Lichtere pagina's",
+        "summary": "Pagina's in jouw taal zijn kleiner en laden sneller.",
+        "body": "Kima stopt niet langer de hele vertaling in elke pagina. Je browser downloadt die één keer en bewaart haar, en pagina's verschijnen nog steeds meteen in jouw taal, zonder eerst Engels."
+      },
+      "fork.1380.copy": {
+        "title": "Beter Duits, Frans en Spaans",
+        "summary": "Releasenotes in jouw taal en soepelere vertalingen.",
+        "body": "Wat is er nieuw verschijnt nu ook in het Duits, Frans en Spaans. De vertalingen zijn nagelopen: overal één woord per begrip, kortere knoplabels en een paar verbeterde zinnen, waaronder de Ontdekken-regel in Statistieken."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.38.0 — Your language, everywhere": "Kima Hub 1.38.0 — Deine Sprache, überall"
+    },
+    "summaries": {
+      "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Deine Sprache folgt jetzt deinem Konto auf jedes Gerät, Seiten laden leichter und die Neuigkeiten sprechen Deutsch, Französisch und Spanisch."
+    },
+    "items": {
+      "fork.1380.account": {
+        "title": "Deine Sprache auf jedem Gerät",
+        "summary": "Kima merkt sich deine Sprache in deinem Konto.",
+        "body": "Wenn du angemeldet bist, wird die Sprache, die du wählst, in deinem Konto gespeichert. Melde dich auf einem anderen Handy, Computer oder Fernseher an, und Kima öffnet sich sofort in dieser Sprache. Eine Sprache, die Kima nur aus deinem Browser erraten hat, wird nie gespeichert."
+      },
+      "fork.1380.lighter": {
+        "title": "Leichtere Seiten",
+        "summary": "Seiten in deiner Sprache sind kleiner und laden schneller.",
+        "body": "Kima packt nicht mehr die ganze Übersetzung in jede Seite. Dein Browser lädt sie einmal herunter und behält sie, und Seiten erscheinen trotzdem sofort in deiner Sprache, ohne vorher Englisch."
+      },
+      "fork.1380.copy": {
+        "title": "Besseres Deutsch, Französisch und Spanisch",
+        "summary": "Neuigkeiten in deiner Sprache und flüssigere Übersetzungen.",
+        "body": "Die Neuigkeiten erscheinen jetzt auch auf Deutsch, Französisch und Spanisch. Die Übersetzungen wurden überarbeitet: durchgehend ein Begriff pro Sache, kürzere Schaltflächen und einige korrigierte Sätze, darunter die Entdecken-Zeile in der Statistik."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.38.0 — Your language, everywhere": "Kima Hub 1.38.0 — Votre langue, partout"
+    },
+    "summaries": {
+      "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Votre langue suit désormais votre compte sur chaque appareil, les pages sont plus légères et les nouveautés parlent allemand, français et espagnol."
+    },
+    "items": {
+      "fork.1380.account": {
+        "title": "Votre langue sur chaque appareil",
+        "summary": "Kima mémorise votre langue dans votre compte.",
+        "body": "Lorsque vous êtes connecté, la langue que vous choisissez est enregistrée dans votre compte. Connectez-vous sur un autre téléphone, ordinateur ou téléviseur et Kima s'ouvre aussitôt dans cette langue. Une langue que Kima a seulement déduite de votre navigateur n'est jamais enregistrée."
+      },
+      "fork.1380.lighter": {
+        "title": "Des pages plus légères",
+        "summary": "Les pages dans votre langue sont plus petites et se chargent plus vite.",
+        "body": "Kima n'insère plus toute la traduction dans chaque page. Votre navigateur la télécharge une fois et la conserve, et les pages s'affichent toujours immédiatement dans votre langue, sans passer par l'anglais."
+      },
+      "fork.1380.copy": {
+        "title": "Un meilleur allemand, français et espagnol",
+        "summary": "Les nouveautés dans votre langue et des traductions plus fluides.",
+        "body": "Les nouveautés s'affichent désormais aussi en allemand, en français et en espagnol. Les traductions ont été relues : un seul terme par notion, des libellés de boutons plus courts et quelques phrases corrigées, dont la ligne Découvrir des statistiques."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.38.0 — Your language, everywhere": "Kima Hub 1.38.0 — Tu idioma, en todas partes"
+    },
+    "summaries": {
+      "Your language now follows your account to every device, pages load lighter, and What's New speaks German, French and Spanish.": "Tu idioma ahora sigue a tu cuenta en cada dispositivo, las páginas pesan menos y las novedades hablan alemán, francés y español."
+    },
+    "items": {
+      "fork.1380.account": {
+        "title": "Tu idioma en cada dispositivo",
+        "summary": "Kima recuerda tu idioma en tu cuenta.",
+        "body": "Cuando has iniciado sesión, el idioma que eliges se guarda en tu cuenta. Inicia sesión en otro móvil, ordenador o televisor y Kima se abre al instante en ese idioma. Un idioma que Kima solo dedujo de tu navegador nunca se guarda."
+      },
+      "fork.1380.lighter": {
+        "title": "Páginas más ligeras",
+        "summary": "Las páginas en tu idioma son más pequeñas y cargan más rápido.",
+        "body": "Kima ya no mete toda la traducción en cada página. Tu navegador la descarga una vez y la conserva, y las páginas siguen apareciendo al instante en tu idioma, sin pasar antes por el inglés."
+      },
+      "fork.1380.copy": {
+        "title": "Mejor alemán, francés y español",
+        "summary": "Las novedades en tu idioma y traducciones más naturales.",
+        "body": "Las novedades ahora también aparecen en alemán, francés y español. Las traducciones se revisaron: un solo término por concepto, etiquetas de botones más cortas y algunas frases corregidas, entre ellas la línea de Descubrir en Estadísticas."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.38.0 saves the interface language to the account, stops embedding translation tables in the HTML and adds German, French and Spanish release notes. It adds one database migration and one API route.\n\n### Languages\n- The interface language is saved to the signed-in account (`UserSettings.language`, nullable) through the new `PUT /api/settings/language`, kept apart from `POST /api/settings` so a whole-settings save can never revert it. At sign-in the account's language wins; an account without one takes the browser's explicit choice. Languages detected from the browser or applied from the account are never written back.\n- What's New is translated into German, French and Spanish from v1.36.0 on; older releases keep the server's English for those languages. `prepare-release-candidate.py` accepts optional `german`, `french` and `spanish` blocks with the same completeness checks as `dutch`.\n- The German, French and Spanish tables were reviewed for consistent terminology, shorter labels and corrected meanings (80, 64 and 85 values). The Stats Discover-plays line is now one translatable sentence.\n\n### Performance\n- Non-English pages no longer serialize the whole translation table into the HTML (about 60 KB gzipped). `LanguageProvider` waits for the language's own immutable chunk before rendering, on the server and before hydration, so pages still appear in their language without an English flash.\n\n### Database\n- Migration `20261204180000_user_settings_language` adds the nullable `UserSettings.language` column. Older images ignore the column, but as always keep a cold `/data` backup before updating.\n\n### Release tooling\n- The image vulnerability summary lists HIGH/CRITICAL findings by source package. On the current image, 414 of the 526 come from the nine Debian FFmpeg 7.1 packages (46 advisories each)."
+}
