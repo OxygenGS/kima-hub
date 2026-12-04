@@ -53,14 +53,29 @@ RUN python3 export_onnx.py --src ckpt --out hf_audio.onnx \
 # (convert_musicnn.py) stay in the repo so anyone can re-derive the ONNX and
 # re-verify; they are no longer part of any image build.
 
-FROM node:24-slim
+# Node.js comes from the official Debian 13 image; only the runtime and npm
+# are copied into the Python base below.
+FROM node:24-trixie-slim AS node-runtime
 
-# Point-release the base layer before anything is installed: the node:24-slim
-# digest on the build cache predates the current bookworm security updates
-# (trivy found 42 fixable HIGH/CRIT in the Debian layer of rc-* images).
+# Debian 13 (trixie) base. Debian 12 carried hundreds of HIGH advisories
+# without a fix (FFmpeg 5.1 and friends); Debian 13 ships current versions.
+# The audio analyzer stays on Python 3.11: NumPy 1.24.4, SciPy 1.10.1 and
+# pandas 2.0.3 -- the versions Essentia, MusiCNN and CLAP parity were
+# validated with -- have no wheels for Debian 13's Python 3.13.
+FROM python:3.11-slim-trixie
+
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-runtime /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version
+
+# Point-release the base layer before anything is installed: the base image
+# digest on the build cache can predate the current Debian security updates.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && apt-get update
 
-# Add PostgreSQL 16 repository (Debian Bookworm only has PG15 by default).
+# Add the PostgreSQL 16 repository (Debian 13 ships PostgreSQL 17 by default;
+# existing /data volumes are PostgreSQL 16 clusters).
 # CI runners occasionally receive truncated HTTP/2 key responses (curl 18).
 # Download with HTTP/1.1 and bounded retries, THEN verify the whole response
 # before passing it to gpg. Do not mask curl failures behind a shell pipeline.
@@ -97,13 +112,11 @@ RUN apt-get install -y --no-install-recommends \
     # en_US.utf8. The runtime must provide that exact libc locale before
     # starting the migrated database, not silently change database collations.
     locales \
-    # Python for audio analyzer
-    python3 \
-    python3-pip \
-    python3-numpy \
-    # Build tools (needed for some Python packages)
+    # Node.js runtime library (the official node binary links libstdc++)
+    libstdc++6 \
+    # Build tools (needed for some Python packages). The audio analyzer uses
+    # the image's own Python 3.11 in /usr/local, which includes its headers.
     build-essential \
-    python3-dev \
     pkg-config \
     # Essentia source build: headers for the build, runtime libs kept after purge
     libeigen3-dev \
@@ -426,7 +439,7 @@ RUN npm ci \
 # supervisor launches node/next/prisma directly — so the tree is deleted.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
         /usr/local/bin/yarn /usr/local/bin/yarnpkg 2>/dev/null || true && \
-    apt-get purge -y --auto-remove build-essential python3-dev pkg-config \
+    apt-get purge -y --auto-remove build-essential pkg-config \
         libeigen3-dev libfftw3-dev libyaml-dev libsamplerate0-dev 2>/dev/null || true && \
     rm -f /usr/bin/wget /bin/wget 2>/dev/null || true && \
     rm -f /usr/bin/curl /bin/curl 2>/dev/null || true && \
@@ -694,6 +707,28 @@ fi
 
 # Start PostgreSQL temporarily to create database and user
 gosu postgres $PG_BIN/pg_ctl -D /data/postgres -o "-c listen_addresses=localhost" -w start
+
+# The C library's sort order is part of every text index. When the image's
+# glibc changes (Debian 12 -> 13 moved glibc 2.36 -> 2.41), PostgreSQL records
+# the old collation version and warns on every connection; indexes built under
+# the old order must be rebuilt before the new version is recorded. Only
+# databases whose recorded version differs are touched, so ordinary restarts
+# do nothing. The data itself is never rewritten; a failure stops the start.
+if ! collation_dbs="$(gosu postgres psql -d postgres -tA -v ON_ERROR_STOP=1 -c "SELECT datname FROM pg_database WHERE datallowconn AND datlocprovider = 'c' AND datcollversion IS DISTINCT FROM pg_database_collation_actual_version(oid) AND pg_database_collation_actual_version(oid) IS NOT NULL ORDER BY datname")"; then
+    echo "FATAL: Cannot compare the database sort order with the C library." >&2
+    exit 1
+fi
+while IFS= read -r collation_db; do
+    [ -n "$collation_db" ] || continue
+    echo "C library sort order changed for database '$collation_db'; rebuilding its indexes once..."
+    if ! printf '%s\n' 'REINDEX DATABASE;' 'ALTER DATABASE :"db" REFRESH COLLATION VERSION;' \
+        | gosu postgres psql -d "$collation_db" -v ON_ERROR_STOP=1 -v db="$collation_db"; then
+        echo "FATAL: Rebuilding the indexes of '$collation_db' after the C library update failed." >&2
+        echo "Restore the pre-upgrade /data backup or run REINDEX manually; see docs/safe-aio-updates.md." >&2
+        exit 1
+    fi
+    echo "✓ Indexes of '$collation_db' rebuilt for the current C library"
+done <<< "$collation_dbs"
 
 # Migrate from Lidify -> Kima: rename old database and user if they exist
 if gosu postgres psql -tc "SELECT 1 FROM pg_database WHERE datname = 'lidify'" | grep -q 1; then
