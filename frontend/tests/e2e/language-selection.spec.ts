@@ -12,11 +12,20 @@ test.describe("Interface language", () => {
     });
 
     test("defaults public login to English when stored language is invalid", async ({ page }) => {
-        await page.addInitScript(() => localStorage.setItem("kima-hub-language", "de"));
+        await page.addInitScript(() => localStorage.setItem("kima-hub-language", "it"));
         await page.goto("/login");
         await expect(page.locator("#login-language")).toHaveCount(0);
         await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    });
+
+    test("loads a saved German, French or Spanish choice on demand", async ({ page }) => {
+        for (const [locale, heading] of [["de", "Willkommen zurück"], ["fr", "Bon retour parmi nous"], ["es", "Hola de nuevo"]]) {
+            await page.addInitScript((l) => localStorage.setItem("kima-hub-language", l), locale);
+            await page.goto("/login");
+            await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        }
     });
 
     test("changes language on authenticated settings without modifying server preferences", async ({ page }) => {

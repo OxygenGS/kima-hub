@@ -236,8 +236,7 @@ export default function DiscoverWeeklyPage() {
                                     </div>
 
                                     <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] mb-4 leading-none">
-                                        {t("This week's")}<br/>
-                                        <span className="text-brand-fg">{t("playlist")}</span>
+                                        <span className="text-brand-fg">{t("This week's playlist")}</span>
                                     </h3>
 
                                     <p className="text-sm text-[var(--text-muted)] mb-6 leading-relaxed">

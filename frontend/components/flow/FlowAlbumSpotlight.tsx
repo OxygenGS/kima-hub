@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, type NovaAlbumSpotlightResult } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
+import type { Locale } from "@/lib/i18n/locales";
 
 const COPY = {
     en: {
@@ -26,7 +27,37 @@ const COPY = {
         note: "MusicBrainz-catalogus, niet gerangschikt en niet lokaal afspeelbaar. Aanvragen gebeurt apart.",
         title: "Albumvoorbeeld",
     },
-} as const;
+    de: {
+        action: "Alben anzeigen",
+        again: "Alben aktualisieren",
+        loading: "MusicBrainz-Alben werden gesucht...",
+        unavailable: "Albuminformationen sind nicht verfügbar. Versuche es erneut.",
+        empty: "Keine bestätigten Alben in dieser Auswahl.",
+        view: "Albumdetails",
+        note: "MusicBrainz-Katalogeinträge, ohne Rangfolge und nicht lokal abspielbar. Albumanfragen bleiben getrennt.",
+        title: "Albumvorschau",
+    },
+    fr: {
+        action: "Aperçu des albums",
+        again: "Actualiser les albums",
+        loading: "Recherche des albums MusicBrainz...",
+        unavailable: "Les informations sur l'album sont indisponibles. Réessayez.",
+        empty: "Aucun album vérifié dans cette sélection.",
+        view: "Détails de l'album",
+        note: "Entrées du catalogue MusicBrainz, non classées et non lisibles en local. Les demandes d'albums restent séparées.",
+        title: "Aperçu des albums",
+    },
+    es: {
+        action: "Ver álbumes",
+        again: "Actualizar álbumes",
+        loading: "Buscando álbumes en MusicBrainz...",
+        unavailable: "La información del álbum no está disponible. Inténtalo de nuevo.",
+        empty: "No hay álbumes verificados en esta selección.",
+        view: "Detalles del álbum",
+        note: "Entradas del catálogo de MusicBrainz, sin orden y no reproducibles localmente. Las solicitudes de álbumes son aparte.",
+        title: "Vista previa de álbumes",
+    },
+} as const satisfies Record<Locale, Record<string, string>>;
 
 /**
  * Phase 6: source-backed album samples are fetched ONLY on this button click.

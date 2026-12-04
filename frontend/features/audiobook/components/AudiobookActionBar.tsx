@@ -7,6 +7,7 @@ import type { Audiobook } from "../types";
 import { Button } from "@/components/ui/Button";
 import { AudiobookSpeedSelect } from "@/components/player/AudiobookSpeedSelect";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { fill } from "@/lib/i18n/translations";
 
 interface AudiobookActionBarProps {
     audiobook: Audiobook;
@@ -110,7 +111,9 @@ export function AudiobookActionBar({
                 onClose={() => setConfirmingReset(false)}
                 onConfirm={() => { setConfirmingReset(false); onResetProgress(); }}
                 title={t("Reset progress?")}
-                message={`${t("Your place in")} ${audiobook.title}${currentTime > 0 ? ` (${formatTime(Math.floor(currentTime))})` : ""} ${t("is forgotten and the book starts from the beginning.")}`}
+                message={fill(t("Your place in {title} is forgotten and the book starts from the beginning."), {
+                    title: `${audiobook.title}${currentTime > 0 ? ` (${formatTime(Math.floor(currentTime))})` : ""}`,
+                })}
                 confirmText={t("Reset")}
                 variant="warning"
             />

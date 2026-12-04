@@ -20,6 +20,7 @@ import { cascadeStyle } from "@/lib/motion";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate, type TranslationKey } from "@/lib/i18n/translations";
+import { intlLocale } from "@/lib/i18n/locales";
 
 /** Feeds advertise durations that drift; a listened-past-the-end row shows 100, not 107. */
 const clampPercent = (p: number) => Math.min(100, Math.max(0, Math.round(p)));
@@ -218,7 +219,7 @@ export function EpisodeList({
             const key =
                 ep.season != null
                     ? `${t("Season")} ${ep.season}`
-                    : new Date(ep.publishedAt).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-US", { month: "long", year: "numeric" });
+                    : new Date(ep.publishedAt).toLocaleDateString(intlLocale(locale), { month: "long", year: "numeric" });
             (map.get(key) ?? map.set(key, []).get(key)!).push(ep);
         }
         return [...map.entries()];

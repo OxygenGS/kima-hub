@@ -8,7 +8,8 @@ import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { useAuth } from "@/lib/auth-context";
 import { useBranding } from "@/lib/branding-context";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { translate, type Locale } from "@/lib/i18n/translations";
+import { translate, type Locale, fill } from "@/lib/i18n/translations";
+import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
 import { Button } from "@/components/ui/Button";
 import { KimaMark } from "@/components/ui/KimaMark";
 import { ToggleTrack } from "@/components/ui/Toggle";
@@ -183,7 +184,7 @@ export default function OnboardingPage() {
             const errorMessage =
                 err instanceof Error ?
                     err.message
-                :   `${t("Failed to connect to")} ${type}`;
+                :   fill(t("Failed to connect to {service}"), { service: type });
             setIntegrationResults((prev) => ({
                 ...prev,
                 [type]: { ok: false, message: errorMessage },
@@ -246,8 +247,9 @@ export default function OnboardingPage() {
                                 onChange={(event) => setLocale(event.target.value as Locale)}
                                 className={cn(settingsFieldClass, "w-auto min-h-10 py-2")}
                             >
-                                <option value="en">{t("English")}</option>
-                                <option value="nl">{t("Nederlands")}</option>
+                                {LOCALES.map((code) => (
+                                    <option key={code} value={code} lang={code}>{nativeLanguageName(code)}</option>
+                                ))}
                             </select>
                         </div>
                         <div className="text-center mb-8">
@@ -570,7 +572,7 @@ export default function OnboardingPage() {
                         </div>
 
                         <p className="text-center text-[var(--text-muted)] text-sm mt-6" suppressHydrationWarning>
-                            &copy; {new Date().getFullYear()} Kima. Your music, your way.
+                            &copy; {new Date().getFullYear()} Kima. {t("Your music, your way")}.
                         </p>
                     </div>
                 </div>

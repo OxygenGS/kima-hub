@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Isolated browser fixture, not app artwork. */
 import React, { useEffect, useState, type ComponentProps } from "react";
 import { AudioWaveform, Cast, Timer } from "lucide-react";
-import { translate } from "../../../lib/i18n/translations";
+import { translate } from "../i18n";
 
 const art = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#15343a"/><stop offset="1" stop-color="#a1603c"/></linearGradient></defs><path fill="url(#g)" d="M0 0h600v600H0z"/><circle cx="300" cy="280" r="150" fill="#dfb978"/><path d="M0 350 180 220 390 430 600 280V600H0Z" fill="#182d33"/><text x="38" y="62" fill="#f4e4c8" font-size="24" letter-spacing="6" font-family="sans-serif">SLOW LIGHT</text><text x="38" y="550" fill="#f4e4c8" font-size="15" letter-spacing="3" font-family="sans-serif">SYNTHETIC TEST ARTWORK</text></svg>`;
 export const defaults = {

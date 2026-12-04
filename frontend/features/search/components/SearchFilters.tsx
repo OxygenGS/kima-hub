@@ -6,6 +6,7 @@ import type { TranslationKey } from "@/lib/i18n/translations";
 import { Download } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { FilterTab } from "../types";
+import { intlLocale } from "@/lib/i18n/locales";
 
 interface SearchFiltersProps {
     filterTab: FilterTab;
@@ -94,7 +95,7 @@ export function SearchFilters({
                                                 : "bg-white/[0.08] text-[var(--text-primary)]"
                                         )}
                                     >
-                                        {filter.count.toLocaleString(locale === "nl" ? "nl-NL" : "en-US")}
+                                        {filter.count.toLocaleString(intlLocale(locale))}
                                     </span>
                                 )}
                             </span>

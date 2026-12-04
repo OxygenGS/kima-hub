@@ -19,6 +19,7 @@ import {
     requestStatusTone,
 } from "@/lib/party";
 import { partyApi, type HostPartyRequest } from "./partyApi";
+import { intlLocale } from "@/lib/i18n/locales";
 
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
 const PER_GUEST = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -143,7 +144,7 @@ export function PartyPanel({ embedded = false }: { embedded?: boolean } = {}) {
     const pending = requests.filter((r) => r.status === "PENDING");
     const history = requests.filter((r) => r.status !== "PENDING").slice(0, 30);
     const time = (iso: string) =>
-        new Date(iso).toLocaleTimeString(locale === "nl" ? "nl-NL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+        new Date(iso).toLocaleTimeString(intlLocale(locale, "en-GB"), { hour: "2-digit", minute: "2-digit" });
 
     return (
         <section className={embedded ? "-mx-4" : "mb-4 rounded-xl border border-white/10 bg-[var(--bg-secondary)]"} aria-labelledby="party-panel-title">

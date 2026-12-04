@@ -31,7 +31,7 @@ function smooth(points: Array<[number, number]>): string {
 export function EnergyCurve({ hourly }: { hourly: Signature["hourly"] }) {
     const { locale } = useLanguage();
     const t = (label: string) => translate(locale, label);
-    const clockTime = (hour: number) => locale === "nl" ? `${String(hour).padStart(2, "0")}:00` : hourLabel(hour);
+    const clockTime = (hour: number) => locale !== "en" ? `${String(hour).padStart(2, "0")}:00` : hourLabel(hour);
     const { ref, shown } = useReveal<HTMLElement>({ threshold: 0.35 });
 
     const { line, band, peak, trough } = useMemo(() => {

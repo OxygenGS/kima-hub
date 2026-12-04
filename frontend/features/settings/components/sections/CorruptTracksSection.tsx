@@ -9,6 +9,7 @@ import { AlertTriangle, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
+import { fill } from "@/lib/i18n/translations";
 
 export function CorruptTracksSection() {
     const { t } = useLanguage();
@@ -112,7 +113,7 @@ export function CorruptTracksSection() {
                 onClose={() => setShowConfirm(false)}
                 onConfirm={() => clearMutation.mutate()}
                 title={t("Clear the corrupt marks")}
-                message={`${t("This clears the corrupt mark on")} ${count} ${count === 1 ? t("track") : t("tracks")}. ${t("Nothing is deleted. The next library scan reads each file again and marks any that are still broken.")}`}
+                message={`${fill(t(count === 1 ? "This clears the corrupt mark on 1 track." : "This clears the corrupt mark on {count} tracks."), { count })} ${t("Nothing is deleted. The next library scan reads each file again and marks any that are still broken.")}`}
                 confirmText={t("Clear marks")}
                 variant="warning"
             />

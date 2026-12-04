@@ -4,6 +4,7 @@
  */
 import type { RadioStation } from "@/features/home/radioData";
 import type { Locale, TranslationKey } from "./translations";
+import { intlLocale } from "@/lib/i18n/locales";
 
 type Translate = (key: TranslationKey) => string;
 
@@ -43,7 +44,7 @@ export function localizedRadioDescription(
         const match = /^(\d+) tracks$/.exec(station.description);
         if (match) {
             const count = Number(match[1]);
-            return `${new Intl.NumberFormat(locale === "nl" ? "nl-NL" : "en-US").format(count)} ${t(count === 1 ? "track" : "tracks")}`;
+            return `${new Intl.NumberFormat(intlLocale(locale)).format(count)} ${t(count === 1 ? "track" : "tracks")}`;
         }
     }
 

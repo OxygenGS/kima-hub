@@ -1,4 +1,5 @@
 import { translate, type Locale, type TranslationKey } from "@/lib/i18n/translations";
+import { LOCALES } from "@/lib/i18n/locales";
 import type { LucideIcon } from "lucide-react";
 import {
     AudioLines,
@@ -90,8 +91,6 @@ export const SETTINGS_COPY_KEYS = {
 
 type SettingsCopy = Record<keyof typeof SETTINGS_COPY_KEYS, string>;
 
-const LOCALES: Locale[] = ["en", "nl"];
-
 function copyFor(locale: Locale): SettingsCopy {
     return Object.fromEntries(
         Object.entries(SETTINGS_COPY_KEYS).map(([name, key]) => [name, translate(locale, key)]),
@@ -105,11 +104,21 @@ function groupCopyFor(locale: Locale): Record<SettingsGroupId, GroupCopy> {
     ])) as Record<SettingsGroupId, GroupCopy>;
 }
 
+/**
+ * Resolved on read, so a language whose table loads later is not frozen in
+ * English at import time.
+ */
+function perLocale<T>(make: (locale: Locale) => T): Record<Locale, T> {
+    const result = {} as Record<Locale, T>;
+    for (const locale of LOCALES) {
+        Object.defineProperty(result, locale, { enumerable: true, get: () => make(locale) });
+    }
+    return result;
+}
+
 /** Resolved per locale from the shared catalog (also used by the command palette). */
-export const SETTINGS_COPY = Object.fromEntries(LOCALES.map(locale => [locale, copyFor(locale)])) as Record<Locale, SettingsCopy>;
-export const SETTINGS_GROUP_COPY = Object.fromEntries(
-    LOCALES.map(locale => [locale, groupCopyFor(locale)]),
-) as Record<Locale, Record<SettingsGroupId, GroupCopy>>;
+export const SETTINGS_COPY = perLocale(copyFor);
+export const SETTINGS_GROUP_COPY = perLocale(groupCopyFor);
 
 export function visibleSettingsItems(isAdmin: boolean, items: SettingsItem[] = SETTINGS_ITEMS): SettingsItem[] {
     return items.filter(item => isAdmin || !item.adminOnly);
