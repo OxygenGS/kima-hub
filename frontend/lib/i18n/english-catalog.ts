@@ -2464,6 +2464,8 @@ export const english = {
     "Paste a public Deezer or Spotify playlist URL": "Paste a public Deezer or Spotify playlist URL",
     "In {count} days": "In {count} days",
     "{count} days ago": "{count} days ago",
+    "{count} Discover play": "{count} Discover play",
+    "{count} Discover plays": "{count} Discover plays",
     "Moved {albums} you liked to your library.": "Moved {albums} you liked to your library.",
     "showing the first {count}": "showing the first {count}",
     "{count} things need you": "{count} things need you",

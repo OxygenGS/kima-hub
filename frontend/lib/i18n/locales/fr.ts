@@ -2460,6 +2460,8 @@ export const french: Record<TranslationKey, string> = {
     "Paste a public Deezer or Spotify playlist URL": "Collez l'URL d'une playlist Deezer ou Spotify publique",
     "In {count} days": "Dans {count} jours",
     "{count} days ago": "Il y a {count} jours",
+    "{count} Discover play": "{count} écoute issue de Découvrir",
+    "{count} Discover plays": "{count} écoutes issues de Découvrir",
     "Moved {albums} you liked to your library.": "{albums} que vous aimez déplacé(s) vers votre bibliothèque.",
     "showing the first {count}": "affichage des {count} premiers",
     "{count} things need you": "{count} points requièrent votre attention",

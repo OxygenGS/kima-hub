@@ -2464,6 +2464,8 @@ export const dutch: Record<TranslationKey, string> = {
     "Paste a public Deezer or Spotify playlist URL": "Plak de URL van een openbare Deezer- of Spotify-afspeellijst",
     "In {count} days": "Over {count} dagen",
     "{count} days ago": "{count} dagen geleden",
+    "{count} Discover play": "{count} afspeelbeurt via Ontdekken",
+    "{count} Discover plays": "{count} afspeelbeurten via Ontdekken",
     "Moved {albums} you liked to your library.": "{albums} die je leuk vond naar je bibliotheek verplaatst.",
     "showing the first {count}": "de eerste {count} worden getoond",
     "{count} things need you": "{count} dingen hebben je aandacht nodig",
