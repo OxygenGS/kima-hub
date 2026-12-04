@@ -101,6 +101,41 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.34.1
+    {
+        "version": "1.34.1",
+        "title": "Kima Hub 1.34.1 \u2014 Finishing touches",
+        "summary": "Buttons in the new style, the last texts translated into Dutch, and quieter code and tests behind the scenes.",
+        "date": "2026-12-04",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1341.polish",
+                "title": "Buttons and translations",
+                "summary": "Every button follows the new design, and the last English-only texts are translated.",
+                "body": "The shared buttons now use the same rounded shape, thin borders and accent focus ring as the rest of the redesign, with the accent from your Branding settings. The Audiobooks title, onboarding, the playlist import counters and selection controls, the library delete dialogs, not-found messages and the activity panel are now available in English and Dutch.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1341.quality",
+                "title": "Quieter code behind the scenes",
+                "summary": "Fewer code warnings and more reliable automated tests; nothing changes in how Kima works.",
+                "body": "Navigation now resets menus and selections directly when you change pages instead of one step later, and several automated backend tests share one consistent setup so they no longer fail intermittently. There are no changes to your library, settings or integrations.",
+                "links": [
+                    {
+                        "label": "Open settings",
+                        "href": "/settings"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.34.0
     {
         "version": "1.34.0",
