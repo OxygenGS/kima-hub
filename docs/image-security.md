@@ -2,7 +2,22 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.39.0 — current published release (4 December 2026)
+## v1.39.1 — current published release (4 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47435428824) passed on source commit `3edea6e05205d552fb0d25d6bf4e1ccbd42def5a`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47437424788) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47437477506) succeeded. Both architectures are native builds.
+
+| Native v1.39.1 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 495 | 10 | 0 |
+| linux/arm64 | 495 | 10 | 0 |
+
+The counts are identical to v1.39.0. This release changes only frontend code (the player shows a song preview); it adds no server endpoints, migrations or dependencies.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47435428824) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.39.1)
+
+## Historical: v1.39.0 — published 4 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47424014472) passed on source commit `c80d58b66523d730545598e12e91fd8910a130b3`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47426668478) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47426710016) succeeded. Both architectures are native builds.
 

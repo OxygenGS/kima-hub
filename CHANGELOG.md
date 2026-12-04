@@ -1,14 +1,15 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.39.1 — release preparation (unpublished)
+## OxygenGS fork v1.39.1 — released 2026-12-04
 
-Kima Hub v1.39.1 is a bug-fix release. There are no database migrations and no API changes.
+Kima Hub v1.39.1 is a bug-fix release. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.39.1` for native AMD64 and ARM64.
 
 ### Player
 - A song preview (a top track or album track that is not in the library) plays in its own audio element and pauses the main player. The dock and the mobile player kept showing the paused track, and its row stayed highlighted, while a different song played. `usePreview` now publishes the active preview to `lib/preview-store.ts`; the desktop dock and mobile player show the previewing song with Preview playing / Loading preview and turn the play button into Stop preview, and the artist and album track lists mark the previewing row as playing. Four new strings in all five languages.
 
 ### Upgrade
 - Frontend-only. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47435428824), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47437424788) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47437477506) succeeded with 495 HIGH / 10 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.39.0.
 
 ## OxygenGS fork v1.39.0 — released 2026-12-04
 
