@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.36.0 — release preparation (unpublished)
+## OxygenGS fork v1.36.0 — released 2026-12-04
 
-Kima Hub v1.36.0 adds German, French and Spanish to the interface. There are no database migrations and no API changes.
+Kima Hub v1.36.0 adds German, French and Spanish to the interface. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.36.0` for native AMD64 and ARM64.
 
 ### Languages
 - The interface is available in German, French and Spanish alongside English and Dutch. Every UI key is covered; the new tables are machine-translated with the Dutch table as reference. German and Spanish use the informal form, French uses `vous`. What's New release notes stay in English for these languages.
@@ -14,6 +14,9 @@ Kima Hub v1.36.0 adds German, French and Spanish to the interface. There are no 
 
 ### Translations
 - Sentences built from fragments around names and counts (user permissions, delete confirmation, login subtitle, release countdown, radio errors, Discover clear result and more) are single sentences with placeholders, so each language can order them itself. 33 fragment keys that are no longer used are removed.
+
+### Release
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47353402826), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47356169513) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47356223286) succeeded with 516 HIGH / 10 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.35.0.
 
 ## OxygenGS fork v1.35.0 — released 2026-12-04
 
