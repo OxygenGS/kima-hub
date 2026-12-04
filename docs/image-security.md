@@ -2,7 +2,22 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.38.0 — current published release (4 December 2026)
+## v1.39.0 — current published release (4 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47424014472) passed on source commit `c80d58b66523d730545598e12e91fd8910a130b3`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47426668478) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47426710016) succeeded. Both architectures are native builds.
+
+| Native v1.39.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 495 | 10 | 0 |
+| linux/arm64 | 495 | 10 | 0 |
+
+21 HIGH findings fewer than v1.38.0. This release removes Debian's Python 3.13, which was only pulled in by the Debian `supervisor` and `lsb-release` packages: Supervisor 4.3.0 is now installed hash-pinned from PyPI on the image's own Python 3.11, and the PostgreSQL repository codename comes from `/etc/os-release`. Application code, Node.js, PostgreSQL and the analyzer are unchanged. 414 of the 505 remaining HIGH/CRITICAL findings are the same 46 FFmpeg 7.1 advisories counted once in each of the nine Debian FFmpeg packages. Nine of the ten CRITICAL findings remain `CVE-2026-135736` in those packages (Debian: fix deferred); the tenth is `CVE-2026-6653` in libxml2 (no fix yet).
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47424014472) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.39.0)
+
+## Historical: v1.38.0 — published 4 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47405956927) passed on source commit `5986d279d44e1ef01f6e72a5c9d19f2567b4a965`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47408702666) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47408731496) succeeded. Both architectures are native builds.
 
