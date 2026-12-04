@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.35.0 — release preparation (unpublished)
+## OxygenGS fork v1.35.0 — released 2026-12-04
 
-Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma migrations and no API changes.
+Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.35.0` for native AMD64 and ARM64.
 
 ### Image
 - Base image `python:3.11-slim-trixie` (Debian 13) with Node.js 24 and npm copied from `node:24-trixie-slim`. The analyzer keeps Python 3.11 and the validated NumPy 1.24.4 / SciPy 1.10.1 / pandas 2.0.3 pins; the Essentia, MusiCNN and CLAP build gates are unchanged.
@@ -21,6 +21,7 @@ Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma mi
 
 ### Upgrade
 - Keep a cold backup of the complete `/data` volume. The first start rebuilds text indexes once. Rolling back to v1.34.1 or older requires the pre-upgrade `/data` copy; see docs/safe-aio-updates.md.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47333656972), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47336230955) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47336279127) succeeded with 516 HIGH / 10 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes (v1.34.1: 553/552 HIGH, 17 CRITICAL).
 
 ## OxygenGS fork v1.34.1 — released 2026-12-04
 
