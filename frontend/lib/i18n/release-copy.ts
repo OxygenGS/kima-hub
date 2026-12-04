@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.35.0
+    "1.35.0": {
+        "titles": {
+            "Kima Hub 1.35.0 \u2014 A newer foundation": "Kima Hub 1.35.0 \u2014 Een nieuwere basis"
+        },
+        "summaries": {
+            "The all-in-one image now runs on Debian 13, with fewer known vulnerabilities and current system libraries.": "Het all-in-one-image draait nu op Debian 13, met minder bekende kwetsbaarheden en actuele systeembibliotheken."
+        },
+        "items": {
+            "fork.1350.debian13": {
+                "title": "Debian 13 onder de motorkap",
+                "summary": "Het image stapt over van Debian 12 naar Debian 13, met minder bekende kwetsbaarheden.",
+                "body": "Het all-in-one-image van Kima wordt nu gebouwd op Debian 13 met actuele systeembibliotheken, waaronder FFmpeg 7.1. De scan van het image daalt van 553 naar 516 ernstige en van 17 naar 10 kritieke meldingen. PostgreSQL blijft op versie 16 en de audio-analyse houdt dezelfde gevalideerde Python-versies, dus je bibliotheek, geluidsanalyse en GPU-instelling gaan gewoon mee."
+            },
+            "fork.1350.reindex": {
+                "title": "Eenmalig indexen herbouwen bij de eerste start",
+                "summary": "De eerste start na de update bouwt de tekstindexen van de database \u00e9\u00e9n keer opnieuw op.",
+                "body": "Debian 13 sorteert tekst net iets anders, daarom bouwt de eerste start de tekstindexen van de database opnieuw op voordat Kima opent. Bij grote bibliotheken kan dat een paar minuten duren; latere herstarts slaan het over. Maak v\u00f3\u00f3r het updaten een koude back-up van /data: terug naar v1.34.1 of ouder kan daarna alleen met die kopie van v\u00f3\u00f3r de update."
+            }
+        }
+    },
     // release-candidate:1.34.1
     "1.34.1": {
         "titles": {

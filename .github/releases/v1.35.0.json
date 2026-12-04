@@ -1,0 +1,57 @@
+{
+  "release": {
+    "version": "1.35.0",
+    "title": "Kima Hub 1.35.0 — A newer foundation",
+    "summary": "The all-in-one image now runs on Debian 13, with fewer known vulnerabilities and current system libraries.",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1350.debian13",
+        "title": "Debian 13 under the hood",
+        "summary": "The image moves from Debian 12 to Debian 13, with fewer known vulnerabilities.",
+        "body": "Kima's all-in-one image now builds on Debian 13 with current system libraries, including FFmpeg 7.1. The scan of the image drops from 553 to 516 high and from 17 to 10 critical findings. PostgreSQL stays at version 16 and the audio analysis keeps the same validated Python versions, so your library, sound analysis and GPU setup carry over.",
+        "links": [
+          {
+            "label": "Open settings",
+            "href": "/settings"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1350.reindex",
+        "title": "One-time index rebuild on the first start",
+        "summary": "The first start after updating rebuilds the database's text indexes once.",
+        "body": "Debian 13 sorts text slightly differently, so the first start rebuilds the database's text indexes before Kima opens. On large libraries this can take a few minutes; later restarts skip it. Keep a cold backup of /data before updating: going back to v1.34.1 or older afterwards requires that pre-update copy.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.35.0 — A newer foundation": "Kima Hub 1.35.0 — Een nieuwere basis"
+    },
+    "summaries": {
+      "The all-in-one image now runs on Debian 13, with fewer known vulnerabilities and current system libraries.": "Het all-in-one-image draait nu op Debian 13, met minder bekende kwetsbaarheden en actuele systeembibliotheken."
+    },
+    "items": {
+      "fork.1350.debian13": {
+        "title": "Debian 13 onder de motorkap",
+        "summary": "Het image stapt over van Debian 12 naar Debian 13, met minder bekende kwetsbaarheden.",
+        "body": "Het all-in-one-image van Kima wordt nu gebouwd op Debian 13 met actuele systeembibliotheken, waaronder FFmpeg 7.1. De scan van het image daalt van 553 naar 516 ernstige en van 17 naar 10 kritieke meldingen. PostgreSQL blijft op versie 16 en de audio-analyse houdt dezelfde gevalideerde Python-versies, dus je bibliotheek, geluidsanalyse en GPU-instelling gaan gewoon mee."
+      },
+      "fork.1350.reindex": {
+        "title": "Eenmalig indexen herbouwen bij de eerste start",
+        "summary": "De eerste start na de update bouwt de tekstindexen van de database één keer opnieuw op.",
+        "body": "Debian 13 sorteert tekst net iets anders, daarom bouwt de eerste start de tekstindexen van de database opnieuw op voordat Kima opent. Bij grote bibliotheken kan dat een paar minuten duren; latere herstarts slaan het over. Maak vóór het updaten een koude back-up van /data: terug naar v1.34.1 of ouder kan daarna alleen met die kopie van vóór de update."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma migrations and no API changes.\n\n### Image\n- Base image `python:3.11-slim-trixie` (Debian 13) with Node.js 24 and npm copied from `node:24-trixie-slim`. The analyzer keeps Python 3.11 and the validated NumPy 1.24.4 / SciPy 1.10.1 / pandas 2.0.3 pins; the Essentia, MusiCNN and CLAP build gates are unchanged.\n- PostgreSQL stays at 16 (PGDG trixie suite), so existing `/data` clusters start unchanged.\n- The base image's `setuptools` and `wheel` (CVE-2026-23949, CVE-2026-24049) are removed from the runtime image.\n\n### Database\n- Debian 13's glibc 2.41 sorts text differently from 2.36. Before migrations, the start script runs `REINDEX DATABASE` and `ALTER DATABASE … REFRESH COLLATION VERSION` for every database whose recorded collation version differs. Ordinary restarts skip it; a failure stops the start.\n\n### Upgrade\n- Keep a cold backup of the complete `/data` volume. The first start rebuilds text indexes once. Rolling back to v1.34.1 or older requires the pre-upgrade `/data` copy; see docs/safe-aio-updates.md."
+}

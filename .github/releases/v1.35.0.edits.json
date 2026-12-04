@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.34.1`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.34.1`\n\n**Unpublished release candidate:** [v1.35.0](CHANGELOG.md) — the image on Debian 13 with a one-time index rebuild, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.34.1.\n"
+  }
+]
