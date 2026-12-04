@@ -12,13 +12,6 @@ Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma mi
 ### Database
 - Debian 13's glibc 2.41 sorts text differently from 2.36. Before migrations, the start script runs `REINDEX DATABASE` and `ALTER DATABASE … REFRESH COLLATION VERSION` for every database whose recorded collation version differs. Ordinary restarts skip it; a failure stops the start.
 
-### Languages
-- The interface is now available in German, French and Spanish, alongside English and Dutch. All 2,726 UI strings are covered. These tables are machine-translated with the Dutch table as reference, so corrections from native speakers are welcome in `frontend/lib/i18n/locales/`. What's New release notes stay in English for these languages.
-- Every language, Dutch included, is a separate chunk that loads only when someone picks it, so English users no longer download the ~167 KB Dutch table. A saved choice starts loading before React mounts; until its table arrives the interface stays in English, never half-translated.
-- Sentences that were glued together from fragments around names and counts (user permissions, delete confirmation, login subtitle, release countdown, radio errors, Discover clear result, and more) are now single translatable sentences with `{placeholders}`, so each language can use its own word order. 33 fragment keys that are no longer used are removed.
-- The language pickers (top bar, mobile menu, Settings, onboarding, party guest page) and the command palette list every language by its own name. The party guest page detects German, French and Spanish browsers.
-- Dates, numbers, relative times and Stats weekdays, months and ordinals follow the chosen language.
-
 ### Upgrade
 - Keep a cold backup of the complete `/data` volume. The first start rebuilds text indexes once. Rolling back to v1.34.1 or older requires the pre-upgrade `/data` copy; see docs/safe-aio-updates.md.
 - The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47333656972), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47336230955) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47336279127) succeeded with 516 HIGH / 10 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes (v1.34.1: 553/552 HIGH, 17 CRITICAL).
