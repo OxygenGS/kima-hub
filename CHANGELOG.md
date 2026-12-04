@@ -1,5 +1,15 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.39.0 — release preparation (unpublished)
+
+Kima Hub v1.39.0 removes Debian's Python 3.13 from the all-in-one image. There are no database migrations and no API changes.
+
+### Image
+- Supervisor 4.3.0 is installed from PyPI on the image's Python 3.11, pinned by sha256 (`--require-hashes`, `--no-deps`), with Debian's config layout (`/etc/supervisor/supervisord.conf` including `conf.d/*.conf`) and `/usr/bin/supervisord` and `/usr/bin/supervisorctl` kept as links. It loads plugins through `importlib`, so the runtime stays free of setuptools.
+- `lsb-release` is no longer installed; the PostgreSQL repository codename comes from `/etc/os-release`. The build fails if `python3.13` is installed again.
+- The non-root service launcher runs on `/usr/local/bin/python3` (the image's Python 3.11) instead of `/usr/bin/python3`, which only existed through Debian's Python 3.13.
+- In the PR rehearsal the AMD64 image scan dropped from 516 to 495 HIGH findings (CRITICAL unchanged at 10). The remaining findings are dominated by the nine Debian FFmpeg 7.1 packages.
+
 ## OxygenGS fork v1.38.0 — released 2026-12-04
 
 Kima Hub v1.38.0 saves the interface language to the account, stops embedding translation tables in the HTML and adds German, French and Spanish release notes. It adds one database migration and one API route. The stable image is `ghcr.io/oxygengs/kima-hub:v1.38.0` for native AMD64 and ARM64.
