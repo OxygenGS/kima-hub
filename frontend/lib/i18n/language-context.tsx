@@ -6,6 +6,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    use,
     useSyncExternalStore,
     type ReactNode,
 } from "react";
@@ -93,11 +94,29 @@ export function hasStoredLocalePreference(): boolean {
     }
 }
 
-// Start fetching a saved language as soon as this module runs in the browser,
-// before React mounts. The server normally sends that table along already.
+// Start fetching the page's language as soon as this module runs in the
+// browser, before React hydrates: the one the server rendered (<html lang>),
+// and a saved choice if that differs.
 if (typeof window !== "undefined") {
+    const rendered = document.documentElement.lang;
+    if (isLocale(rendered)) ensureLoaded(rendered);
     const stored = readStoredLocale();
     if (stored) ensureLoaded(stored);
+}
+
+const tableReady = new Map<Locale, Promise<void>>();
+
+/**
+ * One stable promise per language for React's use(): it waits for the table
+ * and never rejects, so a failed download renders English instead of an error.
+ */
+function whenTableReady(locale: Locale): Promise<void> {
+    let ready = tableReady.get(locale);
+    if (!ready) {
+        ready = loadTranslations(locale).catch(() => undefined);
+        tableReady.set(locale, ready);
+    }
+    return ready;
 }
 
 function subscribe(listener: () => void): () => void {
@@ -157,12 +176,11 @@ interface LanguageProviderProps {
     children: ReactNode;
     /** The language the server rendered: cookie, else Accept-Language. */
     initialLocale?: Locale;
-    /** That language's table, so the first client render matches the server HTML. */
+    /** A table to register up front (tests); pages load it from its chunk. */
     initialTable?: Partial<Record<TranslationKey, string>>;
 }
 
 export function LanguageProvider({ children, initialLocale = "en", initialTable }: LanguageProviderProps) {
-    // Register before the first render: hydration then reads the same text the server wrote.
     if (initialTable && !isTranslationLoaded(initialLocale)) registerTranslations(initialLocale, initialTable);
 
     const getSnapshot = useCallback(() => readLocale(initialLocale), [initialLocale]);
@@ -196,7 +214,22 @@ export function LanguageProvider({ children, initialLocale = "en", initialTable 
     const t = useCallback((key: TranslationKey) => translate(locale, key), [locale]);
     const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
 
-    return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+    return (
+        <LanguageContext.Provider value={value}>
+            <TableGate locale={initialLocale}>{children}</TableGate>
+        </LanguageContext.Provider>
+    );
+}
+
+/**
+ * Holds the page until the rendered language's table is present, on the server
+ * and before hydration, so both write the same text: no English first. The
+ * table is a separate, immutable chunk the browser caches. Kept free of other
+ * hooks: suspending next to them during hydration trips React.
+ */
+function TableGate({ locale, children }: { locale: Locale; children: ReactNode }) {
+    if (!isTranslationLoaded(locale)) use(whenTableReady(locale));
+    return children;
 }
 
 export function useLanguage(): LanguageContextValue {

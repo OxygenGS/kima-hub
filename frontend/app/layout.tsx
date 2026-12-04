@@ -72,11 +72,11 @@ export default async function RootLayout({
     children: React.ReactNode;
 }>) {
     // Render in the saved or browser language right away, instead of English first.
-    const language = await serverLanguage();
+    const locale = await serverLanguage();
     return (
-        <html lang={language.locale}>
+        <html lang={locale}>
             <body className={`${montserrat.variable} antialiased`}>
-                <LanguageProvider initialLocale={language.locale} initialTable={language.table}>
+                <LanguageProvider initialLocale={locale}>
                 <UiPreferencesBridge />
                 <GlobalErrorBoundary>
                     <BrandingProvider>
