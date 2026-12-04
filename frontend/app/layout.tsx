@@ -15,6 +15,7 @@ import { QueryProvider } from "@/lib/query-client";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { GlobalErrorBoundary } from "@/components/providers/GlobalErrorBoundary";
 import { ActivityPanelSettingsProvider } from "@/lib/activity-panel-settings-context";
+import { AccountLanguageSync } from "@/components/providers/AccountLanguageSync";
 
 const montserrat = localFont({
     src: "../public/fonts/montserrat-latin.woff2",
@@ -71,16 +72,17 @@ export default async function RootLayout({
     children: React.ReactNode;
 }>) {
     // Render in the saved or browser language right away, instead of English first.
-    const language = await serverLanguage();
+    const locale = await serverLanguage();
     return (
-        <html lang={language.locale}>
+        <html lang={locale}>
             <body className={`${montserrat.variable} antialiased`}>
-                <LanguageProvider initialLocale={language.locale} initialTable={language.table}>
+                <LanguageProvider initialLocale={locale}>
                 <UiPreferencesBridge />
                 <GlobalErrorBoundary>
                     <BrandingProvider>
                     <ServiceWorkerRegistration />
                     <AuthProvider>
+                        <AccountLanguageSync />
                         <FeaturesProvider>
                             <QueryProvider>
                                 <DownloadProvider>

@@ -1,5 +1,6 @@
 /**
- * Versioned Dutch in-app release translation draft (editorial sign-off pending).
+ * Versioned in-app release translations: Dutch for every release, German,
+ * French and Spanish from v1.36.0 (editorial sign-off pending).
  *
  * The upstream source of truth stays in backend/src/services/releases/catalog.ts.
  * Only presentation fields are projected here; stable release versions, item
@@ -1320,6 +1321,183 @@ const dutch: Record<string, VersionCopy> = {
  * English originals are pinned to the released 1.11 catalog; a mismatch
  * intentionally falls back to the new original English warning until its translation is updated and checked.
  */
+/**
+ * German, French and Spanish copy, from v1.36.0 on. Older releases keep the
+ * server's English for these languages.
+ */
+const german: Record<string, VersionCopy> = {
+    // release-candidate:1.37.0
+    "1.37.0": {
+        "titles": {
+            "Kima Hub 1.37.0 \u2014 Your language from the first page": "Kima Hub 1.37.0 \u2014 Deine Sprache ab der ersten Seite"
+        },
+        "summaries": {
+            "Kima opens in your browser's language and shows it straight away, without English first.": "Kima \u00f6ffnet sich in der Sprache deines Browsers und zeigt sie sofort an, ohne vorher Englisch."
+        },
+        "items": {
+            "fork.1370.detect": {
+                "title": "Deine Sprache von Anfang an",
+                "summary": "Neue Besucher sehen Kima in der Sprache ihres Browsers.",
+                "body": "Beim ersten Besuch verwendet Kima die Sprache deines Browsers, wenn sie verf\u00fcgbar ist: Deutsch, Franz\u00f6sisch, Spanisch oder Niederl\u00e4ndisch, sonst Englisch. Eine Sprache, die du selbst w\u00e4hlst, hat immer Vorrang und wird in diesem Browser gespeichert.",
+                "links": {
+                    "/settings": "Sprache w\u00e4hlen"
+                }
+            },
+            "fork.1370.noflash": {
+                "title": "Kein englisches Aufblitzen",
+                "summary": "Seiten erscheinen sofort in deiner Sprache.",
+                "body": "Kima baut jede Seite jetzt in deiner Sprache auf, bevor sie den Browser erreicht. Du siehst also nicht mehr kurz englischen Text, w\u00e4hrend die \u00dcbersetzung l\u00e4dt. Fr\u00fcher getroffene Entscheidungen werden automatisch \u00fcbernommen.",
+                "links": {
+                    "/settings": "Einstellungen \u00f6ffnen"
+                }
+            }
+        }
+    },
+    // release-candidate:1.36.0
+    "1.36.0": {
+        "titles": {
+            "Kima Hub 1.36.0 \u2014 Speaks your language": "Kima Hub 1.36.0 \u2014 Spricht deine Sprache"
+        },
+        "summaries": {
+            "Kima now speaks German, French and Spanish too, and loads only the language you use.": "Kima spricht jetzt auch Deutsch, Franz\u00f6sisch und Spanisch und l\u00e4dt nur die Sprache, die du verwendest."
+        },
+        "items": {
+            "fork.1360.languages": {
+                "title": "Deutsch, Fran\u00e7ais, Espa\u00f1ol",
+                "summary": "W\u00e4hle Deutsch, Franz\u00f6sisch oder Spanisch neben Englisch und Niederl\u00e4ndisch.",
+                "body": "Jeder Bildschirm von Kima ist jetzt auf Deutsch, Franz\u00f6sisch und Spanisch verf\u00fcgbar. W\u00e4hle deine Sprache in der oberen Leiste, im mobilen Men\u00fc oder in den Einstellungen; sie wird in diesem Browser gespeichert. Datumsangaben, Zahlen, relative Zeiten und die Beschriftungen in der Statistik folgen deiner Wahl.",
+                "links": {
+                    "/settings": "Sprache w\u00e4hlen"
+                }
+            },
+            "fork.1360.lighter": {
+                "title": "Leichter f\u00fcr alle",
+                "summary": "Kima l\u00e4dt nur die Sprache herunter, die du verwendest.",
+                "body": "Jede Sprache l\u00e4dt jetzt erst, wenn jemand sie w\u00e4hlt, auch Niederl\u00e4ndisch. Englische Seiten laden keine \u00dcbersetzungen mehr herunter, und eine gespeicherte Sprache beginnt schon zu laden, bevor die Seite erscheint. S\u00e4tze mit einem Namen oder einer Zahl werden jetzt als Ganzes \u00fcbersetzt, damit jede Sprache ihre eigene Wortstellung verwenden kann.",
+                "links": {
+                    "/stats": "Statistik \u00f6ffnen"
+                }
+            }
+        }
+    },
+};
+
+const french: Record<string, VersionCopy> = {
+    // release-candidate:1.37.0
+    "1.37.0": {
+        "titles": {
+            "Kima Hub 1.37.0 \u2014 Your language from the first page": "Kima Hub 1.37.0 \u2014 Votre langue d\u00e8s la premi\u00e8re page"
+        },
+        "summaries": {
+            "Kima opens in your browser's language and shows it straight away, without English first.": "Kima s'ouvre dans la langue de votre navigateur et l'affiche imm\u00e9diatement, sans passer par l'anglais."
+        },
+        "items": {
+            "fork.1370.detect": {
+                "title": "Votre langue d\u00e8s le d\u00e9part",
+                "summary": "Les nouveaux visiteurs voient Kima dans la langue de leur navigateur.",
+                "body": "Lors d'une premi\u00e8re visite, Kima utilise la langue de votre navigateur si elle est disponible : allemand, fran\u00e7ais, espagnol ou n\u00e9erlandais, sinon l'anglais. Une langue que vous choisissez vous-m\u00eame l'emporte toujours et est m\u00e9moris\u00e9e dans ce navigateur.",
+                "links": {
+                    "/settings": "Choisir votre langue"
+                }
+            },
+            "fork.1370.noflash": {
+                "title": "Plus de flash en anglais",
+                "summary": "Les pages s'affichent imm\u00e9diatement dans votre langue.",
+                "body": "Kima construit d\u00e9sormais chaque page dans votre langue avant qu'elle n'atteigne le navigateur : vous ne voyez plus de texte anglais pendant le chargement de la traduction. Les choix faits auparavant sont repris automatiquement.",
+                "links": {
+                    "/settings": "Ouvrir les param\u00e8tres"
+                }
+            }
+        }
+    },
+    // release-candidate:1.36.0
+    "1.36.0": {
+        "titles": {
+            "Kima Hub 1.36.0 \u2014 Speaks your language": "Kima Hub 1.36.0 \u2014 Parle votre langue"
+        },
+        "summaries": {
+            "Kima now speaks German, French and Spanish too, and loads only the language you use.": "Kima parle d\u00e9sormais aussi allemand, fran\u00e7ais et espagnol, et ne charge que la langue que vous utilisez."
+        },
+        "items": {
+            "fork.1360.languages": {
+                "title": "Deutsch, Fran\u00e7ais, Espa\u00f1ol",
+                "summary": "Choisissez l'allemand, le fran\u00e7ais ou l'espagnol en plus de l'anglais et du n\u00e9erlandais.",
+                "body": "Tous les \u00e9crans de Kima sont d\u00e9sormais disponibles en allemand, en fran\u00e7ais et en espagnol. Choisissez votre langue dans la barre sup\u00e9rieure, le menu mobile ou les param\u00e8tres ; elle est m\u00e9moris\u00e9e dans ce navigateur. Les dates, les nombres, les dur\u00e9es relatives et les libell\u00e9s des statistiques suivent votre choix.",
+                "links": {
+                    "/settings": "Choisir votre langue"
+                }
+            },
+            "fork.1360.lighter": {
+                "title": "Plus l\u00e9ger pour tous",
+                "summary": "Kima ne t\u00e9l\u00e9charge que la langue que vous utilisez.",
+                "body": "Chaque langue n'est d\u00e9sormais charg\u00e9e que lorsque quelqu'un la choisit, n\u00e9erlandais compris. Les pages en anglais ne t\u00e9l\u00e9chargent plus aucune traduction, et une langue enregistr\u00e9e commence \u00e0 se charger avant l'affichage de la page. Les phrases contenant un nom ou un nombre sont d\u00e9sormais traduites en entier, pour que chaque langue puisse suivre son propre ordre des mots.",
+                "links": {
+                    "/stats": "Ouvrir les statistiques"
+                }
+            }
+        }
+    },
+};
+
+const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.37.0
+    "1.37.0": {
+        "titles": {
+            "Kima Hub 1.37.0 \u2014 Your language from the first page": "Kima Hub 1.37.0 \u2014 Tu idioma desde la primera p\u00e1gina"
+        },
+        "summaries": {
+            "Kima opens in your browser's language and shows it straight away, without English first.": "Kima se abre en el idioma de tu navegador y lo muestra al instante, sin pasar antes por el ingl\u00e9s."
+        },
+        "items": {
+            "fork.1370.detect": {
+                "title": "Tu idioma desde el principio",
+                "summary": "Quien visita Kima por primera vez lo ve en el idioma de su navegador.",
+                "body": "En la primera visita, Kima usa el idioma de tu navegador si est\u00e1 disponible: alem\u00e1n, franc\u00e9s, espa\u00f1ol o neerland\u00e9s; si no, ingl\u00e9s. El idioma que elijas t\u00fa siempre tiene prioridad y se recuerda en este navegador.",
+                "links": {
+                    "/settings": "Elegir idioma"
+                }
+            },
+            "fork.1370.noflash": {
+                "title": "Sin destello en ingl\u00e9s",
+                "summary": "Las p\u00e1ginas aparecen al instante en tu idioma.",
+                "body": "Kima ahora genera cada p\u00e1gina en tu idioma antes de que llegue al navegador, as\u00ed que ya no ves texto en ingl\u00e9s un momento mientras carga la traducci\u00f3n. Las elecciones que hiciste antes se conservan autom\u00e1ticamente.",
+                "links": {
+                    "/settings": "Abrir ajustes"
+                }
+            }
+        }
+    },
+    // release-candidate:1.36.0
+    "1.36.0": {
+        "titles": {
+            "Kima Hub 1.36.0 \u2014 Speaks your language": "Kima Hub 1.36.0 \u2014 Habla tu idioma"
+        },
+        "summaries": {
+            "Kima now speaks German, French and Spanish too, and loads only the language you use.": "Kima ahora tambi\u00e9n habla alem\u00e1n, franc\u00e9s y espa\u00f1ol, y solo carga el idioma que usas."
+        },
+        "items": {
+            "fork.1360.languages": {
+                "title": "Deutsch, Fran\u00e7ais, Espa\u00f1ol",
+                "summary": "Elige alem\u00e1n, franc\u00e9s o espa\u00f1ol adem\u00e1s de ingl\u00e9s y neerland\u00e9s.",
+                "body": "Todas las pantallas de Kima est\u00e1n ahora disponibles en alem\u00e1n, franc\u00e9s y espa\u00f1ol. Elige tu idioma en la barra superior, el men\u00fa m\u00f3vil o los ajustes; se guarda en este navegador. Las fechas, los n\u00fameros, los tiempos relativos y las etiquetas de Estad\u00edsticas siguen tu elecci\u00f3n.",
+                "links": {
+                    "/settings": "Elegir idioma"
+                }
+            },
+            "fork.1360.lighter": {
+                "title": "M\u00e1s ligero para todos",
+                "summary": "Kima solo descarga el idioma que usas.",
+                "body": "Cada idioma se carga ahora solo cuando alguien lo elige, tambi\u00e9n el neerland\u00e9s. Las p\u00e1ginas en ingl\u00e9s ya no descargan traducciones, y un idioma guardado empieza a cargarse antes de que aparezca la p\u00e1gina. Las frases con un nombre o un n\u00famero se traducen ahora completas, para que cada idioma pueda usar su propio orden de palabras.",
+                "links": {
+                    "/stats": "Abrir Estad\u00edsticas"
+                }
+            }
+        }
+    },
+};
+
+const RELEASE_COPY: Partial<Record<Locale, Record<string, VersionCopy>>> = { nl: dutch, de: german, fr: french, es: spanish };
+
 const sourcePinnedSafetyCopy: Record<string, Record<string, Partial<Record<"discloses" | "confirmMessage", string>>>> = {
     "1.11.0": {
         "engine.wipe": {
@@ -1343,8 +1521,7 @@ const sourcePinnedSafetyCopy: Record<string, Record<string, Partial<Record<"disc
  * unchanged. Missing/unknown content retains the server's English source.
  */
 export function localizeRelease<T extends ReleaseForCopy>(release: T, locale: Locale): T {
-    if (locale !== "nl") return release;
-    const copy = dutch[release.version];
+    const copy = RELEASE_COPY[locale]?.[release.version];
     if (!copy) return release;
 
     const items = release.items.map((item) => {

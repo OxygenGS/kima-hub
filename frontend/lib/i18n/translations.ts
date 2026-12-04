@@ -53,11 +53,6 @@ export function isTranslationLoaded(locale: Locale): boolean {
     return loaded[locale] !== undefined;
 }
 
-/** A loaded table, for handing the server-rendered language to the client. */
-export function loadedTable(locale: Locale): Partial<Table> | undefined {
-    return locale === "en" ? undefined : loaded[locale];
-}
-
 /** Make a table available to translate(). For loaders and tests. */
 export function registerTranslations(locale: Locale, table: Partial<Table>): void {
     if (locale === "en") return;

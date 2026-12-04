@@ -16,6 +16,8 @@ import tempfile
 VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 CATALOG = "backend/src/services/releases/catalog.ts"
 DUTCH = "frontend/lib/i18n/release-copy.ts"
+# Optional per-release copy for the other interface languages, same shape as "dutch".
+MORE_LANGUAGES = ("german", "french", "spanish")
 EDITABLE = {"README.md", "docs/install.md", "CHANGELOG.md", "backend/src/services/__tests__/releases.test.ts"}
 
 
@@ -68,16 +70,20 @@ def plan(root: Path, version: str, spec: dict, edits: list[dict] | None = None) 
     if not release["title"] or not release["summary"] or not release["items"]:
         raise ValueError("Missing release copy")
     keys = [item["key"] for item in release["items"]]
-    if len(set(keys)) != len(keys) or set(keys) != set(dutch["items"]):
-        raise ValueError("English and Dutch item keys must be complete and unique")
-    if release["title"] not in dutch["titles"] or release["summary"] not in dutch["summaries"]:
-        raise ValueError("Missing translated release title or summary")
+    if len(set(keys)) != len(keys):
+        raise ValueError("Item keys must be unique")
+    translations = {"dutch": dutch, **{name: spec[name] for name in MORE_LANGUAGES if name in spec}}
+    for copy_ in translations.values():
+        if set(keys) != set(copy_["items"]):
+            raise ValueError("Translated item keys must match the English items")
+        if release["title"] not in copy_["titles"] or release["summary"] not in copy_["summaries"]:
+            raise ValueError("Missing translated release title or summary")
     for item in release["items"]:
         if item["kind"] != "note":
             raise ValueError("Automated preparation only accepts informational notes")
         for field in ("title", "summary", "body"):
-            if not item[field] or not dutch["items"][item["key"]][field]:
-                raise ValueError("Incomplete bilingual item")
+            if not item[field] or not all(copy_["items"][item["key"]].get(field) for copy_ in translations.values()):
+                raise ValueError("Incomplete translated item")
         if "\n" in item["summary"]:
             raise ValueError("Item summaries must be one line")
         for link in item.get("links", []):
@@ -96,9 +102,22 @@ def plan(root: Path, version: str, spec: dict, edits: list[dict] | None = None) 
     marker = f"    // release-candidate:{version}\n"
     entry = "\n".join("    " + line for line in json.dumps(release, indent=4, ensure_ascii=True).splitlines()) + ",\n"
     output[CATALOG] = insert((root / CATALOG).read_text(encoding="utf-8"), "export const RELEASES: Release[] = [\n", marker + entry, marker)
-    translated = json.dumps({version: dutch}, indent=4, ensure_ascii=True).splitlines()[1:-1]
-    translated[-1] += ","
-    output[DUTCH] = insert((root / DUTCH).read_text(encoding="utf-8"), "const dutch: Record<string, VersionCopy> = {\n", marker + "\n".join(translated) + "\n", marker)
+    copy_text = (root / DUTCH).read_text(encoding="utf-8")
+    for name, copy_ in translations.items():
+        translated = json.dumps({version: copy_}, indent=4, ensure_ascii=True).splitlines()[1:-1]
+        translated[-1] += ","
+        anchor = f"const {name}: Record<string, VersionCopy> = {{\n"
+        start = copy_text.index(anchor) if anchor in copy_text else -1
+        end = copy_text.find("\n};\n", start)
+        existing = copy_text[start:end + 1] if start >= 0 else ""
+        block = marker + "\n".join(translated) + "\n"
+        if marker in existing and block not in existing:
+            raise ValueError("Existing generated release differs; review it explicitly")
+        if marker not in existing:
+            if copy_text.count(anchor) != 1:
+                raise ValueError("Release insertion anchor is missing or ambiguous")
+            copy_text = copy_text.replace(anchor, anchor + block, 1)
+    output[DUTCH] = copy_text
     notes = spec["changelog"].strip()
     if len(notes) < 100 or re.search(r"^##? ", notes, re.M):
         raise ValueError("Changelog body must use third-level headings or plain text")
@@ -135,21 +154,24 @@ def self_test() -> None:
             (root / side / "package.json").write_text(json.dumps(data, indent=2) + "\n")
             lock = {"name": "fixture", "version": "1.12.1", "lockfileVersion": 3, "packages": {"": data, "node_modules/unchanged": {"version": "1.12.1", "integrity": "unchanged"}}}
             (root / side / "package-lock.json").write_text(json.dumps(lock, indent=2) + "\n")
-        for path, text in ((CATALOG, "export const RELEASES: Release[] = [\n];\n"), (DUTCH, "const dutch: Record<string, VersionCopy> = {\n};\n"), ("CHANGELOG.md", "# Changelog \u2014 OxygenGS Kima Hub\n\n"), ("README.md", "Old stable guidance\n")):
+        for path, text in ((CATALOG, "export const RELEASES: Release[] = [\n];\n"), (DUTCH, "const dutch: Record<string, VersionCopy> = {\n};\nconst german: Record<string, VersionCopy> = {\n};\n"), ("CHANGELOG.md", "# Changelog \u2014 OxygenGS Kima Hub\n\n"), ("README.md", "Old stable guidance\n")):
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text(text, encoding="utf-8")
-        spec = {"release": {"version": "1.13.0", "title": "Release", "summary": "Summary", "date": "2026-10-28", "items": [{"kind": "note", "key": "one", "title": "Title", "summary": "Summary", "body": "Body", "links": [{"label": "Home", "href": "/"}]}]}, "dutch": {"titles": {"Release": "Versie"}, "summaries": {"Summary": "Samenvatting"}, "items": {"one": {"title": "Titel", "summary": "Samenvatting", "body": "Tekst"}}}, "changelog": "Verified source-level changes and safe-upgrade guidance for the release candidate. " * 2}
+        spec = {"release": {"version": "1.13.0", "title": "Release", "summary": "Summary", "date": "2026-10-28", "items": [{"kind": "note", "key": "one", "title": "Title", "summary": "Summary", "body": "Body", "links": [{"label": "Home", "href": "/"}]}]}, "dutch": {"titles": {"Release": "Versie"}, "summaries": {"Summary": "Samenvatting"}, "items": {"one": {"title": "Titel", "summary": "Samenvatting", "body": "Tekst"}}}, "german": {"titles": {"Release": "Version"}, "summaries": {"Summary": "Zusammenfassung"}, "items": {"one": {"title": "Titel", "summary": "Zusammenfassung", "body": "Text"}}}, "changelog": "Verified source-level changes and safe-upgrade guidance for the release candidate. " * 2}
         edits = [{"path": "README.md", "before": "Old stable guidance", "after": "Current stable guidance"}]
         first = plan(root, "1.13.0", spec, edits)
         for path, text in first.items():
             (root / path).write_text(text, encoding="utf-8")
         assert plan(root, "1.13.0", spec, edits) == first
+        assert first[DUTCH].count("// release-candidate:1.13.0") == 2 and '"Zusammenfassung"' in first[DUTCH]
         lock = json.loads(first["frontend/package-lock.json"])
         assert lock["packages"]["node_modules/unchanged"]["version"] == "1.12.1"
         assert lock["packages"][""]["dependencies"] == {"unchanged": "1.12.1"}
         broken = copy.deepcopy(spec)
         broken["dutch"]["items"] = {}
-        for candidate, candidate_edits in ((broken, []), (spec, [{"path": "../forbidden", "before": "a", "after": "b"}])):
+        broken_german = copy.deepcopy(spec)
+        broken_german["german"]["items"]["one"]["body"] = ""
+        for candidate, candidate_edits in ((broken, []), (broken_german, []), (spec, [{"path": "../forbidden", "before": "a", "after": "b"}])):
             try:
                 plan(root, "1.13.0", candidate, candidate_edits)
             except ValueError:

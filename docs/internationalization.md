@@ -1,6 +1,6 @@
 # Interface languages — English, Dutch, German, French and Spanish
 
-OxygenGS Kima Hub offers English (default), Dutch (`nl`), German (`de`), French (`fr`) and Spanish (`es`) interface text. The German, French and Spanish tables (since v1.36.0) are machine-translated with the Dutch table as reference; corrections from native speakers are welcome. What's New release notes are available in English and Dutch only. Signed-in users switch languages under **Settings → Language**; the login screen follows the saved browser choice but has no language dropdown.
+OxygenGS Kima Hub offers English (default), Dutch (`nl`), German (`de`), French (`fr`) and Spanish (`es`) interface text. The German, French and Spanish tables (since v1.36.0) are machine-translated with the Dutch table as reference; corrections from native speakers are welcome. What's New release notes are available in English and Dutch, and from v1.36.0 also in German, French and Spanish; older releases show English in those languages. Signed-in users switch languages under **Settings → Language**; the login screen follows the saved browser choice but has no language dropdown.
 
 ## How it works
 
@@ -8,7 +8,8 @@ OxygenGS Kima Hub offers English (default), Dutch (`nl`), German (`de`), French 
 - The preference is saved locally in your browser (`kima-hub-language`) and shared with other tabs for the same origin when browser storage is available.
 - Without a saved choice, the first visit uses the browser's preferred language (`Accept-Language`) when Kima offers it, and English otherwise.
 - The choice is also kept in a first-party cookie with the same name, so the server renders each page directly in that language: no English text flashes before the translation loads.
-- Language choice is **not** stored in the user account, does **not** sync between different devices, and does **not** translate song titles, artist names, filenames or music-library metadata.
+- When signed in, the choice is also saved to your account (`UserSettings.language`, via `PUT /api/settings/language`) so it follows you to other devices. At sign-in the account's language wins; an account without one takes this browser's explicit choice. A language detected from the browser is never saved to the account.
+- Changing language does **not** translate song titles, artist names, filenames or music-library metadata.
 - API identifiers, permissions, database values and stored playlists remain unchanged. The selector never changes a user's download privileges.
 
 Numerous existing views already have EN/NL support (including player controls, home, Stats, Discover, Vibe Map and Mood Mixer). However a translation **catalog entry does not mean the screen uses it**: some routes and nested dialogs still have literal English copy. Work is continuing in reviewable frontend-only PRs. Provide the screen path, label and expected Dutch wording when reporting remaining untranslated controls.

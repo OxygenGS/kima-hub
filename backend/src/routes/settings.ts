@@ -61,6 +61,32 @@ router.get("/", async (req, res) => {
     }
 });
 
+/** Interface languages the frontend offers (frontend/lib/i18n/locales.ts). */
+export const INTERFACE_LANGUAGES = ["en", "nl", "de", "fr", "es"] as const;
+const languageSchema = z.object({ language: z.enum(INTERFACE_LANGUAGES).nullable() });
+
+// PUT /settings/language — kept apart from POST /settings so a form that
+// re-saves the whole settings object never puts back a stale language.
+router.put("/language", async (req, res) => {
+    const parsed = languageSchema.safeParse(req.body);
+    if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid language" });
+    }
+    try {
+        const userId = req.user!.id;
+        const { language } = parsed.data;
+        await prisma.userSettings.upsert({
+            where: { userId },
+            create: { ...defaultUserSettingsFor(userId), language },
+            update: { language },
+        });
+        res.json({ language });
+    } catch (error) {
+        logger.error("Update language error:", error);
+        res.status(500).json({ error: "Failed to update language" });
+    }
+});
+
 // POST /settings
 router.post("/", async (req, res) => {
     try {
