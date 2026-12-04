@@ -211,7 +211,11 @@ RUN pip3 uninstall --break-system-packages -y pandas scipy numpy || true \
 # Fail fast during build if the CLAP ONNX runtime stack imports cleanly.
 RUN python3 -c "import numpy, scipy, pandas, onnxruntime, librosa, tokenizers; print(f'CLAP ONNX deps OK: ort={onnxruntime.__version__} tokenizers={tokenizers.__version__} numpy={numpy.__version__}')" 
 
-# Cleanup
+# Cleanup. setuptools and wheel are build tools from the Python base image
+# (setuptools vendors an old jaraco.context); nothing imports them at run time,
+# and the MusiCNN and CLAP gates below run without them.
+RUN pip3 uninstall --break-system-packages -y setuptools wheel \
+    && if python3 -c "import setuptools" 2>/dev/null; then echo "setuptools still importable" >&2; exit 1; fi
 RUN pip cache purge \
     && find /usr -name "*.pyc" -delete \
     && find /usr -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
