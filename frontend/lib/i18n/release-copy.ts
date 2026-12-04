@@ -49,6 +49,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.37.0
+    "1.37.0": {
+        "titles": {
+            "Kima Hub 1.37.0 \u2014 Your language from the first page": "Kima Hub 1.37.0 \u2014 Jouw taal vanaf de eerste pagina"
+        },
+        "summaries": {
+            "Kima opens in your browser's language and shows it straight away, without English first.": "Kima opent in de taal van je browser en toont die meteen, zonder eerst Engels."
+        },
+        "items": {
+            "fork.1370.detect": {
+                "title": "Jouw taal vanaf het begin",
+                "summary": "Nieuwe bezoekers zien Kima in de taal van hun browser.",
+                "body": "Bij een eerste bezoek gebruikt Kima de taal van je browser als die beschikbaar is: Duits, Frans, Spaans of Nederlands, en anders Engels. Een taal die je zelf kiest gaat altijd voor en wordt in deze browser onthouden."
+            },
+            "fork.1370.noflash": {
+                "title": "Geen Engelse flits",
+                "summary": "Pagina's verschijnen meteen in jouw taal.",
+                "body": "Kima bouwt elke pagina nu in jouw taal op voordat die de browser bereikt, dus je ziet niet meer even Engelse tekst terwijl de vertaling laadt. Eerder gemaakte keuzes worden automatisch overgenomen."
+            }
+        }
+    },
     // release-candidate:1.36.0
     "1.36.0": {
         "titles": {

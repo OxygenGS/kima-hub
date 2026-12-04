@@ -1,5 +1,17 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.37.0 — release preparation (unpublished)
+
+Kima Hub v1.37.0 renders the interface language on the server and detects it on a first visit. There are no database migrations and no API changes.
+
+### Languages
+- Without a saved choice, the first visit uses the browser's `Accept-Language` (q-values respected) when it names English, Dutch, German, French or Spanish; English otherwise.
+- The root layout reads the `kima-hub-language` cookie or `Accept-Language`, renders `<html lang>` and the page in that language, and hands the table to `LanguageProvider`, so no English text flashes before the translation loads and hydration matches the server HTML.
+- Explicit choices are mirrored into a first-party cookie (`SameSite=Lax`, one year); choices saved only in browser storage before this release are copied over on the next visit.
+
+### Performance
+- A non-English full page load carries its table inline (about 60 KB gzipped) instead of fetching a separate chunk; English pages are unchanged and client-side navigations do not resend it.
+
 ## OxygenGS fork v1.36.0 — released 2026-12-04
 
 Kima Hub v1.36.0 adds German, French and Spanish to the interface. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.36.0` for native AMD64 and ARM64.
