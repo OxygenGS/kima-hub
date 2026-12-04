@@ -2725,4 +2725,8 @@ export const english = {
     "Delete Album?": "Delete Album?",
     "Delete Track?": "Delete Track?",
     "Couldn't save": "Couldn't save",
+    "Preview playing": "Preview playing",
+    "Loading preview": "Loading preview",
+    "Stop preview": "Stop preview",
+    "stop preview": "stop preview",
 } as const;

@@ -2720,4 +2720,8 @@ export const french: Record<TranslationKey, string> = {
     "Delete Album?": "Supprimer l'album ?",
     "Delete Track?": "Supprimer le titre ?",
     "Couldn't save": "Impossible d'enregistrer",
+    "Preview playing": "Extrait en cours",
+    "Loading preview": "Chargement de l'extrait",
+    "Stop preview": "Arrêter l'extrait",
+    "stop preview": "arrêter l'extrait",
 };

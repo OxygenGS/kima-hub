@@ -152,7 +152,8 @@ export default function AlbumPage({ params }: AlbumPageProps) {
 
     const handlePreview = useLatestCallback((track: AlbumTrack) => {
         if (!album) return;
-        preview.toggle(track.id, api.getTrackPreviewStreamUrl(album.artist?.name || "", track.title));
+        preview.toggle(track.id, api.getTrackPreviewStreamUrl(album.artist?.name || "", track.title),
+            { title: track.displayTitle ?? track.title, artist: album.artist?.name });
     });
 
     if (loading) {

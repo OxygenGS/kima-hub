@@ -5,8 +5,9 @@ import Link from "next/link";
 import {
     Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Maximize2,
     Shuffle, Repeat, Repeat1, RotateCcw, RotateCw, Loader2, AudioWaveform,
-    RefreshCw, MicVocal, ListMusic, SlidersVertical, Blend, PartyPopper,
+    RefreshCw, MicVocal, ListMusic, SlidersVertical, Blend, PartyPopper, Square,
 } from "lucide-react";
+import { useActivePreview } from "@/lib/preview-store";
 import { useMediaInfo } from "@/hooks/useMediaInfo";
 import { usePlayerControls } from "@/hooks/usePlayerControls";
 import { useLyricsToggle } from "@/hooks/useLyricsToggle";
@@ -125,7 +126,15 @@ export function FullPlayer() {
         toggleShuffle, toggleRepeat,
     } = usePlayerControls();
     const { handleLyricsToggle, isLyricsActive } = useLyricsToggle({ inline: false });
-    const { title, subtitle, coverUrl, artistLink, mediaLink, hasMedia } = useMediaInfo(100);
+    const media = useMediaInfo(100);
+    // A song preview plays outside the main player, which it pauses; show the preview, not the paused track.
+    const preview = useActivePreview();
+    const { hasMedia } = media;
+    const title = preview ? (preview.title ?? t("Preview")) : media.title;
+    const subtitle = preview ? (preview.artist ?? "") : media.subtitle;
+    const coverUrl = preview ? null : media.coverUrl;
+    const artistLink = preview ? null : media.artistLink;
+    const mediaLink = preview ? null : media.mediaLink;
     const shuffle = shuffleState(hasMedia, playbackType, activeOperation.type);
     const currentId = queue[currentIndex]?.id;
     const match = activeOperation.type === "vibe" && currentId ? activeOperation.matches[currentId] : undefined;
@@ -134,7 +143,8 @@ export function FullPlayer() {
     const repeatHint = t(repeatMode === "off" ? "repeat: off" : repeatMode === "all" ? "repeat: all (loop queue)" : "repeat: one (loop this track)");
     const playLabel = t(audioError ? "Retry playback" : isBuffering ? "Buffering..." : isPlaying ? "Pause" : "Play");
     const playHint = t(audioError ? "retry playback" : isBuffering ? "buffering..." : isPlaying ? "pause" : "play");
-    const status = !hasMedia ? t("Choose something to listen to")
+    const status = preview ? t(preview.playing ? "Preview playing" : "Loading preview")
+        : !hasMedia ? t("Choose something to listen to")
         : audioError ? t("Retry playback") : isBuffering ? t("Buffering...")
         : isPlaying ? t("Now Playing") : t("Paused");
     const volumePercent = Math.round(volume * 100);
@@ -146,7 +156,8 @@ export function FullPlayer() {
                     <PlayerCover href={mediaLink} coverUrl={coverUrl} title={title}
                         isPlaying={isPlaying} className={styles.cover} />
                     <div className={styles.metadata}>
-                        <p className={styles.status} data-playing={hasMedia && isPlaying && !audioError && !isBuffering}>
+                        <p className={styles.status} data-preview={preview ? "true" : undefined}
+                            data-playing={preview ? preview.playing : hasMedia && isPlaying && !audioError && !isBuffering}>
                             <span aria-hidden="true" />{status}
                         </p>
                         {mediaLink ? (
@@ -155,7 +166,7 @@ export function FullPlayer() {
                         {artistLink || mediaLink ? (
                             <Link href={(artistLink || mediaLink)!} className={styles.subtitle} title={subtitle}>{subtitle}</Link>
                         ) : <p className={styles.subtitle} title={subtitle}>{subtitle}</p>}
-                        <PlayCountLine trackId={playbackType === "track" ? currentTrack?.id : null} className={styles.playCount} />
+                        {!preview && <PlayCountLine trackId={playbackType === "track" ? currentTrack?.id : null} className={styles.playCount} />}
                         {vibeMatchScore !== null && <span className={styles.match}>
                             <AudioWaveform size={12} aria-hidden="true" />{vibeMatchScore}% {t("match")}
                         </span>}
@@ -177,13 +188,18 @@ export function FullPlayer() {
                             disabled={!hasMedia || playbackType !== "track"}>
                             <SkipBack size={21} aria-hidden="true" />
                         </DockButton>
-                        <DockButton onClick={audioError ? resumeWithGesture : isPlaying ? pause : resumeWithGesture} label={playLabel} title={playHint}
+                        {preview ? (
+                            <DockButton onClick={preview.stop} label={t("Stop preview")} title={t("stop preview")}
+                                className={styles.play}>
+                                <Square size={17} fill="currentColor" aria-hidden="true" />
+                            </DockButton>
+                        ) : <DockButton onClick={audioError ? resumeWithGesture : isPlaying ? pause : resumeWithGesture} label={playLabel} title={playHint}
                             disabled={!hasMedia} className={cn(styles.play, audioError && styles.error)}>
                             {audioError ? <RefreshCw size={21} aria-hidden="true" />
                                 : isBuffering ? <Loader2 size={21} className={styles.spinner} aria-hidden="true" />
                                 : isPlaying ? <Pause size={21} fill="currentColor" aria-hidden="true" />
                                 : <Play size={21} fill="currentColor" aria-hidden="true" />}
-                        </DockButton>
+                        </DockButton>}
                         <DockButton onClick={next} label={t("Next track")} title={t("next track")}
                             disabled={!hasMedia || playbackType !== "track"}>
                             <SkipForward size={21} aria-hidden="true" />

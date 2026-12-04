@@ -42,6 +42,7 @@ class FakeAudio {
 }
 
 import { usePreview } from "../usePreview";
+import { getActivePreview } from "@/lib/preview-store";
 
 type Preview = ReturnType<typeof usePreview>;
 let preview: Preview;
@@ -114,5 +115,34 @@ describe("usePreview", () => {
 
         await act(async () => preview.toggle("a", "/a"));
         expect(FakeAudio.made).toHaveLength(1);
+    });
+
+    it("tells the player which song is previewing, and clears it when the preview stops", async () => {
+        await act(async () => preview.toggle("a", "/a", { title: "Holly Jolly Christmas", artist: "Michael Bublé" }));
+        expect(getActivePreview()).toMatchObject({
+            id: "a", title: "Holly Jolly Christmas", artist: "Michael Bublé", playing: true,
+        });
+
+        await act(async () => getActivePreview()?.stop());
+        expect(getActivePreview()).toBeNull();
+        expect(preview.previewId).toBeNull();
+        expect(controller.play).toHaveBeenCalledTimes(1);
+    });
+
+    it("clears the player's preview when the main player starts again", async () => {
+        let listener: ((snap: { status: string }) => void) | undefined;
+        controller.subscribe.mockImplementation(((fn: (snap: { status: string }) => void) => {
+            listener = fn;
+            return () => undefined;
+        }) as never);
+        await act(async () => root.render(createElement(Probe, { onRender: (p: Preview) => { preview = p; } })));
+        await act(async () => root.unmount());
+        root = createRoot(document.createElement("div"));
+        await act(async () => root.render(createElement(Probe, { onRender: (p: Preview) => { preview = p; } })));
+
+        await act(async () => preview.toggle("a", "/a", { title: "Song" }));
+        expect(getActivePreview()?.id).toBe("a");
+        await act(async () => listener?.({ status: "playing" }));
+        expect(getActivePreview()).toBeNull();
     });
 });

@@ -4,12 +4,20 @@ import { useStoredLocale } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
 import { useAudioController } from "@/lib/audio-controller-context";
 import { useAudioState } from "@/lib/audio-state-context";
+import { clearActivePreview, setActivePreview } from "@/lib/preview-store";
+
+/** What the player shows while a preview plays. */
+export interface PreviewInfo {
+    title?: string | null;
+    artist?: string | null;
+}
 
 /**
  * The page's one song preview. Starting one stops any other and pauses the main player, which resumes
  * when the preview is stopped, ends or fails, never when another preview takes its place; the main player
  * starting ends the preview. The preview lives in a ref, so a quick second click acts on the first before
- * the next render. A preview that failed is not asked again on this page.
+ * the next render. A preview that failed is not asked again on this page. The playing preview is published
+ * to lib/preview-store so the player shows it instead of the paused main track.
  */
 export function usePreview() {
     const locale = useStoredLocale();
@@ -42,6 +50,7 @@ export function usePreview() {
             ending.audio.src = "";
             ending.audio.load();
         }
+        if (ending) clearActivePreview(ending.id);
         setPreviewId(null);
         setPlaying(false);
         if (resumeMain && pausedMain.current) {
@@ -66,7 +75,7 @@ export function usePreview() {
 
     /** Start the preview `id` from `url`, or stop it when it is the one playing. */
     const toggle = useCallback(
-        (id: string, url: string) => {
+        (id: string, url: string, info?: PreviewInfo) => {
             if (current.current?.id === id) {
                 end(true);
                 return;
@@ -84,6 +93,8 @@ export function usePreview() {
             audio.volume = level.current;
             current.current = { id, audio };
             setPreviewId(id);
+            const shown = { id, title: info?.title ?? null, artist: info?.artist ?? null, stop: () => end(true) };
+            setActivePreview({ ...shown, playing: false });
             const isCurrent = () => current.current?.audio === audio;
             const fail = (message: string) => {
                 failed.current.add(id);
@@ -99,7 +110,9 @@ export function usePreview() {
             // A preview stopped before it started rejects too; only the current one is a failure.
             audio.play().then(
                 () => {
-                    if (isCurrent()) setPlaying(true);
+                    if (!isCurrent()) return;
+                    setPlaying(true);
+                    setActivePreview({ ...shown, playing: true });
                 },
                 () => {
                     if (isCurrent()) fail(translate(locale, "Couldn't play this preview"));

@@ -304,7 +304,8 @@ export const TrackList = memo(function TrackList({
                 style={cascadeStyle(tracks.length)}
             >
                 {tracks.map((track, index) => {
-                    const isPlaying = currentTrackId === track.id;
+                    // While a preview plays, its row is the one marked as playing, not the paused main track.
+                    const isPlaying = previewTrack ? previewTrack === track.id : currentTrackId === track.id;
                     const isPreviewPlaying =
                         previewTrack === track.id && previewPlaying;
                     const discNumber = track.discNumber ?? 1;

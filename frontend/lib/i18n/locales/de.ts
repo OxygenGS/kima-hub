@@ -2720,4 +2720,8 @@ export const german: Record<TranslationKey, string> = {
     "Delete Album?": "Album löschen?",
     "Delete Track?": "Titel löschen?",
     "Couldn't save": "Speichern fehlgeschlagen",
+    "Preview playing": "Vorschau läuft",
+    "Loading preview": "Vorschau wird geladen",
+    "Stop preview": "Vorschau stoppen",
+    "stop preview": "Vorschau stoppen",
 };

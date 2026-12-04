@@ -2720,4 +2720,8 @@ export const spanish: Record<TranslationKey, string> = {
     "Delete Album?": "¿Eliminar álbum?",
     "Delete Track?": "¿Eliminar canción?",
     "Couldn't save": "No se pudo guardar",
+    "Preview playing": "Vista previa en reproducción",
+    "Loading preview": "Cargando vista previa",
+    "Stop preview": "Detener vista previa",
+    "stop preview": "detener vista previa",
 };

@@ -49,7 +49,8 @@ export const PopularTracks = memo(function PopularTracks({
             <SectionHeader type="track" title={t("Popular")} />
             <div data-tv-section="tracks" style={cascadeStyle(Math.min(tracks.length, 10))}>
                 {tracks.slice(0, 10).map((track, index) => {
-                    const isPlaying = currentTrackId === track.id;
+                    // While a preview plays, its row is the one marked as playing, not the paused main track.
+                    const isPlaying = previewTrack ? previewTrack === track.id : currentTrackId === track.id;
                     const isPreviewPlaying =
                         previewTrack === track.id && previewPlaying;
                     const isUnowned = isUnownedTrack(track);

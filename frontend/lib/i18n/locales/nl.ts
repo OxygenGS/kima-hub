@@ -2725,4 +2725,8 @@ export const dutch: Record<TranslationKey, string> = {
     "Delete Album?": "Album verwijderen?",
     "Delete Track?": "Nummer verwijderen?",
     "Couldn't save": "Opslaan mislukt",
+    "Preview playing": "Voorbeeld speelt",
+    "Loading preview": "Voorbeeld laden",
+    "Stop preview": "Voorbeeld stoppen",
+    "stop preview": "voorbeeld stoppen",
 };

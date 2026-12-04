@@ -194,8 +194,9 @@ export default function PlaylistDetailPage() {
         };
     }, [showSharePopover]);
 
-    const handlePlayPreview = (pendingId: string) =>
-        preview.toggle(pendingId, api.getPendingTrackPreviewStreamUrl(playlistId, pendingId));
+    const handlePlayPreview = (pending: PendingTrack["pending"]) =>
+        preview.toggle(pending.id, api.getPendingTrackPreviewStreamUrl(playlistId, pending.id),
+            { title: pending.title, artist: pending.artist });
 
     const showRetryProgress = (reloadAfterMs: number) => {
         openActivityPanel("active");
@@ -654,7 +655,7 @@ export default function PlaylistDetailPage() {
                         <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 bg-surface-2 border border-hairline rounded-[6px] shrink-0 overflow-hidden flex items-center justify-center">
                                 <button
-                                    onClick={() => handlePlayPreview(pending.id)}
+                                    onClick={() => handlePlayPreview(pending)}
                                     className="w-full h-full flex items-center justify-center hover:bg-white/[0.04] transition-colors"
                                     aria-label={t("Play a 30-second preview")}
                                     title={t("Play a 30-second preview")}
