@@ -14,7 +14,8 @@ Kima Hub v1.35.0 moves the all-in-one image to Debian 13. There are no Prisma mi
 
 ### Languages
 - The interface is now available in German, French and Spanish, alongside English and Dutch. All 2,726 UI strings are covered. These tables are machine-translated with the Dutch table as reference, so corrections from native speakers are welcome in `frontend/lib/i18n/locales/`. What's New release notes stay in English for these languages.
-- Each new language is a separate chunk that loads only when someone picks it, so English and Dutch users download nothing extra. Until a table arrives the interface stays in English, never half-translated.
+- Every language, Dutch included, is a separate chunk that loads only when someone picks it, so English users no longer download the ~167 KB Dutch table. A saved choice starts loading before React mounts; until its table arrives the interface stays in English, never half-translated.
+- Sentences that were glued together from fragments around names and counts (user permissions, delete confirmation, login subtitle, release countdown, radio errors, Discover clear result, and more) are now single translatable sentences with `{placeholders}`, so each language can use its own word order. 33 fragment keys that are no longer used are removed.
 - The language pickers (top bar, mobile menu, Settings, onboarding, party guest page) and the command palette list every language by its own name. The party guest page detects German, French and Spanish browsers.
 - Dates, numbers, relative times and Stats weekdays, months and ordinals follow the chosen language.
 

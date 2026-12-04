@@ -66,6 +66,10 @@ export function hasStoredLocalePreference(): boolean {
     }
 }
 
+// Start fetching a saved language as soon as this module runs in the browser,
+// before React mounts, so the switch from the English first paint is short.
+if (typeof window !== "undefined") ensureLoaded(readChosenLocale());
+
 function subscribe(listener: () => void): () => void {
     // Another tab may pick a language whose table this tab has not fetched yet.
     const onStorage = () => {
