@@ -3,8 +3,8 @@
  * public guest page. Pure functions only: everything here is unit tested.
  */
 
-import type { Locale, TranslationKey } from "@/lib/i18n/translations";
-import { isLocale } from "@/lib/i18n/locales";
+import type { TranslationKey } from "@/lib/i18n/translations";
+import { pickSupportedLocale } from "@/lib/i18n/locales";
 
 export type PartyRequestStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "QUEUED";
 
@@ -47,13 +47,7 @@ export function requestStatusTone(status: PartyRequestStatus): "pending" | "ok" 
 }
 
 /** The first supported interface language among the browser's preferred languages; English otherwise. */
-export function pickBrowserLocale(languages: readonly string[] | undefined | null): Locale {
-    for (const tag of languages ?? []) {
-        const primary = tag.toLowerCase().split(/[-_]/)[0];
-        if (isLocale(primary)) return primary;
-    }
-    return "en";
-}
+export const pickBrowserLocale = pickSupportedLocale;
 
 export type JoinProblem = "not-found" | "ended" | "rate-limited" | "guest-limit" | "party-full" | "unavailable" | "invalid-query" | "generic";
 

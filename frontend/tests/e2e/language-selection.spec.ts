@@ -28,6 +28,24 @@ test.describe("Interface language", () => {
         }
     });
 
+    test.describe("first visit without a saved choice", () => {
+        test.use({ locale: "de-DE" });
+
+        test("renders login in the browser language from the server", async ({ page }) => {
+            const response = await page.goto("/login");
+            expect(await response?.text()).toMatch(/<html lang="de"/);
+            await expect(page.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("lang", "de");
+        });
+
+        test("lets a saved choice win over the browser language", async ({ page, context, baseURL }) => {
+            await context.addCookies([{ name: "kima-hub-language", value: "es", url: baseURL ?? "http://127.0.0.1:3030" }]);
+            await page.goto("/login");
+            await expect(page.getByRole("heading", { name: "Hola de nuevo" })).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("lang", "es");
+        });
+    });
+
     test("changes language on authenticated settings without modifying server preferences", async ({ page }) => {
         // Mock a regular signed-in account. No real user, token, or backend is needed.
         await page.route("**/api/**", async (route) => {
