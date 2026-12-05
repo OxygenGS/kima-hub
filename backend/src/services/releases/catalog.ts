@@ -101,6 +101,44 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.40.0
+    {
+        "version": "1.40.0",
+        "title": "Kima Hub 1.40.0 \u2014 Cast to a Chromecast",
+        "summary": "Cast your queue to a Chromecast, use the cast menu comfortably on phones, and keep Subsonic apps such as Symfonium playing from song to song.",
+        "date": "2026-12-05",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1400.chromecast",
+                "title": "Cast to a Chromecast",
+                "summary": "Play your queue on a Chromecast from the cast menu, in Chrome.",
+                "body": "Open the cast menu and choose Cast to a Chromecast. Your queue plays on the Chromecast from the current song and position, and the music on your phone or computer pauses. While casting, the menu has previous, play/pause, next and Stop casting. Casting works in Chrome on Android and on computers; iPhone browsers and Firefox cannot cast. Podcasts and audiobooks cannot be cast yet.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1400.connectmobile",
+                "title": "Cast menu fits on phones",
+                "summary": "The cast menu no longer runs off the screen on phones.",
+                "body": "On phones the cast menu used to run off the left edge of the screen. It now opens across the screen and scrolls when it is taller than the screen. On computers it opens next to the button as before.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1400.subsonic",
+                "title": "Subsonic apps keep playing",
+                "summary": "Apps such as Symfonium no longer stop at the end of a song.",
+                "body": "Apps such as Symfonium make many requests while they sync your library and load covers. When an app used up Kima's per-minute limit, the request for the next song was refused and playback stopped until you pressed next. Playing and downloading songs no longer count toward that limit. A song whose file cannot be read halfway through no longer leaves the app waiting forever, and m4a and Ogg files report their real format.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.39.1
     {
         "version": "1.39.1",

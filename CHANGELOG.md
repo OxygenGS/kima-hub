@@ -1,5 +1,21 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.40.0 — release preparation (unpublished)
+
+Kima Hub v1.40.0 adds Chromecast casting and fixes the cast menu on phones and Subsonic playback stopping between songs. There are no database migrations. The stream-scoped ticket from `POST /api/auth/stream-ticket` is now also accepted on GET/HEAD `/api/library/cover-art`.
+
+### Casting
+- The Kima Connect menu can cast the queue, from the current song and position, to a Chromecast through Google's Cast Web Sender SDK (Default Media Receiver). Chrome and Chromium-based browsers on Android and desktop only. The SDK loads from `www.gstatic.com` only when the menu opens; the CSP `script-src` allows that host. Originals in formats every Chromecast decodes (MP3, FLAC, Ogg/Opus, WAV, AAC) are sent as they are, anything else as the 320 kbps MP3. The Chromecast fetches audio and covers with a stream-scoped ticket. Local playback pauses; the menu offers previous, play/pause, next and stop while casting.
+- On phones the Connect menu is a sheet inside both screen edges that scrolls when needed; it no longer runs off the left edge. It now uses the design tokens.
+
+### Subsonic
+- `stream`, `download`, `hls` and `getTranscodeStream` no longer count toward the per-IP Subsonic limit (1500 a minute). A client syncing its library or prefetching covers could use up the budget, so the next song's stream request got a 429 and playback stopped. Per-user password-guess limits are unchanged.
+- A read error in the middle of a file now aborts the response instead of leaving it open with an unmet `Content-Length`, which left players waiting for the rest of the song. An error before the first byte returns a 500 without the file's length headers.
+- Song `contentType` and `suffix` come from the file extension, the same mapping `stream.view` uses. AAC `.m4a` was reported as mp3 and Ogg Vorbis as `Vorbis I`/mp3.
+
+### Upgrade
+- Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.39.1 — released 2026-12-04
 
 Kima Hub v1.39.1 is a bug-fix release. There are no database migrations and no API changes. The stable image is `ghcr.io/oxygengs/kima-hub:v1.39.1` for native AMD64 and ARM64.

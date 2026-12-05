@@ -65,6 +65,8 @@ As always, keep a cold `/data` backup before updating.
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.39.1`
 
+**Unpublished release candidate:** [v1.40.0](CHANGELOG.md) — casting to a Chromecast, the cast menu on phones and Subsonic apps that keep playing, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.39.1.
+
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
 **Requirements:** Docker on a compatible Linux AMD64 or ARM64 host, a real existing music directory and sufficient storage and memory for the database, artwork cache and audio analysis. The production Compose example allows 6 GiB RAM and 8 GiB combined memory and swap; resource use depends on library size and analysis settings. NVIDIA acceleration is optional.
