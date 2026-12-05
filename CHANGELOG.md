@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.41.0 — release preparation (unpublished)
+## OxygenGS fork v1.41.0 — released 2026-12-05
 
-Kima Hub v1.41.0 adds server-side casting to Google Cast speakers and TVs and fixes incomplete playlists in Subsonic apps. It adds one additive migration (`CastDevice`).
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.41.0` for native AMD64 and ARM64. Kima Hub v1.41.0 adds server-side casting to Google Cast speakers and TVs and fixes incomplete playlists in Subsonic apps. It adds one additive migration (`CastDevice`).
 
 ### Casting
 - The Kima server plays the queue on Google Cast speakers and TVs itself (`services/cast`), like Spotify Connect: phones and browsers are remote controls, so playback continues when the phone sleeps and works from any browser. The Cast v2 protocol (length-prefixed protobuf over TLS, heartbeat) and an mDNS query for `_googlecast._tcp.local` are implemented without new dependencies. Sessions launch the Default Media Receiver, load the queue in windows of 25 tracks with fresh stream tickets and append the next window before the speaker runs out; one session per person and per speaker.
@@ -16,6 +16,7 @@ Kima Hub v1.41.0 adds server-side casting to Google Cast speakers and TVs and fi
 
 ### Upgrade
 - One additive migration creates the `CastDevice` table; older images ignore it. Preserve the complete `/data` volume and media mounts as usual before updating. Run a full sync in Subsonic apps once after updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47544268762), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47545493212) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47545513381) succeeded with 495 HIGH / 12 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.40.0.
 
 ## OxygenGS fork v1.40.0 — released 2026-12-05
 
