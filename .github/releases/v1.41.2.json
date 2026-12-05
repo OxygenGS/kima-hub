@@ -1,0 +1,84 @@
+{
+  "release": {
+    "version": "1.41.2",
+    "title": "Kima Hub 1.41.2 — The song you pick plays on the speaker",
+    "summary": "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1412.speaker-play",
+        "title": "The song you pick plays on the speaker",
+        "summary": "Tapping a song while casting plays it on the speaker.",
+        "body": "While Kima was playing on a speaker, tapping a song started it on your phone or computer while the speaker carried on with the old queue. Now the song you tap, and the songs after it, play on the speaker you are casting to. Play, pause, next and previous in the regular player control the speaker too. When you stop casting, songs play on your own device again. Tip: if an app such as Symfonium was also casting to the same speaker, stop casting there first.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — Het nummer dat je kiest speelt op de speaker"
+    },
+    "summaries": {
+      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Terwijl Kima op een speaker speelt, speelt het nummer waar je op tikt nu daar, en de spelerknoppen bedienen de speaker."
+    },
+    "items": {
+      "fork.1412.speaker-play": {
+        "title": "Het nummer dat je kiest speelt op de speaker",
+        "summary": "Tik je op een nummer tijdens het casten, dan speelt het op de speaker.",
+        "body": "Terwijl Kima op een speaker speelde, begon een nummer waarop je tikte op je telefoon of computer, en ging de speaker door met de oude wachtrij. Nu spelen het nummer waarop je tikt en de nummers erna op de speaker waarnaar je cast. Afspelen, pauzeren, volgende en vorige in de gewone speler bedienen de speaker ook. Stop je met casten, dan spelen nummers weer op je eigen apparaat. Tip: als een app zoals Symfonium ook naar dezelfde speaker castte, stop daar eerst met casten."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — Der gewählte Titel läuft auf dem Lautsprecher"
+    },
+    "summaries": {
+      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Während Kima auf einem Lautsprecher spielt, läuft der angetippte Titel jetzt dort, und die Player-Tasten steuern den Lautsprecher."
+    },
+    "items": {
+      "fork.1412.speaker-play": {
+        "title": "Der gewählte Titel läuft auf dem Lautsprecher",
+        "summary": "Ein beim Streamen angetippter Titel läuft auf dem Lautsprecher.",
+        "body": "Während Kima auf einem Lautsprecher spielte, startete ein angetippter Titel auf deinem Handy oder Computer, und der Lautsprecher spielte die alte Warteschlange weiter. Jetzt laufen der angetippte Titel und die folgenden auf dem Lautsprecher, auf den du streamst. Wiedergabe, Pause, Weiter und Zurück im normalen Player steuern ebenfalls den Lautsprecher. Beendest du das Streamen, laufen Titel wieder auf deinem eigenen Gerät. Tipp: Wenn eine App wie Symfonium ebenfalls auf denselben Lautsprecher gestreamt hat, beende es dort zuerst."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — Le titre choisi joue sur l'enceinte"
+    },
+    "summaries": {
+      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Pendant que Kima joue sur une enceinte, le titre que tu touches y joue désormais, et les boutons du lecteur contrôlent l'enceinte."
+    },
+    "items": {
+      "fork.1412.speaker-play": {
+        "title": "Le titre choisi joue sur l'enceinte",
+        "summary": "Un titre touché pendant la diffusion joue sur l'enceinte.",
+        "body": "Pendant que Kima jouait sur une enceinte, un titre touché démarrait sur ton téléphone ou ordinateur, et l'enceinte continuait l'ancienne file d'attente. Désormais, le titre touché et les suivants jouent sur l'enceinte vers laquelle tu diffuses. Lecture, pause, suivant et précédent dans le lecteur habituel contrôlent aussi l'enceinte. Quand tu arrêtes la diffusion, les titres jouent à nouveau sur ton appareil. Astuce : si une appli comme Symfonium diffusait aussi vers la même enceinte, arrête d'abord la diffusion là-bas."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — La canción que eliges suena en el altavoz"
+    },
+    "summaries": {
+      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Mientras Kima reproduce en un altavoz, la canción que tocas ahora suena allí, y los botones del reproductor controlan el altavoz."
+    },
+    "items": {
+      "fork.1412.speaker-play": {
+        "title": "La canción que eliges suena en el altavoz",
+        "summary": "Una canción tocada durante la transmisión suena en el altavoz.",
+        "body": "Mientras Kima reproducía en un altavoz, una canción tocada empezaba en tu móvil u ordenador y el altavoz seguía con la cola anterior. Ahora la canción que tocas y las siguientes suenan en el altavoz al que transmites. Reproducir, pausar, siguiente y anterior en el reproductor normal también controlan el altavoz. Al dejar de transmitir, las canciones vuelven a sonar en tu dispositivo. Consejo: si una app como Symfonium también transmitía al mismo altavoz, detén primero la transmisión allí."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.41.2 fixes playing on a speaker. No migrations.\n\n### Casting\n- While a cast is active, `playTrack` and `playTracks` send the picked song and its queue (a window of up to 1000 around it) to the speaker being cast to and keep the browser paused; before, the song started in the browser and the speaker kept the old queue. Play, pause, next and previous in the regular player control the speaker. Without a cast nothing changes.\n\n### Upgrade\n- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating."
+}

@@ -101,6 +101,28 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.41.2
+    {
+        "version": "1.41.2",
+        "title": "Kima Hub 1.41.2 \u2014 The song you pick plays on the speaker",
+        "summary": "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.",
+        "date": "2026-12-05",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1412.speaker-play",
+                "title": "The song you pick plays on the speaker",
+                "summary": "Tapping a song while casting plays it on the speaker.",
+                "body": "While Kima was playing on a speaker, tapping a song started it on your phone or computer while the speaker carried on with the old queue. Now the song you tap, and the songs after it, play on the speaker you are casting to. Play, pause, next and previous in the regular player control the speaker too. When you stop casting, songs play on your own device again. Tip: if an app such as Symfonium was also casting to the same speaker, stop casting there first.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.41.1
     {
         "version": "1.41.1",

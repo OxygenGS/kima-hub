@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 The song you pick plays on the speaker": "Kima Hub 1.41.2 \u2014 Het nummer dat je kiest speelt op de speaker"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Terwijl Kima op een speaker speelt, speelt het nummer waar je op tikt nu daar, en de spelerknoppen bedienen de speaker."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "Het nummer dat je kiest speelt op de speaker",
+                "summary": "Tik je op een nummer tijdens het casten, dan speelt het op de speaker.",
+                "body": "Terwijl Kima op een speaker speelde, begon een nummer waarop je tikte op je telefoon of computer, en ging de speaker door met de oude wachtrij. Nu spelen het nummer waarop je tikt en de nummers erna op de speaker waarnaar je cast. Afspelen, pauzeren, volgende en vorige in de gewone speler bedienen de speaker ook. Stop je met casten, dan spelen nummers weer op je eigen apparaat. Tip: als een app zoals Symfonium ook naar dezelfde speaker castte, stop daar eerst met casten."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {
@@ -1447,6 +1463,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 The song you pick plays on the speaker": "Kima Hub 1.41.2 \u2014 Der gew\u00e4hlte Titel l\u00e4uft auf dem Lautsprecher"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "W\u00e4hrend Kima auf einem Lautsprecher spielt, l\u00e4uft der angetippte Titel jetzt dort, und die Player-Tasten steuern den Lautsprecher."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "Der gew\u00e4hlte Titel l\u00e4uft auf dem Lautsprecher",
+                "summary": "Ein beim Streamen angetippter Titel l\u00e4uft auf dem Lautsprecher.",
+                "body": "W\u00e4hrend Kima auf einem Lautsprecher spielte, startete ein angetippter Titel auf deinem Handy oder Computer, und der Lautsprecher spielte die alte Warteschlange weiter. Jetzt laufen der angetippte Titel und die folgenden auf dem Lautsprecher, auf den du streamst. Wiedergabe, Pause, Weiter und Zur\u00fcck im normalen Player steuern ebenfalls den Lautsprecher. Beendest du das Streamen, laufen Titel wieder auf deinem eigenen Ger\u00e4t. Tipp: Wenn eine App wie Symfonium ebenfalls auf denselben Lautsprecher gestreamt hat, beende es dort zuerst."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {
@@ -1625,6 +1657,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 The song you pick plays on the speaker": "Kima Hub 1.41.2 \u2014 Le titre choisi joue sur l'enceinte"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Pendant que Kima joue sur une enceinte, le titre que tu touches y joue d\u00e9sormais, et les boutons du lecteur contr\u00f4lent l'enceinte."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "Le titre choisi joue sur l'enceinte",
+                "summary": "Un titre touch\u00e9 pendant la diffusion joue sur l'enceinte.",
+                "body": "Pendant que Kima jouait sur une enceinte, un titre touch\u00e9 d\u00e9marrait sur ton t\u00e9l\u00e9phone ou ordinateur, et l'enceinte continuait l'ancienne file d'attente. D\u00e9sormais, le titre touch\u00e9 et les suivants jouent sur l'enceinte vers laquelle tu diffuses. Lecture, pause, suivant et pr\u00e9c\u00e9dent dans le lecteur habituel contr\u00f4lent aussi l'enceinte. Quand tu arr\u00eates la diffusion, les titres jouent \u00e0 nouveau sur ton appareil. Astuce : si une appli comme Symfonium diffusait aussi vers la m\u00eame enceinte, arr\u00eate d'abord la diffusion l\u00e0-bas."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {
@@ -1803,6 +1851,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 The song you pick plays on the speaker": "Kima Hub 1.41.2 \u2014 La canci\u00f3n que eliges suena en el altavoz"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Mientras Kima reproduce en un altavoz, la canci\u00f3n que tocas ahora suena all\u00ed, y los botones del reproductor controlan el altavoz."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "La canci\u00f3n que eliges suena en el altavoz",
+                "summary": "Una canci\u00f3n tocada durante la transmisi\u00f3n suena en el altavoz.",
+                "body": "Mientras Kima reproduc\u00eda en un altavoz, una canci\u00f3n tocada empezaba en tu m\u00f3vil u ordenador y el altavoz segu\u00eda con la cola anterior. Ahora la canci\u00f3n que tocas y las siguientes suenan en el altavoz al que transmites. Reproducir, pausar, siguiente y anterior en el reproductor normal tambi\u00e9n controlan el altavoz. Al dejar de transmitir, las canciones vuelven a sonar en tu dispositivo. Consejo: si una app como Symfonium tambi\u00e9n transmit\u00eda al mismo altavoz, det\u00e9n primero la transmisi\u00f3n all\u00ed."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {

@@ -1,5 +1,15 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.41.2 — release preparation (unpublished)
+
+Kima Hub v1.41.2 fixes playing on a speaker. No migrations.
+
+### Casting
+- While a cast is active, `playTrack` and `playTracks` send the picked song and its queue (a window of up to 1000 around it) to the speaker being cast to and keep the browser paused; before, the song started in the browser and the speaker kept the old queue. Play, pause, next and previous in the regular player control the speaker. Without a cast nothing changes.
+
+### Upgrade
+- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.41.1 — released 2026-12-05
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.41.1` for native AMD64 and ARM64. Kima Hub v1.41.1 makes casting to speakers work without setup. No migrations.
