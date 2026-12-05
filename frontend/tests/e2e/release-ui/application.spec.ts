@@ -182,6 +182,15 @@ for (const locale of ["en", "nl"] as const) {
             await expect(overlay.getByRole("button", { name: t("close"), exact: true })).toBeVisible();
             await page.setViewportSize({ width: 390, height: 844 });
         }
+        // The regular listener's saved state has shuffle on, and the queue shows
+        // the order songs really play in. The queue steps below check album
+        // order, so shuffle is switched off here; that must not touch the audio.
+        const shuffle = overlay.getByRole("button", { name: t("Shuffle"), exact: true });
+        if (await shuffle.getAttribute("aria-pressed") === "true") {
+            await shuffle.click();
+            await expect(shuffle).toHaveAttribute("aria-pressed", "false");
+            expect((await readPlayer(page)).src).toBe(source);
+        }
         // Client-side navigation must retain the same audio node and source.
         await overlay.getByRole("link", { name: t("Queue"), exact: true }).click();
         await expect(overlay).toHaveCount(0);
@@ -253,9 +262,6 @@ for (const locale of ["en", "nl"] as const) {
         await expect(queue.locator("[data-queue-index]")).toHaveCount(2);
         expect((await readPlayer(page)).src).toBe(source);
 
-        // TEMP-DIAG
-        console.log("TEMP-DIAG queue", JSON.stringify(await queue.locator("[data-queue-index]").evaluateAll((rows) => rows.map((r) => [r.getAttribute("data-queue-index"), r.textContent?.slice(0, 60), r.closest("section")?.getAttribute("aria-labelledby")]))));
-        console.log("TEMP-DIAG head", (await queue.textContent())?.slice(0, 400));
         await queue.getByRole("button", { name: `${t("Move up")}: CI Interface Track Three`, exact: true }).click();
         await expect(queue.locator('[data-queue-index="1"] h3')).toHaveText("CI Interface Track Three");
         expect((await readPlayer(page)).src).toBe(source);
