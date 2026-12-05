@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.42.0 — release preparation (unpublished)
+## OxygenGS fork v1.42.0 — released 2026-12-05
 
-Kima Hub v1.42.0 removes Kima Connect in favour of server-side casting, re-attaches moved or renamed tracks, and fixes the bugs found in a full audit of the player, pages, Subsonic API, streaming, casting and background jobs. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.42.0` for native AMD64 and ARM64. Kima Hub v1.42.0 removes Kima Connect in favour of server-side casting, re-attaches moved or renamed tracks, and fixes the bugs found in a full audit of the player, pages, Subsonic API, streaming, casting and background jobs. No migrations.
 
 ### Removed
 - Kima Connect (device handoff between browsers) is removed: the `/api/connect` routes, Connect device registry and handoff events. The player's Connect button is replaced by a Cast button that opens the speaker list. Casting to Chromecast speakers, soundbars and TVs is unchanged.
@@ -26,6 +26,7 @@ Kima Hub v1.42.0 removes Kima Connect in favour of server-side casting, re-attac
 
 ### Upgrade
 - No migrations. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47579741707), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47580906278) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47580929818) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes (v1.41.2: 495 / 12); the image now builds on Debian 13.8.
 
 ## OxygenGS fork v1.41.2 — released 2026-12-05
 

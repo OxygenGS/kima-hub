@@ -10,13 +10,13 @@ Run it on your own infrastructure, connect the services you choose, and keep con
 
 <br />
 
-[![Stable release](https://img.shields.io/badge/stable-v1.41.2-fca200?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.2)
+[![Stable release](https://img.shields.io/badge/stable-v1.42.0-fca200?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.42.0)
 [![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=for-the-badge&logo=docker&logoColor=white&labelColor=161618)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
 [![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-6b6b74?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20NL%20%7C%20DE%20%7C%20FR%20%7C%20ES-8150a1?style=for-the-badge&labelColor=161618)](docs/internationalization.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-555?style=for-the-badge&labelColor=161618)](LICENSE)
 
-**[What's new](#whats-new-in-v1412) · [Quick start](#quick-start) · [Tour](#a-tour-of-kima) · [Features](#features) · [Integrations](#integrations) · [Security](#security-and-release-quality) · [Docs](#documentation)**
+**[What's new](#whats-new-in-v1420) · [Quick start](#quick-start) · [Tour](#a-tour-of-kima) · [Features](#features) · [Integrations](#integrations) · [Security](#security-and-release-quality) · [Docs](#documentation)**
 
 <br />
 
@@ -29,20 +29,23 @@ Run it on your own infrastructure, connect the services you choose, and keep con
 > [!NOTE]
 > **This is an independent community fork.** OxygenGS Kima Hub builds on [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub) but is not an official upstream release, and its version numbers follow their own line. The fork publishes its own image, `ghcr.io/oxygengs/kima-hub`. Moving an existing upstream installation to it is a deliberate switch: follow [safe updates](docs/safe-aio-updates.md) with a verified cold backup first.
 
-## What's new in v1.41.2
+## What's new in v1.42.0
 
-[**v1.41.2 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.2) Released on **5 December 2026** for native Linux AMD64 and ARM64. Play on your speakers, without setup.
+[**v1.42.0 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.42.0) Released on **5 December 2026** for native Linux AMD64 and ARM64. Cleaner and more reliable.
 
 <table>
 <tr>
 <td width="58%"><img src="assets/screenshots/desktop-artist.png" alt="An artist page with its popular tracks" width="100%" /></td>
 <td width="42%">
 
-**Play on your speakers**<br />
-Choose a Chromecast speaker or TV in the cast menu. The Kima server plays on it itself, the way Spotify Connect works: your phone is the remote, music keeps going when the phone sleeps, and it works from any browser. Kima finds your speakers on your home network by itself, also when you open it on your own domain: open the cast menu and tap one. While casting, the song you tap plays on the speaker and the player buttons control it. See [casting to speakers and TVs](docs/install.md#casting-to-speakers-and-tvs).
+**Play on speakers and TVs**<br />
+The button in the player now opens your speakers straight away: pick a Chromecast speaker, soundbar or TV and the Kima server plays there. Kima Connect, which moved playback between your own browsers, has been removed; to continue on another device, open Kima there and press play. See [casting to speakers and TVs](docs/install.md#casting-to-speakers-and-tvs).
 
-**Every song in Symfonium playlists**<br />
-A full library sync from Subsonic apps no longer hits Kima's request limit, so playlists are complete again. Run a full sync in the app once after updating.
+**Moved songs play again**<br />
+Songs whose files were moved or renamed are connected to their new file at startup and after every scan, with likes, playlists and play history intact.
+
+**Over a hundred fixes**<br />
+A steadier player (shuffle, sleep timer, seeking, audiobook progress), better Subsonic apps (podcasts, bitrates, search), stricter permission checks and many page fixes.
 
 </td>
 </tr>
@@ -50,22 +53,20 @@ A full library sync from Subsonic apps no longer hits Kima's request limit, so p
 
 As always, keep a cold `/data` backup before updating.
 
-[All v1.41.2 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.2) · [v1.41.1 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.1) · [v1.41.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.0) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
+[All v1.42.0 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.42.0) · [v1.41.2 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.2) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
 
 <details>
-<summary><b>Earlier in v1.31 to v1.40.0: the cast menu on phones, previews in the player, a leaner image, your language on every device, your browser's language, German, French and Spanish, Debian 13, the complete redesign, Appearance and glow, Studio and a new player</b></summary>
+<summary><b>Earlier in v1.31 to v1.41.2: speaker casting, the cast menu on phones, previews in the player, a leaner image, your language on every device, your browser's language, German, French and Spanish, Debian 13, the complete redesign, Appearance and glow, Studio and a new player</b></summary>
 
-[v1.40.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.40.0) made the cast menu fit on phones and kept Subsonic apps playing from song to song. [v1.39.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.39.1) showed a song preview in the player instead of the paused song. [v1.39.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.39.0) dropped Debian's second Python from the image (516 to 495 HIGH scanner findings). [v1.38.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.38.0) saved the interface language to your account, made non-English pages lighter and translated What's New into German, French and Spanish. [v1.37.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0) opened Kima in the browser's language on a first visit, without an English flash. [v1.36.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.36.0) added German, French and Spanish to the interface, each loaded only when someone picks it. [v1.35.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.35.0) moved the all-in-one image to Debian 13 with current system libraries; its first start rebuilds the database's text indexes once (see [safe updates](docs/safe-aio-updates.md#debian-13-base-image-v1350)). [v1.34.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.1) put every button in the new style, finished the Dutch translations and updated DOMPurify for a security advisory. [v1.34.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.0) brought every page into the new design. [v1.33.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.33.0) put Appearance and Branding on one page and added glow colour, effects and film grain. [v1.32.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) redesigned Settings. [v1.31.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) introduced the calm dark design in your Branding color, simpler navigation, the ⌘K command palette, the Studio area and the floating player with Now Playing tabs.
+[v1.41.2](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.2) played the song you tap on the speaker while casting. [v1.41.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.1) found speakers without setup. [v1.41.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.0) let the Kima server play on Chromecast speakers and TVs and gave Symfonium complete playlists again. [v1.40.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.40.0) made the cast menu fit on phones and kept Subsonic apps playing from song to song. [v1.39.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.39.1) showed a song preview in the player instead of the paused song. [v1.39.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.39.0) dropped Debian's second Python from the image (516 to 495 HIGH scanner findings). [v1.38.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.38.0) saved the interface language to your account, made non-English pages lighter and translated What's New into German, French and Spanish. [v1.37.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.37.0) opened Kima in the browser's language on a first visit, without an English flash. [v1.36.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.36.0) added German, French and Spanish to the interface, each loaded only when someone picks it. [v1.35.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.35.0) moved the all-in-one image to Debian 13 with current system libraries; its first start rebuilds the database's text indexes once (see [safe updates](docs/safe-aio-updates.md#debian-13-base-image-v1350)). [v1.34.1](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.1) put every button in the new style, finished the Dutch translations and updated DOMPurify for a security advisory. [v1.34.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.34.0) brought every page into the new design. [v1.33.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.33.0) put Appearance and Branding on one page and added glow colour, effects and film grain. [v1.32.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.32.0) redesigned Settings. [v1.31.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.31.0) introduced the calm dark design in your Branding color, simpler navigation, the ⌘K command palette, the Studio area and the floating player with Now Playing tabs.
 
 </details>
 
 ## Quick start
 
-**Current stable release:** [v1.41.2](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.2)
+**Current stable release:** [v1.42.0](https://github.com/OxygenGS/kima-hub/releases/tag/v1.42.0)
 
-**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.41.2`
-
-**Unpublished release candidate:** [v1.42.0](CHANGELOG.md) — Kima Connect replaced by casting to speakers and TVs, moved songs play again, and fixes across the player, pages, Subsonic and server, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.41.2.
+**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.42.0`
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
@@ -80,7 +81,7 @@ docker run -d \
   -p 3030:3030 \
   --mount type=bind,source=/absolute/path/to/music,target=/music \
   --mount type=volume,source=kima_data,target=/data \
-  ghcr.io/oxygengs/kima-hub:v1.41.2
+  ghcr.io/oxygengs/kima-hub:v1.42.0
 ```
 
 Replace the example music path with your existing library directory. Docker's bind-mount syntax rejects a missing source instead of creating an empty directory. On NAS or DAS storage, independently verify that the intended filesystem is mounted.
@@ -92,11 +93,11 @@ Open `http://localhost:3030` on the Docker host, or the appropriate server addre
 Use the [production Compose example](docker-compose.prod.yml) with an explicit image version and an existing music path:
 
 ```bash
-MUSIC_PATH=/absolute/path/to/music VERSION=v1.41.2 \
+MUSIC_PATH=/absolute/path/to/music VERSION=v1.42.0 \
   docker compose -f docker-compose.prod.yml up -d
 ```
 
-For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.41.2 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
+For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.42.0 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
 
 | Interface or mount | Purpose |
 | :--- | :--- |
@@ -113,7 +114,7 @@ For Dockge, use that production Compose file as your new stack and set the same 
 
 1. Record the current image version and configuration privately. Stop data writers and make a **complete cold backup of /data**.
 2. Verify restoration into a separate volume. Keep the original backup available for rollback.
-3. Select the versioned v1.41.2 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
+3. Select the versioned v1.42.0 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
 4. Verify login, playback, playlists, library data, downloads and integrations before retiring any old backup.
 
 Do not use `docker compose down -v` to update an existing installation. Reverting a Docker image does not reverse a database migration. If rollback requires the original schema, restore the pre-upgrade data into an independent volume before starting the older image.
@@ -205,7 +206,7 @@ Use responsive desktop and mobile layouts, install Kima as a PWA through a compa
 <tr><td align="center"><sub>Home and mini player</sub></td><td align="center"><sub>Now Playing</sub></td><td align="center"><sub>Studio</sub></td></tr>
 </table>
 
-**Play on your speakers.** The cast menu plays your queue on Chromecast speakers and TVs from the Kima server; your phone or browser is the remote.
+**Play on your speakers.** The Cast button plays your queue on Chromecast speakers and TVs from the Kima server; your phone or browser is the remote.
 
 [Casting to speakers and TVs](docs/install.md#casting-to-speakers-and-tvs) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
 
@@ -261,11 +262,11 @@ The experimental Downtify connector was retired in v1.21.0. Previously imported 
 
 ## Security and release quality
 
-The versioned v1.41.2 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47560887507), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47562054208) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47562080189).
+The versioned v1.42.0 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47579741707), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47580906278) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47580929818).
 
 The tested source also passed backend/frontend checks, Security E2E, real-browser EN/NL playback, EN/NL/DE/FR/ES language loading and DJ timing checks, database migration and recovery, and actual historical upstream-image upgrade and rollback on synthetic test data. These tests are not a guarantee for every real installation or external service.
 
-**Residual vulnerabilities remain:** the native v1.41.2 preflight reported **495 HIGH / 12 CRITICAL** findings on both AMD64 and ARM64, with no scanner-listed patched version, identical to v1.40.0 through v1.41.1 (v1.39.0 and v1.39.1: 495 HIGH / 10 CRITICAL; v1.35.0 through v1.38.0: 516 HIGH / 10 CRITICAL; v1.39.0 removed Debian's second Python) (v1.34.1 on Debian 12: 553/552 HIGH, 17 CRITICAL). v1.36.0 through v1.38.0 change only application code and v1.39.0 only drops Python 3.13, v1.39.1 changes only frontend code, and v1.40.0 through v1.41.2 change application code only; v1.35.0 moved the OS layer from Debian 12 to Debian 13. Nine of the twelve CRITICAL findings are `CVE-2026-135736` in the FFmpeg 7.1 packages, for which Debian has deferred a fix; one is `CVE-2026-6653` in libxml2, which has no fix yet; and two are newly published advisories, `CVE-2026-115490` and `CVE-2026-116375`, in Debian's Mbed TLS crypto library `libmbedcrypto16` (affected, no fix yet). The image's package set is unchanged from v1.39.1, so those two also apply to the earlier image. Publication and passing policy checks do not establish that the findings are safe or unreachable.
+**Residual vulnerabilities remain:** the native v1.42.0 preflight reported **90 HIGH / 3 CRITICAL** findings on both AMD64 and ARM64, with no scanner-listed patched version; the image now builds on Debian 13.8, whose updated packages no longer carry most earlier findings, including the FFmpeg `CVE-2026-135736` entries (v1.40.0 through v1.41.2: 495 HIGH / 12 CRITICAL; v1.39.0 and v1.39.1: 495 HIGH / 10 CRITICAL; v1.35.0 through v1.38.0: 516 HIGH / 10 CRITICAL; v1.39.0 removed Debian's second Python) (v1.34.1 on Debian 12: 553/552 HIGH, 17 CRITICAL). v1.36.0 through v1.38.0 change only application code and v1.39.0 only drops Python 3.13, v1.39.1 changes only frontend code, and v1.40.0 through v1.42.0 change application code only; v1.35.0 moved the OS layer from Debian 12 to Debian 13. The three CRITICAL findings in v1.42.0 are `CVE-2026-6653` in libxml2, which has no fix yet; and two advisories, `CVE-2026-115490` and `CVE-2026-116375`, in Debian's Mbed TLS crypto library `libmbedcrypto16` (affected, no fix yet). Those two also apply to earlier images. Publication and passing policy checks do not establish that the findings are safe or unreachable.
 
 Use a versioned image, restrict unnecessary public exposure, keep the host and reverse proxy updated, protect credentials, and verify separately restorable cold backups. Do not rely on the moving `:latest` alias; Kima does not promote it automatically. Publishing a release never upgrades existing installations on its own.
 
