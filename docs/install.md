@@ -98,6 +98,14 @@ Symfonium and Feishin already had upstream support. The fork improves modern aut
 
 Create a new API key under **Settings → Native Apps** for each client; use the appropriate Kima username and new key in the client. Older keys may require replacement for salted-token authentication. Read [OpenSubsonic client setup](subsonic.md) for exact methods and troubleshooting.
 
+## Casting to speakers and TVs
+
+Kima can play your queue on Google Cast speakers and TVs (Chromecast, or "Chromecast built-in" on soundbars and TVs). The Kima server plays on the speaker itself, the way Spotify Connect does: your phone or browser is only the remote, so music keeps playing when the phone sleeps or leaves, and it works from any browser, iPhones included. Open the cast menu next to the player and choose a speaker under **Speakers and TVs**.
+
+- **Finding speakers.** Kima looks for speakers on its network. With Docker's default bridge network that search cannot reach your home network. An admin can then add a speaker by its IP address in the same menu (the Google Home app shows the address under the speaker's settings, Device information). Running the container with `network_mode: host` lets Kima find speakers by itself. Only private-network addresses can be added.
+- **The address the speaker plays from.** The speaker downloads the music from the address you opened Kima on. Cast devices use their own DNS servers and accept only certificates from a public authority, so a name that resolves only inside your home, or a self-signed certificate, does not work for them. Set `CAST_MEDIA_URL` to an address the speaker can reach, for example `http://YOUR_KIMA_SERVER_IP:3030` (the server's address on your home network), and restart Kima.
+- **What can be cast.** Songs from your library. Files in formats every Cast device plays (MP3, FLAC, Ogg/Opus, WAV, AAC) are sent as they are; other formats as a 320 kbps MP3. Podcasts and audiobooks cannot be cast yet.
+
 ## Release and security notes
 
 | Channel | Image | Recommendation |

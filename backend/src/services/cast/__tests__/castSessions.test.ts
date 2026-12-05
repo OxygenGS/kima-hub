@@ -1,0 +1,229 @@
+import tls from "tls";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { execFileSync } from "child_process";
+import { CastFrameReader, encodeCastMessage, NS } from "../castProtocol";
+
+jest.mock("../../../utils/db", () => ({
+    prisma: {
+        user: { findUnique: jest.fn().mockResolvedValue({ id: "u1", tokenVersion: 0 }) },
+        track: { findMany: jest.fn() },
+    },
+}));
+jest.mock("../../../middleware/auth", () => ({ generateStreamTicket: () => "TICKET" }));
+
+import { prisma } from "../../../utils/db";
+import { castStatus, controlCast, endAllCastSessions, normalizeMediaBase, startCast, stopCast } from "../castSessions";
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** A minimal Cast device: platform receiver plus the Default Media Receiver's queue. */
+class FakeSpeaker {
+    server!: tls.Server;
+    port = 0;
+    received: Array<{ namespace: string; destination: string; data: Json }> = [];
+    items: Json[] = [];
+    current = 0;
+    state = "PLAYING";
+    appRunning = false;
+    sockets: tls.TLSSocket[] = [];
+    respond = true;
+
+    async listen(key: Buffer, cert: Buffer) {
+        this.server = tls.createServer({ key, cert }, (socket) => {
+            this.sockets.push(socket);
+            const reader = new CastFrameReader();
+            socket.on("data", (chunk) => {
+                for (const m of reader.push(chunk)) {
+                    const data = JSON.parse(m.payload);
+                    this.received.push({ namespace: m.namespace, destination: m.destinationId, data });
+                    if (this.respond) this.handle(socket, m.namespace, m.sourceId, data);
+                }
+            });
+            socket.on("error", () => {});
+        });
+        await new Promise<void>((r) => this.server.listen(0, "127.0.0.1", r));
+        this.port = (this.server.address() as { port: number }).port;
+    }
+
+    send(socket: tls.TLSSocket, namespace: string, from: string, to: string, data: Json) {
+        socket.write(encodeCastMessage({ sourceId: from, destinationId: to, namespace, payload: JSON.stringify(data) }));
+    }
+
+    receiverStatus(requestId = 0) {
+        return {
+            type: "RECEIVER_STATUS", requestId,
+            status: {
+                volume: { level: 0.4, muted: false },
+                applications: this.appRunning ? [{ appId: "CC1AD845", sessionId: "app-1", transportId: "web-7" }] : [],
+            },
+        };
+    }
+
+    mediaStatus(requestId = 0) {
+        const item = this.items[this.current];
+        return {
+            type: "MEDIA_STATUS", requestId,
+            status: [{ mediaSessionId: 9, playerState: this.state, currentTime: 12, currentItemId: this.current + 1, media: item?.media }],
+        };
+    }
+
+    handle(socket: tls.TLSSocket, ns: string, from: string, d: Json) {
+        if (ns === NS.receiver && d.type === "LAUNCH") {
+            this.appRunning = true;
+            this.send(socket, ns, "receiver-0", from, this.receiverStatus(d.requestId));
+        } else if (ns === NS.receiver && d.type === "SET_VOLUME") {
+            this.send(socket, ns, "receiver-0", from, { ...this.receiverStatus(d.requestId), status: { ...this.receiverStatus().status, volume: d.volume } });
+        } else if (ns === NS.receiver && d.type === "STOP") {
+            this.appRunning = false;
+            this.send(socket, ns, "receiver-0", from, this.receiverStatus(d.requestId));
+        } else if (ns === NS.media) {
+            if (d.type === "LOAD") {
+                this.items = d.queueData.items;
+                this.current = d.queueData.startIndex;
+            } else if (d.type === "QUEUE_INSERT") {
+                this.items.push(...d.items);
+            } else if (d.type === "QUEUE_UPDATE") {
+                this.current = Math.min(this.items.length - 1, Math.max(0, this.current + d.jump));
+            } else if (d.type === "PAUSE") {
+                this.state = "PAUSED";
+            } else if (d.type === "PLAY") {
+                this.state = "PLAYING";
+            }
+            this.send(socket, ns, "web-7", from, this.mediaStatus(d.requestId));
+        }
+    }
+
+    /** The speaker moves to another song on its own (the previous one finished). */
+    advance(n = 1) {
+        this.current += n;
+        for (const s of this.sockets) this.send(s, NS.media, "web-7", "sender-kima", this.mediaStatus());
+    }
+
+    close() {
+        for (const s of this.sockets) s.destroy();
+        return new Promise<void>((r) => this.server.close(() => r()));
+    }
+}
+
+let key: Buffer;
+let cert: Buffer;
+beforeAll(() => {
+    // Cast devices use self-signed certificates; so does the fake one.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kima-cast-"));
+    execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=fake-speaker", "-days", "1",
+        "-keyout", path.join(dir, "key.pem"), "-out", path.join(dir, "cert.pem")], { stdio: "ignore" });
+    key = fs.readFileSync(path.join(dir, "key.pem"));
+    cert = fs.readFileSync(path.join(dir, "cert.pem"));
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function tracks(n: number) {
+    return Array.from({ length: n }, (_, i) => ({
+        id: `t${i}`, title: `Song ${i}`, displayTitle: null, filePath: i % 2 ? `/m/${i}.m4a` : `/m/${i}.flac`, duration: 200,
+        album: { title: "Album", displayTitle: null, coverUrl: i === 0 ? "cover-0" : null, userCoverUrl: null,
+            artist: { name: "Artist", displayName: null } },
+    }));
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let speaker: FakeSpeaker;
+
+beforeEach(async () => {
+    speaker = new FakeSpeaker();
+    await speaker.listen(key, cert);
+});
+afterEach(async () => {
+    endAllCastSessions();
+    await speaker.close();
+});
+
+function device() {
+    return { id: "dev1", name: "Soundbar", host: "127.0.0.1", port: speaker.port, source: "added" as const, model: null };
+}
+
+it("launches the media receiver and loads the queue from the current song with ticketed absolute URLs", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(3));
+    const status = await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1", "t2"], startIndex: 1, startSeconds: 42, mediaBase: "https://kima.test" });
+
+    expect(speaker.received.find((m) => m.data.type === "LAUNCH")?.data.appId).toBe("CC1AD845");
+    const load = speaker.received.find((m) => m.data.type === "LOAD")!;
+    expect(load.destination).toBe("web-7");
+    expect(load.data.currentTime).toBe(42);
+    expect(load.data.queueData.items).toHaveLength(2);
+    const first = load.data.queueData.items[0].media;
+    expect(first.contentUrl).toBe("https://kima.test/api/library/tracks/t1/stream?quality=high&token=TICKET");
+    expect(first.contentType).toBe("audio/mpeg"); // .m4a goes as the 320 kbps MP3
+    expect(load.data.queueData.items[1].media.contentUrl).toContain("quality=original");
+    expect(load.data.queueData.items[1].media.contentType).toBe("audio/flac");
+    expect(status).toMatchObject({ active: true, state: "PLAYING", index: 1, device: { name: "Soundbar" }, track: { id: "t1" } });
+});
+
+it("follows the speaker through the queue and controls it", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(3));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1", "t2"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+
+    speaker.advance();
+    await wait(50);
+    expect(castStatus("u1").track?.id).toBe("t1");
+
+    expect((await controlCast("u1", "pause")).state).toBe("PAUSED");
+    expect((await controlCast("u1", "play")).state).toBe("PLAYING");
+    expect((await controlCast("u1", "next")).track?.id).toBe("t2");
+    // 12 s into the song: "previous" restarts it, like any player.
+    await controlCast("u1", "previous");
+    expect(speaker.received.at(-1)?.data).toMatchObject({ type: "SEEK", currentTime: 0, mediaSessionId: 9 });
+    expect((await controlCast("u1", "volume", 0.7)).volume).toBe(0.7);
+});
+
+it("appends the next window before the speaker runs out, with fresh tickets", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(40));
+    await startCast({ userId: "u1", device: device(), trackIds: tracks(40).map((t) => t.id), startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    expect(speaker.items).toHaveLength(25);
+    expect(speaker.received.some((m) => m.data.type === "QUEUE_INSERT")).toBe(false);
+    speaker.advance(22);
+    await wait(100);
+    const insert = speaker.received.find((m) => m.data.type === "QUEUE_INSERT");
+    expect(speaker.received.filter((m) => m.data.type === "QUEUE_INSERT")).toHaveLength(1);
+    expect(insert?.data.items).toHaveLength(15);
+    expect(insert?.data.items[0].media.customData).toEqual({ kimaIndex: 25, trackId: "t25" });
+    expect(speaker.items).toHaveLength(40);
+});
+
+it("ends the session when the speaker stops the player, and reports why", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    speaker.appRunning = false;
+    for (const s of speaker.sockets) speaker.send(s, NS.receiver, "receiver-0", "sender-kima", speaker.receiverStatus());
+    await wait(50);
+    expect(castStatus("u1")).toMatchObject({ active: false, error: "Casting was stopped on the speaker" });
+});
+
+it("stops the player on the speaker when the person stops casting", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    await stopCast("u1");
+    expect(speaker.received.find((m) => m.data.type === "STOP")?.data).toMatchObject({ sessionId: "app-1" });
+    expect(castStatus("u1")).toMatchObject({ active: false, error: null });
+});
+
+it("fails cleanly when nothing listens at the address", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(1));
+    await speaker.close();
+    await expect(startCast({ userId: "u1", device: device(), trackIds: ["t0"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" }))
+        .rejects.toThrow();
+    expect(castStatus("u1").active).toBe(false);
+    speaker = new FakeSpeaker();
+    await speaker.listen(key, cert);
+});
+
+describe("normalizeMediaBase", () => {
+    it("keeps the origin and base path", () => {
+        expect(normalizeMediaBase("https://music.example/kima/")).toBe("https://music.example/kima");
+        expect(normalizeMediaBase("http://192.168.1.10:3030")).toBe("http://192.168.1.10:3030");
+    });
+    it.each(["javascript:alert(1)", "https://u:p@x.test", "https://x.test/?a=1", "not a url", 5])("refuses %p", (v) => {
+        expect(() => normalizeMediaBase(v)).toThrow();
+    });
+});

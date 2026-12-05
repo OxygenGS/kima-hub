@@ -1506,3 +1506,13 @@ model BrandingSettings {
   faviconContentType String?
   updatedAt         DateTime @updatedAt
 }
+
+/// A Google Cast speaker or TV an admin added by address, for server-side casting.
+/// Private-network addresses only (services/cast/castDevices.ts).
+model CastDevice {
+  id        String   @id @default(uuid())
+  name      String
+  host      String   @unique
+  port      Int      @default(8009)
+  createdAt DateTime @default(now())
+}
