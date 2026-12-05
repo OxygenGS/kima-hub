@@ -1,5 +1,32 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.42.0 — release preparation (unpublished)
+
+Kima Hub v1.42.0 removes Kima Connect in favour of server-side casting, re-attaches moved or renamed tracks, and fixes the bugs found in a full audit of the player, pages, Subsonic API, streaming, casting and background jobs. No migrations.
+
+### Removed
+- Kima Connect (device handoff between browsers) is removed: the `/api/connect` routes, Connect device registry and handoff events. The player's Connect button is replaced by a Cast button that opens the speaker list. Casting to Chromecast speakers, soundbars and TVs is unchanged.
+
+### Library
+- Tracks flagged missing whose file reappeared at a new path (same MusicBrainz recording, same AcoustID fingerprint, or same title, disc, number and length on the same album) are merged into the new track at startup and after every scan. Plays, likes, playlist entries, Subsonic bookmarks, feedback and hand-edited titles move to the new track; the stale row is deleted.
+- Only files that cannot be parsed are marked corrupt; discovery matching handles non-Latin, empty and generic titles; later files of a Discover album no longer mark it owned; MBID reassignment keeps the ownership source.
+
+### Player
+- Shuffle order is rebuilt after a reload or remote sync; the sleep timer pauses with the full-screen player closed; Next advances with repeat-one; truncated streams during a system pause are recovered; queue screens and casting follow shuffle order; seeks clamp to the loaded duration; audiobook and podcast progress is saved before switching media; remote skips move the index and unload stale audio.
+
+### Subsonic and streaming
+- Podcast episodes stream through stream.view and download.view; maxBitRate and format are honoured; unsupported source formats are always transcoded; search paging is stable and search3 returns full entries without Discover albums; play queue and playlist edits stay consistent; XML attributes, jsonp, dates and cover sizes follow the spec.
+- Casting stops the previous session before starting a new one, handles repeated and uncastable songs, keeps queue windows within the stream ticket lifetime, and only accepts LAN speaker ids a scan found.
+
+### Security and API
+- Download retry checks permissions; the Spotify import session log is admin-only; podcast stream and refresh require a subscription; 2FA cannot be re-enrolled while active and recovery codes are single-use; first-user registration is serialised; paging values are clamped; early-closed event streams release their slot; partial settings saves keep Lidarr's state.
+
+### Frontend
+- Transient refresh failures keep the session; playlist drag-and-drop, release dates, the Mood Mixer dialog, search field sync, podcast search races and many untranslated strings are fixed.
+
+### Upgrade
+- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.41.2 — released 2026-12-05
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.41.2` for native AMD64 and ARM64. Kima Hub v1.41.2 fixes playing on a speaker, finding speakers when Kima is opened on its own domain, and player menus behind the side panel. No migrations.

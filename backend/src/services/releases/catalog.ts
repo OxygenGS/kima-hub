@@ -101,6 +101,60 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.42.0
+    {
+        "version": "1.42.0",
+        "title": "Kima Hub 1.42.0 \u2014 Cleaner and more reliable",
+        "summary": "Kima Connect makes way for casting to speakers and TVs, songs that moved on disk play again, and over a hundred bugs across the player, pages, Subsonic and the server are fixed.",
+        "date": "2026-12-05",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1420.casting",
+                "title": "Play on speakers and TVs",
+                "summary": "The Connect button is now a Cast button for speakers and TVs.",
+                "body": "Kima Connect, which moved playback between your own browsers and phones, has been removed. The button in the player now opens the speaker list straight away: pick a Chromecast speaker, soundbar or TV and Kima plays there. To continue on another device, just open Kima there and press play.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1420.moved",
+                "title": "Moved songs play again",
+                "summary": "Songs whose files were moved or renamed play again, with likes and playlists intact.",
+                "body": "When a file was moved or renamed, Kima indexed it again as a new song and kept the old entry as missing. Playlists, likes and play history kept pointing at the old entry, so those songs could not be played and the Library Doctor counted them as missing. Kima now connects such entries to the file at its new place, automatically at startup and after every scan. Songs that are really gone stay listed as missing.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1420.player",
+                "title": "A steadier player",
+                "summary": "Shuffle, the sleep timer, seeking and audiobook progress behave as expected.",
+                "body": "Shuffle keeps its order after a reload, the sleep timer also works when the full-screen player is closed, Next works with repeat-one, a click on the seek bar jumps once, and audiobook and podcast progress is saved when you switch to something else. A skip on another device no longer makes this device play the old song.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1420.apps",
+                "title": "Better with Subsonic apps",
+                "summary": "Apps such as Symfonium get the formats, bitrates, podcasts and search results they ask for.",
+                "body": "Podcast episodes play in Subsonic apps, the bitrate an app asks for is respected, search results scroll without jumps or duplicates, and playlist edits stay in step with what the app shows.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1420.fixes",
+                "title": "Many fixes everywhere",
+                "summary": "Sessions survive a server restart, pages translate fully and several permission gaps are closed.",
+                "body": "You stay signed in when the server restarts briefly, dragging in playlists lands where you drop, release dates no longer slip a day, and more texts are translated. On the server, permissions are checked more strictly, two people setting up Kima at the same time can no longer both become admin, and Discover downloads are handled more carefully.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.41.2
     {
         "version": "1.41.2",

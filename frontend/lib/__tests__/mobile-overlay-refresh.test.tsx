@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
     autoDj: false, soundLabel: null as string | null, playIndex: vi.fn(),
     transition: null as null | { mode: "crossfade" | "auto"; seconds: number; title: string },
 }));
-// Kima Connect has its own authenticated-player tests; transport tests stay presentation-only.
+// The Cast button has its own tests; transport tests stay presentation-only.
 vi.mock("@/components/player/CastButton", () => ({ CastButton: () => null }));
 vi.mock("@/hooks/usePlayerControls", () => ({ usePlayerControls: () => ({
     currentTrack: state.hasMedia && state.type === "track" ? { id: state.id } : null,

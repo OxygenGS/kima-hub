@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
     soundLabel: null as string | null, autoDj: false, transitionsReady: true, party: false,
     toggleAutoDj: vi.fn(), setPreset: vi.fn(), apply: vi.fn(),
 }));
-// Kima Connect has its own authenticated-player tests; transport tests stay presentation-only.
+// The Cast button has its own tests; transport tests stay presentation-only.
 vi.mock("@/components/player/CastButton", () => ({ CastButton: () => null }));
 vi.mock("@/hooks/usePlayerControls", () => ({ usePlayerControls: () => ({
     ...state, currentTrack: { id: "track-original" }, queue: [{ id: "track-original" }], currentIndex: 0,
