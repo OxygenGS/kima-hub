@@ -1,7 +1,6 @@
 /**
- * Phones open the full-screen player the first time the listener starts
- * something. A new item commits while it is still loading, so the switch waits
- * for playback to start instead of being missed.
+ * Starting media shows the mini player on phones too; the full-screen overlay
+ * opens only when the listener taps it.
  */
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -40,24 +39,15 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
-describe("auto overlay on phones", () => {
-    it("opens the overlay once the newly chosen item starts playing", () => {
-        render();
-        audio.currentTrack = { id: "a" }; // committed while loading
-        render();
-        expect(audio.setPlayerMode).not.toHaveBeenCalled();
-        audio.isPlaying = true;
-        render();
-        expect(audio.setPlayerMode).toHaveBeenCalledWith("overlay");
-    });
-
-    it("only switches once per mount", () => {
+describe("no automatic overlay on phones", () => {
+    it("keeps the mini player when the listener starts something", () => {
         render();
         audio.currentTrack = { id: "a" };
+        render();
         audio.isPlaying = true;
         render();
         audio.currentTrack = { id: "b" };
         render();
-        expect(audio.setPlayerMode).toHaveBeenCalledTimes(1);
+        expect(audio.setPlayerMode).not.toHaveBeenCalled();
     });
 });
