@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.40.0 — release preparation (unpublished)
+## OxygenGS fork v1.40.0 — released 2026-12-05
 
-Kima Hub v1.40.0 adds Chromecast casting and fixes the cast menu on phones and Subsonic playback stopping between songs. There are no database migrations. The stream-scoped ticket from `POST /api/auth/stream-ticket` is now also accepted on GET/HEAD `/api/library/cover-art`.
+Kima Hub v1.40.0 adds Chromecast casting and fixes the cast menu on phones and Subsonic playback stopping between songs. There are no database migrations. The stable image is `ghcr.io/oxygengs/kima-hub:v1.40.0` for native AMD64 and ARM64. The stream-scoped ticket from `POST /api/auth/stream-ticket` is now also accepted on GET/HEAD `/api/library/cover-art`.
 
 ### Casting
 - The Kima Connect menu can cast the queue, from the current song and position, to a Chromecast through Google's Cast Web Sender SDK (Default Media Receiver). Chrome and Chromium-based browsers on Android and desktop only. The SDK loads from `www.gstatic.com` only when the menu opens; the CSP `script-src` allows that host. Originals in formats every Chromecast decodes (MP3, FLAC, Ogg/Opus, WAV, AAC) are sent as they are, anything else as the 320 kbps MP3. The Chromecast fetches audio and covers with a stream-scoped ticket. Local playback pauses; the menu offers previous, play/pause, next and stop while casting.
@@ -15,6 +15,7 @@ Kima Hub v1.40.0 adds Chromecast casting and fixes the cast menu on phones and S
 
 ### Upgrade
 - Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47519726755), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47524239632) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47524261488) succeeded with 495 HIGH / 12 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes. HIGH is unchanged from v1.39.1; the two added CRITICAL findings are newly published advisories in Debian's `libmbedcrypto16` (`CVE-2026-115490`, `CVE-2026-116375`, no fix yet). Publication with that increase was explicitly approved by the maintainer.
 
 ## OxygenGS fork v1.39.1 — released 2026-12-04
 
