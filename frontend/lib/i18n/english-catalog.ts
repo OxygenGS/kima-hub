@@ -2729,4 +2729,13 @@ export const english = {
     "Loading preview": "Loading preview",
     "Stop preview": "Stop preview",
     "stop preview": "stop preview",
+    "Casting to": "Casting to",
+    "Casting did not start. Check that the Chromecast is on the same network.": "Casting did not start. Check that the Chromecast is on the same network.",
+    "Chromecast controls": "Chromecast controls",
+    "Stop casting": "Stop casting",
+    "Casting is not available in this browser.": "Casting is not available in this browser.",
+    "Cast to a Chromecast": "Cast to a Chromecast",
+    "Play a song first; podcasts and audiobooks cannot be cast yet.": "Play a song first; podcasts and audiobooks cannot be cast yet.",
+    "No Chromecast found yet. It must be on the same network as this device.": "No Chromecast found yet. It must be on the same network as this device.",
+    "Plays your queue on the Chromecast from the current song.": "Plays your queue on the Chromecast from the current song.",
 } as const;

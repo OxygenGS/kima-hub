@@ -475,6 +475,40 @@ describe('token purpose isolation', () => {
         expect(next).not.toHaveBeenCalled();
     });
 
+    describe('stream ticket on library cover art (Chromecast now-playing image)', () => {
+        const ticket = () => jwt.sign(
+            { userId: DB_USER.id, tokenVersion: DB_USER.tokenVersion, scope: 'stream' },
+            TEST_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        it.each(['/api/library/cover-art/abc123?size=500', '/api/library/cover-art?url=native%3Ax'])(
+            'accepts a GET of %s',
+            async (originalUrl) => {
+                const req = mockReq({ method: 'GET', path: '/cover-art/abc123', originalUrl, query: { token: ticket() } });
+                const next = mockNext();
+                await requireAuthOrToken(req, mockRes().res, next);
+                expect(next).toHaveBeenCalledTimes(1);
+            }
+        );
+
+        it('rejects it on cover-art writes and on neighbouring library routes', async () => {
+            for (const [method, originalUrl] of [
+                ['POST', '/api/library/cover-art/abc123'],
+                ['GET', '/api/library/cover-art-colors?url=x'],
+                ['GET', '/api/library/cover-art/abc/extra'],
+                ['GET', '/api/library/albums'],
+            ] as const) {
+                const req = mockReq({ method, path: '/x', originalUrl, query: { token: ticket() } });
+                const { res, status } = mockRes();
+                const next = mockNext();
+                await requireAuthOrToken(req, res, next);
+                expect(status).toHaveBeenCalledWith(401);
+                expect(next).not.toHaveBeenCalled();
+            }
+        });
+    });
+
     it('accepts the same stream ticket on an actual stream endpoint', async () => {
         const token = jwt.sign(
             { userId: DB_USER.id, tokenVersion: DB_USER.tokenVersion, scope: 'stream' },

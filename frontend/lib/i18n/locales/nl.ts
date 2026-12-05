@@ -2729,4 +2729,13 @@ export const dutch: Record<TranslationKey, string> = {
     "Loading preview": "Voorbeeld laden",
     "Stop preview": "Voorbeeld stoppen",
     "stop preview": "voorbeeld stoppen",
+    "Casting to": "Casten naar",
+    "Casting did not start. Check that the Chromecast is on the same network.": "Casten is niet gestart. Controleer of de Chromecast in hetzelfde netwerk zit.",
+    "Chromecast controls": "Chromecast-bediening",
+    "Stop casting": "Casten stoppen",
+    "Casting is not available in this browser.": "Casten is niet beschikbaar in deze browser.",
+    "Cast to a Chromecast": "Casten naar een Chromecast",
+    "Play a song first; podcasts and audiobooks cannot be cast yet.": "Speel eerst een nummer af; podcasts en luisterboeken kunnen nog niet gecast worden.",
+    "No Chromecast found yet. It must be on the same network as this device.": "Nog geen Chromecast gevonden. Die moet in hetzelfde netwerk zitten als dit apparaat.",
+    "Plays your queue on the Chromecast from the current song.": "Speelt je wachtrij af op de Chromecast vanaf het huidige nummer.",
 };
