@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     media: { hasMedia: true, title: "CI Original Song", subtitle: "CI Original Artist" },
 }));
 // Kima Connect has its own authenticated-player tests; transport tests stay presentation-only.
-vi.mock("@/components/player/ConnectButton", () => ({ ConnectButton: () => null }));
+vi.mock("@/components/player/CastButton", () => ({ CastButton: () => null }));
 // The dock's Studio row reads the Sound Lab session, queue and party query; covered in player-dock.test.tsx.
 vi.mock("@/components/player/usePlayerStudio", () => ({ usePlayerStudio: () => ({
     soundLabel: null, soundActive: false, autoDjActive: false, transitionsReady: false, toggleAutoDj: () => {},

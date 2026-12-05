@@ -159,25 +159,6 @@ export function useEventSource() {
                                 queryClient.invalidateQueries({ queryKey: ["playlist", data.playlistId] });
                             }
                             break;
-                        case "connect:command-wake":
-                            // SSE is a wake hint, never a player command. The
-                            // recipient bridge fetches the instruction from
-                            // Redis through its authenticated heartbeat.
-                            if (typeof data.deviceId === "string") {
-                                window.dispatchEvent(new CustomEvent("kima-connect-command-wake", {
-                                    detail: { deviceId: data.deviceId },
-                                }));
-                            }
-                            break;
-                        case "connect:handoff-wake":
-                            // Receipt was committed server-side; this is only a
-                            // per-device signal to check the existing handoff API.
-                            if (typeof data.deviceId === "string") {
-                                window.dispatchEvent(new CustomEvent("kima-connect-handoff-wake", {
-                                    detail: { deviceId: data.deviceId },
-                                }));
-                            }
-                            break;
                         case "party:request-accepted":
                             // A wake hint only: the party bridge claims the
                             // request through the API before queueing anything.

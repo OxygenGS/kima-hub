@@ -17,7 +17,7 @@ test.beforeAll(async () => {
     const mocked = new Set([
         "next/link", "@/hooks/usePlayerControls", "@/hooks/useMediaInfo", "@/hooks/useMediaQuery",
         "@/hooks/useLyricsToggle", "@/lib/i18n/language-context", "@/features/stats/PlayCountLine",
-        "@/components/ui/CachedImage", "@/components/lyrics/LyricsView", "./SleepTimer", "./SeekSlider", "./VibeToggleButton", "./ConnectButton",
+        "@/components/ui/CachedImage", "@/components/lyrics/LyricsView", "./SleepTimer", "./SeekSlider", "./VibeToggleButton", "./CastButton",
         // Studio state: the real usePlayerStudio/useSoundLab hooks run against a fake Sound Lab session, queue and party.
         "@/lib/audio-controller-context", "@/lib/audio-context", "@/lib/audio-controls-context", "@tanstack/react-query",
         "@/features/party/partyApi", "@/lib/api",

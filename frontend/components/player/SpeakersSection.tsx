@@ -19,8 +19,10 @@ export interface CastQueue {
  * Speakers and TVs with Google Cast (Chromecast built-in), driven by the Kima server. Choosing one hands the
  * queue to the server, which plays it on the speaker; this device then only controls it.
  */
-export function SpeakersSection({ open, getQueue, onCastStarted }: {
+export function SpeakersSection({ open, getQueue, onCastStarted, className }: {
     open: boolean;
+    /** Replaces the default top divider, for when the section is the whole menu. */
+    className?: string;
     /** The queue to cast from the current song, or null when there is nothing castable. */
     getQueue: () => CastQueue | null;
     onCastStarted: () => void;
@@ -102,7 +104,7 @@ export function SpeakersSection({ open, getQueue, onCastStarted }: {
     const activeId = status?.active ? status.device?.id : null;
 
     return (
-        <section aria-label={t("Speakers and TVs")} data-cast-section className="mt-4 border-t border-hairline pt-4">
+        <section aria-label={t("Speakers and TVs")} data-cast-section className={className ?? "mt-4 border-t border-hairline pt-4"}>
             <div className="flex items-center justify-between gap-2">
                 <h4 className="flex items-center gap-2 text-sm font-semibold"><Speaker size={15} aria-hidden="true" />{t("Speakers and TVs")}</h4>
                 <button type="button" onClick={() => void load(true)} disabled={searching}

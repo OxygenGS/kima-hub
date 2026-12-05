@@ -203,9 +203,9 @@ Use responsive desktop and mobile layouts, install Kima as a PWA through a compa
 <tr><td align="center"><sub>Home and mini player</sub></td><td align="center"><sub>Now Playing</sub></td><td align="center"><sub>Studio</sub></td></tr>
 </table>
 
-**Kima Connect** discovers active Kima browsers belonging to the same account. Use remote playback controls or offer a queue handoff; the receiving browser must explicitly choose **Play here**. Kima Connect is not synchronized multiroom audio or remote control of third-party OpenSubsonic clients.
+**Play on your speakers.** The cast menu plays your queue on Chromecast speakers and TVs from the Kima server; your phone or browser is the remote.
 
-[Kima Connect guide](docs/kima-connect.md) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
+[Casting to speakers and TVs](docs/install.md#casting-to-speakers-and-tvs) · [Mobile and TV](docs/using-kima.md#on-a-phone-or-a-tv)
 
 ## Features
 
@@ -216,7 +216,7 @@ Use responsive desktop and mobile layouts, install Kima as a PWA through a compa
 | **Playlists** | Private or public playlists, drag-to-reorder, share links, supported URL imports and M3U imports. |
 | **Discovery** | Flow, Continuous Flow, Music DNA, Discovery Radar, Album Spotlight, Vibe Map, Song Path, Blend and Mood Mixer. |
 | **Media** | Podcast subscriptions, optional Audiobookshelf playback, audiobook speed and progress synchronization. |
-| **Device continuity** | Kima Connect, browser-player discovery, remote controls and consent-based queue handoff. |
+| **Speakers and TVs** | Server-side casting to Google Cast speakers and TVs, found on the home network without setup, with play, pause, skip, seek and volume. |
 | **Downloads** | Per-account download history, optional Lidarr album requests, built-in Soulseek or external slskd, and import-status review. |
 | **Library maintenance** | Library Doctor, Library Guardian, Smart Download Inbox, missing artwork repair and reversible supported album associations. |
 | **Administration** | Separate accounts and roles, 2FA, client keys, branding, storage and enrichment controls, English/Dutch language selection. |
@@ -277,7 +277,7 @@ Use a versioned image, restrict unnecessary public exposure, keep the host and r
 | [Using Kima](docs/using-kima.md) | [Administration](docs/administration.md) |
 | [Integrations](docs/integrations.md) | [Library health and repairs](docs/library-doctor.md) |
 | [OpenSubsonic clients](docs/subsonic.md) | [Image security](docs/image-security.md) |
-| [Kima Connect](docs/kima-connect.md) | [Backup and rollback](docs/safe-aio-updates.md) |
+| [Speakers and TVs](docs/install.md#casting-to-speakers-and-tvs) | [Backup and rollback](docs/safe-aio-updates.md) |
 | [English and Dutch](docs/internationalization.md) | [Redis recovery](docs/redis-recovery.md) |
 | [User permissions](docs/user-permissions.md) | [Optional GPU acceleration](docs/gpu.md) |
 | [Branding](docs/instance-branding.md) | [Development](docs/development.md) |

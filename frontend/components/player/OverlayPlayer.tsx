@@ -22,7 +22,7 @@ import { SeekSlider } from "./SeekSlider";
 import { SleepTimer } from "./SleepTimer";
 import { AudiobookSpeedSelect } from "./AudiobookSpeedSelect";
 import { VibeToggleButton } from "./VibeToggleButton";
-import { ConnectButton } from "./ConnectButton";
+import { CastButton } from "./CastButton";
 import { PanelContent, PlayerTabs, PLAYER_PANEL_LABEL, type PlayerPanelTab } from "./PlayerStudioPanels";
 import { usePlayerStudio } from "./usePlayerStudio";
 import { usePlayerSwipe } from "./hooks/usePlayerSwipe";
@@ -157,7 +157,7 @@ export function OverlayPlayer() {
                 </button>
                 <div className={styles.context}><span>{typeLabel}</span><strong>{status}</strong></div>
                 <div className={styles.topActions}>
-                    {wide && <ConnectButton className={styles.control} placement="below" />}
+                    {wide && <CastButton className={styles.control} placement="below" />}
                     <Link href="/queue" prefetch={false} onClick={returnToPreviousMode}
                         className={styles.control} aria-label={t("Queue")} title={t("Queue")}>
                         <ListMusic size={22} aria-hidden="true" />
@@ -227,7 +227,7 @@ export function OverlayPlayer() {
                                 {!canSkip && repeatControl}
                                 <VibeToggleButton unavailable={!canSkip} className={styles.control}
                                     iconClassName="w-5 h-5" idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />
-                                {!wide && <ConnectButton className={styles.control} />}
+                                {!wide && <CastButton className={styles.control} />}
                             </div>
                             {!wide && (
                                 <div className={cn(styles.chips, !isTrack && styles.chipsSingle)} role="group" aria-label={t("Player panels")}>

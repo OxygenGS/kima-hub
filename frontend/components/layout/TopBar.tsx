@@ -14,7 +14,7 @@ import { useActivityPanelOpen } from "@/hooks/useActivityPanel";
 import { useIsRecent } from "@/hooks/useIsRecent";
 import { APP_VERSION } from "@/lib/version";
 import { openWhatsNew } from "@/components/whats-new/WhatsNewGate";
-import { ConnectButton } from "@/components/player/ConnectButton";
+import { CastButton } from "@/components/player/CastButton";
 import { IconButton } from "@/components/ui/IconButton";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
@@ -27,7 +27,7 @@ const scanEnded = (status?: string) => status === "completed" || status === "fai
  * language, library sync and the activity panel on the right). Settings and
  * sign-out live in the sidebar's account area.
  * Mobile/tablet: the fixed header with the drawer menu, search, the command
- * palette slot, Kima Connect and notifications.
+ * palette slot, the cast menu and notifications.
  */
 export function TopBar() {
     const pathname = usePathname();
@@ -223,7 +223,7 @@ export function TopBar() {
                     onClick={openPaletteOrSearch}
                     data-command-palette-trigger
                 />
-                <ConnectButton placement="below" className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]" />
+                <CastButton placement="below" className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]" />
                 <IconButton
                     label={t("Notifications")}
                     aria-expanded={isActivityPanelOpen}

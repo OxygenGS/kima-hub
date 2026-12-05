@@ -28,48 +28,6 @@ export interface CastStatus {
     error: string | null;
 }
 
-export interface ConnectDevice {
-    id: string;
-    name: string;
-    status: "idle" | "playing" | "paused";
-    trackTitle: string | null;
-    lastSeen: number;
-}
-
-export type ConnectCommandType = "pause" | "next" | "previous";
-
-export interface ConnectCommand {
-    id: string;
-    type: ConnectCommandType;
-    createdAt: number;
-}
-
-export type ConnectCommandOutcome = "handled" | "ignored";
-export type ConnectCommandStatus = "queued" | ConnectCommandOutcome | "expired";
-export interface ConnectCommandReceipt extends ConnectCommand {
-    deviceId: string;
-    status: ConnectCommandStatus;
-    reportedAt?: number;
-}
-
-export type ConnectHandoffStatus = "pending" | "started" | "declined" | "cancelled" | "observed";
-
-export interface ConnectHandoff {
-    id: string;
-    sourceDeviceId: string;
-    targetDeviceId: string;
-    sourceName: string;
-    trackTitle: string | null;
-    sourceTrackId: string;
-    trackIds: string[];
-    currentIndex: number;
-    positionSeconds: number;
-    createdAt: number;
-    expiresAt: number;
-    serverNow: number;
-    status: ConnectHandoffStatus;
-}
-
 export interface AlbumCoverRecoveryStatus {
     inProgress: boolean;
     total: number;
@@ -1832,12 +1790,7 @@ class ApiClient {
         );
     }
 
-    // Kima Connect - short-lived, account-scoped browser players (no external services).
-    /** A 4-hour ticket valid only for /stream and cover-art reads, for devices that fetch media themselves (Chromecast). */
-    async getStreamTicket(): Promise<{ ticket: string; expiresIn: number }> {
-        return this.request<{ ticket: string; expiresIn: number }>("/auth/stream-ticket", { method: "POST" });
-    }
-
+    // Casting to speakers and TVs through the Kima server.
     /** The address a speaker fetches audio from: this site's API origin (and base path). */
     castMediaBase(): string {
         const base = getApiBaseUrl() || "";
@@ -1876,85 +1829,6 @@ class ApiClient {
 
     async stopCast() {
         return this.request<CastStatus>("/cast/stop", { method: "POST" });
-    }
-
-    async getConnectDevices() {
-        return this.request<{ devices: ConnectDevice[] }>("/connect/devices");
-    }
-
-    async connectHeartbeat(device: {
-        id: string;
-        name: string;
-        status: "idle" | "playing" | "paused";
-        trackTitle: string | null;
-    }) {
-        // `handoffs` is absent from servers older than the folded heartbeat.
-        return this.request<{
-            command: ConnectCommand | null;
-            ttlSeconds: number;
-            handoffs?: { incoming: ConnectHandoff | null; outgoing: ConnectHandoff | null };
-        }>("/connect/heartbeat", {
-            method: "POST",
-            body: JSON.stringify(device),
-        });
-    }
-
-    async sendConnectCommand(deviceId: string, type: ConnectCommandType) {
-        return this.request<{ queued: true; commandId: string }>(
-            "/connect/devices/" + encodeURIComponent(deviceId) + "/command",
-            { method: "POST", body: JSON.stringify({ type }) },
-        );
-    }
-
-    /** These receipts describe the target browser's handler, not guaranteed audible playback. */
-    async getConnectCommandReceipt(commandId: string) {
-        return this.request<{ command: ConnectCommandReceipt }>(
-            "/connect/commands/" + encodeURIComponent(commandId),
-            { silent404: true },
-        );
-    }
-
-    async acknowledgeConnectCommand(commandId: string, deviceId: string, outcome: ConnectCommandOutcome) {
-        return this.request<{ command: ConnectCommandReceipt }>(
-            "/connect/commands/" + encodeURIComponent(commandId) + "/ack",
-            { method: "POST", body: JSON.stringify({ deviceId, outcome }), silent404: true },
-        );
-    }
-
-    // Explicit, receiver-confirmed playback transfer. The source keeps playing until
-    // the target reports actual playback and the source bridge sees that receipt.
-    async offerConnectHandoff(offer: {
-        sourceDeviceId: string;
-        targetDeviceId: string;
-        trackIds: string[];
-        currentIndex: number;
-        positionSeconds: number;
-    }) {
-        return this.request<{ id: string; expiresAt: number }>("/connect/handoffs", {
-            method: "POST",
-            body: JSON.stringify(offer),
-        });
-    }
-
-    async getIncomingConnectHandoff(deviceId: string) {
-        return this.request<{ handoff: ConnectHandoff | null }>(
-            "/connect/handoffs/incoming/" + encodeURIComponent(deviceId),
-        );
-    }
-
-    async getOutgoingConnectHandoff(deviceId: string) {
-        return this.request<{ handoff: ConnectHandoff | null }>(
-            "/connect/handoffs/outgoing/" + encodeURIComponent(deviceId),
-        );
-    }
-
-    async updateConnectHandoff(
-        handoffId: string, deviceId: string, action: "started" | "declined" | "cancelled" | "observed",
-    ) {
-        return this.request<{ status: ConnectHandoffStatus }>(
-            "/connect/handoffs/" + encodeURIComponent(handoffId) + "/" + action,
-            { method: "POST", body: JSON.stringify({ deviceId }) },
-        );
     }
 
     // Playback State (cross-device sync)

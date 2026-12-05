@@ -21,7 +21,7 @@ import { KeyboardShortcutsTooltip } from "./KeyboardShortcutsTooltip";
 import { SeekSlider } from "./SeekSlider";
 import { SleepTimer } from "./SleepTimer";
 import { VibeToggleButton } from "./VibeToggleButton";
-import { ConnectButton } from "./ConnectButton";
+import { CastButton } from "./CastButton";
 import { PlayerCover } from "./PlayerCover";
 import { AudiobookSpeedSelect } from "./AudiobookSpeedSelect";
 import { SoundQuickControls } from "./PlayerStudioPanels";
@@ -91,7 +91,7 @@ function SoundLabButton({ activeLabel }: { activeLabel: string | null }) {
     );
 }
 
-/** The dock's Studio row: Sound Lab, Auto DJ, Party mode, Queue and Kima Connect devices. */
+/** The dock's Studio row: Sound Lab, Auto DJ, Party mode, Queue and the cast menu. */
 function StudioQuickButtons() {
     const { t } = useLanguage();
     const { soundLabel, autoDjActive, transitionsReady, toggleAutoDj, partyActive } = usePlayerStudio();
@@ -111,7 +111,7 @@ function StudioQuickButtons() {
             <Link href="/queue" prefetch={false} className={styles.button} aria-label={t("Queue")} title={t("Queue")}>
                 <ListMusic size={18} aria-hidden="true" />
             </Link>
-            <ConnectButton className={styles.button} />
+            <CastButton className={styles.button} />
         </div>
     );
 }

@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
     transition: null as null | { mode: "crossfade" | "auto"; seconds: number; title: string },
 }));
 // Kima Connect has its own authenticated-player tests; transport tests stay presentation-only.
-vi.mock("@/components/player/ConnectButton", () => ({ ConnectButton: () => null }));
+vi.mock("@/components/player/CastButton", () => ({ CastButton: () => null }));
 vi.mock("@/hooks/usePlayerControls", () => ({ usePlayerControls: () => ({
     currentTrack: state.hasMedia && state.type === "track" ? { id: state.id } : null,
     currentPodcast: state.hasMedia && state.type === "podcast" ? { id: state.id } : null,
