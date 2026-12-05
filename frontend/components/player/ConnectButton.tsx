@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRightLeft, Cast, Loader2, Pause, Play, RefreshCw, SkipBack, SkipForward, Square, Tv, X } from "lucide-react";
+import { ArrowRightLeft, Cast, Loader2, Pause, RefreshCw, SkipBack, SkipForward, X } from "lucide-react";
 import { api, type ConnectDevice, type ConnectCommandType, type ConnectCommandStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -10,16 +10,15 @@ import { useAudioState } from "@/lib/audio-state-context";
 import { useAudioPlayback } from "@/lib/audio-playback-context";
 import { useAudioController } from "@/lib/audio-controller-context";
 import { cn } from "@/lib/cn";
-import {
-    castFormat, castPlayOrPause, castQueue, castSkip, isCastCapableBrowser, stopCasting, useCast,
-} from "@/lib/google-cast";
+import { useServerCast } from "@/lib/server-cast";
+import { SpeakersSection, type CastQueue } from "./SpeakersSection";
 
-/** The Chromecast gets at most this many tracks from the current one onwards. */
-const CAST_QUEUE_LIMIT = 100;
+/** A speaker gets at most this many tracks from the current one onwards. */
+const CAST_QUEUE_LIMIT = 1000;
 
 /**
- * Kima Connect: remote control and handoff between the account's own Kima players, plus casting to a
- * Chromecast in Chrome. On phones the panel is a bottom sheet across the screen; from the desktop dock it
+ * Kima Connect: remote control and handoff between the account's own Kima players, plus casting to Google
+ * Cast speakers and TVs through the Kima server. On phones the panel is a bottom sheet across the screen; from the desktop dock it
  * opens above the button.
  */
 export function ConnectButton({ className = "", placement = "above" }: { className?: string; placement?: "above" | "below" }) {
@@ -29,8 +28,7 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
     const playback = useAudioPlayback();
     const controller = useAudioController();
     const [open, setOpen] = useState(false);
-    const cast = useCast(open);
-    const [castBusy, setCastBusy] = useState(false);
+    const serverCast = useServerCast(true);
     const [devices, setDevices] = useState<ConnectDevice[]>([]);
     const [devicesOwnerId, setDevicesOwnerId] = useState<string | null>(null);
     const [ownId, setOwnId] = useState<string | null>(null);
@@ -202,32 +200,11 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
         }
     };
 
-    const canCast = audio.playbackType === "track" && audio.queue.length > 0 &&
-        audio.currentIndex >= 0 && audio.currentIndex < audio.queue.length;
-
-    const startCast = async () => {
-        if (!canCast) return;
-        setCastBusy(true);
-        setMessage(null);
-        try {
-            const { ticket } = await api.getStreamTicket();
-            const tracks = audio.queue.slice(audio.currentIndex, audio.currentIndex + CAST_QUEUE_LIMIT).map(track => {
-                const format = castFormat(track.filePath);
-                const urls = api.castUrls(ticket, track.id, format.quality, track.album?.coverArt);
-                return {
-                    url: urls.stream, contentType: format.contentType, imageUrl: urls.image,
-                    title: track.displayTitle ?? track.title, artist: track.artist?.name ?? "", album: track.album?.title ?? "",
-                };
-            });
-            const position = playback.isPlaying || playback.getCurrentTime() > 0 ? playback.getCurrentTime() : 0;
-            const device = await castQueue(tracks, 0, position);
-            controller?.pause();
-            setMessage(`${t("Casting to")} ${device}`);
-        } catch {
-            setMessage(t("Casting did not start. Check that the Chromecast is on the same network."));
-        } finally {
-            setCastBusy(false);
-        }
+    /** The queue from the current song on, for a speaker; null for podcasts, audiobooks or an empty queue. */
+    const getCastQueue = (): CastQueue | null => {
+        if (audio.playbackType !== "track" || audio.currentIndex < 0 || audio.currentIndex >= audio.queue.length) return null;
+        const trackIds = audio.queue.slice(audio.currentIndex, audio.currentIndex + CAST_QUEUE_LIMIT).map((track) => track.id);
+        return { trackIds, startIndex: 0, position: playback.getCurrentTime() };
     };
 
     return (
@@ -240,7 +217,7 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                 aria-expanded={open}
                 onClick={() => setOpen(v => !v)}
             >
-                <Cast size={18} aria-hidden="true" />
+                <Cast size={18} aria-hidden="true" className={serverCast?.active ? "text-brand-fg" : undefined} data-casting={serverCast?.active ? "" : undefined} />
             </button>
             {open && userId && (
                 <div
@@ -363,49 +340,7 @@ export function ConnectButton({ className = "", placement = "above" }: { classNa
                                     : t("Not confirmed within 20 seconds; device may be offline or command replaced.")}
                         </p>
                     )}
-                    {isCastCapableBrowser() && (
-                        <section aria-label="Chromecast" data-cast-section className="mt-4 border-t border-hairline pt-4">
-                            <h4 className="flex items-center gap-2 text-sm font-semibold"><Tv size={15} aria-hidden="true" />Chromecast</h4>
-                            {cast.status === "connected" ? (
-                                <div className="mt-2 rounded-tile border border-hairline bg-surface-1 p-3">
-                                    <p className="text-xs text-brand-fg">{t("Casting to")} {cast.deviceName}</p>
-                                    {cast.title && <p className="mt-1 truncate text-sm font-medium" title={cast.title}>{cast.title}</p>}
-                                    <div className="mt-3 flex gap-2" aria-label={t("Chromecast controls")}>
-                                        <button type="button" onClick={() => castSkip("previous")} aria-label={t("Previous track")} title={t("Previous track")}
-                                            className="flex flex-1 items-center justify-center rounded-control border border-hairline py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                                            <SkipBack size={16} aria-hidden="true" /></button>
-                                        <button type="button" onClick={castPlayOrPause} aria-label={t(cast.paused ? "Play" : "Pause")} title={t(cast.paused ? "Play" : "Pause")}
-                                            className="flex flex-1 items-center justify-center rounded-control border border-hairline py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                                            {cast.paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>
-                                        <button type="button" onClick={() => castSkip("next")} aria-label={t("Next track")} title={t("Next track")}
-                                            className="flex flex-1 items-center justify-center rounded-control border border-hairline py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                                            <SkipForward size={16} aria-hidden="true" /></button>
-                                    </div>
-                                    <button type="button" onClick={stopCasting}
-                                        className="mt-2 flex w-full items-center justify-center gap-2 rounded-control border border-hairline px-3 py-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                                        <Square size={13} aria-hidden="true" />{t("Stop casting")}</button>
-                                </div>
-                            ) : cast.status === "unsupported" ? (
-                                <p className="mt-2 text-xs text-[var(--text-secondary)]">{t("Casting is not available in this browser.")}</p>
-                            ) : (
-                                <>
-                                    <button type="button" onClick={() => { void startCast(); }}
-                                        disabled={!canCast || castBusy || cast.status === "loading" || cast.status === "connecting"}
-                                        className="mt-2 flex w-full items-center justify-center gap-2 rounded-control bg-brand-tint px-3 py-2.5 text-sm font-semibold text-brand-fg hover:brightness-110 disabled:opacity-40">
-                                        {castBusy || cast.status === "loading" || cast.status === "connecting"
-                                            ? <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-                                            : <Cast size={15} aria-hidden="true" />}
-                                        {t("Cast to a Chromecast")}
-                                    </button>
-                                    <p className="mt-2 text-[11px] text-[var(--text-muted)]">
-                                        {!canCast ? t("Play a song first; podcasts and audiobooks cannot be cast yet.")
-                                            : cast.status === "no-devices" ? t("No Chromecast found yet. It must be on the same network as this device.")
-                                            : t("Plays your queue on the Chromecast from the current song.")}
-                                    </p>
-                                </>
-                            )}
-                        </section>
-                    )}
+                    <SpeakersSection open={open} getQueue={getCastQueue} onCastStarted={() => controller?.pause()} />
                     {message && <p role="status" className="mt-3 text-xs text-[var(--text-secondary)]">{message}</p>}
                     <p className="mt-3 text-[11px] text-[var(--text-muted)]">
                         {t("Your account's devices only. Transfer requires confirmation on the receiving device.")}

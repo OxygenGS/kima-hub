@@ -1,0 +1,413 @@
+import path from "path";
+import { prisma } from "../../utils/db";
+import { logger } from "../../utils/logger";
+import { generateStreamTicket } from "../../middleware/auth";
+import { effectiveAlbumCover } from "../../utils/effectiveArtwork";
+import { overrideOr } from "../../utils/metadataOverrides";
+import { CastConnection } from "./castConnection";
+import { DEFAULT_MEDIA_RECEIVER, NS } from "./castProtocol";
+import type { CastDevice } from "./castDevices";
+
+/**
+ * Server-side casting, the way Spotify Connect works: Kima's server holds the connection to the speaker
+ * and plays the queue on it, and phones and browsers are only remote controls. Playback carries on when the
+ * phone sleeps or leaves, and works from any browser, including iPhones.
+ *
+ * The speaker gets the queue in windows of WINDOW tracks with stream tickets minted for that window; the next
+ * window is appended while the last few tracks of the current one play, so long queues never outlive a ticket.
+ */
+
+const WINDOW = 25;
+const APPEND_WHEN_LEFT = 3;
+/** Seconds into a track after which "previous" restarts the track instead of going back. */
+const RESTART_THRESHOLD_SECONDS = 3;
+const MAX_QUEUE = 1000;
+
+/** Original files in a format every Cast device decodes go as they are; anything else as the 320 kbps MP3. */
+const CAST_SAFE: Record<string, string> = {
+    ".mp3": "audio/mpeg", ".flac": "audio/flac", ".ogg": "audio/ogg", ".oga": "audio/ogg",
+    ".opus": "audio/ogg", ".wav": "audio/wav", ".aac": "audio/aac",
+};
+
+export function castFormatForPath(filePath: string): { quality: "original" | "high"; contentType: string } {
+    const type = CAST_SAFE[path.extname(filePath).toLowerCase()];
+    return type ? { quality: "original", contentType: type } : { quality: "high", contentType: "audio/mpeg" };
+}
+
+/** The address the speaker fetches audio from: the origin the person uses Kima on, http(s) only, no credentials. */
+export function normalizeMediaBase(value: unknown): string {
+    if (typeof value !== "string" || value.length > 300) throw new Error("A media address is required");
+    let url: URL;
+    try {
+        url = new URL(value);
+    } catch {
+        throw new Error("Invalid media address");
+    }
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password || url.search || url.hash) {
+        throw new Error("Invalid media address");
+    }
+    return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+}
+
+interface QueueTrack {
+    trackId: string;
+    filePath: string;
+    title: string;
+    artist: string;
+    album: string;
+    cover: string | null;
+    duration: number;
+}
+
+export type CastPlayerState = "CONNECTING" | "BUFFERING" | "PLAYING" | "PAUSED" | "IDLE" | "ENDED";
+
+export interface CastStatus {
+    active: boolean;
+    device: { id: string; name: string } | null;
+    state: CastPlayerState;
+    index: number;
+    queueLength: number;
+    track: { id: string; title: string; artist: string; album: string; duration: number; coverUrl: string | null } | null;
+    position: number;
+    volume: number | null;
+    muted: boolean;
+    error: string | null;
+}
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+class CastSession {
+    conn: CastConnection;
+    transportId: string | null = null;
+    appSessionId: string | null = null;
+    mediaSessionId: number | null = null;
+    state: CastPlayerState = "CONNECTING";
+    index: number;
+    /** Tracks [windowStart, loadedUntil) are on the speaker. */
+    windowStart: number;
+    loadedUntil: number;
+    position = 0;
+    positionAt = Date.now();
+    volume: number | null = null;
+    muted = false;
+    error: string | null = null;
+    private appending = false;
+    /** The first LOAD has been answered; until then the speaker's window is not known. */
+    private loaded = false;
+
+    constructor(
+        readonly userId: string,
+        readonly device: CastDevice,
+        readonly tracks: QueueTrack[],
+        startIndex: number,
+        readonly mediaBase: string,
+        private readonly onEnd: (session: CastSession) => void,
+    ) {
+        this.conn = new CastConnection(device.host, device.port);
+        this.index = startIndex;
+        this.windowStart = startIndex;
+        this.loadedUntil = startIndex;
+    }
+
+    async start(startSeconds: number) {
+        this.conn.on("message", (namespace: string, sourceId: string, data: Json) => this.onMessage(namespace, sourceId, data));
+        this.conn.on("close", (reason: string) => {
+            if (this.state !== "ENDED") logger.info(`[Cast] Connection to ${this.device.name} closed: ${reason}`);
+            this.finish(null);
+        });
+        await this.conn.connect();
+        const launched = await this.conn.platformRequest({ type: "LAUNCH", appId: DEFAULT_MEDIA_RECEIVER });
+        this.readReceiverStatus(launched);
+        if (!this.transportId) throw new Error("The speaker did not start the media player");
+        this.conn.connectTo(this.transportId);
+        const items = await this.buildItems(this.index, Math.min(this.tracks.length, this.index + WINDOW));
+        this.loadedUntil = this.index + items.length;
+        const loaded = await this.conn.request(NS.media, this.transportId, {
+            type: "LOAD",
+            media: items[0].media,
+            autoplay: true,
+            currentTime: Math.max(0, startSeconds),
+            queueData: { items, startIndex: 0, repeatMode: "REPEAT_OFF" },
+        });
+        this.loaded = true;
+        this.readMediaStatus(loaded);
+    }
+
+    private async ticket(): Promise<string> {
+        const user = await prisma.user.findUnique({ where: { id: this.userId }, select: { id: true, tokenVersion: true } });
+        if (!user) throw new Error("User not found");
+        return generateStreamTicket(user);
+    }
+
+    private async buildItems(from: number, to: number) {
+        const token = await this.ticket();
+        return this.tracks.slice(from, to).map((track, offset) => {
+            const format = castFormatForPath(track.filePath);
+            const contentUrl = `${this.mediaBase}/api/library/tracks/${encodeURIComponent(track.trackId)}/stream?${new URLSearchParams({ quality: format.quality, token })}`;
+            const images = track.cover ? [{ url: this.coverUrl(track.cover, token) }] : [];
+            return {
+                autoplay: true,
+                preloadTime: 10,
+                media: {
+                    contentId: contentUrl,
+                    contentUrl,
+                    contentType: format.contentType,
+                    streamType: "BUFFERED",
+                    duration: track.duration || undefined,
+                    metadata: { metadataType: 3, title: track.title, artist: track.artist, albumName: track.album, images },
+                    customData: { kimaIndex: from + offset, trackId: track.trackId },
+                },
+            };
+        });
+    }
+
+    private coverUrl(cover: string, token: string): string {
+        if (/^(https?:\/\/|native:)/.test(cover)) {
+            return `${this.mediaBase}/api/library/cover-art?${new URLSearchParams({ url: cover, size: "500", token })}`;
+        }
+        return `${this.mediaBase}/api/library/cover-art/${encodeURIComponent(cover)}?${new URLSearchParams({ size: "500", token })}`;
+    }
+
+    private onMessage(namespace: string, sourceId: string, data: Json) {
+        if (namespace === NS.receiver && data.type === "RECEIVER_STATUS") {
+            this.readReceiverStatus(data);
+        } else if (namespace === NS.media && data.type === "MEDIA_STATUS") {
+            this.readMediaStatus(data);
+        } else if (namespace === NS.connection && data.type === "CLOSE" && sourceId === this.transportId) {
+            this.finish("The speaker closed the player");
+        }
+    }
+
+    private readReceiverStatus(data: Json) {
+        const status = data.status as Json | undefined;
+        if (!status) return;
+        if (status.volume) {
+            if (typeof status.volume.level === "number") this.volume = status.volume.level;
+            this.muted = !!status.volume.muted;
+        }
+        const apps: Json[] = Array.isArray(status.applications) ? status.applications : [];
+        const mine = apps.find((app) => app.appId === DEFAULT_MEDIA_RECEIVER);
+        if (mine) {
+            if (this.appSessionId && mine.sessionId !== this.appSessionId) {
+                // The same player app was started again by someone else.
+                this.finish("Another device started casting to this speaker");
+                return;
+            }
+            this.appSessionId = mine.sessionId;
+            this.transportId = mine.transportId;
+        } else if (this.appSessionId) {
+            this.finish("Casting was stopped on the speaker");
+        }
+    }
+
+    private readMediaStatus(data: Json) {
+        const list: Json[] = Array.isArray(data.status) ? data.status : [];
+        const status = list[0];
+        if (!status) return;
+        if (typeof status.mediaSessionId === "number") this.mediaSessionId = status.mediaSessionId;
+        const custom = status.media?.customData ??
+            (Array.isArray(status.items) ? status.items.find((i: Json) => i.itemId === status.currentItemId)?.media?.customData : undefined);
+        if (custom && Number.isInteger(custom.kimaIndex)) this.index = custom.kimaIndex;
+        if (typeof status.currentTime === "number") {
+            this.position = status.currentTime;
+            this.positionAt = Date.now();
+        }
+        if (status.volume && typeof status.volume.level === "number") {
+            this.volume = status.volume.level;
+            this.muted = !!status.volume.muted;
+        }
+        switch (status.playerState) {
+            case "PLAYING": this.state = "PLAYING"; break;
+            case "PAUSED": this.state = "PAUSED"; break;
+            case "BUFFERING": case "LOADING": this.state = "BUFFERING"; break;
+            case "IDLE":
+                if (status.idleReason === "ERROR") this.error = "The speaker could not play this song";
+                if (status.idleReason === "FINISHED" && this.index >= this.tracks.length - 1) this.state = "IDLE";
+                else if (status.idleReason) this.state = "IDLE";
+                break;
+        }
+        if (this.loadedUntil - this.index <= APPEND_WHEN_LEFT && this.loadedUntil < this.tracks.length) void this.appendWindow();
+    }
+
+    private async appendWindow() {
+        if (!this.loaded || this.appending || !this.transportId || this.mediaSessionId === null) return;
+        this.appending = true;
+        try {
+            const from = this.loadedUntil;
+            const to = Math.min(this.tracks.length, from + WINDOW);
+            const items = await this.buildItems(from, to);
+            await this.conn.request(NS.media, this.transportId, { type: "QUEUE_INSERT", mediaSessionId: this.mediaSessionId, items });
+            this.loadedUntil = to;
+        } catch (err) {
+            logger.warn(`[Cast] Could not add the next songs on ${this.device.name}: ${(err as Error).message}`);
+        } finally {
+            this.appending = false;
+        }
+    }
+
+    private mediaCommand(data: Json) {
+        if (!this.transportId || this.mediaSessionId === null) throw new Error("Nothing is playing on the speaker");
+        return this.conn.request(NS.media, this.transportId, { ...data, mediaSessionId: this.mediaSessionId })
+            .then((reply) => this.readMediaStatus(reply));
+    }
+
+    currentPosition() {
+        return this.state === "PLAYING" ? this.position + (Date.now() - this.positionAt) / 1000 : this.position;
+    }
+
+    async control(action: string, value?: number) {
+        switch (action) {
+            case "play": return this.mediaCommand({ type: "PLAY" });
+            case "pause": return this.mediaCommand({ type: "PAUSE" });
+            case "next":
+                if (this.index + 1 >= this.loadedUntil) await this.appendWindow();
+                return this.mediaCommand({ type: "QUEUE_UPDATE", jump: 1 });
+            case "previous":
+                if (this.currentPosition() > RESTART_THRESHOLD_SECONDS || this.index <= this.windowStart) {
+                    return this.mediaCommand({ type: "SEEK", currentTime: 0 });
+                }
+                return this.mediaCommand({ type: "QUEUE_UPDATE", jump: -1 });
+            case "seek":
+                if (typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new Error("Invalid position");
+                return this.mediaCommand({ type: "SEEK", currentTime: value });
+            case "volume":
+                if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("Invalid volume");
+                await this.conn.platformRequest({ type: "SET_VOLUME", volume: { level: Math.min(1, Math.max(0, value)) } });
+                this.volume = Math.min(1, Math.max(0, value));
+                return;
+            default:
+                throw new Error("Unknown action");
+        }
+    }
+
+    async stop() {
+        try {
+            if (this.appSessionId) await this.conn.platformRequest({ type: "STOP", sessionId: this.appSessionId });
+        } catch {
+            /* the speaker may already be gone */
+        }
+        this.finish(null);
+    }
+
+    finish(error: string | null) {
+        if (this.state === "ENDED") return;
+        if (error) this.error = error;
+        this.state = "ENDED";
+        this.conn.close("session ended");
+        this.onEnd(this);
+    }
+
+    view(): CastStatus {
+        const track = this.tracks[this.index] ?? null;
+        return {
+            active: this.state !== "ENDED",
+            device: { id: this.device.id, name: this.device.name },
+            state: this.state,
+            index: this.index,
+            queueLength: this.tracks.length,
+            track: track && {
+                id: track.trackId, title: track.title, artist: track.artist, album: track.album,
+                duration: track.duration, coverUrl: track.cover,
+            },
+            position: Math.round(this.currentPosition() * 10) / 10,
+            volume: this.volume,
+            muted: this.muted,
+            error: this.error,
+        };
+    }
+}
+
+const sessions = new Map<string, CastSession>();
+/** Why the last session of a user ended, shown once to that user. */
+const lastErrors = new Map<string, string>();
+
+async function loadQueue(trackIds: string[]): Promise<QueueTrack[]> {
+    const rows = await prisma.track.findMany({
+        where: { id: { in: trackIds }, corrupt: false, missingSince: null },
+        select: {
+            id: true, title: true, displayTitle: true, filePath: true, duration: true,
+            album: { select: { title: true, displayTitle: true, coverUrl: true, userCoverUrl: true,
+                artist: { select: { name: true, displayName: true } } } },
+        },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return trackIds.flatMap((id) => {
+        const row = byId.get(id);
+        if (!row) return [];
+        return [{
+            trackId: row.id,
+            filePath: row.filePath,
+            title: overrideOr(row.displayTitle, row.title),
+            artist: overrideOr(row.album.artist.displayName, row.album.artist.name),
+            album: overrideOr(row.album.displayTitle, row.album.title),
+            cover: effectiveAlbumCover(row.album),
+            duration: row.duration,
+        }];
+    });
+}
+
+export async function startCast(options: {
+    userId: string;
+    device: CastDevice;
+    trackIds: string[];
+    startIndex: number;
+    startSeconds: number;
+    mediaBase: string;
+}): Promise<CastStatus> {
+    const requested = options.trackIds.slice(0, MAX_QUEUE);
+    const start = Math.min(Math.max(0, Math.floor(options.startIndex) || 0), Math.max(0, requested.length - 1));
+    const startId = requested[start];
+    const tracks = await loadQueue(requested);
+    const index = Math.max(0, tracks.findIndex((t) => t.trackId === startId));
+    if (tracks.length === 0) throw new Error("None of these songs can be cast");
+
+    // One session per person, and one per speaker: a new cast replaces both.
+    sessions.get(options.userId)?.finish(null);
+    for (const other of sessions.values()) {
+        if (other.device.host === options.device.host) other.finish("Another person started casting to this speaker");
+    }
+    lastErrors.delete(options.userId);
+
+    const session = new CastSession(options.userId, options.device, tracks, index, options.mediaBase, (ended) => {
+        if (sessions.get(ended.userId) === ended) sessions.delete(ended.userId);
+        if (ended.error) lastErrors.set(ended.userId, ended.error);
+    });
+    sessions.set(options.userId, session);
+    try {
+        await session.start(index === start ? options.startSeconds : 0);
+    } catch (err) {
+        session.finish(null);
+        lastErrors.delete(options.userId);
+        throw err;
+    }
+    return session.view();
+}
+
+export function castStatus(userId: string): CastStatus {
+    const session = sessions.get(userId);
+    if (session) return session.view();
+    return {
+        active: false, device: null, state: "ENDED", index: 0, queueLength: 0, track: null,
+        position: 0, volume: null, muted: false, error: lastErrors.get(userId) ?? null,
+    };
+}
+
+export async function controlCast(userId: string, action: string, value?: number): Promise<CastStatus> {
+    const session = sessions.get(userId);
+    if (!session) throw new Error("Nothing is being cast");
+    await session.control(action, value);
+    return session.view();
+}
+
+export async function stopCast(userId: string): Promise<void> {
+    lastErrors.delete(userId);
+    await sessions.get(userId)?.stop();
+    lastErrors.delete(userId);
+}
+
+/** For tests and shutdown. */
+export function endAllCastSessions() {
+    for (const session of Array.from(sessions.values())) session.finish(null);
+    sessions.clear();
+    lastErrors.clear();
+}

@@ -3,6 +3,31 @@ import type { SmartPlaylistPreview, SmartRules } from "@/features/playlist/smart
 import type { ArtworkCandidate, ArtworkCrop, ArtworkKind, ArtworkSaved, ArtworkSource } from "@/features/artwork/types";
 import { backendUrl } from "@/lib/backend-url";
 
+/** A Google Cast speaker or TV the Kima server can play on. */
+export interface CastDevice {
+    id: string;
+    name: string;
+    host: string;
+    port: number;
+    source: "added" | "found";
+    model: string | null;
+}
+
+export type CastAction = "play" | "pause" | "next" | "previous" | "seek" | "volume";
+
+export interface CastStatus {
+    active: boolean;
+    device: { id: string; name: string } | null;
+    state: "CONNECTING" | "BUFFERING" | "PLAYING" | "PAUSED" | "IDLE" | "ENDED";
+    index: number;
+    queueLength: number;
+    track: { id: string; title: string; artist: string; album: string; duration: number; coverUrl: string | null } | null;
+    position: number;
+    volume: number | null;
+    muted: boolean;
+    error: string | null;
+}
+
 export interface ConnectDevice {
     id: string;
     name: string;
@@ -1813,19 +1838,38 @@ class ApiClient {
         return this.request<{ ticket: string; expiresIn: number }>("/auth/stream-ticket", { method: "POST" });
     }
 
-    /** Absolute URLs a Chromecast can fetch on its own: the base of this origin plus the stream ticket. */
-    castUrls(ticket: string, trackId: string, quality: "original" | "high", coverId?: string | null) {
+    /** The address a speaker fetches audio from: this site's API origin (and base path). */
+    castMediaBase(): string {
         const base = getApiBaseUrl() || "";
-        const origin = /^https?:\/\//.test(base) ? base : `${window.location.origin}${base}`;
-        const stream = `${origin}/api/library/tracks/${encodeURIComponent(trackId)}/stream?${new URLSearchParams({ quality, token: ticket })}`;
-        let image: string | null = null;
-        if (coverId && !coverId.startsWith("/")) {
-            const params = new URLSearchParams({ size: "500", token: ticket });
-            image = /^(https?:\/\/|native:)/.test(coverId)
-                ? `${origin}/api/library/cover-art?${new URLSearchParams({ url: coverId, size: "500", token: ticket })}`
-                : `${origin}/api/library/cover-art/${encodeURIComponent(coverId)}?${params}`;
-        }
-        return { stream, image };
+        return /^https?:\/\//.test(base) ? base.replace(/\/+$/, "") : `${window.location.origin}${base}`.replace(/\/+$/, "");
+    }
+
+    async getCastDevices(refresh = false) {
+        return this.request<{ devices: CastDevice[] }>(`/cast/devices${refresh ? "?refresh=1" : ""}`);
+    }
+
+    async addCastDevice(host: string, name?: string) {
+        return this.request<{ device: CastDevice }>("/cast/devices", { method: "POST", body: JSON.stringify({ host, ...(name ? { name } : {}) }) });
+    }
+
+    async removeCastDevice(id: string) {
+        return this.request<void>(`/cast/devices/${encodeURIComponent(id)}`, { method: "DELETE" });
+    }
+
+    async getCastStatus() {
+        return this.request<CastStatus>("/cast/status");
+    }
+
+    async startCast(body: { deviceId: string; trackIds: string[]; startIndex: number; position: number; mediaBase: string }) {
+        return this.request<CastStatus>("/cast/play", { method: "POST", body: JSON.stringify(body) });
+    }
+
+    async controlCast(action: CastAction, value?: number) {
+        return this.request<CastStatus>("/cast/control", { method: "POST", body: JSON.stringify(value === undefined ? { action } : { action, value }) });
+    }
+
+    async stopCast() {
+        return this.request<CastStatus>("/cast/stop", { method: "POST" });
     }
 
     async getConnectDevices() {

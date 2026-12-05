@@ -35,6 +35,8 @@ services:
     environment:
       - TZ=${TZ:-UTC}
       - SESSION_SECRET=${SESSION_SECRET:-}
+      # Optional: the address Chromecast speakers fetch music from (see docs/install.md, Casting)
+      - CAST_MEDIA_URL=${CAST_MEDIA_URL:-}
       # Lidarr webhook callback URL - how Lidarr reaches Kima when downloads complete
       # Default uses host.docker.internal which works on most setups with extra_hosts below
       # Override if using custom Docker networks: e.g., http://YOUR_KIMA_SERVER_IP:3030
