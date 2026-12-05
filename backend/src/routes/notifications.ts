@@ -66,6 +66,19 @@ const clientNotificationSchema = z.object({
 const CLIENT_ROWS_PER_USER = 50;
 
 /**
+ * Whether the caller may start this kind of download now. A retry starts a real
+ * download, so it needs the same persisted permission as the original request:
+ * Soulseek track retries need canDownloadTracks, album retries canRequestAlbums.
+ */
+async function mayRetry(userId: string, permission: "canRequestAlbums" | "canDownloadTracks") {
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true, canRequestAlbums: true, canDownloadTracks: true },
+    });
+    return !!user && (user.role === "admin" || user[permission]);
+}
+
+/**
  * POST /notifications
  * Record an outcome the browser saw. One row per title, so a repeat replaces it,
  * and only the newest 50 titles are kept.
@@ -310,6 +323,17 @@ router.post(
                 string,
                 unknown
             > | null;
+            const permission =
+                metadata?.downloadType === "pending-track-retry"
+                    ? "canDownloadTracks"
+                    : "canRequestAlbums";
+            if (!(await mayRetry(req.user!.id, permission))) {
+                return res.status(403).json({
+                    error: "Music download permission required",
+                    permission,
+                });
+            }
+
             if (metadata?.downloadType === "pending-track-retry") {
                 const playlistId = metadata.playlistId as string | undefined;
                 const pendingTrackId = metadata.pendingTrackId as
@@ -321,11 +345,6 @@ router.post(
                         error: "Cannot retry: missing playlistId or pendingTrackId",
                     });
                 }
-
-                await prisma.downloadJob.update({
-                    where: { id: failedJob.id },
-                    data: { cleared: true },
-                });
 
                 const playlist = await prisma.playlist.findUnique({
                     where: { id: playlistId },
@@ -340,11 +359,18 @@ router.post(
                     await prisma.playlistPendingTrack.findUnique({
                         where: { id: pendingTrackId },
                     });
-                if (!pendingTrack) {
+                if (!pendingTrack || pendingTrack.playlistId !== playlistId) {
                     return res
                         .status(404)
                         .json({ error: "Pending track not found" });
                 }
+
+                // Hidden only once a retry will actually run: a 404 above must
+                // leave the failed entry in history.
+                await prisma.downloadJob.update({
+                    where: { id: failedJob.id },
+                    data: { cleared: true },
+                });
 
                 const retryTargetId =
                     pendingTrack.albumMbid ||

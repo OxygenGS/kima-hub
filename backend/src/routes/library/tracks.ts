@@ -17,7 +17,7 @@ import { toAudioFeaturesDTO, AUDIO_FEATURE_SELECT } from "../../utils/audioFeatu
 import { TRACK_LIST_SELECT } from "../../utils/trackSelects";
 import { getLibraryGenres } from "../../services/libraryGenres";
 import { LINKED_OUT_REFUSAL, isBehindLinkOut, resolveWithinMusicRoot } from "./trackPath";
-import { parseLimit } from "./paging";
+import { parseLimit, parseOffset } from "./paging";
 import { effectiveArtistHero } from "../../utils/effectiveArtwork";
 import fs from "fs";
 
@@ -276,7 +276,7 @@ router.get("/tracks", async (req, res) => {
       sortBy = "name",
     } = req.query;
     const limit = parseLimit(limitParam, 100);
-    const offset = parseInt(offsetParam as string, 10) || 0;
+    const offset = parseOffset(offsetParam);
 
     let orderBy: any;
     if (albumId) {
@@ -712,16 +712,32 @@ router.get("/radio", async (req, res) => {
     }
 
     let trackIds: string[] = [];
+    // Plays are personal: "discovery" and "favorites" read only this user's
+    // listening, and only owned-library tracks, never another user's
+    // Discover suggestions.
+    const userId = req.user!.id;
+    const randomLibraryIds = async (count: number) =>
+      (
+        await prisma.$queryRaw<{ id: string }[]>`
+          SELECT t.id FROM "Track" t
+          JOIN "Album" a ON a.id = t."albumId" AND a.location = 'LIBRARY'
+          ORDER BY RANDOM()
+          LIMIT ${count}
+        `
+      ).map((t) => t.id);
 
     switch (type) {
       case "discovery":
-        const unplayedTracks = await prisma.track.findMany({
-          where: {
-            plays: { none: {} },
-          },
-          select: { id: true },
-          take: limitNum * 2,
-        });
+        const unplayedTracks = await prisma.$queryRaw<{ id: string }[]>`
+                    SELECT t.id
+                    FROM "Track" t
+                    JOIN "Album" a ON a.id = t."albumId" AND a.location = 'LIBRARY'
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM "Play" p WHERE p."trackId" = t.id AND p."userId" = ${userId}
+                    )
+                    ORDER BY RANDOM()
+                    LIMIT ${limitNum * 2}
+                `;
 
         if (unplayedTracks.length >= limitNum) {
           trackIds = unplayedTracks.map((t) => t.id);
@@ -729,7 +745,8 @@ router.get("/radio", async (req, res) => {
           const leastPlayedTracks = await prisma.$queryRaw<{ id: string }[]>`
                         SELECT t.id
                         FROM "Track" t
-                        LEFT JOIN "Play" p ON p."trackId" = t.id
+                        JOIN "Album" a ON a.id = t."albumId" AND a.location = 'LIBRARY'
+                        LEFT JOIN "Play" p ON p."trackId" = t.id AND p."userId" = ${userId}
                         GROUP BY t.id
                         ORDER BY COUNT(p.id) ASC
                         LIMIT ${limitNum * 2}
@@ -744,9 +761,9 @@ router.get("/radio", async (req, res) => {
         >`
                     SELECT t.id, COUNT(p.id) as play_count
                     FROM "Track" t
-                    LEFT JOIN "Play" p ON p."trackId" = t.id
+                    JOIN "Album" a ON a.id = t."albumId" AND a.location = 'LIBRARY'
+                    JOIN "Play" p ON p."trackId" = t.id AND p."userId" = ${userId}
                     GROUP BY t.id
-                    HAVING COUNT(p.id) > 0
                     ORDER BY play_count DESC
                     LIMIT ${limitNum * 2}
                 `;
@@ -757,11 +774,7 @@ router.get("/radio", async (req, res) => {
           logger.debug(
             "[Radio:favorites] No play data found, returning random tracks",
           );
-          const randomTracks = await prisma.track.findMany({
-            select: { id: true },
-            take: limitNum * 2,
-          });
-          trackIds = randomTracks.map((t) => t.id);
+          trackIds = await randomLibraryIds(limitNum * 2);
         }
         break;
 
@@ -1174,11 +1187,8 @@ router.get("/radio", async (req, res) => {
 
       case "all":
       default:
-        const allTracks = await prisma.track.findMany({
-          select: { id: true },
-          take: 300,
-        });
-        trackIds = allTracks.map((t) => t.id);
+        // A random draw: an unordered take(300) always returned the same 300.
+        trackIds = await randomLibraryIds(300);
     }
 
     // Every station draws only tracks that can play: the file is present and not corrupt.

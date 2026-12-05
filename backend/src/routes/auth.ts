@@ -26,6 +26,12 @@ const router = Router();
 const loginSchema = z.object({
     username: z.string().min(1),
     password: z.string().min(1),
+    // 2FA code or recovery code. A client may send the 6 digits as a JSON
+    // number; anything else is a bad request, not a 500 further down.
+    token: z
+        .union([z.string(), z.number()])
+        .transform((value) => String(value))
+        .optional(),
 });
 
 // Use shared encryption module for 2FA secrets
@@ -36,8 +42,7 @@ const decrypt2FASecret = decrypt;
 router.post("/login", async (req, res) => {
     try {
         logger.debug(`[AUTH] Login attempt for user: ${req.body?.username}`);
-        const { username, password } = loginSchema.parse(req.body);
-        const { token } = req.body; // 2FA token if provided
+        const { username, password, token } = loginSchema.parse(req.body);
 
         const user = await prisma.user.findUnique({ where: { username } });
 
@@ -85,14 +90,24 @@ router.post("/login", async (req, res) => {
                 }
 
                 hashedCodes.splice(codeIndex, 1);
-                await prisma.user.update({
-                    where: { id: user.id },
+                // Compare-and-set on the stored ciphertext: of two concurrent
+                // logins with the same code, only one consumes it.
+                const consumed = await prisma.user.updateMany({
+                    where: {
+                        id: user.id,
+                        twoFactorRecoveryCodes: encryptedCodes,
+                    },
                     data: {
                         twoFactorRecoveryCodes: encrypt2FASecret(
                             hashedCodes.join(",")
                         ),
                     },
                 });
+                if (consumed.count !== 1) {
+                    return res
+                        .status(401)
+                        .json({ error: "Invalid recovery code" });
+                }
             } else {
                 // Verify TOTP token
                 const secret = decrypt2FASecret(user.twoFactorSecret);
@@ -408,9 +423,13 @@ router.delete("/users/:id", requireAuth, requireAdmin, async (req, res) => {
                 .json({ error: "Cannot delete your own account" });
         }
 
-        // Delete user (cascade will handle related data)
-        await prisma.user.delete({
-            where: { id },
+        // UserMoodMix and DiscoveryBatch carry a bare userId with no cascade, so
+        // they are removed by hand, as DELETE /auth/account does; every other
+        // relation cascades from the user row.
+        await prisma.$transaction(async (tx) => {
+            await tx.userMoodMix.deleteMany({ where: { userId: id } });
+            await tx.discoveryBatch.deleteMany({ where: { userId: id } });
+            await tx.user.delete({ where: { id } });
         });
 
         // The auth layer caches the user row for 30s and `loadUser` does not
@@ -474,6 +493,20 @@ router.post("/2fa/enable", requireAuth, authLimiter, async (req, res) => {
             return res
                 .status(400)
                 .json({ error: "Secret and token are required" });
+        }
+
+        // Re-enrolling would replace the secret and recovery codes without the
+        // current code, which disabling requires; a stolen session must not be
+        // able to swap the second factor. Disable first, then enable again.
+        const current = await prisma.user.findUnique({
+            where: { id: req.user!.id },
+            select: { twoFactorEnabled: true },
+        });
+        if (!current) {
+            return res.status(404).json({ error: "User not found" });
+        }
+        if (current.twoFactorEnabled) {
+            return res.status(400).json({ error: "2FA is already enabled" });
         }
 
         // Verify the token with the secret

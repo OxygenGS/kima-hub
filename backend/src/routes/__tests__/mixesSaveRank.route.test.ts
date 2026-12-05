@@ -3,15 +3,19 @@
  * unique per playlist, and createMany's skipDuplicates would drop the rest.
  */
 
-jest.mock('../../utils/db', () => ({
-    prisma: {
+jest.mock('../../utils/db', () => {
+    const prisma: any = {
         playlist: {
             findFirst: jest.fn().mockResolvedValue(null),
             create: jest.fn(),
         },
         playlistItem: { createMany: jest.fn().mockResolvedValue({ count: 0 }) },
-    },
-}));
+        track: { findMany: jest.fn() },
+    };
+    // The save runs in a transaction; the mock hands the same client in as `tx`.
+    prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
+    return { prisma };
+});
 
 jest.mock('../../utils/logger', () => ({
     logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() },
@@ -70,6 +74,10 @@ describe('POST /mixes/:id/save assigns ranks', () => {
             id: 'pl-1',
             name: 'Late Night',
         });
+        (prisma.track.findMany as jest.Mock).mockImplementation(({ where }: any) =>
+            Promise.resolve(where.id.in.map((id: string) => ({ id }))),
+        );
+        (prisma.$transaction as jest.Mock).mockImplementation((fn: any) => fn(prisma));
     });
 
     it('gives every track a distinct, non-empty rank', async () => {
@@ -102,5 +110,32 @@ describe('POST /mixes/:id/save assigns ranks', () => {
         // otherwise the saved playlist plays in a different order than the mix.
         expect(ranks).toEqual(sorted);
         expect(data.map((d: any) => d.trackId)).toEqual(TRACK_IDS);
+    });
+
+    it('saves only the tracks that still exist when the cached mix is stale', async () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue([{ id: 't1' }, { id: 't3' }]);
+
+        const res = await request(app).post('/mixes/mix-1/save').send({});
+
+        expect(res.status).toBe(200);
+        expect(res.body.trackCount).toBe(2);
+        const data = (prisma.playlistItem.createMany as jest.Mock).mock.calls[0][0].data;
+        expect(data.map((d: any) => d.trackId)).toEqual(['t1', 't3']);
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('answers a concurrent duplicate save with 409, not 500', async () => {
+        (prisma.playlist.create as jest.Mock).mockRejectedValue(Object.assign(new Error('dup'), { code: 'P2002' }));
+
+        const res = await request(app).post('/mixes/mix-1/save').send({});
+
+        expect(res.status).toBe(409);
+    });
+
+    it('rejects a non-string name', async () => {
+        const res = await request(app).post('/mixes/mix-1/save').send({ name: { evil: true } });
+
+        expect(res.status).toBe(400);
+        expect(prisma.playlist.create).not.toHaveBeenCalled();
     });
 });

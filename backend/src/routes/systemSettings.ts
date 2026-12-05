@@ -269,7 +269,14 @@ router.post("/", async (req, res) => {
     // database and must NOT be written in plaintext to the .env file.
     try {
       await writeEnvFile({
-        LIDARR_ENABLED: data.lidarrEnabled ? "true" : "false",
+        // A partial save that leaves Lidarr alone must not flip it off in .env
+        // (writeEnvFile keeps the existing value for undefined).
+        LIDARR_ENABLED:
+          data.lidarrEnabled === undefined
+            ? undefined
+            : data.lidarrEnabled
+              ? "true"
+              : "false",
         LIDARR_URL: data.lidarrUrl || null,
         AUDIOBOOKSHELF_URL: data.audiobookshelfUrl || null,
         SOULSEEK_USERNAME: data.soulseekUsername || null,

@@ -51,6 +51,10 @@ jest.mock('../../utils/distributedLock', () => ({
     distributedLock: { withLock: jest.fn(async (_k: string, _t: number, fn: any) => fn()) },
 }));
 jest.mock('../../config', () => ({ config: { music: { musicPath: '/music' } } }));
+const mockCancelJobs = jest.fn();
+jest.mock('../../services/simpleDownloadManager', () => ({
+    simpleDownloadManager: { cancelJobs: (...args: unknown[]) => mockCancelJobs(...args) },
+}));
 
 import express from 'express';
 import request from 'supertest';
@@ -108,6 +112,24 @@ describe('DELETE /discover/batch -- cancel marks the batch failed, not completed
         const completedAtMs = (updateArgs.data.completedAt as Date).getTime();
         expect(completedAtMs).toBeGreaterThanOrEqual(before);
         expect(completedAtMs).toBeLessThanOrEqual(Date.now());
+    });
+
+    it('fails and withdraws the downloads Lidarr is running, not only queued ones', async () => {
+        const jobs = [
+            { id: 'job-running', status: 'processing', lidarrRef: 'dl-1', lidarrAlbumId: 7 },
+            { id: 'job-queued', status: 'pending', lidarrRef: null, lidarrAlbumId: null },
+            { id: 'job-done', status: 'completed', lidarrRef: null, lidarrAlbumId: 8 },
+        ];
+        (prisma.discoveryBatch.findMany as jest.Mock).mockResolvedValue([
+            { id: 'batch-running', status: 'downloading', jobs },
+        ]);
+
+        const res = await request(app).delete('/discover/batch');
+
+        expect(res.status).toBe(200);
+        expect(mockCancelJobs).toHaveBeenCalledWith([jobs[0], jobs[1]]);
+        const where = (prisma.downloadJob.updateMany as jest.Mock).mock.calls[0][0].where;
+        expect(where).toEqual({ discoveryBatchId: 'batch-running', status: { in: ['pending', 'processing'] } });
     });
 
     it('CONSEQUENCE: a failed (cancelled) batch is excluded from the /current completed-only lookup', async () => {

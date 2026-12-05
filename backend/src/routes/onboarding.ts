@@ -91,49 +91,61 @@ router.post("/register", async (req, res) => {
         );
         const { username, password } = registerSchema.parse(req.body);
 
-        // Check if any user exists (first user becomes admin)
-        const userCount = await prisma.user.count();
-        const isFirstUser = userCount === 0;
-
-        // After initial setup, only allow registration if admin has enabled it
-        if (!isFirstUser) {
-            const rows = await prisma.$queryRaw<Array<{ registrationOpen: boolean }>>`
-                SELECT "registrationOpen" FROM "SystemSettings" LIMIT 1`;
-            if (!rows[0]?.registrationOpen) {
-                return res.status(403).json({ error: "Registration is closed" });
-            }
-        }
-
-        // If this is the first user, ensure encryption key is generated
-        if (isFirstUser) {
+        // A first look, outside the lock, only to prepare: the encryption key
+        // must exist before the first admin can save any settings. Generating
+        // it is idempotent, so a request that turns out not to be first is fine.
+        if ((await prisma.user.count()) === 0) {
             await ensureEncryptionKey();
         }
+        const passwordHash = await bcrypt.hash(password, 10);
 
-        // Check if username is taken
-        const existing = await prisma.user.findUnique({
-            where: { username },
+        // The first-user decision and the insert happen under one advisory lock:
+        // two registrations racing on a fresh install must not both see zero
+        // users and both become admin.
+        const outcome = await prisma.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kima:onboarding-register'))::text`;
+
+            const isFirstUser = (await tx.user.count()) === 0;
+
+            // After initial setup, only allow registration if admin has enabled it
+            if (!isFirstUser) {
+                const rows = await tx.$queryRaw<Array<{ registrationOpen: boolean }>>`
+                    SELECT "registrationOpen" FROM "SystemSettings" LIMIT 1`;
+                if (!rows[0]?.registrationOpen) {
+                    return { error: "closed" as const };
+                }
+            }
+
+            // Check if username is taken
+            const existing = await tx.user.findUnique({ where: { username } });
+            if (existing) {
+                return { error: "taken" as const };
+            }
+
+            const created = await tx.user.create({
+                data: {
+                    username,
+                    passwordHash,
+                    role: isFirstUser ? "admin" : "user",
+                    onboardingComplete: false,
+                },
+            });
+
+            // Create default user settings
+            await tx.userSettings.create({
+                data: defaultUserSettingsFor(created.id),
+            });
+            return { user: created };
         });
 
-        if (existing) {
+        if ("error" in outcome) {
+            if (outcome.error === "closed") {
+                return res.status(403).json({ error: "Registration is closed" });
+            }
             logger.debug("[ONBOARDING] Username already taken:", username);
             return res.status(400).json({ error: "Username already taken" });
         }
-
-        // Create user
-        const passwordHash = await bcrypt.hash(password, 10);
-        const user = await prisma.user.create({
-            data: {
-                username,
-                passwordHash,
-                role: isFirstUser ? "admin" : "user",
-                onboardingComplete: false,
-            },
-        });
-
-        // Create default user settings
-        await prisma.userSettings.create({
-            data: defaultUserSettingsFor(user.id),
-        });
+        const { user } = outcome;
 
         // Generate JWT token (same as login)
         const token = generateToken({

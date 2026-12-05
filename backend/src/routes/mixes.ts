@@ -248,7 +248,14 @@ router.post("/:id/save", async (req, res) => {
             return res.status(401).json({ error: "Not authenticated" });
         }
         const mixId = req.params.id;
-        const customName = req.body.name;
+        const rawName = req.body?.name;
+        if (rawName !== undefined && rawName !== null && typeof rawName !== "string") {
+            return res.status(400).json({ error: "name must be a string" });
+        }
+        const customName = typeof rawName === "string" ? rawName.trim() : "";
+        if (customName.length > 200) {
+            return res.status(400).json({ error: "name must be at most 200 characters" });
+        }
 
         const mixes = await getMixesForUser(userId);
 
@@ -277,41 +284,58 @@ router.post("/:id/save", async (req, res) => {
             });
         }
 
-        // Create playlist
-        const playlist = await prisma.playlist.create({
-            data: {
-                userId,
-                mixId: mix.id,
-                name: customName || mix.name,
-                isPublic: false,
-            },
-        });
+        // The mix comes from a cache up to an hour old, so some of its tracks
+        // may since have been deleted. The playlist and its items are written
+        // together: a failed insert must not leave an empty playlist holding
+        // this mixId, which would answer every later save with 409.
+        const { playlist, trackIds } = await prisma.$transaction(async (tx) => {
+            const wanted: string[] = [...new Set<string>(mix.trackIds)];
+            const present = new Set(
+                (
+                    await tx.track.findMany({
+                        where: { id: { in: wanted } },
+                        select: { id: true },
+                    })
+                ).map((t) => t.id)
+            );
+            const savedIds = wanted.filter((id) => present.has(id));
 
-        // `rank` is unique per playlist, so every item needs its own; the playlist
-        // was just created empty, so positional ranks are correct.
-        const playlistItems = mix.trackIds.map(
-            (trackId: string, index: number) => ({
-                playlistId: playlist.id,
-                trackId,
-                sort: index,
-                rank: rankForPosition(index),
-            })
-        );
+            const created = await tx.playlist.create({
+                data: {
+                    userId,
+                    mixId: mix.id,
+                    name: customName || mix.name,
+                    isPublic: false,
+                },
+            });
 
-        await prisma.playlistItem.createMany({
-            data: playlistItems,
+            // `rank` is unique per playlist, so every item needs its own; the playlist
+            // was just created empty, so positional ranks are correct.
+            await tx.playlistItem.createMany({
+                data: savedIds.map((trackId, index) => ({
+                    playlistId: created.id,
+                    trackId,
+                    sort: index,
+                    rank: rankForPosition(index),
+                })),
+            });
+            return { playlist: created, trackIds: savedIds };
         });
 
         logger.debug(
-            `[MIXES] Saved mix ${mixId} as playlist ${playlist.id} (${mix.trackIds.length} tracks)`
+            `[MIXES] Saved mix ${mixId} as playlist ${playlist.id} (${trackIds.length} tracks)`
         );
 
         res.json({
             id: playlist.id,
             name: playlist.name,
-            trackCount: mix.trackIds.length,
+            trackCount: trackIds.length,
         });
     } catch (error) {
+        // A concurrent save of the same mix lost the (userId, mixId) race.
+        if ((error as { code?: string })?.code === "P2002") {
+            return res.status(409).json({ error: "Mix already saved as playlist" });
+        }
         logger.error("Save mix as playlist error:", error);
         res.status(500).json({ error: "Failed to save mix as playlist" });
     }
