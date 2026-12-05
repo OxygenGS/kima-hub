@@ -2,7 +2,26 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.41.1 — current published release (5 December 2026)
+## v1.41.2 — current published release (5 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47560887507) passed on source commit `0493b7ab2925a2c519532d973a4c39dbd9df9608`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47562054208) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47562080189) succeeded. Both architectures are native builds.
+
+| Native v1.41.2 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 495 | 12 | 0 |
+| linux/arm64 | 495 | 12 | 0 |
+
+The counts are identical to v1.41.1. This release changes application code only and adds no dependencies or migrations:
+
+- **Speaker search fallback.** When the request gives no home network and nothing else found a speaker, the backend tries the default networks of common home routers, one at a time, on TCP port 8009 only, with a 500 ms timeout per address, and stops at the first network with speakers. All of them are private ranges. Networks where speakers were found are kept in memory and searched first next time; nothing is stored on disk.
+- **Playback routing.** While a person is casting, songs they pick are sent to their own cast session through the existing authenticated `/api/cast/play` and `/api/cast/control` routes.
+- **Layout.** A stacking-order change for the desktop player dock; no security relevance.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47560887507) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.2)
+
+## Historical: v1.41.1 — published 5 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47552163742) passed on source commit `72ec4626c9c88879d91d4bc42d64a5f0d88ab752`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47553550214) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47553575122) succeeded. Both architectures are native builds.
 

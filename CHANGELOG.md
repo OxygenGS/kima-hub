@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.41.2 — release preparation (unpublished)
+## OxygenGS fork v1.41.2 — released 2026-12-05
 
-Kima Hub v1.41.2 fixes playing on a speaker, finding speakers when Kima is opened on its own domain, and player menus behind the side panel. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.41.2` for native AMD64 and ARM64. Kima Hub v1.41.2 fixes playing on a speaker, finding speakers when Kima is opened on its own domain, and player menus behind the side panel. No migrations.
 
 ### Casting
 - While a cast is active, `playTrack` and `playTracks` send the picked song and its queue (a window of up to 1000 around it) to the speaker being cast to and keep the browser paused; before, the song started in the browser and the speaker kept the old queue. Play, pause, next and previous in the regular player control the speaker. Without a cast nothing changes.
@@ -13,6 +13,7 @@ Kima Hub v1.41.2 fixes playing on a speaker, finding speakers when Kima is opene
 
 ### Upgrade
 - No migrations. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47560887507), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47562054208) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47562080189) succeeded with 495 HIGH / 12 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.41.1.
 
 ## OxygenGS fork v1.41.1 — released 2026-12-05
 
