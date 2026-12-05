@@ -95,6 +95,42 @@ export async function sendCastAction(action: CastAction, value?: number): Promis
     }
 }
 
+/** The speaker this person is casting to right now, if any. */
+export function activeCast(): CastStatus | null {
+    return status?.active && status.device ? status : null;
+}
+
+const SPEAKER_QUEUE_LIMIT = 1000;
+
+/**
+ * While casting, a song picked anywhere in Kima plays on the speaker instead of in this browser.
+ * Returns false when nothing is casting, so the caller plays locally as usual.
+ */
+export function playOnSpeaker(trackIds: string[], startIndex: number, onError?: (message: string) => void): boolean {
+    const current = activeCast();
+    if (!current?.device || trackIds.length === 0) return false;
+    const start = Math.min(Math.max(0, startIndex), trackIds.length - 1);
+    const from = Math.max(0, Math.min(start, trackIds.length - SPEAKER_QUEUE_LIMIT));
+    const ids = trackIds.slice(from, from + SPEAKER_QUEUE_LIMIT);
+    void api
+        .startCast({ deviceId: current.device.id, trackIds: ids, startIndex: start - from, position: 0, mediaBase: api.castMediaBase() })
+        .then((next) => setCastStatus(next))
+        .catch((err: unknown) => {
+            void refreshCastStatus();
+            onError?.(err instanceof Error ? err.message : "Could not play on the speaker");
+        });
+    return true;
+}
+
+/** Sends a play/pause/next/previous from the regular player to the speaker; false when nothing is casting. */
+export function controlSpeaker(action: Extract<CastAction, "play" | "pause" | "next" | "previous">): boolean {
+    if (!activeCast()) return false;
+    void sendCastAction(action).catch(() => {
+        /* the status poll shows what the speaker is doing */
+    });
+    return true;
+}
+
 export async function stopServerCast(): Promise<void> {
     setCastStatus(await api.stopCast());
 }

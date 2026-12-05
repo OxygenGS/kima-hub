@@ -26,6 +26,7 @@ import { useAudioController } from "./audio-controller-context";
 import { readAudiobookSpeed, useAudiobookSpeed } from "./audiobook-speed";
 import { dispatchQueryEvent } from "@/lib/query-events";
 import { notify } from "@/lib/notify";
+import { controlSpeaker, playOnSpeaker } from "@/lib/server-cast";
 import { BookSession, BookSessionUnavailableError } from "@/lib/book-session";
 import { insertTrack, removeTrack } from "@/lib/queue-edit";
 import { shuffleArray } from "@/lib/shuffle";
@@ -287,6 +288,11 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             state.setShuffleIndices([0]);
             state.setRepeatOneCount(0);
 
+            if (playOnSpeaker([track.id], 0, (message) => notify.error(message))) {
+                controllerRef.current?.pause();
+                return;
+            }
+
             const streamUrl = api.getStreamUrl(track.id);
             controllerRef.current?.load(streamUrl, { autoplay: true, expectedDurationS: track.duration });
         },
@@ -316,6 +322,11 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             state.setShuffleIndices(
                 generateShuffleIndices(tracks.length, startIndex)
             );
+
+            if (playOnSpeaker(tracks.map((t) => t.id), startIndex, (message) => notify.error(message))) {
+                controllerRef.current?.pause();
+                return;
+            }
 
             const streamUrl = api.getStreamUrl(tracks[startIndex].id);
             controllerRef.current?.setPlaybackRate(1);
@@ -400,6 +411,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
     );
 
     const pause = useCallback(() => {
+        if (controlSpeaker("pause")) return;
         controllerRef.current?.pause();
     }, []);
 
@@ -488,11 +500,13 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
     }, [state, setPlaybackTime]);
 
     const resume = useCallback(async () => {
+        if (controlSpeaker("play")) return;
         await loadRestoredState();
         controllerRef.current?.play();
     }, [loadRestoredState]);
 
     const resumeWithGesture = useCallback(async () => {
+        if (controlSpeaker("play")) return;
         await loadRestoredState();
         controllerRef.current?.play();
     }, [loadRestoredState]);
@@ -579,6 +593,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
     );
 
     const next = useCallback(() => {
+        if (state.playbackType === "track" && controlSpeaker("next")) return;
         if (state.queue.length === 0) return;
 
         if (state.repeatMode === "one" && state.repeatOneCount === 0) {
@@ -627,6 +642,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
     }, [state, seek]);
 
     const previous = useCallback(() => {
+        if (state.playbackType === "track" && controlSpeaker("previous")) return;
         if (state.queue.length === 0) return;
 
         if (getCurrentTime() > 3) {
