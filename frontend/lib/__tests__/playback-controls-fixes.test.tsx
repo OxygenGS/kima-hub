@@ -221,6 +221,17 @@ describe("another device's skip", () => {
     });
 });
 
+describe("a server state with the same track", () => {
+    it("does not move this device's queue position", async () => {
+        await open();
+        server.tick += 1;
+        server.state = { ...server.state!, currentIndex: 1, updatedAt: new Date(Date.now() + 5000).toISOString() };
+        await poll();
+        expect(probe.state.currentTrack?.id).toBe("a");
+        expect(probe.state.currentIndex).toBe(0);
+    });
+});
+
 describe("restore resolving after the listener chose", () => {
     it("keeps what the listener started", async () => {
         server.trackDelayMs = 300;

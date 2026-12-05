@@ -811,14 +811,24 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             // playing the old item under the new title.
             if (mediaChanged && controller?.getState().currentSrc) controller.cleanup();
             // Queue-only changes also sync: the media ID may not have changed.
-            if (JSON.stringify(serverState.queue || []) !== JSON.stringify(queueRef.current)) {
+            const queueChanged = JSON.stringify(serverState.queue || []) !== JSON.stringify(queueRef.current);
+            if (queueChanged) {
                 setQueue(serverState.queue || []);
                 // The old shuffle order belongs to the old queue; the controls rebuild it.
                 setShuffleIndices([]);
                 setIsShuffle(serverState.isShuffle || false);
             }
-            // A skip on the other device moves the index without changing the queue.
-            if (typeof serverState.currentIndex === "number") setCurrentIndex(serverState.currentIndex);
+            // A skip on the other device changes the track; follow its index then.
+            // The index alone is never applied while the same track keeps playing
+            // here, so a stale echo cannot move this device's queue position.
+            const index = serverState.currentIndex;
+            if (
+                (mediaChanged || queueChanged) &&
+                typeof index === "number" &&
+                (serverState.playbackType !== "track" || serverState.queue?.[index]?.id === serverState.trackId)
+            ) {
+                setCurrentIndex(index);
+            }
             rememberServer(serverState);
             lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
         };
