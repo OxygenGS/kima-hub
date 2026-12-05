@@ -11,6 +11,7 @@ import PQueue from "p-queue";
 import { AppError, ErrorCode, ErrorCategory, isFileGone } from "../utils/errors";
 import { parseRangeHeader } from "../utils/rangeParser";
 import { parseFile } from "music-metadata";
+import { audioMimeForPath } from "../utils/audioMime";
 
 // Use the system FFmpeg (the AIO already installs a maintained Debian ffmpeg).
 // fluent-ffmpeg resolves FFMPEG_PATH when explicitly set, otherwise the PATH.
@@ -447,20 +448,7 @@ export class AudioStreamingService {
      * Get MIME type from file extension
      */
     getMimeType(filePath: string): string {
-        const ext = path.extname(filePath).toLowerCase();
-        const mimeTypes: Record<string, string> = {
-            ".mp3": "audio/mpeg",
-            ".flac": "audio/flac",
-            ".m4a": "audio/mp4",
-            ".aac": "audio/aac",
-            ".ogg": "audio/ogg",
-            ".opus": "audio/opus",
-            ".wav": "audio/wav",
-            ".wma": "audio/x-ms-wma",
-            ".ape": "audio/x-ape",
-            ".wv": "audio/x-wavpack",
-        };
-        return mimeTypes[ext] || "audio/mpeg";
+        return audioMimeForPath(filePath);
     }
 
     /**
@@ -582,10 +570,17 @@ export class AudioStreamingService {
             const stream = handle.createReadStream({ start, end });
 
             // Handle stream errors
+            // A read error stops the pipe but does not end the response. With a
+            // Content-Length already promised, leaving it open makes a player wait
+            // forever for the missing tail bytes (it never reaches end-of-track).
             stream.on("error", (err) => {
                 logger.error(`[AudioStreaming] Stream error for ${filePath}:`, err);
                 if (!res.headersSent) {
+                    res.removeHeader("Content-Length");
+                    res.removeHeader("Content-Range");
                     res.status(500).end();
+                } else {
+                    res.destroy(err);
                 }
             });
 

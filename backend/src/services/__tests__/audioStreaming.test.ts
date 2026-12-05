@@ -1,7 +1,9 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { EventEmitter, PassThrough } from "stream";
+import * as http from "http";
+import { EventEmitter, PassThrough, Readable } from "stream";
+import { logger } from "../../utils/logger";
 import { parseRangeHeader } from "../../utils/rangeParser";
 import { parseFile } from "music-metadata";
 import { AudioStreamingService } from "../audioStreaming";
@@ -644,4 +646,101 @@ describe("transcodeQueue max concurrency", () => {
 
         jest.restoreAllMocks();
     });
+});
+
+// ---------------------------------------------------------------------------
+// streamFileWithRangeSupport -- read error mid-stream
+// ---------------------------------------------------------------------------
+
+describe("streamFileWithRangeSupport read errors", () => {
+    // Real HTTP so the test sees what a player sees on the wire.
+    let tmpDir: string;
+    let svc: AudioStreamingService;
+    let filePath: string;
+    let server: import("http").Server;
+    let port: number;
+
+    beforeAll(async () => {
+        const express = (await import("express")).default;
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kima-readerr-"));
+        svc = new AudioStreamingService(tmpDir, 10);
+        filePath = path.join(tmpDir, "track.mp3");
+        fs.writeFileSync(filePath, Buffer.alloc(1000, 1));
+        const app = express();
+        app.get("/s", (req, res) => void svc.streamFileWithRangeSupport(req, res, filePath, "audio/mpeg"));
+        server = app.listen(0);
+        await new Promise((r) => server.once("listening", r));
+        port = (server.address() as import("net").AddressInfo).port;
+    });
+
+    afterAll(async () => {
+        svc.destroy();
+        server.closeAllConnections();
+        await new Promise((r) => server.close(r));
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    function failingHandle(bytesBeforeError: number) {
+        return {
+            createReadStream: () => {
+                let sent = false;
+                return new Readable({
+                    read() {
+                        if (!sent && bytesBeforeError > 0) {
+                            sent = true;
+                            this.push(Buffer.alloc(bytesBeforeError, 1));
+                            return;
+                        }
+                        // Fail after the first chunk has reached the client.
+                        setTimeout(() => this.destroy(new Error("EIO: i/o error, read")), bytesBeforeError > 0 ? 50 : 0);
+                    },
+                });
+            },
+            close: jest.fn().mockResolvedValue(undefined),
+        };
+    }
+
+    type Outcome = { status?: number; contentLength?: string; received: number; outcome: "end" | "aborted" };
+
+    function fetchOutcome(): Promise<Outcome> {
+        return new Promise((resolve) => {
+            const req = http.get({ port, path: "/s", agent: new http.Agent({ keepAlive: true }) }, (res) => {
+                let received = 0;
+                const done = (outcome: Outcome["outcome"]) =>
+                    resolve({ status: res.statusCode, contentLength: res.headers["content-length"], received, outcome });
+                res.on("data", (c: Buffer) => { received += c.length; });
+                res.on("end", () => done("end"));
+                res.on("aborted", () => done("aborted"));
+                res.on("error", () => done("aborted"));
+            });
+            req.on("error", () => resolve({ received: 0, outcome: "aborted" }));
+        });
+    }
+
+    it("aborts the connection instead of leaving a short body hanging when a read fails mid-stream", async () => {
+        jest.spyOn(fs.promises, "open").mockResolvedValue(failingHandle(100) as any);
+        jest.spyOn(logger, "error").mockImplementation(() => logger);
+
+        const result = await fetchOutcome();
+
+        // The player must learn the body is incomplete (and retry with a Range)
+        // rather than wait forever for bytes 100..999.
+        expect(result.status).toBe(200);
+        expect(result.contentLength).toBe("1000");
+        expect(result.received).toBeLessThan(1000);
+        expect(result.outcome).toBe("aborted");
+    }, 5_000);
+
+    it("does not promise a Content-Length on the 500 sent when the first read fails", async () => {
+        jest.spyOn(fs.promises, "open").mockResolvedValue(failingHandle(0) as any);
+        jest.spyOn(logger, "error").mockImplementation(() => logger);
+
+        const result = await fetchOutcome();
+
+        expect(result.status).toBe(500);
+        expect(result.contentLength).not.toBe("1000");
+        expect(result.outcome).toBe("end");
+    }, 5_000);
 });

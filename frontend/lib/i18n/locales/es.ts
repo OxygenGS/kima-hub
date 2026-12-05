@@ -2724,4 +2724,13 @@ export const spanish: Record<TranslationKey, string> = {
     "Loading preview": "Cargando vista previa",
     "Stop preview": "Detener vista previa",
     "stop preview": "detener vista previa",
+    "Casting to": "Transmitiendo a",
+    "Casting did not start. Check that the Chromecast is on the same network.": "No se pudo iniciar la transmisión. Comprueba que el Chromecast esté en la misma red.",
+    "Chromecast controls": "Controles de Chromecast",
+    "Stop casting": "Detener transmisión",
+    "Casting is not available in this browser.": "La transmisión no está disponible en este navegador.",
+    "Cast to a Chromecast": "Transmitir a un Chromecast",
+    "Play a song first; podcasts and audiobooks cannot be cast yet.": "Reproduce primero una canción; los podcasts y audiolibros aún no se pueden transmitir.",
+    "No Chromecast found yet. It must be on the same network as this device.": "Aún no se ha encontrado ningún Chromecast. Debe estar en la misma red que este dispositivo.",
+    "Plays your queue on the Chromecast from the current song.": "Reproduce tu cola en el Chromecast desde la canción actual.",
 };

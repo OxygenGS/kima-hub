@@ -2724,4 +2724,13 @@ export const german: Record<TranslationKey, string> = {
     "Loading preview": "Vorschau wird geladen",
     "Stop preview": "Vorschau stoppen",
     "stop preview": "Vorschau stoppen",
+    "Casting to": "Wird gestreamt auf",
+    "Casting did not start. Check that the Chromecast is on the same network.": "Das Streamen wurde nicht gestartet. Prüfe, ob der Chromecast im selben Netzwerk ist.",
+    "Chromecast controls": "Chromecast-Steuerung",
+    "Stop casting": "Streamen beenden",
+    "Casting is not available in this browser.": "Streamen ist in diesem Browser nicht verfügbar.",
+    "Cast to a Chromecast": "Auf einen Chromecast streamen",
+    "Play a song first; podcasts and audiobooks cannot be cast yet.": "Spiele zuerst einen Song ab; Podcasts und Hörbücher können noch nicht gestreamt werden.",
+    "No Chromecast found yet. It must be on the same network as this device.": "Noch kein Chromecast gefunden. Er muss im selben Netzwerk wie dieses Gerät sein.",
+    "Plays your queue on the Chromecast from the current song.": "Spielt deine Warteschlange ab dem aktuellen Song auf dem Chromecast ab.",
 };

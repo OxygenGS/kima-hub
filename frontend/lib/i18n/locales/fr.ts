@@ -2724,4 +2724,13 @@ export const french: Record<TranslationKey, string> = {
     "Loading preview": "Chargement de l'extrait",
     "Stop preview": "Arrêter l'extrait",
     "stop preview": "arrêter l'extrait",
+    "Casting to": "Diffusion sur",
+    "Casting did not start. Check that the Chromecast is on the same network.": "La diffusion n'a pas démarré. Vérifiez que le Chromecast est sur le même réseau.",
+    "Chromecast controls": "Commandes Chromecast",
+    "Stop casting": "Arrêter la diffusion",
+    "Casting is not available in this browser.": "La diffusion n'est pas disponible dans ce navigateur.",
+    "Cast to a Chromecast": "Diffuser sur un Chromecast",
+    "Play a song first; podcasts and audiobooks cannot be cast yet.": "Lancez d'abord un morceau ; les podcasts et livres audio ne peuvent pas encore être diffusés.",
+    "No Chromecast found yet. It must be on the same network as this device.": "Aucun Chromecast trouvé. Il doit être sur le même réseau que cet appareil.",
+    "Plays your queue on the Chromecast from the current song.": "Lit votre file d'attente sur le Chromecast à partir du morceau actuel.",
 };

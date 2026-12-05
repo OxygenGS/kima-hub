@@ -1808,6 +1808,26 @@ class ApiClient {
     }
 
     // Kima Connect - short-lived, account-scoped browser players (no external services).
+    /** A 4-hour ticket valid only for /stream and cover-art reads, for devices that fetch media themselves (Chromecast). */
+    async getStreamTicket(): Promise<{ ticket: string; expiresIn: number }> {
+        return this.request<{ ticket: string; expiresIn: number }>("/auth/stream-ticket", { method: "POST" });
+    }
+
+    /** Absolute URLs a Chromecast can fetch on its own: the base of this origin plus the stream ticket. */
+    castUrls(ticket: string, trackId: string, quality: "original" | "high", coverId?: string | null) {
+        const base = getApiBaseUrl() || "";
+        const origin = /^https?:\/\//.test(base) ? base : `${window.location.origin}${base}`;
+        const stream = `${origin}/api/library/tracks/${encodeURIComponent(trackId)}/stream?${new URLSearchParams({ quality, token: ticket })}`;
+        let image: string | null = null;
+        if (coverId && !coverId.startsWith("/")) {
+            const params = new URLSearchParams({ size: "500", token: ticket });
+            image = /^(https?:\/\/|native:)/.test(coverId)
+                ? `${origin}/api/library/cover-art?${new URLSearchParams({ url: coverId, size: "500", token: ticket })}`
+                : `${origin}/api/library/cover-art/${encodeURIComponent(coverId)}?${params}`;
+        }
+        return { stream, image };
+    }
+
     async getConnectDevices() {
         return this.request<{ devices: ConnectDevice[] }>("/connect/devices");
     }

@@ -59,6 +59,18 @@ export function generateToken(user: {
     );
 }
 
+/**
+ * Where a stream-scoped ticket is accepted: the final "/stream" segment of the media routes, and reading
+ * library cover art (GET/HEAD /library/cover-art). A Chromecast fetches both itself, with no session, so the
+ * now-playing screen can show the cover without the device ever holding a full access token.
+ */
+export function isStreamTicketPath(req: Pick<Request, "path" | "method" | "originalUrl">): boolean {
+    if (req.path.endsWith("/stream")) return true;
+    if (req.method !== "GET" && req.method !== "HEAD") return false;
+    const pathOnly = (req.originalUrl || "").split("?")[0];
+    return /\/library\/cover-art(\/[^/]*)?$/.test(pathOnly);
+}
+
 // Stream ticket TTL — tunable. 4h covers multi-hour audiobook sessions without
 // requiring a mid-playback re-auth. Scoped to streaming paths only.
 const STREAM_TICKET_TTL = "4h";
@@ -240,8 +252,7 @@ async function authenticateRequest(
                 // routes end in /stream (/tracks/:id/stream, /audiobooks/:id/stream, …). Substring
                 // matching would wrongly accept e.g. /tracks/stream_abc (a track id starting "stream").
                 const isStreamScoped = decoded.scope === "stream";
-                const isStreamPath = req.path.endsWith("/stream");
-                if (!isStreamScoped || isStreamPath) {
+                if (!isStreamScoped || isStreamTicketPath(req)) {
                     const user = await loadUser(decoded.userId);
                     if (user) {
                         // Validate tokenVersion - reject if password was changed
@@ -292,8 +303,7 @@ async function authenticateRequest(
             // query-param branch above — otherwise the scope restriction is trivially
             // bypassed by sending the ticket as `Authorization: Bearer <ticket>`.
             const isStreamScoped = decoded.scope === "stream";
-            const isStreamPath = req.path.endsWith("/stream");
-            if (!isStreamScoped || isStreamPath) {
+            if (!isStreamScoped || isStreamTicketPath(req)) {
                 const user = await loadUser(decoded.userId);
                 if (user) {
                     // Validate tokenVersion - reject if password was changed

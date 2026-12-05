@@ -4,6 +4,8 @@ import { Request, Response } from "express";
 import { subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { logger } from "../../utils/logger";
 import { overrideOr } from "../../utils/metadataOverrides";
+import { knownAudioMimeForPath } from "../../utils/audioMime";
+import path from "path";
 
 export type ArtistRow = {
     id: string;
@@ -68,6 +70,10 @@ export function mapSong(
     artistId: string,
     genre?: string | null
 ) {
+    // stream.view sends the Content-Type of the file extension, so advertise
+    // that type here; the scanner's codec label is only a fallback.
+    const fileMime = track.filePath ? knownAudioMimeForPath(track.filePath) : null;
+    const contentType = fileMime ?? normalizeMime(track.mime) ?? "audio/mpeg";
     return {
         "@_id": track.id,
         "@_parent": album.id,
@@ -77,13 +83,13 @@ export function mapSong(
         "@_isDir": false,
         "@_coverArt": album.id,
         "@_duration": track.duration ? Math.round(track.duration) : 0,
-        "@_bitRate": estimateBitrateFromMime(track.mime),
+        "@_bitRate": estimateBitrateFromMime(contentType),
         "@_track": track.trackNo || undefined,
         "@_discNumber": track.discNumber ?? undefined,
         "@_year": album.year || undefined,
         "@_size": track.fileSize ?? undefined,
-        "@_contentType": normalizeMime(track.mime) || "audio/mpeg",
-        "@_suffix": mimeToSuffix(track.mime),
+        "@_contentType": contentType,
+        "@_suffix": fileMime ? path.extname(track.filePath!).slice(1).toLowerCase() : mimeToSuffix(contentType),
         "@_albumId": album.id,
         "@_artistId": artistId,
         "@_type": "music",
@@ -107,9 +113,12 @@ function normalizeMime(mime: string | null): string | null {
     if (!mime) return null;
     const upper = mime.toUpperCase();
     if (upper === "FLAC") return "audio/flac";
+    // music-metadata labels AAC/ALAC in an MP4 container "MPEG-4/AAC" etc.:
+    // that is not MP3, so test it before the generic MPEG prefix.
+    if (upper.startsWith("MPEG-4")) return "audio/mp4";
     if (upper.startsWith("MPEG")) return "audio/mpeg";
     if (upper === "AAC") return "audio/aac";
-    if (upper === "OGG" || upper === "VORBIS") return "audio/ogg";
+    if (upper === "OGG" || upper.startsWith("VORBIS")) return "audio/ogg";
     if (upper === "OPUS") return "audio/opus";
     if (upper === "WAV") return "audio/wav";
     if (upper === "ALAC" || upper === "M4A") return "audio/mp4";
