@@ -51,20 +51,33 @@ export const apiLimiter = createRateLimiter({
 // budget turned it into a 429 and playback stopped instead of advancing.
 // Credential guessing stays bounded per user by subsonicAuth's guess limits.
 const SUBSONIC_MEDIA_ENDPOINTS = new Set(["stream", "download", "hls", "getTranscodeStream"]);
+// Covers are fetched once per album and artist during a sync and served from the cover cache.
+const SUBSONIC_UNCOUNTED_ENDPOINTS = new Set([...SUBSONIC_MEDIA_ENDPOINTS, "getCoverArt", "getAvatar"]);
 
-export function isSubsonicMediaPath(routerPath: string): boolean {
+function subsonicEndpointName(routerPath: string): string {
     // Runs before the router's ".view" normalisation: accept both spellings
     // and the "/hls.m3u8" alias.
-    const name = routerPath.replace(/^\/+/, "").replace(/\.(view|m3u8)$/, "");
-    return SUBSONIC_MEDIA_ENDPOINTS.has(name);
+    return routerPath.replace(/^\/+/, "").replace(/\.(view|m3u8)$/, "");
 }
 
-// 1500 a minute per IP leaves room for clients such as Symfonium that sync one
-// album per request; media streaming is never counted.
+export function isSubsonicMediaPath(routerPath: string): boolean {
+    return SUBSONIC_MEDIA_ENDPOINTS.has(subsonicEndpointName(routerPath));
+}
+
+/** Requests the Subsonic runaway limit never counts: media and cover art. */
+export function isSubsonicUncountedPath(routerPath: string): boolean {
+    return SUBSONIC_UNCOUNTED_ENDPOINTS.has(subsonicEndpointName(routerPath));
+}
+
+// A runaway limit only, like the web API's: 5000 a minute per IP. A full library
+// sync (Symfonium fetches one album per request, in parallel) went over the old
+// 1500 once verified credentials were cached and requests got fast; the refused
+// requests left songs out of the app's library, and with them out of its
+// playlists. Media and cover art are never counted.
 export const subsonicLimiter = createRateLimiter({
     windowMs: 60 * 1000,
-    max: 1500,
-    skip: (req) => isSubsonicMediaPath(req.path),
+    max: 5000,
+    skip: (req) => isSubsonicUncountedPath(req.path),
 });
 
 // A runaway limit: 20 failed logins per 15 minutes per address, not counting successful ones. Guess limits protect passwords.
