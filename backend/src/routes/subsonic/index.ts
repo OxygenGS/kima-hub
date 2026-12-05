@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { createRateLimiter } from "../../middleware/rateLimiter";
+import { subsonicLimiter } from "../../middleware/rateLimiter";
 import { subsonicAuth } from "../../middleware/subsonicAuth";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { scanQueue } from "../../workers/queues";
@@ -46,9 +46,8 @@ import { podcastRouter } from "./podcasts";
 
 export const subsonicRouter = Router();
 
-// Subsonic auth queries the database on every request. 1500 a minute per IP
-// leaves room for clients such as Symfonium that sync one album per request.
-const subsonicLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 1500 });
+// Subsonic auth queries the database on every request; the per-IP runaway
+// limit (middleware/rateLimiter.ts) never counts stream/download requests.
 subsonicRouter.use(subsonicLimiter);
 
 // Normalize paths: append .view suffix if missing for client compatibility.

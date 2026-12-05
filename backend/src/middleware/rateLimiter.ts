@@ -45,6 +45,28 @@ export const apiLimiter = createRateLimiter({
     },
 });
 
+// Subsonic media endpoints. A player (e.g. Symfonium) requests the next track's
+// stream as the current one ends; when the same address is mid-way through a
+// library sync or cover-art prefetch, counting that request against the shared
+// budget turned it into a 429 and playback stopped instead of advancing.
+// Credential guessing stays bounded per user by subsonicAuth's guess limits.
+const SUBSONIC_MEDIA_ENDPOINTS = new Set(["stream", "download", "hls", "getTranscodeStream"]);
+
+export function isSubsonicMediaPath(routerPath: string): boolean {
+    // Runs before the router's ".view" normalisation: accept both spellings
+    // and the "/hls.m3u8" alias.
+    const name = routerPath.replace(/^\/+/, "").replace(/\.(view|m3u8)$/, "");
+    return SUBSONIC_MEDIA_ENDPOINTS.has(name);
+}
+
+// 1500 a minute per IP leaves room for clients such as Symfonium that sync one
+// album per request; media streaming is never counted.
+export const subsonicLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 1500,
+    skip: (req) => isSubsonicMediaPath(req.path),
+});
+
 // A runaway limit: 20 failed logins per 15 minutes per address, not counting successful ones. Guess limits protect passwords.
 export const authLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,

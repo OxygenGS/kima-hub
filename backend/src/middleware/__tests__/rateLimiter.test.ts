@@ -62,3 +62,53 @@ describe('createRateLimiter', () => {
         expect(warned).toBe(false);
     });
 });
+
+describe('subsonicLimiter media skip', () => {
+    // Mounted like the Subsonic router: under /rest, before ".view" normalisation.
+    // A fresh limiter per app so the counting tests do not share a store.
+    function makeSubsonicApp() {
+        let limiter: express.RequestHandler | undefined;
+        jest.isolateModules(() => {
+            limiter = require('../rateLimiter').subsonicLimiter;
+        });
+        const app = express();
+        const router = express.Router();
+        router.use(limiter!);
+        router.all('*', (_req, res) => res.status(200).json({ ok: true }));
+        app.use('/rest', router);
+        return app;
+    }
+
+    it.each([
+        '/rest/stream.view?id=t1&u=x',
+        '/rest/stream?id=t1',
+        '/rest/download.view?id=t1',
+        '/rest/getTranscodeStream.view?mediaId=t1',
+        '/rest/hls.m3u8?id=t1',
+    ])('does not count %s against the per-IP budget', async (url) => {
+        const res = await request(makeSubsonicApp()).get(url).expect(200);
+        expect(res.headers['ratelimit-limit']).toBeUndefined();
+    });
+
+    it('still counts metadata endpoints', async () => {
+        const res = await request(makeSubsonicApp()).get('/rest/getAlbum.view?id=a1').expect(200);
+        expect(res.headers['ratelimit-limit']).toBe('1500');
+    });
+
+    it('serves the next stream even after a sync burst used up the budget', async () => {
+        const app = makeSubsonicApp();
+        // Exhaust the limit with metadata calls (a library sync or cover prefetch).
+        for (let i = 0; i < 1500; i += 100) {
+            await Promise.all(Array.from({ length: 100 }, () => request(app).get('/rest/getCoverArt.view?id=a1')));
+        }
+        await request(app).get('/rest/getAlbum.view?id=a1').expect(429);
+        await request(app).get('/rest/stream.view?id=next-track').expect(200);
+    }, 60_000);
+
+    it('matches only the media endpoint names', async () => {
+        const { isSubsonicMediaPath } = await import('../rateLimiter');
+        expect(isSubsonicMediaPath('/stream.view')).toBe(true);
+        expect(isSubsonicMediaPath('/streamFoo.view')).toBe(false);
+        expect(isSubsonicMediaPath('/getSong.view')).toBe(false);
+    });
+});
