@@ -2,7 +2,28 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.41.0 — current published release (5 December 2026)
+## v1.41.1 — current published release (5 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47552163742) passed on source commit `72ec4626c9c88879d91d4bc42d64a5f0d88ab752`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47553550214) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47553575122) succeeded. Both architectures are native builds.
+
+| Native v1.41.1 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 495 | 12 | 0 |
+| linux/arm64 | 495 | 12 | 0 |
+
+The counts are identical to v1.41.0. This release changes application code only and adds no dependencies or migrations:
+
+- **Speaker search on the home network.** When a signed-in user opens the cast menu, the backend checks TCP port 8009 on the /24 networks derived from the request address, forwarded addresses and the address Kima was opened on.
+  - Only private home ranges are searched (10/8, 192.168/16, 100.64/10). Docker's 172.16/12, loopback and public addresses are skipped, and at most three networks are searched.
+  - Results are cached for 60 seconds per network, so repeated menu opens do not repeat the search.
+  - The device name is read from the speaker's local `eureka_info` endpoint; on HTTPS port 8443 the self-signed certificate is not verified, as with the Cast connection itself.
+  - Found speakers are addressed as `lan:<ip>`, which only accepts private IPv4 addresses.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47552163742) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.1)
+
+## Historical: v1.41.0 — published 5 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47544268762) passed on source commit `56994e3cba5ece0482f41a6ee43c8105bdb7b156`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47545493212) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47545513381) succeeded. Both architectures are native builds.
 

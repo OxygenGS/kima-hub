@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.41.1 — release preparation (unpublished)
+## OxygenGS fork v1.41.1 — released 2026-12-05
 
-Kima Hub v1.41.1 makes casting to speakers work without setup. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.41.1` for native AMD64 and ARM64. Kima Hub v1.41.1 makes casting to speakers work without setup. No migrations.
 
 ### Casting
 - When the cast menu opens, the server searches the requester's home network for Google Cast devices (`services/cast/castScan.ts`): it derives the /24 from the request address, forwarded addresses and the address Kima was opened on (`near`), limited to private home ranges (10/8, 192.168/16, 100.64/10; Docker's 172.16/12 is skipped; at most three networks), checks TCP port 8009 and reads the device name. Results are cached for 60 seconds. Unlike the mDNS search, this works from Docker's default bridge network.
@@ -11,6 +11,7 @@ Kima Hub v1.41.1 makes casting to speakers work without setup. No migrations.
 
 ### Upgrade
 - No migrations. Preserve the complete `/data` volume and media mounts as usual before updating.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47552163742), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47553550214) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47553575122) succeeded with 495 HIGH / 12 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.41.0.
 
 ## OxygenGS fork v1.41.0 — released 2026-12-05
 
