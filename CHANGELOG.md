@@ -1,5 +1,22 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.41.0 — release preparation (unpublished)
+
+Kima Hub v1.41.0 adds server-side casting to Google Cast speakers and TVs and fixes incomplete playlists in Subsonic apps. It adds one additive migration (`CastDevice`).
+
+### Casting
+- The Kima server plays the queue on Google Cast speakers and TVs itself (`services/cast`), like Spotify Connect: phones and browsers are remote controls, so playback continues when the phone sleeps and works from any browser. The Cast v2 protocol (length-prefixed protobuf over TLS, heartbeat) and an mDNS query for `_googlecast._tcp.local` are implemented without new dependencies. Sessions launch the Default Media Receiver, load the queue in windows of 25 tracks with fresh stream tickets and append the next window before the speaker runs out; one session per person and per speaker.
+- `/api/cast`: devices (with re-discovery), admin-only add and remove by address (private-network addresses only, port 8009, loopback refused; new `CastDevice` table), play, control (play, pause, next, previous, seek, volume), status and stop.
+- `CAST_MEDIA_URL` optionally sets the address speakers fetch audio from, for homes where the browser's address does not work for a Cast device (an internal-only name or a self-signed certificate).
+- The cast menu lists Speakers and TVs with controls, volume and seek; admins can add a speaker by IP address; a Playing on bar shows on every page. Browser casting through Google's Web Sender SDK from v1.40.0 is removed, together with its `www.gstatic.com` CSP entry.
+- With Docker's default bridge network the mDNS search cannot reach the home network; add speakers by address or run the container with `network_mode: host`. See docs/install.md, Casting to speakers and TVs.
+
+### Subsonic
+- The per-IP Subsonic limit rises from 1500 to 5000 requests a minute, like the web API, and `getCoverArt` and `getAvatar` no longer count. Since v1.30.0 cached verified credentials, a full Symfonium sync could exceed 1500 a minute; the refused requests left songs out of the app's library and so out of its playlists.
+
+### Upgrade
+- One additive migration creates the `CastDevice` table; older images ignore it. Preserve the complete `/data` volume and media mounts as usual before updating. Run a full sync in Subsonic apps once after updating.
+
 ## OxygenGS fork v1.40.0 — released 2026-12-05
 
 Kima Hub v1.40.0 adds Chromecast casting and fixes the cast menu on phones and Subsonic playback stopping between songs. There are no database migrations. The stable image is `ghcr.io/oxygengs/kima-hub:v1.40.0` for native AMD64 and ARM64. The stream-scoped ticket from `POST /api/auth/stream-ticket` is now also accepted on GET/HEAD `/api/library/cover-art`.

@@ -1,0 +1,112 @@
+{
+  "release": {
+    "version": "1.41.0",
+    "title": "Kima Hub 1.41.0 — Play on your speakers",
+    "summary": "Kima now plays on Chromecast speakers and TVs from the server, the way Spotify Connect works, and Subsonic apps such as Symfonium see every song in your playlists again.",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1410.speakers",
+        "title": "Play on your speakers",
+        "summary": "Choose a speaker or TV in the cast menu; the Kima server plays on it and your phone is the remote.",
+        "body": "Open the cast menu next to the player and choose a speaker under Speakers and TVs. Your queue carries on there from the current song. The Kima server plays on the speaker itself, so music keeps going when your phone sleeps or leaves, and it works from any browser, iPhones included. Previous, play/pause, next, seeking and volume go straight to the speaker, and a Playing on bar shows on every page. If Kima does not find your speaker, an admin adds it by its IP address in the same menu; the Google Home app shows the address under the speaker's settings. This replaces casting from Chrome.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1410.symfonium",
+        "title": "Every song in Symfonium playlists",
+        "summary": "Apps such as Symfonium see the complete playlists again.",
+        "body": "A full library sync from apps such as Symfonium could hit Kima's per-minute request limit, and the refused requests left songs out of the app's library and so out of its playlists. The limit is now as generous as the web app's and covers no longer count toward it. Run a full sync in the app once after updating.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.41.0 — Play on your speakers": "Kima Hub 1.41.0 — Afspelen op je speakers"
+    },
+    "summaries": {
+      "Kima now plays on Chromecast speakers and TVs from the server, the way Spotify Connect works, and Subsonic apps such as Symfonium see every song in your playlists again.": "Kima speelt nu vanaf de server af op Chromecast-speakers en -tv's, zoals Spotify Connect, en Subsonic-apps zoals Symfonium zien weer alle nummers in je afspeellijsten."
+    },
+    "items": {
+      "fork.1410.speakers": {
+        "title": "Afspelen op je speakers",
+        "summary": "Kies een speaker of tv in het castmenu; de Kima-server speelt erop af en je telefoon is de afstandsbediening.",
+        "body": "Open het castmenu naast de speler en kies een speaker onder Speakers en tv's. Je wachtrij speelt daar verder vanaf het huidige nummer. De Kima-server speelt zelf af op de speaker, dus de muziek gaat door als je telefoon in slaap valt of weggaat, en het werkt in elke browser, ook op een iPhone. Vorige, afspelen/pauzeren, volgende, doorspoelen en volume gaan rechtstreeks naar de speaker, en op elke pagina staat een balk Speelt op. Vindt Kima je speaker niet, dan voegt een beheerder hem in hetzelfde menu toe via zijn IP-adres; de Google Home-app toont dat adres bij de instellingen van de speaker. Dit vervangt casten vanuit Chrome."
+      },
+      "fork.1410.symfonium": {
+        "title": "Alle nummers in Symfonium-afspeellijsten",
+        "summary": "Apps zoals Symfonium zien de afspeellijsten weer compleet.",
+        "body": "Een volledige synchronisatie van apps zoals Symfonium kon tegen Kima's limiet per minuut aanlopen, en de geweigerde verzoeken lieten nummers weg uit de bibliotheek van de app en daarmee uit de afspeellijsten. De limiet is nu net zo ruim als die van de web-app en hoesjes tellen niet meer mee. Doe na de update één keer een volledige synchronisatie in de app."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.41.0 — Play on your speakers": "Kima Hub 1.41.0 — Auf deinen Lautsprechern abspielen"
+    },
+    "summaries": {
+      "Kima now plays on Chromecast speakers and TVs from the server, the way Spotify Connect works, and Subsonic apps such as Symfonium see every song in your playlists again.": "Kima spielt jetzt vom Server aus auf Chromecast-Lautsprechern und -Fernsehern, wie Spotify Connect, und Subsonic-Apps wie Symfonium sehen wieder alle Titel deiner Playlists."
+    },
+    "items": {
+      "fork.1410.speakers": {
+        "title": "Auf deinen Lautsprechern abspielen",
+        "summary": "Wähle im Cast-Menü einen Lautsprecher oder Fernseher; der Kima-Server spielt darauf, dein Handy ist die Fernbedienung.",
+        "body": "Öffne das Cast-Menü neben dem Player und wähle unter Lautsprecher und Fernseher ein Gerät. Deine Warteschlange läuft dort ab dem aktuellen Titel weiter. Der Kima-Server spielt selbst auf dem Lautsprecher, daher läuft die Musik weiter, wenn dein Handy schläft oder weg ist, und es funktioniert in jedem Browser, auch auf dem iPhone. Zurück, Wiedergabe/Pause, Weiter, Spulen und Lautstärke gehen direkt an den Lautsprecher, und auf jeder Seite zeigt eine Leiste Läuft auf. Findet Kima deinen Lautsprecher nicht, fügt ein Admin ihn im selben Menü per IP-Adresse hinzu; die Google Home App zeigt sie in den Einstellungen des Lautsprechers. Das ersetzt das Streamen aus Chrome."
+      },
+      "fork.1410.symfonium": {
+        "title": "Alle Titel in Symfonium-Playlists",
+        "summary": "Apps wie Symfonium sehen die Playlists wieder vollständig.",
+        "body": "Ein vollständiger Abgleich von Apps wie Symfonium konnte an Kimas Limit pro Minute stoßen, und die abgelehnten Anfragen ließen Titel aus der Bibliothek der App und damit aus ihren Playlists fehlen. Das Limit ist jetzt so großzügig wie das der Web-App, und Cover zählen nicht mehr mit. Führe nach dem Update einmal einen vollständigen Abgleich in der App aus."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.41.0 — Play on your speakers": "Kima Hub 1.41.0 — Lecture sur tes enceintes"
+    },
+    "summaries": {
+      "Kima now plays on Chromecast speakers and TVs from the server, the way Spotify Connect works, and Subsonic apps such as Symfonium see every song in your playlists again.": "Kima joue désormais depuis le serveur sur les enceintes et téléviseurs Chromecast, comme Spotify Connect, et les applis Subsonic comme Symfonium voient à nouveau tous les titres de tes playlists."
+    },
+    "items": {
+      "fork.1410.speakers": {
+        "title": "Lecture sur tes enceintes",
+        "summary": "Choisis une enceinte ou un téléviseur dans le menu de diffusion ; le serveur Kima y joue et ton téléphone sert de télécommande.",
+        "body": "Ouvre le menu de diffusion à côté du lecteur et choisis un appareil sous Enceintes et téléviseurs. Ta file d'attente continue là-bas à partir du titre actuel. Le serveur Kima joue lui-même sur l'enceinte : la musique continue quand ton téléphone se met en veille ou s'éloigne, et cela fonctionne dans tous les navigateurs, iPhone compris. Précédent, lecture/pause, suivant, déplacement et volume vont directement à l'enceinte, et une barre En lecture sur s'affiche sur chaque page. Si Kima ne trouve pas ton enceinte, un administrateur l'ajoute dans ce même menu par son adresse IP ; l'application Google Home l'indique dans les paramètres de l'enceinte. Cela remplace la diffusion depuis Chrome."
+      },
+      "fork.1410.symfonium": {
+        "title": "Tous les titres dans les playlists Symfonium",
+        "summary": "Les applis comme Symfonium voient à nouveau les playlists complètes.",
+        "body": "Une synchronisation complète d'applis comme Symfonium pouvait atteindre la limite de requêtes par minute de Kima, et les requêtes refusées faisaient manquer des titres dans la bibliothèque de l'appli, donc dans ses playlists. La limite est maintenant aussi large que celle de l'appli web et les pochettes ne comptent plus. Lance une synchronisation complète dans l'appli une fois après la mise à jour."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.41.0 — Play on your speakers": "Kima Hub 1.41.0 — Reproduce en tus altavoces"
+    },
+    "summaries": {
+      "Kima now plays on Chromecast speakers and TVs from the server, the way Spotify Connect works, and Subsonic apps such as Symfonium see every song in your playlists again.": "Kima ahora reproduce desde el servidor en altavoces y televisores Chromecast, como Spotify Connect, y las apps de Subsonic como Symfonium vuelven a ver todas las canciones de tus listas."
+    },
+    "items": {
+      "fork.1410.speakers": {
+        "title": "Reproduce en tus altavoces",
+        "summary": "Elige un altavoz o televisor en el menú de transmisión; el servidor de Kima reproduce en él y tu móvil es el mando.",
+        "body": "Abre el menú de transmisión junto al reproductor y elige un dispositivo en Altavoces y televisores. Tu cola sigue allí desde la canción actual. El servidor de Kima reproduce directamente en el altavoz, así que la música continúa cuando el móvil se bloquea o se aleja, y funciona en cualquier navegador, también en iPhone. Anterior, reproducir/pausar, siguiente, avanzar y volumen van directamente al altavoz, y en cada página aparece una barra Sonando en. Si Kima no encuentra tu altavoz, un administrador lo añade en ese mismo menú con su dirección IP; la app Google Home la muestra en los ajustes del altavoz. Esto sustituye la transmisión desde Chrome."
+      },
+      "fork.1410.symfonium": {
+        "title": "Todas las canciones en las listas de Symfonium",
+        "summary": "Apps como Symfonium vuelven a ver las listas completas.",
+        "body": "Una sincronización completa de apps como Symfonium podía alcanzar el límite de peticiones por minuto de Kima, y las peticiones rechazadas dejaban canciones fuera de la biblioteca de la app y, con ello, de sus listas. El límite ahora es tan amplio como el de la app web y las portadas ya no cuentan. Haz una sincronización completa en la app una vez después de actualizar."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.41.0 adds server-side casting to Google Cast speakers and TVs and fixes incomplete playlists in Subsonic apps. It adds one additive migration (`CastDevice`).\n\n### Casting\n- The Kima server plays the queue on Google Cast speakers and TVs itself (`services/cast`), like Spotify Connect: phones and browsers are remote controls, so playback continues when the phone sleeps and works from any browser. The Cast v2 protocol (length-prefixed protobuf over TLS, heartbeat) and an mDNS query for `_googlecast._tcp.local` are implemented without new dependencies. Sessions launch the Default Media Receiver, load the queue in windows of 25 tracks with fresh stream tickets and append the next window before the speaker runs out; one session per person and per speaker.\n- `/api/cast`: devices (with re-discovery), admin-only add and remove by address (private-network addresses only, port 8009, loopback refused; new `CastDevice` table), play, control (play, pause, next, previous, seek, volume), status and stop.\n- `CAST_MEDIA_URL` optionally sets the address speakers fetch audio from, for homes where the browser's address does not work for a Cast device (an internal-only name or a self-signed certificate).\n- The cast menu lists Speakers and TVs with controls, volume and seek; admins can add a speaker by IP address; a Playing on bar shows on every page. Browser casting through Google's Web Sender SDK from v1.40.0 is removed, together with its `www.gstatic.com` CSP entry.\n- With Docker's default bridge network the mDNS search cannot reach the home network; add speakers by address or run the container with `network_mode: host`. See docs/install.md, Casting to speakers and TVs.\n\n### Subsonic\n- The per-IP Subsonic limit rises from 1500 to 5000 requests a minute, like the web API, and `getCoverArt` and `getAvatar` no longer count. Since v1.30.0 cached verified credentials, a full Symfonium sync could exceed 1500 a minute; the refused requests left songs out of the app's library and so out of its playlists.\n\n### Upgrade\n- One additive migration creates the `CastDevice` table; older images ignore it. Preserve the complete `/data` volume and media mounts as usual before updating. Run a full sync in Subsonic apps once after updating."
+}
