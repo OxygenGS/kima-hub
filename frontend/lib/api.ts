@@ -1844,8 +1844,14 @@ class ApiClient {
         return /^https?:\/\//.test(base) ? base.replace(/\/+$/, "") : `${window.location.origin}${base}`.replace(/\/+$/, "");
     }
 
+    /** Speakers the server can play on; it also searches the home network this browser is on. */
     async getCastDevices(refresh = false) {
-        return this.request<{ devices: CastDevice[] }>(`/cast/devices${refresh ? "?refresh=1" : ""}`);
+        const params = new URLSearchParams();
+        if (refresh) params.set("refresh", "1");
+        // The address Kima was opened on, when it is a home-network IP, tells the server where to look.
+        if (typeof window !== "undefined" && /^\d{1,3}(\.\d{1,3}){3}$/.test(window.location.hostname)) params.set("near", window.location.hostname);
+        const query = params.toString();
+        return this.request<{ devices: CastDevice[] }>(`/cast/devices${query ? `?${query}` : ""}`);
     }
 
     async addCastDevice(host: string, name?: string) {

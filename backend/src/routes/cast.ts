@@ -40,9 +40,27 @@ function friendly(err: unknown, fallback: string): string {
     return fallback;
 }
 
+/**
+ * Addresses on the person's home network: where the request comes from (directly, or as forwarded by the
+ * web app or a reverse proxy) and the address they opened Kima on (`near`, sent by the browser). Only
+ * private IPv4 addresses are used, to pick the home network to look for speakers on.
+ */
+export function homeNetworkHints(req: { ip?: string; headers: Record<string, string | string[] | undefined>; query: Record<string, unknown> }): string[] {
+    const hints: string[] = [];
+    if (req.ip) hints.push(req.ip);
+    for (const header of ["x-forwarded-for", "x-real-ip"]) {
+        const value = req.headers[header];
+        for (const part of (Array.isArray(value) ? value.join(",") : value ?? "").split(",")) {
+            if (part.trim()) hints.push(part.trim());
+        }
+    }
+    if (typeof req.query.near === "string" && req.query.near.length <= 64) hints.push(req.query.near);
+    return hints;
+}
+
 router.get("/devices", asyncHandler(async (req, res) => {
     res.set("Cache-Control", "private, no-store");
-    res.json({ devices: await listCastDevices(req.query.refresh === "1") });
+    res.json({ devices: await listCastDevices(req.query.refresh === "1", homeNetworkHints(req)) });
 }));
 
 router.post("/devices", requireAdmin, asyncHandler(async (req, res) => {

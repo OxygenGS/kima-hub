@@ -106,7 +106,7 @@ describe("Speakers and TVs", () => {
         act(() => root.render(<SpeakersSection open getQueue={() => null} onCastStarted={vi.fn()} />));
         await flush();
         expect(host.querySelector("#cast-address")).toBeNull();
-        expect(host.textContent).toContain("Ask an admin to add your speaker.");
+        expect(host.textContent).not.toContain("Speaker not listed?");
 
         fake.role = "admin";
         fake.addDevice.mockResolvedValue({ device: soundbar });

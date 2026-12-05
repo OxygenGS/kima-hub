@@ -2,7 +2,31 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.40.0 — current published release (5 December 2026)
+## v1.41.0 — current published release (5 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47544268762) passed on source commit `56994e3cba5ece0482f41a6ee43c8105bdb7b156`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47545493212) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47545513381) succeeded. Both architectures are native builds.
+
+| Native v1.41.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 495 | 12 | 0 |
+| linux/arm64 | 495 | 12 | 0 |
+
+The counts are identical to v1.40.0. This release changes application code and adds no dependencies:
+
+- **Server-side casting.** The backend now opens outbound TLS connections to Google Cast devices on port 8009, and sends an mDNS query on the local network.
+  - Cast devices present self-signed certificates, so these connections are not certificate-verified.
+  - Only private-network addresses are accepted. Loopback and public addresses are refused.
+  - Adding a device by address is admin-only.
+  - The speaker receives per-track stream tickets.
+- **Subsonic request limit.** The per-IP limit rises to 5000 a minute, and cover art no longer counts. Per-user password-guess limits are unchanged.
+- **Removed.** The browser Cast SDK and its `www.gstatic.com` CSP entry are gone.
+- **Migration.** One additive migration adds the `CastDevice` table.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47544268762) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.41.0)
+
+## Historical: v1.40.0 — published 5 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47519726755) passed on source commit `0b941f3975c61748f9780a0a6b75572b02adb878`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47524239632) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47524261488) succeeded. Both architectures are native builds.
 

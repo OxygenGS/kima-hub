@@ -149,15 +149,21 @@ export function SpeakersSection({ open, getQueue, onCastStarted }: {
                     </li>
                 ))}
             </ul>
+            {searching && !devices?.length && (
+                <p className="mt-2 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <Loader2 size={13} className="animate-spin" aria-hidden="true" />{t("Looking for speakers on your network…")}
+                </p>
+            )}
             {devices && devices.length === 0 && !searching && (
                 <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                    {t("No speakers found. Kima looks for Chromecast speakers and TVs on its network.")}
-                    {" "}{isAdmin ? t("If yours is not found, add it by its IP address below.") : t("Ask an admin to add your speaker.")}
+                    {t("No speakers found. Check that the speaker is on and on the same network as this device.")}
                 </p>
             )}
 
             {isAdmin && (
-                <form onSubmit={(e) => void add(e)} className="mt-3">
+                <details className="mt-3 text-[11px] text-[var(--text-muted)]" data-add-speaker>
+                <summary className="cursor-pointer select-none hover:text-[var(--text-secondary)]">{t("Speaker not listed?")}</summary>
+                <form onSubmit={(e) => void add(e)} className="mt-2">
                     <label htmlFor="cast-address" className="text-[11px] text-[var(--text-muted)]">{t("Add a speaker by IP address")}</label>
                     <div className="mt-1 flex gap-2">
                         <input id="cast-address" value={address} onChange={(e) => setAddress(e.target.value)} inputMode="decimal"
@@ -170,6 +176,7 @@ export function SpeakersSection({ open, getQueue, onCastStarted }: {
                     </div>
                     <p className="mt-1 text-[11px] text-[var(--text-muted)]">{t("The Google Home app shows it under the speaker's settings, Device information.")}</p>
                 </form>
+                </details>
             )}
             {message && <p role="status" className="mt-2 text-xs text-[var(--text-secondary)]">{message}</p>}
         </section>
