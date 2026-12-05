@@ -1,5 +1,19 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.41.2 — release preparation (unpublished)
+
+Kima Hub v1.41.2 fixes playing on a speaker, finding speakers when Kima is opened on its own domain, and player menus behind the side panel. No migrations.
+
+### Casting
+- While a cast is active, `playTrack` and `playTracks` send the picked song and its queue (a window of up to 1000 around it) to the speaker being cast to and keep the browser paused; before, the song started in the browser and the speaker kept the old queue. Play, pause, next and previous in the regular player control the speaker. Without a cast nothing changes.
+- When the request gives no home network (Kima opened on its own domain through a tunnel or proxy) and nothing else found a speaker, the server tries the default networks of common home routers one after another (port 8009 only, 500 ms per address, stopping at the first network with speakers). Networks where speakers were found are remembered and searched first next time.
+
+### Player
+- The desktop player dock now stacks above the right side panel, so Sound Lab and the cast menu open over it instead of behind it.
+
+### Upgrade
+- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating.
+
 ## OxygenGS fork v1.41.1 — released 2026-12-05
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.41.1` for native AMD64 and ARM64. Kima Hub v1.41.1 makes casting to speakers work without setup. No migrations.

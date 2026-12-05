@@ -193,7 +193,8 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
                                 onToggle={activityPanel.toggle}
                             />
                         </div>
-                        <div className="relative">
+                        {/* Above the activity panel, so the dock's popovers (Sound Lab, cast menu) open over it. */}
+                        <div className="relative z-(--z-player)">
                             <UniversalPlayer />
                         </div>
                     </div>

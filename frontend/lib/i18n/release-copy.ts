@@ -50,6 +50,32 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 Casting that just works": "Kima Hub 1.41.2 \u2014 Casten dat gewoon werkt"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "Terwijl Kima op een speaker speelt, speelt het nummer waarop je tikt daar; speakers worden ook gevonden als je Kima via je eigen domein opent; en spelermenu's openen boven het zijpaneel."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "Het nummer dat je kiest speelt op de speaker",
+                "summary": "Tik je op een nummer tijdens het casten, dan speelt het op de speaker.",
+                "body": "Terwijl Kima op een speaker speelde, begon een nummer waarop je tikte op je telefoon of computer, en ging de speaker door met de oude wachtrij. Nu spelen het nummer waarop je tikt en de nummers erna op de speaker waarnaar je cast. Afspelen, pauzeren, volgende en vorige in de gewone speler bedienen de speaker ook. Stop je met casten, dan spelen nummers weer op je eigen apparaat. Tip: als een app zoals Symfonium ook naar dezelfde speaker castte, stop daar eerst met casten."
+            },
+            "fork.1412.find-anywhere": {
+                "title": "Speakers overal gevonden",
+                "summary": "Je speakers verschijnen ook als je Kima via je eigen webadres opent.",
+                "body": "Als je Kima via je eigen webadres opende, bijvoorbeeld via een tunnel of proxy, wist Kima niet in welk thuisnetwerk het moest zoeken en bleef het castmenu leeg. Kima probeert nu ook de netwerken die thuisrouters standaard gebruiken en onthoudt waar het je speakers vond, zodat ze verschijnen zonder dat je een IP-adres hoeft in te vullen."
+            },
+            "fork.1412.menus": {
+                "title": "Spelermenu's boven het zijpaneel",
+                "summary": "Sound Lab en het castmenu openen boven het zijpaneel.",
+                "body": "Met het zijpaneel rechts open, openden de menu's Sound Lab en casten van de speler erachter. Ze openen nu erboven."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {
@@ -1447,6 +1473,32 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 Casting that just works": "Kima Hub 1.41.2 \u2014 Streamen, das einfach funktioniert"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "W\u00e4hrend Kima auf einem Lautsprecher spielt, l\u00e4uft der angetippte Titel dort; Lautsprecher werden auch gefunden, wenn du Kima \u00fcber deine eigene Domain \u00f6ffnest; und Player-Men\u00fcs \u00f6ffnen sich \u00fcber der Seitenleiste."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "Der gew\u00e4hlte Titel l\u00e4uft auf dem Lautsprecher",
+                "summary": "Ein beim Streamen angetippter Titel l\u00e4uft auf dem Lautsprecher.",
+                "body": "W\u00e4hrend Kima auf einem Lautsprecher spielte, startete ein angetippter Titel auf deinem Handy oder Computer, und der Lautsprecher spielte die alte Warteschlange weiter. Jetzt laufen der angetippte Titel und die folgenden auf dem Lautsprecher, auf den du streamst. Wiedergabe, Pause, Weiter und Zur\u00fcck im normalen Player steuern ebenfalls den Lautsprecher. Beendest du das Streamen, laufen Titel wieder auf deinem eigenen Ger\u00e4t. Tipp: Wenn eine App wie Symfonium ebenfalls auf denselben Lautsprecher gestreamt hat, beende es dort zuerst."
+            },
+            "fork.1412.find-anywhere": {
+                "title": "Lautsprecher \u00fcberall gefunden",
+                "summary": "Deine Lautsprecher erscheinen auch, wenn du Kima \u00fcber deine eigene Webadresse \u00f6ffnest.",
+                "body": "Wenn du Kima \u00fcber deine eigene Webadresse ge\u00f6ffnet hast, etwa \u00fcber einen Tunnel oder Proxy, wusste Kima nicht, welches Heimnetz es durchsuchen sollte, und das Cast-Men\u00fc blieb leer. Kima probiert jetzt auch die Netze, die Heimrouter standardm\u00e4\u00dfig verwenden, und merkt sich, wo es deine Lautsprecher gefunden hat, sodass sie ohne Eingabe einer IP-Adresse erscheinen."
+            },
+            "fork.1412.menus": {
+                "title": "Player-Men\u00fcs \u00fcber der Seitenleiste",
+                "summary": "Sound Lab und das Cast-Men\u00fc \u00f6ffnen sich \u00fcber der Seitenleiste.",
+                "body": "Bei ge\u00f6ffneter rechter Seitenleiste \u00f6ffneten sich die Men\u00fcs Sound Lab und Cast des Players dahinter. Jetzt \u00f6ffnen sie sich dar\u00fcber."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {
@@ -1625,6 +1677,32 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 Casting that just works": "Kima Hub 1.41.2 \u2014 Une diffusion qui marche, tout simplement"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "Pendant que Kima joue sur une enceinte, le titre touch\u00e9 y joue ; les enceintes sont aussi trouv\u00e9es quand tu ouvres Kima sur ton propre domaine ; et les menus du lecteur s'ouvrent au-dessus du panneau lat\u00e9ral."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "Le titre choisi joue sur l'enceinte",
+                "summary": "Un titre touch\u00e9 pendant la diffusion joue sur l'enceinte.",
+                "body": "Pendant que Kima jouait sur une enceinte, un titre touch\u00e9 d\u00e9marrait sur ton t\u00e9l\u00e9phone ou ordinateur, et l'enceinte continuait l'ancienne file d'attente. D\u00e9sormais, le titre touch\u00e9 et les suivants jouent sur l'enceinte vers laquelle tu diffuses. Lecture, pause, suivant et pr\u00e9c\u00e9dent dans le lecteur habituel contr\u00f4lent aussi l'enceinte. Quand tu arr\u00eates la diffusion, les titres jouent \u00e0 nouveau sur ton appareil. Astuce : si une appli comme Symfonium diffusait aussi vers la m\u00eame enceinte, arr\u00eate d'abord la diffusion l\u00e0-bas."
+            },
+            "fork.1412.find-anywhere": {
+                "title": "Enceintes trouv\u00e9es partout",
+                "summary": "Tes enceintes apparaissent aussi quand tu ouvres Kima sur ta propre adresse web.",
+                "body": "Quand tu ouvrais Kima sur ta propre adresse web, par exemple via un tunnel ou un proxy, Kima ne savait pas quel r\u00e9seau domestique parcourir et le menu de diffusion restait vide. Kima essaie maintenant aussi les r\u00e9seaux que les box utilisent par d\u00e9faut et retient o\u00f9 il a trouv\u00e9 tes enceintes, pour qu'elles apparaissent sans saisir d'adresse IP."
+            },
+            "fork.1412.menus": {
+                "title": "Menus du lecteur au-dessus du panneau lat\u00e9ral",
+                "summary": "Sound Lab et le menu de diffusion s'ouvrent au-dessus du panneau lat\u00e9ral.",
+                "body": "Avec le panneau lat\u00e9ral droit ouvert, les menus Sound Lab et diffusion du lecteur s'ouvraient derri\u00e8re. Ils s'ouvrent maintenant au-dessus."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {
@@ -1803,6 +1881,32 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.41.2
+    "1.41.2": {
+        "titles": {
+            "Kima Hub 1.41.2 \u2014 Casting that just works": "Kima Hub 1.41.2 \u2014 Transmitir sin complicaciones"
+        },
+        "summaries": {
+            "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "Mientras Kima reproduce en un altavoz, la canci\u00f3n que tocas suena all\u00ed; los altavoces tambi\u00e9n se encuentran al abrir Kima en tu propio dominio; y los men\u00fas del reproductor se abren sobre el panel lateral."
+        },
+        "items": {
+            "fork.1412.speaker-play": {
+                "title": "La canci\u00f3n que eliges suena en el altavoz",
+                "summary": "Una canci\u00f3n tocada durante la transmisi\u00f3n suena en el altavoz.",
+                "body": "Mientras Kima reproduc\u00eda en un altavoz, una canci\u00f3n tocada empezaba en tu m\u00f3vil u ordenador y el altavoz segu\u00eda con la cola anterior. Ahora la canci\u00f3n que tocas y las siguientes suenan en el altavoz al que transmites. Reproducir, pausar, siguiente y anterior en el reproductor normal tambi\u00e9n controlan el altavoz. Al dejar de transmitir, las canciones vuelven a sonar en tu dispositivo. Consejo: si una app como Symfonium tambi\u00e9n transmit\u00eda al mismo altavoz, det\u00e9n primero la transmisi\u00f3n all\u00ed."
+            },
+            "fork.1412.find-anywhere": {
+                "title": "Altavoces encontrados desde cualquier lugar",
+                "summary": "Tus altavoces aparecen tambi\u00e9n al abrir Kima en tu propia direcci\u00f3n web.",
+                "body": "Al abrir Kima en tu propia direcci\u00f3n web, por ejemplo a trav\u00e9s de un t\u00fanel o un proxy, Kima no sab\u00eda en qu\u00e9 red dom\u00e9stica buscar y el men\u00fa de transmisi\u00f3n quedaba vac\u00edo. Ahora Kima tambi\u00e9n prueba las redes que los routers dom\u00e9sticos usan por defecto y recuerda d\u00f3nde encontr\u00f3 tus altavoces, para que aparezcan sin escribir una direcci\u00f3n IP."
+            },
+            "fork.1412.menus": {
+                "title": "Men\u00fas del reproductor sobre el panel lateral",
+                "summary": "Sound Lab y el men\u00fa de transmisi\u00f3n se abren sobre el panel lateral.",
+                "body": "Con el panel lateral derecho abierto, los men\u00fas Sound Lab y transmisi\u00f3n del reproductor se abr\u00edan detr\u00e1s. Ahora se abren encima."
+            }
+        }
+    },
     // release-candidate:1.41.1
     "1.41.1": {
         "titles": {

@@ -101,6 +101,44 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.41.2
+    {
+        "version": "1.41.2",
+        "title": "Kima Hub 1.41.2 \u2014 Casting that just works",
+        "summary": "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.",
+        "date": "2026-12-05",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1412.speaker-play",
+                "title": "The song you pick plays on the speaker",
+                "summary": "Tapping a song while casting plays it on the speaker.",
+                "body": "While Kima was playing on a speaker, tapping a song started it on your phone or computer while the speaker carried on with the old queue. Now the song you tap, and the songs after it, play on the speaker you are casting to. Play, pause, next and previous in the regular player control the speaker too. When you stop casting, songs play on your own device again. Tip: if an app such as Symfonium was also casting to the same speaker, stop casting there first.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1412.find-anywhere",
+                "title": "Speakers found from anywhere",
+                "summary": "Your speakers show up also when you open Kima on your own web address.",
+                "body": "When you opened Kima on your own web address, for example through a tunnel or a proxy, Kima could not tell which home network to search, and the cast menu stayed empty. Kima now also tries the networks home routers use by default and remembers where it found your speakers, so they show up without typing an IP address.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1412.menus",
+                "title": "Player menus over the side panel",
+                "summary": "Sound Lab and the cast menu open over the side panel.",
+                "body": "With the side panel on the right open, the Sound Lab and cast menus from the player opened behind it. They now open on top.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.41.1
     {
         "version": "1.41.1",

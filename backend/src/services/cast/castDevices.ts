@@ -2,7 +2,7 @@ import dns from "dns/promises";
 import net from "net";
 import { prisma } from "../../utils/db";
 import { discoverCastDevices } from "./castDiscovery";
-import { castDeviceName, homeNetworksFromHints, scanHomeNetworks } from "./castScan";
+import { castDeviceName, homeNetworksFromHints, rememberedNetworks, scanCommonHomeNetworks, scanHomeNetworks } from "./castScan";
 
 export interface CastDevice {
     id: string;
@@ -90,11 +90,16 @@ let lastScanned: CastDevice[] = [];
  * home network they point to is scanned for Cast devices, so speakers show up without any setup.
  */
 export async function listCastDevices(refresh = false, hints: Array<string | null | undefined> = []): Promise<CastDevice[]> {
-    const [added, discovered, scanned] = await Promise.all([
+    // The person's own network first, then networks where speakers were found before.
+    const networks = homeNetworksFromHints(hints);
+    for (const known of rememberedNetworks()) if (!networks.includes(known)) networks.push(known);
+    const [added, discovered, first] = await Promise.all([
         addedDevices(),
         found(refresh),
-        scanHomeNetworks(homeNetworksFromHints(hints), refresh),
+        scanHomeNetworks(networks, refresh),
     ]);
+    // Nothing anywhere (Kima opened on its own domain, behind a tunnel or proxy): try the usual home networks.
+    const scanned = added.length + discovered.length + first.length > 0 ? first : await scanCommonHomeNetworks(networks, refresh);
     lastScanned = scanned.map((d) => scannedToDevice(d.host, d.name));
     const seen = new Set(added.map((d) => d.host));
     const out: CastDevice[] = added.map((d) => ({ ...d, source: "added" as const, model: null }));

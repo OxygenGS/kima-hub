@@ -50,4 +50,39 @@ describe("scanHomeNetworks", () => {
     }, 20_000);
 });
 
+describe("scanCommonHomeNetworks", () => {
+    it("tries the usual router networks, stops at the first with speakers and remembers it", async () => {
+        jest.resetModules();
+        const tried = new Set<string>();
+        jest.doMock("net", () => {
+            const real = jest.requireActual("net");
+            const { EventEmitter } = jest.requireActual("events");
+            return {
+                ...real,
+                connect: ({ host }: { host: string }) => {
+                    tried.add(host.split(".").slice(0, 3).join("."));
+                    const socket = Object.assign(new EventEmitter(), {
+                        setTimeout: () => socket, destroy: () => {}, removeAllListeners: () => socket,
+                    });
+                    setImmediate(() => socket.emit(host === "192.168.178.44" ? "connect" : "error", new Error("closed")));
+                    return socket;
+                },
+            };
+        });
+        const realFetch = global.fetch;
+        global.fetch = (async () => ({ ok: true, json: async () => ({ name: "Soundbar" }) })) as unknown as typeof fetch;
+        try {
+            const scan = await import("../castScan");
+            const found = await scan.scanCommonHomeNetworks(["192.168.0"]);
+            expect(found).toEqual([{ host: "192.168.178.44", name: "Soundbar" }]);
+            expect(tried.has("192.168.0")).toBe(false);
+            expect(tried.has("10.0.0")).toBe(false);
+            expect(scan.rememberedNetworks()).toEqual(["192.168.178"]);
+        } finally {
+            global.fetch = realFetch;
+            jest.dontMock("net");
+        }
+    }, 20_000);
+});
+
 void net;
