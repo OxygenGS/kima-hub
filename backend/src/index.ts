@@ -352,6 +352,15 @@ async function checkPasswordReset() {
 }
 
 async function runStartupTasks() {
+    // Tracks whose file moved or was renamed get their plays, likes and playlist entries back on the
+    // new file, so older installs are repaired without waiting for the next scan.
+    try {
+        const { mergeMovedTracks } = await import("./services/movedTracks");
+        await mergeMovedTracks();
+    } catch (err) {
+        logger.error("[STARTUP] Moved-track repair failed:", err);
+    }
+
     // Auto-sync audiobooks on startup if cache is empty
     // This prevents "disappeared" audiobooks after container rebuilds
     try {

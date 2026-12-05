@@ -3,6 +3,7 @@ import { logger } from "../utils/logger";
 import * as path from "path";
 import { parseFile } from "music-metadata";
 import { Prisma } from "@prisma/client";
+import { mergeMovedTracks } from "./movedTracks";
 import { prisma } from "../utils/db";
 import PQueue from "p-queue";
 import { CoverArtExtractor } from "./coverArtExtractor";
@@ -353,6 +354,11 @@ export class MusicScannerService {
                 }
             });
         }
+
+        // A moved or renamed file was just indexed as a new track and its old row flagged missing:
+        // hand the old row's plays, likes and playlist entries to the new one and drop the old row,
+        // before the orphaned-album cleanup below.
+        await mergeMovedTracks();
 
         // Step 5: Clean up orphaned albums (albums with no tracks)
         const orphanedAlbums = await prisma.album.findMany({
