@@ -2,6 +2,7 @@ import dns from "dns/promises";
 import net from "net";
 import { prisma } from "../../utils/db";
 import { discoverCastDevices } from "./castDiscovery";
+import { castDeviceName, homeNetworksFromHints, scanHomeNetworks } from "./castScan";
 
 export interface CastDevice {
     id: string;
@@ -53,17 +54,9 @@ async function addedDevices(): Promise<StoredDevice[]> {
     });
 }
 
-/** Asks the device its own name (Cast devices answer on port 8008); null when it does not. */
+/** Asks the device its own name; null when it does not tell. */
 export async function probeDeviceName(host: string): Promise<string | null> {
-    try {
-        const url = `http://${net.isIPv6(host) ? `[${host}]` : host}:8008/setup/eureka_info?params=name`;
-        const res = await fetch(url, { signal: AbortSignal.timeout(2500), redirect: "error" });
-        if (!res.ok) return null;
-        const body = (await res.json()) as { name?: unknown };
-        return typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : null;
-    } catch {
-        return null;
-    }
+    return net.isIPv4(host) ? castDeviceName(host) : null;
 }
 
 let discoveryCache: { at: number; devices: CastDevice[] } | null = null;
@@ -85,19 +78,42 @@ async function found(refresh: boolean): Promise<CastDevice[]> {
     return discovering;
 }
 
-/** Every device Kima can cast to: added ones first, then ones found on the network that were not added. */
-export async function listCastDevices(refresh = false): Promise<CastDevice[]> {
-    const [added, discovered] = await Promise.all([addedDevices(), found(refresh)]);
-    const addedHosts = new Set(added.map((d) => d.host));
-    return [
-        ...added.map((d) => ({ ...d, source: "added" as const, model: null })),
-        ...discovered.filter((d) => !addedHosts.has(d.host)),
-    ];
+function scannedToDevice(host: string, name: string | null): CastDevice {
+    return { id: `lan:${host}`, name: name ?? `Speaker ${host}`, host, port: 8009, source: "found", model: null };
+}
+
+let lastScanned: CastDevice[] = [];
+
+/**
+ * Every device Kima can cast to: added ones first, then ones found on the network. `hints` are addresses
+ * that are on the person's home network (their request's address, the address they opened Kima on); the
+ * home network they point to is scanned for Cast devices, so speakers show up without any setup.
+ */
+export async function listCastDevices(refresh = false, hints: Array<string | null | undefined> = []): Promise<CastDevice[]> {
+    const [added, discovered, scanned] = await Promise.all([
+        addedDevices(),
+        found(refresh),
+        scanHomeNetworks(homeNetworksFromHints(hints), refresh),
+    ]);
+    lastScanned = scanned.map((d) => scannedToDevice(d.host, d.name));
+    const seen = new Set(added.map((d) => d.host));
+    const out: CastDevice[] = added.map((d) => ({ ...d, source: "added" as const, model: null }));
+    for (const device of [...discovered, ...lastScanned]) {
+        if (seen.has(device.host)) continue;
+        seen.add(device.host);
+        out.push(device);
+    }
+    return out;
 }
 
 export async function findCastDevice(id: string): Promise<CastDevice | null> {
     const added = (await addedDevices()).find((d) => d.id === id);
     if (added) return { ...added, source: "added", model: null };
+    if (id.startsWith("lan:")) {
+        const host = id.slice(4);
+        if (!net.isIPv4(host) || !isPrivateAddress(host)) return null;
+        return lastScanned.find((d) => d.host === host) ?? scannedToDevice(host, null);
+    }
     return (discoveryCache?.devices ?? []).find((d) => d.id === id) ?? (await found(true)).find((d) => d.id === id) ?? null;
 }
 

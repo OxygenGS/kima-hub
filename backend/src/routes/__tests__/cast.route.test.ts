@@ -49,7 +49,7 @@ it("lists devices and re-discovers on request", async () => {
     mockList.mockResolvedValue([speaker]);
     const res = await request(app).get("/api/cast/devices?refresh=1").set("x-test-user", "u1").expect(200);
     expect(res.body.devices).toEqual([speaker]);
-    expect(mockList).toHaveBeenCalledWith(true);
+    expect(mockList).toHaveBeenCalledWith(true, expect.any(Array));
 });
 
 it("lets only admins add and remove speakers", async () => {
@@ -100,4 +100,11 @@ it("prefers CAST_MEDIA_URL over the browser's address", async () => {
     } finally {
         delete process.env.CAST_MEDIA_URL;
     }
+});
+
+it("passes the requester's and forwarded addresses and the opened address as home-network hints", async () => {
+    mockList.mockResolvedValue([]);
+    await request(app).get("/api/cast/devices?near=192.168.1.10").set({ "x-test-user": "u1", "x-forwarded-for": "192.168.1.23, 172.17.0.1" }).expect(200);
+    const hints = mockList.mock.calls[0][1] as string[];
+    expect(hints).toEqual(expect.arrayContaining(["192.168.1.23", "172.17.0.1", "192.168.1.10"]));
 });
