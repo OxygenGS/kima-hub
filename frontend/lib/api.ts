@@ -321,6 +321,10 @@ export const getApiBaseUrl = () => {
 
 type RefreshResult = "refreshed" | "rejected" | "network-error" | "superseded";
 
+/** Statuses from /auth/refresh that mean the refresh token itself is invalid. */
+const REFRESH_REJECTED_STATUSES = new Set([400, 401, 403]);
+const REFRESH_TIMEOUT_MS = 15_000;
+
 // Distinguishes a transient network outage during token refresh from a real
 // 401 (session expired) so callers don't log the user out on a dropped
 // connection.
@@ -606,6 +610,8 @@ class ApiClient {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ refreshToken }),
                     credentials: "include",
+                    // A hung backend must not stall every request waiting on this refresh.
+                    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
                 }
             );
         } catch (error) {
@@ -617,12 +623,25 @@ class ApiClient {
 
         if (this.sessionGeneration !== generation) return "superseded";
         if (!response.ok) {
-            // Server explicitly rejected the refresh token -- session is invalid.
-            this.clearToken();
-            return "rejected";
+            // Only an explicit verdict on the refresh token ends the session.
+            // Rate limiting (429) and proxy/backend errors (5xx) while the
+            // server restarts are transient: keep the tokens and retry later.
+            if (REFRESH_REJECTED_STATUSES.has(response.status)) {
+                this.clearToken();
+                return "rejected";
+            }
+            console.error("[API] Token refresh failed transiently:", response.status);
+            return "network-error";
         }
 
-        const data = await response.json();
+        let data: { token?: string; refreshToken?: string };
+        try {
+            data = await response.json();
+        } catch (error) {
+            if (this.sessionGeneration !== generation) return "superseded";
+            console.error("[API] Token refresh returned an unreadable body:", error);
+            return "network-error";
+        }
         // A login or sign-out may have occurred while the response body arrived.
         // Never resurrect the old account's token or discard the new account.
         if (this.sessionGeneration !== generation) return "superseded";
@@ -658,8 +677,10 @@ class ApiClient {
                 ? AbortSignal.any([AbortSignal.timeout(30_000), fetchOptions.signal])
                 : AbortSignal.timeout(30_000);
 
+        // FormData needs the browser-set multipart Content-Type (with its boundary).
+        const isFormData = typeof FormData !== "undefined" && fetchOptions.body instanceof FormData;
         const headers: HeadersInit = {
-            "Content-Type": "application/json",
+            ...(isFormData ? {} : { "Content-Type": "application/json" }),
             ...fetchOptions.headers,
         };
 
@@ -2608,7 +2629,8 @@ class ApiClient {
         });
     }
 
-    // M3U Import (uses raw fetch -- FormData requires browser-set Content-Type)
+    // M3U Import: multipart upload through request(), so an expired access
+    // token is refreshed and retried like every other call.
     async importM3U(
         file: File,
         playlistName: string
@@ -2617,20 +2639,12 @@ class ApiClient {
         formData.append("file", file);
         formData.append("playlistName", playlistName);
 
-        const response = await fetch(`${getApiBaseUrl()}/api/spotify/import/m3u`, {
+        // Matching a long playlist can outlast the default 30s JSON timeout.
+        return this.request("/spotify/import/m3u", {
             method: "POST",
-            headers: { Authorization: `Bearer ${this.getToken()}` },
             body: formData,
+            noTimeout: true,
         });
-
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(
-                (error as Record<string, string>).error || "M3U import failed"
-            );
-        }
-
-        return response.json();
     }
     // Authorized and revalidated server-side in a serializable transaction.
     async confirmSmartImportRepair(jobId: string, input: ConfirmSmartImportRepair): Promise<SmartImportRepairResult> {

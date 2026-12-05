@@ -52,6 +52,11 @@ export function keepUserIfUnchanged(previous: User | null, next: User | null): U
     }
 }
 
+/** Whether this browser holds tokens a transient failure must not throw away. */
+function hasStoredSession(): boolean {
+    return api.getToken() !== null || api.getRefreshToken() !== null;
+}
+
 // Paths reachable without being signed in. "/onboarding" is the first-run
 // wizard, which runs before an account exists.
 const publicPaths = ["/login", "/onboarding", "/sync", "/share", "/party"];
@@ -112,9 +117,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [isAuthenticated, refreshUser]);
 
     useEffect(() => {
-        // Check if user has valid session on mount ONLY
+        // Check if user has valid session on mount ONLY. A transient failure
+        // (offline, 5xx, timeout) while a session is stored is retried with
+        // backoff instead of sending a signed-in user to the login form.
+        let disposed = false;
+        let retryTimer: ReturnType<typeof setTimeout> | null = null;
+        let attempt = 0;
+
         const checkAuth = async () => {
             const epoch = authEpochRef.current;
+            let retrying = false;
             try {
                 const userData = await api.getCurrentUser();
                 if (authEpochRef.current !== epoch) return;
@@ -133,8 +145,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 ) {
                     router.push("/");
                 }
-            } catch {
+            } catch (error) {
                 if (authEpochRef.current !== epoch) return;
+                // The API reports 401 only once the refresh token was rejected;
+                // anything else says nothing about the stored session.
+                const status = (error as { status?: number } | null)?.status;
+                if (status !== 401 && hasStoredSession()) {
+                    retrying = true;
+                    const delay = Math.min(2000 * 2 ** attempt, 30_000);
+                    attempt++;
+                    retryTimer = setTimeout(() => {
+                        retryTimer = null;
+                        // A sign-in or sign-out since then owns the auth state.
+                        if (!disposed && authEpochRef.current === epoch) void checkAuth();
+                    }, delay);
+                    return;
+                }
                 setIsAuthenticated(false);
                 setUser(null);
 
@@ -165,11 +191,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     if (authEpochRef.current === epoch) router.push("/login");
                 }
             } finally {
-                if (authEpochRef.current === epoch) setIsLoading(false);
+                if (!retrying && authEpochRef.current === epoch) setIsLoading(false);
             }
         };
 
-        checkAuth();
+        void checkAuth();
+        return () => {
+            disposed = true;
+            if (retryTimer) clearTimeout(retryTimer);
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []); // Only run once on mount
 

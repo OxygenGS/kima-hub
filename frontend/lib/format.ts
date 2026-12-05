@@ -60,7 +60,8 @@ export function formatMediaDuration(
 }
 
 export function formatNumber(num: number): string {
-    if (num >= 1000000) {
+    // 999,950 rounds to "1000.0K": promote to M once rounding reaches the next unit.
+    if (num >= 999_950) {
         return `${(num / 1000000).toFixed(1)}M`;
     } else if (num >= 1000) {
         return `${(num / 1000).toFixed(1)}K`;
@@ -72,7 +73,8 @@ export function formatNumber(num: number): string {
 export function formatListeners(count: number | undefined): string {
     if (!count || count === 0) return "Artist";
 
-    if (count >= 1000000) {
+    // 999,500 rounds to "1000K": promote to M once rounding reaches the next unit.
+    if (count >= 999_500) {
         return `${(count / 1000000).toFixed(1)}M listeners`;
     }
 

@@ -195,3 +195,87 @@ describe("ApiClient.request -- 401 refresh three-way", () => {
         expect(localStorage.getItem("refresh_token")).toBe("new-refresh");
     });
 });
+
+describe("refresh failures that say nothing about the session", () => {
+    it.each([429, 500, 502, 503, 504])("refresh %i keeps both tokens and throws a NetworkError", async (status) => {
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(makeResponse({ ok: false, status: 401 }))
+            .mockResolvedValueOnce(makeResponse({ ok: false, status }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(api.request("/library/tracks")).rejects.toBeInstanceOf(NetworkError);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(api.getToken()).toBe("expired-token");
+        expect(localStorage.getItem("auth_token")).toBe("expired-token");
+        expect(localStorage.getItem("refresh_token")).toBe("refresh-abc");
+    });
+
+    it.each([400, 403])("refresh %i is a real rejection and clears the session", async (status) => {
+        vi.stubGlobal("fetch", vi.fn()
+            .mockResolvedValueOnce(makeResponse({ ok: false, status: 401 }))
+            .mockResolvedValueOnce(makeResponse({ ok: false, status })));
+
+        await expect(api.request("/library/tracks")).rejects.toThrow("Not authenticated");
+        expect(api.getToken()).toBeNull();
+        expect(localStorage.getItem("refresh_token")).toBeNull();
+    });
+
+    it("bounds the refresh request with a timeout signal", async () => {
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(makeResponse({ ok: false, status: 401 }))
+            .mockRejectedValueOnce(new DOMException("timed out", "TimeoutError"));
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(api.request("/library/tracks")).rejects.toBeInstanceOf(NetworkError);
+        const refreshInit = fetchMock.mock.calls[1][1] as RequestInit;
+        expect(refreshInit.signal).toBeInstanceOf(AbortSignal);
+        expect(localStorage.getItem("refresh_token")).toBe("refresh-abc");
+    });
+
+    it("a 200 refresh with an unreadable body keeps the session", async () => {
+        vi.stubGlobal("fetch", vi.fn()
+            .mockResolvedValueOnce(makeResponse({ ok: false, status: 401 }))
+            .mockResolvedValueOnce({
+                ...makeResponse({ ok: true, status: 200 }),
+                json: async () => { throw new SyntaxError("Unexpected token <"); },
+            } as Response));
+
+        await expect(api.request("/library/tracks")).rejects.toBeInstanceOf(NetworkError);
+        expect(localStorage.getItem("refresh_token")).toBe("refresh-abc");
+    });
+});
+
+describe("M3U import", () => {
+    it("refreshes an expired token and retries the multipart upload without a JSON Content-Type", async () => {
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(makeResponse({ ok: false, status: 401 }))
+            .mockResolvedValueOnce(makeResponse({ ok: true, status: 200, body: { token: "fresh", refreshToken: "fresh-r" } }))
+            .mockResolvedValueOnce(makeResponse({ ok: true, status: 200, body: { playlistId: "p1", matched: 2, unmatched: 0, total: 2 } }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        const file = new File(["#EXTM3U\n"], "list.m3u");
+        await expect(api.importM3U(file, "Road trip")).resolves.toEqual({ playlistId: "p1", matched: 2, unmatched: 0, total: 2 });
+
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        const [url, init] = fetchMock.mock.calls[2] as [string, RequestInit];
+        expect(url).toBe("/api/spotify/import/m3u");
+        expect(init.body).toBeInstanceOf(FormData);
+        const headers = init.headers as Record<string, string>;
+        expect(headers["Content-Type"]).toBeUndefined();
+        expect(headers.Authorization).toBe("Bearer fresh");
+        expect(init.credentials).toBe("include");
+    });
+
+    it("sends no Authorization header without a token", async () => {
+        (api as unknown as ApiClientInternals).token = null;
+        localStorage.removeItem("auth_token");
+        const fetchMock = vi.fn().mockResolvedValueOnce(
+            makeResponse({ ok: true, status: 200, body: { playlistId: "p1", matched: 0, unmatched: 0, total: 0 } }),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        await api.importM3U(new File([""], "empty.m3u"), "Empty");
+        const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
+        expect(headers.Authorization).toBeUndefined();
+    });
+});
