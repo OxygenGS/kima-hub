@@ -101,6 +101,28 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.41.1
+    {
+        "version": "1.41.1",
+        "title": "Kima Hub 1.41.1 \u2014 Speakers without setup",
+        "summary": "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.",
+        "date": "2026-12-05",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1411.speakers",
+                "title": "Speakers without setup",
+                "summary": "Your speakers show up in the cast menu by themselves.",
+                "body": "Open the cast menu next to the player: Kima searches the home network your phone or computer is on and lists your Chromecast speakers and TVs, soundbars with Chromecast built-in included. Tap one and the music plays there. You no longer need to add a speaker by its IP address or change the Docker network; that option stays under Speaker not listed? for the rare speaker that is not found.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            }
+        ]
+    },
     // release-candidate:1.41.0
     {
         "version": "1.41.0",

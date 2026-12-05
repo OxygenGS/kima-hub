@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.41.1
+    "1.41.1": {
+        "titles": {
+            "Kima Hub 1.41.1 \u2014 Speakers without setup": "Kima Hub 1.41.1 \u2014 Speakers zonder instellen"
+        },
+        "summaries": {
+            "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima vindt Chromecast-speakers en -tv's in je thuisnetwerk nu zelf: open het castmenu en tik op je speaker."
+        },
+        "items": {
+            "fork.1411.speakers": {
+                "title": "Speakers zonder instellen",
+                "summary": "Je speakers verschijnen vanzelf in het castmenu.",
+                "body": "Open het castmenu naast de speler: Kima zoekt in het thuisnetwerk van je telefoon of computer en toont je Chromecast-speakers en -tv's, ook soundbars met ingebouwde Chromecast. Tik erop en de muziek speelt daar. Je hoeft een speaker niet meer via zijn IP-adres toe te voegen of het Docker-netwerk aan te passen; die optie blijft onder Staat je speaker er niet bij? voor de zeldzame speaker die niet gevonden wordt."
+            }
+        }
+    },
     // release-candidate:1.41.0
     "1.41.0": {
         "titles": {
@@ -1431,6 +1447,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.41.1
+    "1.41.1": {
+        "titles": {
+            "Kima Hub 1.41.1 \u2014 Speakers without setup": "Kima Hub 1.41.1 \u2014 Lautsprecher ohne Einrichtung"
+        },
+        "summaries": {
+            "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima findet Chromecast-Lautsprecher und -Fernseher in deinem Heimnetz jetzt selbst: Cast-Men\u00fc \u00f6ffnen und auf den Lautsprecher tippen."
+        },
+        "items": {
+            "fork.1411.speakers": {
+                "title": "Lautsprecher ohne Einrichtung",
+                "summary": "Deine Lautsprecher erscheinen von selbst im Cast-Men\u00fc.",
+                "body": "\u00d6ffne das Cast-Men\u00fc neben dem Player: Kima durchsucht das Heimnetz deines Handys oder Computers und zeigt deine Chromecast-Lautsprecher und -Fernseher, auch Soundbars mit integriertem Chromecast. Tippe darauf und die Musik spielt dort. Du musst keinen Lautsprecher mehr per IP-Adresse hinzuf\u00fcgen oder das Docker-Netzwerk \u00e4ndern; diese Option bleibt unter Lautsprecher nicht dabei? f\u00fcr den seltenen Lautsprecher, der nicht gefunden wird."
+            }
+        }
+    },
     // release-candidate:1.41.0
     "1.41.0": {
         "titles": {
@@ -1593,6 +1625,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.41.1
+    "1.41.1": {
+        "titles": {
+            "Kima Hub 1.41.1 \u2014 Speakers without setup": "Kima Hub 1.41.1 \u2014 Enceintes sans configuration"
+        },
+        "summaries": {
+            "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima trouve d\u00e9sormais tout seul les enceintes et t\u00e9l\u00e9viseurs Chromecast de ton r\u00e9seau domestique : ouvre le menu de diffusion et touche ton enceinte."
+        },
+        "items": {
+            "fork.1411.speakers": {
+                "title": "Enceintes sans configuration",
+                "summary": "Tes enceintes apparaissent toutes seules dans le menu de diffusion.",
+                "body": "Ouvre le menu de diffusion \u00e0 c\u00f4t\u00e9 du lecteur : Kima cherche sur le r\u00e9seau domestique de ton t\u00e9l\u00e9phone ou ordinateur et affiche tes enceintes et t\u00e9l\u00e9viseurs Chromecast, barres de son avec Chromecast int\u00e9gr\u00e9 comprises. Touche-en une et la musique y joue. Tu n'as plus besoin d'ajouter une enceinte par son adresse IP ni de modifier le r\u00e9seau Docker ; cette option reste sous Ton enceinte n'appara\u00eet pas ? pour la rare enceinte introuvable."
+            }
+        }
+    },
     // release-candidate:1.41.0
     "1.41.0": {
         "titles": {
@@ -1755,6 +1803,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.41.1
+    "1.41.1": {
+        "titles": {
+            "Kima Hub 1.41.1 \u2014 Speakers without setup": "Kima Hub 1.41.1 \u2014 Altavoces sin configuraci\u00f3n"
+        },
+        "summaries": {
+            "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima ahora encuentra solo los altavoces y televisores Chromecast de tu red dom\u00e9stica: abre el men\u00fa de transmisi\u00f3n y toca tu altavoz."
+        },
+        "items": {
+            "fork.1411.speakers": {
+                "title": "Altavoces sin configuraci\u00f3n",
+                "summary": "Tus altavoces aparecen solos en el men\u00fa de transmisi\u00f3n.",
+                "body": "Abre el men\u00fa de transmisi\u00f3n junto al reproductor: Kima busca en la red dom\u00e9stica de tu m\u00f3vil u ordenador y muestra tus altavoces y televisores Chromecast, tambi\u00e9n barras de sonido con Chromecast integrado. Toca uno y la m\u00fasica suena all\u00ed. Ya no hace falta a\u00f1adir un altavoz por su direcci\u00f3n IP ni cambiar la red de Docker; esa opci\u00f3n sigue en \u00bfNo aparece tu altavoz? para el raro altavoz que no se encuentre."
+            }
+        }
+    },
     // release-candidate:1.41.0
     "1.41.0": {
         "titles": {
