@@ -2,7 +2,24 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.39.1 — current published release (4 December 2026)
+## v1.40.0 — current published release (5 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47519726755) passed on source commit `0b941f3975c61748f9780a0a6b75572b02adb878`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47524239632) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47524261488) succeeded. Both architectures are native builds.
+
+| Native v1.40.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 495 | 12 | 0 |
+| linux/arm64 | 495 | 12 | 0 |
+
+HIGH is unchanged from v1.39.1; CRITICAL rises from 10 to 12. The image's package set is unchanged: the two added CRITICAL findings are newly published advisories, `CVE-2026-115490` and `CVE-2026-116375`, in Debian's Mbed TLS crypto library `libmbedcrypto16` (status affected, no fix reported), so they also apply to the v1.39.1 image. Because the count rose, publication was explicitly approved by the maintainer rather than by the equal-or-lower rule. Nine CRITICAL findings remain `CVE-2026-135736` in the FFmpeg 7.1 packages (Debian: fix deferred) and one is `CVE-2026-6653` in libxml2 (no fix yet).
+
+This release changes application code: Chromecast casting in the web player, Subsonic media requests exempt from the per-IP request limit (per-user password-guess limits unchanged), aborting a stream on a mid-file read error, and the stream-scoped ticket now also accepted on GET/HEAD `/api/library/cover-art`. It adds no migrations or dependencies.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47519726755) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.40.0)
+
+## Historical: v1.39.1 — published 4 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47435428824) passed on source commit `3edea6e05205d552fb0d25d6bf4e1ccbd42def5a`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47437424788) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47437477506) succeeded. Both architectures are native builds.
 
