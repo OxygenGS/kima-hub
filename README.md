@@ -65,7 +65,7 @@ As always, keep a cold `/data` backup before updating.
 
 **Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.41.1`
 
-**Unpublished release candidate:** [v1.41.2](CHANGELOG.md) — the song you pick plays on the speaker while casting, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.41.1.
+**Unpublished release candidate:** [v1.41.2](CHANGELOG.md) — casting fixes: the song you pick plays on the speaker, speakers found from your own domain, player menus over the side panel, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.41.1.
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 

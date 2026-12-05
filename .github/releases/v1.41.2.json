@@ -1,8 +1,8 @@
 {
   "release": {
     "version": "1.41.2",
-    "title": "Kima Hub 1.41.2 — The song you pick plays on the speaker",
-    "summary": "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.",
+    "title": "Kima Hub 1.41.2 — Casting that just works",
+    "summary": "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.",
     "date": "2026-12-05",
     "items": [
       {
@@ -17,68 +17,124 @@
             "href": "/collection"
           }
         ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1412.find-anywhere",
+        "title": "Speakers found from anywhere",
+        "summary": "Your speakers show up also when you open Kima on your own web address.",
+        "body": "When you opened Kima on your own web address, for example through a tunnel or a proxy, Kima could not tell which home network to search, and the cast menu stayed empty. Kima now also tries the networks home routers use by default and remembers where it found your speakers, so they show up without typing an IP address.",
+        "links": []
+      },
+      {
+        "kind": "note",
+        "key": "fork.1412.menus",
+        "title": "Player menus over the side panel",
+        "summary": "Sound Lab and the cast menu open over the side panel.",
+        "body": "With the side panel on the right open, the Sound Lab and cast menus from the player opened behind it. They now open on top.",
+        "links": []
       }
     ]
   },
   "dutch": {
     "titles": {
-      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — Het nummer dat je kiest speelt op de speaker"
+      "Kima Hub 1.41.2 — Casting that just works": "Kima Hub 1.41.2 — Casten dat gewoon werkt"
     },
     "summaries": {
-      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Terwijl Kima op een speaker speelt, speelt het nummer waar je op tikt nu daar, en de spelerknoppen bedienen de speaker."
+      "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "Terwijl Kima op een speaker speelt, speelt het nummer waarop je tikt daar; speakers worden ook gevonden als je Kima via je eigen domein opent; en spelermenu's openen boven het zijpaneel."
     },
     "items": {
       "fork.1412.speaker-play": {
         "title": "Het nummer dat je kiest speelt op de speaker",
         "summary": "Tik je op een nummer tijdens het casten, dan speelt het op de speaker.",
         "body": "Terwijl Kima op een speaker speelde, begon een nummer waarop je tikte op je telefoon of computer, en ging de speaker door met de oude wachtrij. Nu spelen het nummer waarop je tikt en de nummers erna op de speaker waarnaar je cast. Afspelen, pauzeren, volgende en vorige in de gewone speler bedienen de speaker ook. Stop je met casten, dan spelen nummers weer op je eigen apparaat. Tip: als een app zoals Symfonium ook naar dezelfde speaker castte, stop daar eerst met casten."
+      },
+      "fork.1412.find-anywhere": {
+        "title": "Speakers overal gevonden",
+        "summary": "Je speakers verschijnen ook als je Kima via je eigen webadres opent.",
+        "body": "Als je Kima via je eigen webadres opende, bijvoorbeeld via een tunnel of proxy, wist Kima niet in welk thuisnetwerk het moest zoeken en bleef het castmenu leeg. Kima probeert nu ook de netwerken die thuisrouters standaard gebruiken en onthoudt waar het je speakers vond, zodat ze verschijnen zonder dat je een IP-adres hoeft in te vullen."
+      },
+      "fork.1412.menus": {
+        "title": "Spelermenu's boven het zijpaneel",
+        "summary": "Sound Lab en het castmenu openen boven het zijpaneel.",
+        "body": "Met het zijpaneel rechts open, openden de menu's Sound Lab en casten van de speler erachter. Ze openen nu erboven."
       }
     }
   },
   "german": {
     "titles": {
-      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — Der gewählte Titel läuft auf dem Lautsprecher"
+      "Kima Hub 1.41.2 — Casting that just works": "Kima Hub 1.41.2 — Streamen, das einfach funktioniert"
     },
     "summaries": {
-      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Während Kima auf einem Lautsprecher spielt, läuft der angetippte Titel jetzt dort, und die Player-Tasten steuern den Lautsprecher."
+      "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "Während Kima auf einem Lautsprecher spielt, läuft der angetippte Titel dort; Lautsprecher werden auch gefunden, wenn du Kima über deine eigene Domain öffnest; und Player-Menüs öffnen sich über der Seitenleiste."
     },
     "items": {
       "fork.1412.speaker-play": {
         "title": "Der gewählte Titel läuft auf dem Lautsprecher",
         "summary": "Ein beim Streamen angetippter Titel läuft auf dem Lautsprecher.",
         "body": "Während Kima auf einem Lautsprecher spielte, startete ein angetippter Titel auf deinem Handy oder Computer, und der Lautsprecher spielte die alte Warteschlange weiter. Jetzt laufen der angetippte Titel und die folgenden auf dem Lautsprecher, auf den du streamst. Wiedergabe, Pause, Weiter und Zurück im normalen Player steuern ebenfalls den Lautsprecher. Beendest du das Streamen, laufen Titel wieder auf deinem eigenen Gerät. Tipp: Wenn eine App wie Symfonium ebenfalls auf denselben Lautsprecher gestreamt hat, beende es dort zuerst."
+      },
+      "fork.1412.find-anywhere": {
+        "title": "Lautsprecher überall gefunden",
+        "summary": "Deine Lautsprecher erscheinen auch, wenn du Kima über deine eigene Webadresse öffnest.",
+        "body": "Wenn du Kima über deine eigene Webadresse geöffnet hast, etwa über einen Tunnel oder Proxy, wusste Kima nicht, welches Heimnetz es durchsuchen sollte, und das Cast-Menü blieb leer. Kima probiert jetzt auch die Netze, die Heimrouter standardmäßig verwenden, und merkt sich, wo es deine Lautsprecher gefunden hat, sodass sie ohne Eingabe einer IP-Adresse erscheinen."
+      },
+      "fork.1412.menus": {
+        "title": "Player-Menüs über der Seitenleiste",
+        "summary": "Sound Lab und das Cast-Menü öffnen sich über der Seitenleiste.",
+        "body": "Bei geöffneter rechter Seitenleiste öffneten sich die Menüs Sound Lab und Cast des Players dahinter. Jetzt öffnen sie sich darüber."
       }
     }
   },
   "french": {
     "titles": {
-      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — Le titre choisi joue sur l'enceinte"
+      "Kima Hub 1.41.2 — Casting that just works": "Kima Hub 1.41.2 — Une diffusion qui marche, tout simplement"
     },
     "summaries": {
-      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Pendant que Kima joue sur une enceinte, le titre que tu touches y joue désormais, et les boutons du lecteur contrôlent l'enceinte."
+      "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "Pendant que Kima joue sur une enceinte, le titre touché y joue ; les enceintes sont aussi trouvées quand tu ouvres Kima sur ton propre domaine ; et les menus du lecteur s'ouvrent au-dessus du panneau latéral."
     },
     "items": {
       "fork.1412.speaker-play": {
         "title": "Le titre choisi joue sur l'enceinte",
         "summary": "Un titre touché pendant la diffusion joue sur l'enceinte.",
         "body": "Pendant que Kima jouait sur une enceinte, un titre touché démarrait sur ton téléphone ou ordinateur, et l'enceinte continuait l'ancienne file d'attente. Désormais, le titre touché et les suivants jouent sur l'enceinte vers laquelle tu diffuses. Lecture, pause, suivant et précédent dans le lecteur habituel contrôlent aussi l'enceinte. Quand tu arrêtes la diffusion, les titres jouent à nouveau sur ton appareil. Astuce : si une appli comme Symfonium diffusait aussi vers la même enceinte, arrête d'abord la diffusion là-bas."
+      },
+      "fork.1412.find-anywhere": {
+        "title": "Enceintes trouvées partout",
+        "summary": "Tes enceintes apparaissent aussi quand tu ouvres Kima sur ta propre adresse web.",
+        "body": "Quand tu ouvrais Kima sur ta propre adresse web, par exemple via un tunnel ou un proxy, Kima ne savait pas quel réseau domestique parcourir et le menu de diffusion restait vide. Kima essaie maintenant aussi les réseaux que les box utilisent par défaut et retient où il a trouvé tes enceintes, pour qu'elles apparaissent sans saisir d'adresse IP."
+      },
+      "fork.1412.menus": {
+        "title": "Menus du lecteur au-dessus du panneau latéral",
+        "summary": "Sound Lab et le menu de diffusion s'ouvrent au-dessus du panneau latéral.",
+        "body": "Avec le panneau latéral droit ouvert, les menus Sound Lab et diffusion du lecteur s'ouvraient derrière. Ils s'ouvrent maintenant au-dessus."
       }
     }
   },
   "spanish": {
     "titles": {
-      "Kima Hub 1.41.2 — The song you pick plays on the speaker": "Kima Hub 1.41.2 — La canción que eliges suena en el altavoz"
+      "Kima Hub 1.41.2 — Casting that just works": "Kima Hub 1.41.2 — Transmitir sin complicaciones"
     },
     "summaries": {
-      "While Kima plays on a speaker, the song you tap now plays there, and the player buttons control the speaker.": "Mientras Kima reproduce en un altavoz, la canción que tocas ahora suena allí, y los botones del reproductor controlan el altavoz."
+      "While Kima plays on a speaker, the song you tap plays there; speakers are also found when you open Kima on your own domain; and player menus open over the side panel.": "Mientras Kima reproduce en un altavoz, la canción que tocas suena allí; los altavoces también se encuentran al abrir Kima en tu propio dominio; y los menús del reproductor se abren sobre el panel lateral."
     },
     "items": {
       "fork.1412.speaker-play": {
         "title": "La canción que eliges suena en el altavoz",
         "summary": "Una canción tocada durante la transmisión suena en el altavoz.",
         "body": "Mientras Kima reproducía en un altavoz, una canción tocada empezaba en tu móvil u ordenador y el altavoz seguía con la cola anterior. Ahora la canción que tocas y las siguientes suenan en el altavoz al que transmites. Reproducir, pausar, siguiente y anterior en el reproductor normal también controlan el altavoz. Al dejar de transmitir, las canciones vuelven a sonar en tu dispositivo. Consejo: si una app como Symfonium también transmitía al mismo altavoz, detén primero la transmisión allí."
+      },
+      "fork.1412.find-anywhere": {
+        "title": "Altavoces encontrados desde cualquier lugar",
+        "summary": "Tus altavoces aparecen también al abrir Kima en tu propia dirección web.",
+        "body": "Al abrir Kima en tu propia dirección web, por ejemplo a través de un túnel o un proxy, Kima no sabía en qué red doméstica buscar y el menú de transmisión quedaba vacío. Ahora Kima también prueba las redes que los routers domésticos usan por defecto y recuerda dónde encontró tus altavoces, para que aparezcan sin escribir una dirección IP."
+      },
+      "fork.1412.menus": {
+        "title": "Menús del reproductor sobre el panel lateral",
+        "summary": "Sound Lab y el menú de transmisión se abren sobre el panel lateral.",
+        "body": "Con el panel lateral derecho abierto, los menús Sound Lab y transmisión del reproductor se abrían detrás. Ahora se abren encima."
       }
     }
   },
-  "changelog": "Kima Hub v1.41.2 fixes playing on a speaker. No migrations.\n\n### Casting\n- While a cast is active, `playTrack` and `playTracks` send the picked song and its queue (a window of up to 1000 around it) to the speaker being cast to and keep the browser paused; before, the song started in the browser and the speaker kept the old queue. Play, pause, next and previous in the regular player control the speaker. Without a cast nothing changes.\n\n### Upgrade\n- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating."
+  "changelog": "Kima Hub v1.41.2 fixes playing on a speaker, finding speakers when Kima is opened on its own domain, and player menus behind the side panel. No migrations.\n\n### Casting\n- While a cast is active, `playTrack` and `playTracks` send the picked song and its queue (a window of up to 1000 around it) to the speaker being cast to and keep the browser paused; before, the song started in the browser and the speaker kept the old queue. Play, pause, next and previous in the regular player control the speaker. Without a cast nothing changes.\n- When the request gives no home network (Kima opened on its own domain through a tunnel or proxy) and nothing else found a speaker, the server tries the default networks of common home routers one after another (port 8009 only, 500 ms per address, stopping at the first network with speakers). Networks where speakers were found are remembered and searched first next time.\n\n### Player\n- The desktop player dock now stacks above the right side panel, so Sound Lab and the cast menu open over it instead of behind it.\n\n### Upgrade\n- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating."
 }

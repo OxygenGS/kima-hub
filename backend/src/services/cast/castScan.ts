@@ -12,7 +12,9 @@ import https from "https";
 
 const CAST_PORT = 8009;
 const CONNECT_TIMEOUT_MS = 700;
+const FALLBACK_TIMEOUT_MS = 500;
 const CONCURRENCY = 64;
+const FALLBACK_CONCURRENCY = 128;
 const MAX_NETWORKS = 3;
 const CACHE_MS = 60_000;
 
@@ -46,8 +48,30 @@ export function homeNetworksFromHints(hints: Array<string | undefined | null>): 
     return networks;
 }
 
+/**
+ * Networks home routers hand out by default, tried when the request gives no home network (Kima opened on
+ * its own domain through a tunnel or proxy, so the request comes from a public or proxy address). Covers
+ * the defaults of common ISP modems and routers (Fritz!Box, KPN/Ziggo, TP-Link, Google, Asus, Apple).
+ */
+export const COMMON_HOME_NETWORKS = [
+    "192.168.1", "192.168.0", "192.168.2", "192.168.178", "192.168.68", "192.168.86",
+    "192.168.50", "192.168.10", "192.168.11", "192.168.100", "10.0.0", "10.0.1",
+];
+
+/** Networks where speakers were found before; searched first next time, without needing a hint. */
+const knownNetworks: string[] = [];
+
+export function rememberNetwork(prefix: string) {
+    if (!knownNetworks.includes(prefix)) knownNetworks.unshift(prefix);
+    if (knownNetworks.length > MAX_NETWORKS) knownNetworks.length = MAX_NETWORKS;
+}
+
+export function rememberedNetworks(): string[] {
+    return [...knownNetworks];
+}
+
 /** True when something accepts a TCP connection on the Cast port. */
-function castPortOpen(host: string): Promise<boolean> {
+function castPortOpen(host: string, timeoutMs = CONNECT_TIMEOUT_MS): Promise<boolean> {
     return new Promise((resolve) => {
         const socket = net.connect({ host, port: CAST_PORT });
         const done = (open: boolean) => {
@@ -55,7 +79,7 @@ function castPortOpen(host: string): Promise<boolean> {
             socket.destroy();
             resolve(open);
         };
-        socket.setTimeout(CONNECT_TIMEOUT_MS, () => done(false));
+        socket.setTimeout(timeoutMs, () => done(false));
         socket.once("connect", () => done(true));
         socket.once("error", () => done(false));
     });
@@ -109,38 +133,55 @@ export async function castDeviceName(host: string): Promise<string | null> {
 const cache = new Map<string, { at: number; devices: ScannedDevice[] }>();
 const running = new Map<string, Promise<ScannedDevice[]>>();
 
-async function scanNetwork(prefix: string): Promise<ScannedDevice[]> {
+async function scanNetwork(prefix: string, quick = false): Promise<ScannedDevice[]> {
     const hosts = Array.from({ length: 254 }, (_, i) => `${prefix}.${i + 1}`);
     const open: string[] = [];
     let next = 0;
-    await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+    const timeout = quick ? FALLBACK_TIMEOUT_MS : CONNECT_TIMEOUT_MS;
+    await Promise.all(Array.from({ length: quick ? FALLBACK_CONCURRENCY : CONCURRENCY }, async () => {
         while (next < hosts.length) {
             const host = hosts[next++];
-            if (await castPortOpen(host)) open.push(host);
+            if (await castPortOpen(host, timeout)) open.push(host);
         }
     }));
     open.sort((a, b) => Number(a.split(".")[3]) - Number(b.split(".")[3]));
     return Promise.all(open.map(async (host) => ({ host, name: await castDeviceName(host) })));
 }
 
+function scanCached(prefix: string, refresh: boolean, quick = false): Promise<ScannedDevice[]> | ScannedDevice[] {
+    const cached = cache.get(prefix);
+    if (!refresh && cached && Date.now() - cached.at < CACHE_MS) return cached.devices;
+    let job = running.get(prefix);
+    if (!job) {
+        job = scanNetwork(prefix, quick)
+            .then((devices) => {
+                cache.set(prefix, { at: Date.now(), devices });
+                if (devices.length > 0) rememberNetwork(prefix);
+                return devices;
+            })
+            .catch(() => [] as ScannedDevice[])
+            .finally(() => running.delete(prefix));
+        running.set(prefix, job);
+    }
+    return job;
+}
+
+/**
+ * Tries the usual home-router networks one after another (about half a second each when nothing is
+ * there) and stops at the first that has speakers. Used only when nothing else found a speaker.
+ */
+export async function scanCommonHomeNetworks(skip: string[], refresh = false): Promise<ScannedDevice[]> {
+    for (const prefix of COMMON_HOME_NETWORKS) {
+        if (skip.includes(prefix)) continue;
+        const devices = await scanCached(prefix, refresh, true);
+        if (devices.length > 0) return devices;
+    }
+    return [];
+}
+
 /** Scans the given home networks (cached for a minute each); never throws. */
 export async function scanHomeNetworks(prefixes: string[], refresh = false): Promise<ScannedDevice[]> {
-    const results = await Promise.all(prefixes.map((prefix) => {
-        const cached = cache.get(prefix);
-        if (!refresh && cached && Date.now() - cached.at < CACHE_MS) return cached.devices;
-        let job = running.get(prefix);
-        if (!job) {
-            job = scanNetwork(prefix)
-                .then((devices) => {
-                    cache.set(prefix, { at: Date.now(), devices });
-                    return devices;
-                })
-                .catch(() => [] as ScannedDevice[])
-                .finally(() => running.delete(prefix));
-            running.set(prefix, job);
-        }
-        return job;
-    }));
+    const results = await Promise.all(prefixes.map((prefix) => scanCached(prefix, refresh)));
     return results.flat();
 }
 
@@ -148,4 +189,5 @@ export async function scanHomeNetworks(prefixes: string[], refresh = false): Pro
 export function clearScanCache() {
     cache.clear();
     running.clear();
+    knownNetworks.length = 0;
 }
