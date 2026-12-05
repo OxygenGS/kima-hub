@@ -52,8 +52,10 @@ subsonicRouter.use(subsonicLimiter);
 
 // Normalize paths: append .view suffix if missing for client compatibility.
 // Some clients (e.g. Musa) send /rest/ping instead of /rest/ping.view.
+// hls.m3u8 is a real endpoint name with its own extension; appending .view to it
+// made it unreachable.
 subsonicRouter.use((req: Request, _res: Response, next) => {
-    if (!req.path.endsWith(".view")) {
+    if (!req.path.endsWith(".view") && !req.path.endsWith(".m3u8")) {
         req.url = req.path + ".view" + (req.url.includes("?") ? req.url.substring(req.url.indexOf("?")) : "");
     }
     next();
@@ -102,15 +104,16 @@ subsonicRouter.all("/getMusicFolders.view", (req: Request, res: Response) => {
 });
 
 // OpenSubsonic extensions advertised by this server.
-// Extension items use plain keys (not @_ prefix) since they are JSON object
-// properties, not XML attributes. XMLBuilder emits them as child elements.
+// In XML `name` is an attribute and each version a <versions> child element
+// (<openSubsonicExtensions name="songLyrics"><versions>1</versions>...); the
+// JSON form is the same either way once the @_ prefix is stripped.
 subsonicRouter.all("/getOpenSubsonicExtensions.view", (req: Request, res: Response) => {
     subsonicOk(req, res, {
         openSubsonicExtensions: [
-            { name: "apiKeyAuthentication", versions: [1] },
-            { name: "songLyrics", versions: [1] },
-            { name: "indexBasedQueue", versions: [1] },
-            { name: "getPodcastEpisode", versions: [1] },
+            { "@_name": "apiKeyAuthentication", versions: [1] },
+            { "@_name": "songLyrics", versions: [1] },
+            { "@_name": "indexBasedQueue", versions: [1] },
+            { "@_name": "getPodcastEpisode", versions: [1] },
         ],
     });
 });
@@ -120,8 +123,8 @@ subsonicRouter.all("/getScanStatus.view", wrap(async (req: Request, res: Respons
     const queued = (counts.active || 0) + (counts.waiting || 0) + (counts.delayed || 0);
     subsonicOk(req, res, {
         scanStatus: {
-            scanning: queued > 0,
-            count: queued,
+            "@_scanning": queued > 0,
+            "@_count": queued,
         },
     });
 }));
@@ -143,8 +146,8 @@ subsonicRouter.all("/startScan.view", wrap(async (req: Request, res: Response) =
 
     subsonicOk(req, res, {
         scanStatus: {
-            scanning: true,
-            count: queued,
+            "@_scanning": true,
+            "@_count": queued,
         },
     });
 }));

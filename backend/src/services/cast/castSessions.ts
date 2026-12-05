@@ -18,6 +18,16 @@ import type { CastDevice } from "./castDevices";
  */
 
 const WINDOW = 25;
+/**
+ * Most playing time per window. A window's stream tickets (4 h) are minted while
+ * the previous window still has at most its own length left to play, so two
+ * windows must fit in a ticket's life: 110 min each keeps that under 4 h even for
+ * long tracks (DJ mixes, classical). A single track longer than that still goes
+ * alone in its window.
+ */
+const WINDOW_MAX_SECONDS = 110 * 60;
+/** How long replacing a session waits for the old speaker to confirm STOP. */
+const STOP_WAIT_MS = 3_000;
 const APPEND_WHEN_LEFT = 3;
 /** Seconds into a track after which "previous" restarts the track instead of going back. */
 const RESTART_THRESHOLD_SECONDS = 3;
@@ -120,7 +130,7 @@ class CastSession {
         this.readReceiverStatus(launched);
         if (!this.transportId) throw new Error("The speaker did not start the media player");
         this.conn.connectTo(this.transportId);
-        const items = await this.buildItems(this.index, Math.min(this.tracks.length, this.index + WINDOW));
+        const items = await this.buildItems(this.index, this.windowEnd(this.index));
         this.loadedUntil = this.index + items.length;
         const loaded = await this.conn.request(NS.media, this.transportId, {
             type: "LOAD",
@@ -131,6 +141,20 @@ class CastSession {
         });
         this.loaded = true;
         this.readMediaStatus(loaded);
+    }
+
+    /** End (exclusive) of the window starting at `from`: at most WINDOW tracks and WINDOW_MAX_SECONDS. */
+    windowEnd(from: number): number {
+        const last = Math.min(this.tracks.length, from + WINDOW);
+        let end = from;
+        let seconds = 0;
+        while (end < last) {
+            const duration = this.tracks[end].duration || 0;
+            if (end > from && seconds + duration > WINDOW_MAX_SECONDS) break;
+            seconds += duration;
+            end++;
+        }
+        return end;
     }
 
     private async ticket(): Promise<string> {
@@ -234,7 +258,7 @@ class CastSession {
         this.appending = true;
         try {
             const from = this.loadedUntil;
-            const to = Math.min(this.tracks.length, from + WINDOW);
+            const to = this.windowEnd(from);
             const items = await this.buildItems(from, to);
             await this.conn.request(NS.media, this.transportId, { type: "QUEUE_INSERT", mediaSessionId: this.mediaSessionId, items });
             this.loadedUntil = to;
@@ -280,9 +304,22 @@ class CastSession {
         }
     }
 
-    async stop() {
+    async stop(waitMs?: number) {
         try {
-            if (this.appSessionId) await this.conn.platformRequest({ type: "STOP", sessionId: this.appSessionId });
+            if (this.appSessionId) {
+                const stopped = this.conn.platformRequest({ type: "STOP", sessionId: this.appSessionId });
+                if (waitMs === undefined) {
+                    await stopped;
+                } else {
+                    let timer: NodeJS.Timeout | undefined;
+                    await Promise.race([
+                        stopped,
+                        new Promise<void>((resolve) => {
+                            timer = setTimeout(resolve, waitMs);
+                        }),
+                    ]).finally(() => clearTimeout(timer));
+                }
+            }
         } catch {
             /* the speaker may already be gone */
         }
@@ -354,15 +391,30 @@ export async function startCast(options: {
     startSeconds: number;
     mediaBase: string;
 }): Promise<CastStatus> {
-    const requested = options.trackIds.slice(0, MAX_QUEUE);
-    const start = Math.min(Math.max(0, Math.floor(options.startIndex) || 0), Math.max(0, requested.length - 1));
+    // At most MAX_QUEUE songs, taken around the start song so it is always included.
+    const requestedStart = Math.min(Math.max(0, Math.floor(options.startIndex) || 0), Math.max(0, options.trackIds.length - 1));
+    const sliceFrom = Math.max(0, Math.min(requestedStart - Math.floor(MAX_QUEUE / 2), options.trackIds.length - MAX_QUEUE));
+    const requested = options.trackIds.slice(sliceFrom, sliceFrom + MAX_QUEUE);
+    const start = requestedStart - sliceFrom;
     const startId = requested[start];
     const tracks = await loadQueue(requested);
-    const index = Math.max(0, tracks.findIndex((t) => t.trackId === startId));
     if (tracks.length === 0) throw new Error("None of these songs can be cast");
+    // loadQueue keeps the requested order and drops songs that cannot be cast, so
+    // the start song's position is the number of castable songs before it (a
+    // queue may repeat a song, so this is by position, not by id). When the
+    // start song itself cannot be cast, the same position is the next castable
+    // song after it; past the end, the last one. Never song 1 by accident.
+    const castable = new Set(tracks.map((t) => t.trackId));
+    const castableBefore = requested.slice(0, start).filter((id) => castable.has(id)).length;
+    const index = Math.min(castableBefore, tracks.length - 1);
+    // The resume position belongs to the start song only.
+    const startSeconds = castable.has(startId) ? options.startSeconds : 0;
 
     // One session per person, and one per speaker: a new cast replaces both.
-    sessions.get(options.userId)?.finish(null);
+    // The person's previous speaker is told to stop: closing the connection
+    // alone leaves it playing the rest of its loaded songs, out of reach.
+    const previous = sessions.get(options.userId);
+    if (previous) await previous.stop(STOP_WAIT_MS);
     for (const other of sessions.values()) {
         if (other.device.host === options.device.host) other.finish("Another person started casting to this speaker");
     }
@@ -374,7 +426,7 @@ export async function startCast(options: {
     });
     sessions.set(options.userId, session);
     try {
-        await session.start(index === start ? options.startSeconds : 0);
+        await session.start(startSeconds);
     } catch (err) {
         session.finish(null);
         lastErrors.delete(options.userId);

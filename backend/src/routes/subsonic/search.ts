@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { searchService } from "../../services/search";
-import { wrap, clamp, parseIntParam, firstArtistGenre, mapSong } from "./mappers";
+import { wrap, clamp, parseIntParam, firstArtistGenre, mapAlbum, mapArtist, mapSong } from "./mappers";
+import { SUBSONIC_SONG_SELECT, SUBSONIC_SONG_ALBUM_SELECT } from "../../utils/trackSelects";
 import { LIBRARY_LOCATION } from "../../services/libraryFilters";
 import { overrideOr } from "../../utils/metadataOverrides";
 
@@ -54,7 +55,7 @@ searchRouter.all(["/search3.view", "/search2.view", "/search.view"], wrap(async 
                 orderBy: [{ title: "asc" }, { id: "asc" }],
                 skip: songOffset, take: songCount,
                 select: { id: true, title: true, displayTitle: true, duration: true, mime: true,
-                    trackNo: true, discNumber: true, fileSize: true,
+                    trackNo: true, discNumber: true, fileSize: true, filePath: true,
                     albumId: true, album: { select: { title: true, displayTitle: true, year: true,
                         artistId: true, artist: { select: { name: true, displayName: true } } } } },
             }) : Promise.resolve([]),
@@ -70,7 +71,7 @@ searchRouter.all(["/search3.view", "/search2.view", "/search.view"], wrap(async 
             })) } : {}),
             ...(tracks.length ? { song: tracks.map(t => mapSong(
                 { id: t.id, title: overrideOr(t.displayTitle, t.title), trackNo: t.trackNo,
-                  discNumber: t.discNumber, duration: t.duration, filePath: null,
+                  discNumber: t.discNumber, duration: t.duration, filePath: t.filePath ?? null,
                   mime: t.mime, fileSize: t.fileSize },
                 { id: t.albumId, title: t.album.title, displayTitle: t.album.displayTitle,
                   year: t.album.year },
@@ -79,79 +80,92 @@ searchRouter.all(["/search3.view", "/search2.view", "/search.view"], wrap(async 
         } });
     }
 
-    const [artists, rawAlbums, tracks] = await Promise.all([
+    // libraryOnly filters DISCOVER albums inside the queries, so a page is
+    // never cut short after LIMIT/OFFSET (a short page reads as the last one).
+    const [artistHits, albumHits, trackHits] = await Promise.all([
         artistCount > 0
-            ? searchService.searchArtists({ query, limit: artistCount, offset: artistOffset })
+            ? searchService.searchArtists({ query, limit: artistCount, offset: artistOffset, libraryOnly: true })
             : Promise.resolve([]),
         albumCount > 0
-            ? searchService.searchAlbums({ query, limit: albumCount, offset: albumOffset })
+            ? searchService.searchAlbums({ query, limit: albumCount, offset: albumOffset, libraryOnly: true })
             : Promise.resolve([]),
         songCount > 0
-            ? searchService.searchTracks({ query, limit: songCount, offset: songOffset })
+            ? searchService.searchTracks({ query, limit: songCount, offset: songOffset, libraryOnly: true })
             : Promise.resolve([]),
     ]);
 
-    // Exclude DISCOVER albums — only library content is visible via Subsonic
-    let albums = rawAlbums;
-    if (rawAlbums.length > 0) {
-        const libraryIds = new Set(
-            (await prisma.album.findMany({
-                where: { id: { in: rawAlbums.map((a) => a.id) }, location: LIBRARY_LOCATION },
-                select: { id: true },
-            })).map((a) => a.id)
-        );
-        albums = rawAlbums.filter((a) => libraryIds.has(a.id));
-    }
-
-    // Batch-fetch artist genres for all results in one query
-    const artistIds = new Set([
-        ...albums.map((al) => al.artistId),
-        ...tracks.map((t) => t.artistId),
+    // The search hits only carry ranking columns; load the full rows so every
+    // entry has the fields the spec requires (isDir, songCount, duration, ...),
+    // with display overrides, exactly like the browse endpoints.
+    const [artistRows, albumRows, songRows] = await Promise.all([
+        artistHits.length > 0
+            ? prisma.artist.findMany({
+                  where: { id: { in: artistHits.map((a) => a.id) } },
+                  select: { id: true, name: true, displayName: true, heroUrl: true, libraryAlbumCount: true },
+              })
+            : Promise.resolve([]),
+        albumHits.length > 0
+            ? prisma.album.findMany({
+                  where: { id: { in: albumHits.map((a) => a.id) } },
+                  include: {
+                      artist: { select: { id: true, name: true, displayName: true, genres: true, userGenres: true } },
+                      tracks: { where: { corrupt: false, missingSince: null }, select: { duration: true } },
+                  },
+              })
+            : Promise.resolve([]),
+        trackHits.length > 0
+            ? prisma.track.findMany({
+                  where: { id: { in: trackHits.map((t) => t.id) } },
+                  select: {
+                      ...SUBSONIC_SONG_SELECT,
+                      album: {
+                          select: {
+                              ...SUBSONIC_SONG_ALBUM_SELECT,
+                              artist: { select: { id: true, name: true, displayName: true, genres: true, userGenres: true } },
+                          },
+                      },
+                  },
+              })
+            : Promise.resolve([]),
     ]);
-    const artistGenreRows = artistIds.size > 0
-        ? await prisma.artist.findMany({
-              where: { id: { in: [...artistIds] } },
-              select: { id: true, genres: true, userGenres: true },
-          })
-        : [];
-    const genreMap = new Map(artistGenreRows.map((a) => [a.id, firstArtistGenre(a.genres, a.userGenres)]));
 
     const result: Record<string, unknown> = {};
 
-    if (artists.length > 0) {
-        result.artist = artists.map((a) => ({
-            "@_id": a.id,
-            "@_name": a.name,
-            "@_coverArt": `ar-${a.id}`,
-        }));
-    }
+    const artistById = new Map(artistRows.map((a) => [a.id, a]));
+    const artists = artistHits.flatMap((hit) => {
+        const a = artistById.get(hit.id);
+        return a ? [mapArtist({ ...a, albumCount: a.libraryAlbumCount })] : [];
+    });
+    if (artists.length > 0) result.artist = artists;
 
-    if (albums.length > 0) {
-        result.album = albums.map((al) => ({
-            "@_id": al.id,
-            "@_name": al.title,
-            "@_artist": al.artistName,
-            "@_artistId": al.artistId,
-            "@_coverArt": al.id,
-            "@_year": al.year || undefined,
-            "@_genre": genreMap.get(al.artistId) || undefined,
-        }));
-    }
+    const albumById = new Map(albumRows.map((a) => [a.id, a]));
+    const albums = albumHits.flatMap((hit) => {
+        const al = albumById.get(hit.id);
+        if (!al) return [];
+        const artistName = overrideOr(al.artist.displayName, al.artist.name);
+        return [mapAlbum({
+            ...al,
+            songCount: al.tracks.length,
+            duration: al.tracks.reduce((sum, t) => sum + (t.duration ?? 0), 0),
+            genre: firstArtistGenre(al.artist.genres, al.artist.userGenres),
+        }, artistName)];
+    });
+    if (albums.length > 0) result.album = albums;
 
-    if (tracks.length > 0) {
-        result.song = tracks.map((t) => ({
-            "@_id": t.id,
-            "@_title": t.title,
-            "@_album": t.albumTitle,
-            "@_artist": t.artistName,
-            "@_artistId": t.artistId,
-            "@_albumId": t.albumId,
-            "@_coverArt": t.albumId,
-            "@_duration": t.duration ? Math.round(t.duration) : 0,
-            "@_type": "music",
-            "@_genre": genreMap.get(t.artistId) || undefined,
-        }));
-    }
+    const songById = new Map(songRows.map((t) => [t.id, t]));
+    const songs = trackHits.flatMap((hit) => {
+        const t = songById.get(hit.id);
+        if (!t) return [];
+        const artist = t.album.artist;
+        return [mapSong(
+            t,
+            t.album,
+            overrideOr(artist.displayName, artist.name),
+            artist.id,
+            firstArtistGenre(artist.genres, artist.userGenres),
+        )];
+    });
+    if (songs.length > 0) result.song = songs;
 
     return subsonicOk(req, res, { [responseKey]: result });
 }));
@@ -168,8 +182,10 @@ searchRouter.all("/getRandomSongs.view", wrap(async (req, res) => {
         ? parseInt(req.query.toYear as string, 10)
         : undefined;
 
+    // Never hand out songs whose file is gone or unreadable: stream.view would fail on them.
     const whereConditions: Prisma.Sql[] = [
-        Prisma.sql`t."filePath" IS NOT NULL`,
+        Prisma.sql`t.corrupt = false`,
+        Prisma.sql`t."missingSince" IS NULL`,
         Prisma.sql`al.location = 'LIBRARY'`,
     ];
 
@@ -202,17 +218,20 @@ searchRouter.all("/getRandomSongs.view", wrap(async (req, res) => {
         duration: number | null;
         mime: string | null;
         fileSize: number | null;
+        filePath: string | null;
         albumId: string;
         albumTitle: string;
+        albumDisplayTitle: string | null;
         albumYear: number | null;
         artistId: string;
         artistName: string;
+        artistDisplayName: string | null;
         artistGenres: unknown;
         artistUserGenres: unknown;
     }[]>`
-        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize",
-               al.id AS "albumId", al.title AS "albumTitle", al.year AS "albumYear",
-               ar.id AS "artistId", ar.name AS "artistName",
+        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize", t."filePath",
+               al.id AS "albumId", al.title AS "albumTitle", al."displayTitle" AS "albumDisplayTitle", al.year AS "albumYear",
+               ar.id AS "artistId", ar.name AS "artistName", ar."displayName" AS "artistDisplayName",
                ar.genres AS "artistGenres", ar."userGenres" AS "artistUserGenres"
         FROM "Track" t
         JOIN "Album" al ON t."albumId" = al.id
@@ -222,23 +241,24 @@ searchRouter.all("/getRandomSongs.view", wrap(async (req, res) => {
         LIMIT ${size}
     `;
 
-    const songs = rows.map((r) => ({
-        "@_id": r.id,
-        "@_title": r.title,
-        "@_album": r.albumTitle,
-        "@_artist": r.artistName,
-        "@_artistId": r.artistId,
-        "@_albumId": r.albumId,
-        "@_coverArt": r.albumId,
-        "@_duration": r.duration ? Math.round(r.duration) : 0,
-        "@_track": r.trackNo || undefined,
-        "@_discNumber": r.discNumber ?? undefined,
-        "@_year": r.albumYear || undefined,
-        "@_contentType": r.mime || "audio/mpeg",
-        "@_size": r.fileSize ?? undefined,
-        "@_type": "music",
-        "@_genre": firstArtistGenre(r.artistGenres, r.artistUserGenres) || undefined,
-    }));
+    // mapSong, like every other song list: a MIME contentType from the file
+    // extension (not the codec label), suffix, isDir, parent, bitRate.
+    const songs = rows.map((r) => mapSong(
+        {
+            id: r.id,
+            title: r.title,
+            trackNo: r.trackNo,
+            discNumber: r.discNumber,
+            duration: r.duration,
+            filePath: r.filePath,
+            mime: r.mime,
+            fileSize: r.fileSize,
+        },
+        { id: r.albumId, title: r.albumTitle, displayTitle: r.albumDisplayTitle, year: r.albumYear },
+        overrideOr(r.artistDisplayName, r.artistName),
+        r.artistId,
+        firstArtistGenre(r.artistGenres, r.artistUserGenres),
+    ));
 
     return subsonicOk(req, res, {
         randomSongs: songs.length > 0 ? { song: songs } : {},
@@ -264,6 +284,7 @@ searchRouter.all("/getSongsByGenre.view", wrap(async (req, res) => {
         duration: number | null;
         mime: string | null;
         fileSize: number | null;
+        filePath: string | null;
         albumId: string;
         albumTitle: string;
         albumDisplayTitle: string | null;
@@ -274,7 +295,7 @@ searchRouter.all("/getSongsByGenre.view", wrap(async (req, res) => {
         artistGenres: unknown;
         artistUserGenres: unknown;
     }[]>`
-        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize",
+        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize", t."filePath",
                al.id AS "albumId", al.title AS "albumTitle", al."displayTitle" AS "albumDisplayTitle", al.year AS "albumYear",
                ar.id AS "artistId", ar.name AS "artistName", ar."displayName" AS "artistDisplayName",
                ar.genres AS "artistGenres", ar."userGenres" AS "artistUserGenres"
@@ -304,7 +325,7 @@ searchRouter.all("/getSongsByGenre.view", wrap(async (req, res) => {
                 trackNo: row.trackNo,
                 discNumber: row.discNumber,
                 duration: row.duration,
-                filePath: null,
+                filePath: row.filePath,
                 mime: row.mime,
                 fileSize: row.fileSize,
             },
@@ -360,21 +381,24 @@ searchRouter.all("/getTopSongs.view", wrap(async (req, res) => {
         duration: number | null;
         mime: string | null;
         fileSize: number | null;
+        filePath: string | null;
         albumId: string;
         albumTitle: string;
         albumDisplayTitle: string | null;
         albumYear: number | null;
         playCount: number;
     }[]>`
-        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize",
+        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize", t."filePath",
                al.id AS "albumId", al.title AS "albumTitle", al."displayTitle" AS "albumDisplayTitle", al.year AS "albumYear",
                COUNT(p.id)::int AS "playCount"
         FROM "Track" t
         JOIN "Album" al ON t."albumId" = al.id
         LEFT JOIN "Play" p ON p."trackId" = t.id
         WHERE al.location = 'LIBRARY'
+          AND t.corrupt = false
+          AND t."missingSince" IS NULL
           AND al."artistId" = ${artist.id}
-        GROUP BY t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize",
+        GROUP BY t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize", t."filePath",
                  al.id, al.title, al."displayTitle", al.year
         ORDER BY "playCount" DESC, LOWER(t.title) ASC, t.title ASC
         LIMIT ${count}
@@ -391,7 +415,7 @@ searchRouter.all("/getTopSongs.view", wrap(async (req, res) => {
                 trackNo: row.trackNo,
                 discNumber: row.discNumber,
                 duration: row.duration,
-                filePath: null,
+                filePath: row.filePath,
                 mime: row.mime,
                 fileSize: row.fileSize,
             },
@@ -475,6 +499,7 @@ searchRouter.all(["/getSimilarSongs2.view", "/getSimilarSongs.view"], wrap(async
         duration: number | null;
         mime: string | null;
         fileSize: number | null;
+        filePath: string | null;
         albumId: string;
         albumTitle: string;
         albumDisplayTitle: string | null;
@@ -485,7 +510,7 @@ searchRouter.all(["/getSimilarSongs2.view", "/getSimilarSongs.view"], wrap(async
         artistGenres: unknown;
         artistUserGenres: unknown;
     }[]>`
-        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize",
+        SELECT t.id, t.title, t."trackNo", t."discNumber", t.duration, t.mime, t."fileSize", t."filePath",
                al.id AS "albumId", al.title AS "albumTitle", al."displayTitle" AS "albumDisplayTitle", al.year AS "albumYear",
                ar.id AS "artistId", ar.name AS "artistName", ar."displayName" AS "artistDisplayName",
                ar.genres AS "artistGenres", ar."userGenres" AS "artistUserGenres"
@@ -493,6 +518,8 @@ searchRouter.all(["/getSimilarSongs2.view", "/getSimilarSongs.view"], wrap(async
         JOIN "Album" al ON t."albumId" = al.id
         JOIN "Artist" ar ON al."artistId" = ar.id
         WHERE al.location = 'LIBRARY'
+          AND t.corrupt = false
+          AND t."missingSince" IS NULL
           AND al."artistId" IN (${Prisma.join(artistIdList, ", ")})
         ORDER BY RANDOM()
         LIMIT ${count}
@@ -508,7 +535,7 @@ searchRouter.all(["/getSimilarSongs2.view", "/getSimilarSongs.view"], wrap(async
                 trackNo: row.trackNo,
                 discNumber: row.discNumber,
                 duration: row.duration,
-                filePath: null,
+                filePath: row.filePath,
                 mime: row.mime,
                 fileSize: row.fileSize,
             },

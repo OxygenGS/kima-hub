@@ -45,6 +45,10 @@ export const TRACK_LIST_SELECT = {
 export const SUBSONIC_SONG_SELECT = {
     id: true,
     title: true,
+    // mapSong derives contentType and suffix from the file extension, which is
+    // what stream.view sends; the scanner's codec label ("PCM", "MPEG 1 Layer 3")
+    // is not a MIME type.
+    filePath: true,
     trackNo: true,
     discNumber: true,
     duration: true,

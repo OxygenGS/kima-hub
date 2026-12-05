@@ -80,6 +80,17 @@ describe('scrobble.view records plays', () => {
         expect(prisma.play.create).not.toHaveBeenCalled();
     });
 
+    it('records every id of a multi-id scrobble, each at its own time', async () => {
+        const res = await request(app).get('/rest/scrobble.view?id=tr-1&id=tr-2&time=1700000000000&time=1700000300000');
+        expect(res.status).toBe(200);
+        expect(prisma.play.create).toHaveBeenCalledTimes(2);
+        const rows = (prisma.play.create as jest.Mock).mock.calls.map((c) => c[0].data);
+        expect(rows.map((r: any) => [r.trackId, r.playedAt.getTime()])).toEqual([
+            ['tr-1', 1700000000000],
+            ['tr-2', 1700000300000],
+        ]);
+    });
+
     it('keeps the dedupe: a repeat inside the window writes nothing', async () => {
         (prisma.play.findFirst as jest.Mock).mockResolvedValue({ id: 'already' });
         const res = await request(app).get('/rest/scrobble.view?id=tr-1&submission=true');

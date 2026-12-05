@@ -12,6 +12,43 @@ export const playlistRouter = Router();
 const SMART_PLAYLIST_READ_ONLY =
     "Smart playlists are filled by their rules; convert it to a regular playlist to edit its tracks";
 
+/**
+ * A playlist edit the request cannot make. Thrown inside the transaction so
+ * nothing of the request is written, and answered as a Subsonic error.
+ */
+class PlaylistEditError extends Error {
+    constructor(readonly code: number, message: string) {
+        super(message);
+    }
+}
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * Checks songs about to be stored in a playlist, before anything is written.
+ * Every id must be a known song. A playlist holds each song at most once
+ * (PlaylistItem is unique per playlist and track); a repeat used to be dropped
+ * silently, which left the client's song indexes off by one from the server's,
+ * so a later songIndexToRemove removed the wrong song. A repeat is now refused.
+ */
+async function assertStorableSongs(tx: Tx, songIds: string[], alreadyStored: Iterable<string> = []) {
+    const seen = new Set(alreadyStored);
+    for (const id of songIds) {
+        if (seen.has(id)) {
+            throw new PlaylistEditError(
+                SubsonicError.GENERIC,
+                `Song ${id} is already in this playlist; a playlist holds each song once`,
+            );
+        }
+        seen.add(id);
+    }
+    if (songIds.length === 0) return;
+    const found = await tx.track.findMany({ where: { id: { in: songIds } }, select: { id: true } });
+    const known = new Set(found.map((t) => t.id));
+    const missing = songIds.find((id) => !known.has(id));
+    if (missing) throw new PlaylistEditError(SubsonicError.NOT_FOUND, `Song not found: ${missing}`);
+}
+
 // ===================== PLAYLISTS =====================
 
 playlistRouter.all("/getPlaylists.view", wrap(async (req, res) => {
@@ -23,6 +60,8 @@ playlistRouter.all("/getPlaylists.view", wrap(async (req, res) => {
             id: true,
             name: true,
             isPublic: true,
+            createdAt: true,
+            updatedAt: true,
             user: { select: { username: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -52,6 +91,8 @@ playlistRouter.all("/getPlaylists.view", wrap(async (req, res) => {
                 "@_duration": Math.round(totalsById.get(pl.id)?.duration ?? 0),
                 "@_public": pl.isPublic,
                 "@_owner": pl.user.username,
+                "@_created": pl.createdAt.toISOString(),
+                "@_changed": pl.updatedAt.toISOString(),
             })),
         },
     });
@@ -71,6 +112,8 @@ playlistRouter.all("/getPlaylist.view", wrap(async (req, res) => {
             name: true,
             userId: true,
             isPublic: true,
+            createdAt: true,
+            updatedAt: true,
             user: { select: { username: true } },
         },
     });
@@ -120,6 +163,8 @@ playlistRouter.all("/getPlaylist.view", wrap(async (req, res) => {
             "@_duration": Math.round(totalDuration),
             "@_public": playlist.isPublic,
             "@_owner": playlist.user.username,
+            "@_created": playlist.createdAt.toISOString(),
+            "@_changed": playlist.updatedAt.toISOString(),
             ...(entries.length > 0 ? { entry: entries } : {}),
         },
     });
@@ -153,39 +198,58 @@ playlistRouter.all("/createPlaylist.view", wrap(async (req, res) => {
             return subsonicError(req, res, SubsonicError.NOT_AUTHORIZED, SMART_PLAYLIST_READ_ONLY);
         }
 
-        await prisma.$transaction([
-            prisma.playlistItem.deleteMany({ where: { playlistId } }),
-            ...(songIds.length > 0 ? [
-                prisma.playlistItem.createMany({
+        try {
+            await prisma.$transaction(async (tx) => {
+                await lockPlaylist(tx, playlistId);
+                await assertStorableSongs(tx, songIds);
+                await tx.playlistItem.deleteMany({ where: { playlistId } });
+                if (songIds.length > 0) {
                     // rank is the playlist order and must be unique per playlist.
-                    data: songIds.map((trackId, index) => ({
-                        playlistId,
-                        trackId,
-                        sort: index,
-                        rank: rankForPosition(index),
-                    })),
-                    skipDuplicates: true,
-                }),
-            ] : []),
-        ]);
+                    await tx.playlistItem.createMany({
+                        data: songIds.map((trackId, index) => ({
+                            playlistId,
+                            trackId,
+                            sort: index,
+                            rank: rankForPosition(index),
+                        })),
+                    });
+                }
+                // Item edits do not touch the row; `changed` reads updatedAt.
+                await tx.playlist.update({
+                    where: { id: playlistId },
+                    data: { updatedAt: new Date() },
+                });
+            });
+        } catch (err) {
+            if (err instanceof PlaylistEditError) return subsonicError(req, res, err.code, err.message);
+            throw err;
+        }
         resolvedPlaylistId = playlistId;
     } else if (name) {
-        const playlist = await prisma.playlist.create({
-            data: { userId, name, isPublic: false },
-        });
-
-        if (songIds.length > 0) {
-            await prisma.playlistItem.createMany({
-                data: songIds.map((trackId, index) => ({
-                    playlistId: playlist.id,
-                    trackId,
-                    sort: index,
-                    rank: rankForPosition(index),
-                })),
-                skipDuplicates: true,
+        // One transaction: a bad song id must not leave an empty playlist behind
+        // (a client retrying would then create duplicates).
+        try {
+            resolvedPlaylistId = await prisma.$transaction(async (tx) => {
+                await assertStorableSongs(tx, songIds);
+                const playlist = await tx.playlist.create({
+                    data: { userId, name, isPublic: false },
+                });
+                if (songIds.length > 0) {
+                    await tx.playlistItem.createMany({
+                        data: songIds.map((trackId, index) => ({
+                            playlistId: playlist.id,
+                            trackId,
+                            sort: index,
+                            rank: rankForPosition(index),
+                        })),
+                    });
+                }
+                return playlist.id;
             });
+        } catch (err) {
+            if (err instanceof PlaylistEditError) return subsonicError(req, res, err.code, err.message);
+            throw err;
         }
-        resolvedPlaylistId = playlist.id;
     } else {
         return subsonicError(req, res, SubsonicError.MISSING_PARAM, "playlistId or name is required");
     }
@@ -224,6 +288,8 @@ playlistRouter.all("/createPlaylist.view", wrap(async (req, res) => {
             "@_duration": Math.round(totalDuration),
             "@_public": created.isPublic,
             "@_owner": created.user.username,
+            "@_created": created.createdAt.toISOString(),
+            "@_changed": created.updatedAt.toISOString(),
             ...(entries.length > 0 ? { entry: entries } : {}),
         },
     });
@@ -260,10 +326,6 @@ playlistRouter.all("/updatePlaylist.view", wrap(async (req, res) => {
         updateData.isPublic = publicParam === "true";
     }
 
-    if (Object.keys(updateData).length > 0) {
-        await prisma.playlist.update({ where: { id: playlistId }, data: updateData });
-    }
-
     const rawSongIdsToAdd = req.query.songIdToAdd;
     const songIdsToAdd: string[] = (
         Array.isArray(rawSongIdsToAdd)
@@ -284,45 +346,63 @@ playlistRouter.all("/updatePlaylist.view", wrap(async (req, res) => {
         .map((v) => parseInt(v as string, 10))
         .filter((n) => !isNaN(n));
 
-    if (indexesToRemove.length > 0 || songIdsToAdd.length > 0) {
-        await prisma.$transaction(async (tx) => {
-            await lockPlaylist(tx, playlistId);
+    const editsItems = indexesToRemove.length > 0 || songIdsToAdd.length > 0;
+    if (editsItems || Object.keys(updateData).length > 0) {
+        try {
+            await prisma.$transaction(async (tx) => {
+                if (editsItems) {
+                    await lockPlaylist(tx, playlistId);
 
-            if (indexesToRemove.length > 0) {
-                const currentItems = await tx.playlistItem.findMany({
-                    where: { playlistId },
-                    orderBy: { rank: "asc" },
-                    select: { id: true },
-                });
-                const idsToDelete = indexesToRemove
-                    .filter((i) => i >= 0 && i < currentItems.length)
-                    .map((i) => currentItems[i].id);
-                if (idsToDelete.length > 0) {
-                    await tx.playlistItem.deleteMany({ where: { id: { in: idsToDelete } } });
+                    // Indexes refer to the stored order the client last read
+                    // (by rank), all taken before any removal.
+                    const currentItems = await tx.playlistItem.findMany({
+                        where: { playlistId },
+                        orderBy: { rank: "asc" },
+                        select: { id: true, trackId: true },
+                    });
+                    const removeSet = new Set(
+                        indexesToRemove.filter((i) => i >= 0 && i < currentItems.length),
+                    );
+                    const remaining = currentItems.filter((_, i) => !removeSet.has(i));
+
+                    // Validated against what stays, so a remove-and-re-add of the
+                    // same song in one request is fine.
+                    await assertStorableSongs(tx, songIdsToAdd, remaining.map((item) => item.trackId));
+
+                    if (removeSet.size > 0) {
+                        await tx.playlistItem.deleteMany({
+                            where: { id: { in: [...removeSet].map((i) => currentItems[i].id) } },
+                        });
+                    }
+
+                    if (songIdsToAdd.length > 0) {
+                        const aggregate = await tx.playlistItem.aggregate({
+                            where: { playlistId },
+                            _max: { sort: true },
+                        });
+                        const maxSort = aggregate._max.sort ?? -1;
+
+                        const ranks = await allocateAppendRanks(tx, playlistId, songIdsToAdd.length);
+                        await tx.playlistItem.createMany({
+                            data: songIdsToAdd.map((trackId, index) => ({
+                                playlistId,
+                                trackId,
+                                sort: maxSort + 1 + index,
+                                rank: ranks[index],
+                            })),
+                        });
+                    }
                 }
-            }
-
-            if (songIdsToAdd.length > 0) {
-                const aggregate = await tx.playlistItem.aggregate({
-                    where: { playlistId },
-                    _max: { sort: true },
+                // Always written: item edits alone must still move `changed` (updatedAt).
+                await tx.playlist.update({
+                    where: { id: playlistId },
+                    data: { ...updateData, updatedAt: new Date() },
                 });
-                const maxSort = aggregate._max.sort ?? -1;
-
-                const ranks = await allocateAppendRanks(tx, playlistId, songIdsToAdd.length);
-                const rows = songIdsToAdd.map((trackId, index) => ({
-                    playlistId,
-                    trackId,
-                    sort: maxSort + 1 + index,
-                    rank: ranks[index],
-                }));
-
-                await tx.playlistItem.createMany({
-                    data: rows,
-                    skipDuplicates: true,
-                });
-            }
-        });
+            });
+        } catch (err) {
+            if (err instanceof PlaylistEditError) return subsonicError(req, res, err.code, err.message);
+            throw err;
+        }
     }
 
     return subsonicOk(req, res);

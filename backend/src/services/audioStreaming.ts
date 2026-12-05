@@ -31,8 +31,36 @@ export function isQuality(value: unknown): value is Quality {
     return typeof value === "string" && Object.prototype.hasOwnProperty.call(QUALITY_SETTINGS, value);
 }
 
-// 120s hard kill -- must be shorter than the 240s queue-wait cap
+// Hard kill for one ffmpeg run. The floor covers ordinary songs; long tracks get
+// time in proportion to their length, so a 90-minute mix on a slow NAS (10-20x
+// realtime) is not killed partway on every attempt. A run may take at most half
+// the track's playing time (2x realtime), capped at three hours.
 const TRANSCODE_TIMEOUT_MS = 120_000;
+const TRANSCODE_TIMEOUT_MAX_MS = 3 * 60 * 60 * 1000;
+
+export function transcodeTimeoutMs(durationSeconds: number | null | undefined): number {
+    if (typeof durationSeconds !== "number" || !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+        return TRANSCODE_TIMEOUT_MS;
+    }
+    return Math.min(TRANSCODE_TIMEOUT_MAX_MS, Math.max(TRANSCODE_TIMEOUT_MS, Math.ceil(durationSeconds * 500)));
+}
+
+// How long a request may wait for a transcode slot before it gets an error. p-queue's
+// own `timeout` only counts from when a task starts running, not while it waits.
+const TRANSCODE_QUEUE_WAIT_MS = 240_000;
+
+/**
+ * Sources every player Kima serves (browsers, Cast devices, Subsonic apps)
+ * decodes. Only these may be served as they are when their bitrate is already
+ * at or below the requested quality; anything else (WMA, APE, WavPack, ...)
+ * is always transcoded, whatever its bitrate.
+ */
+const WIDELY_PLAYABLE_EXTENSIONS = new Set([".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".flac"]);
+
+export interface StreamFileOptions {
+    /** The client asked for MP3: only an MP3 source may skip the transcode. */
+    requireMp3?: boolean;
+}
 
 interface StreamFileInfo {
     filePath: string;
@@ -74,7 +102,8 @@ export class AudioStreamingService {
         quality: Quality,
         sourceModified: Date,
         sourceAbsolutePath: string,
-        priority = 0
+        priority = 0,
+        options: StreamFileOptions = {},
     ): Promise<StreamFileInfo> {
         logger.debug(`[AudioStreaming] Request: trackId=${trackId}, quality=${quality}, source=${path.basename(sourceAbsolutePath)}`);
 
@@ -109,16 +138,25 @@ export class AudioStreamingService {
             };
         }
 
-        // Check source file bitrate to avoid pointless upsampling
+        // Check source file bitrate to avoid pointless upsampling. Only a source
+        // in a format every player decodes may be served as it is.
         const targetBitrate = QUALITY_SETTINGS[quality].bitrate;
+        const sourceExt = path.extname(sourceAbsolutePath).toLowerCase();
+        const mayServeOriginal = options.requireMp3
+            ? sourceExt === ".mp3"
+            : WIDELY_PLAYABLE_EXTENSIONS.has(sourceExt);
+        let durationSeconds: number | null = null;
         if (targetBitrate) {
             try {
                 const metadata = await parseFile(sourceAbsolutePath);
                 const sourceBitrate = metadata.format.bitrate
                     ? Math.round(metadata.format.bitrate / 1000)
                     : null;
+                durationSeconds = typeof metadata.format.duration === "number"
+                    ? metadata.format.duration
+                    : null;
 
-                if (sourceBitrate && sourceBitrate <= targetBitrate) {
+                if (mayServeOriginal && sourceBitrate && sourceBitrate <= targetBitrate) {
                     logger.debug(
                         `[STREAM] Source bitrate (${sourceBitrate}kbps) <= target (${targetBitrate}kbps), serving original`
                     );
@@ -159,12 +197,16 @@ export class AudioStreamingService {
             logger.debug(
                 `[STREAM] Transcoding to ${quality} quality: ${sourceAbsolutePath}`
             );
-            // Queue cap (240s) is shorter than socket timeout (300s) so a
-            // request queued behind a burst gets a clean 500 before connection reset.
-            const promise = this.transcodeQueue.add(
-                () => this.transcodeToCache(trackId, quality, sourceAbsolutePath, sourceModified),
-                { timeout: 240_000, priority }
-            ) as Promise<string>;
+            // A request queued behind a burst gets a clean error after
+            // TRANSCODE_QUEUE_WAIT_MS (shorter than the 300s socket timeout)
+            // instead of a connection reset. A task abandoned while waiting
+            // never starts ffmpeg. The run itself is bounded by the watchdog.
+            const promise = this.queueTranscode(
+                () => this.transcodeToCache(trackId, quality, sourceAbsolutePath, sourceModified, durationSeconds),
+                priority,
+                trackId,
+                quality,
+            );
             this.inFlightTranscodes.set(dedupeKey, promise);
             try {
                 transcodedPath = await promise;
@@ -177,6 +219,49 @@ export class AudioStreamingService {
             filePath: transcodedPath,
             mimeType: "audio/mpeg",
         };
+    }
+
+    /** Adds a transcode to the queue, rejecting if it has not started within TRANSCODE_QUEUE_WAIT_MS. */
+    private queueTranscode(
+        work: () => Promise<string>,
+        priority: number,
+        trackId: string,
+        quality: Quality,
+    ): Promise<string> {
+        let started = false;
+        let abandoned = false;
+        return new Promise<string>((resolve, reject) => {
+            const waitTimer = setTimeout(() => {
+                if (started) return;
+                abandoned = true;
+                reject(
+                    new AppError(
+                        ErrorCode.TRANSCODE_FAILED,
+                        ErrorCategory.RECOVERABLE,
+                        `Transcode waited more than ${TRANSCODE_QUEUE_WAIT_MS}ms for a free slot`,
+                        { trackId, quality }
+                    )
+                );
+            }, TRANSCODE_QUEUE_WAIT_MS);
+            waitTimer.unref?.();
+            (this.transcodeQueue.add(
+                async () => {
+                    if (abandoned) return undefined;
+                    started = true;
+                    clearTimeout(waitTimer);
+                    return work();
+                },
+                { priority }
+            ) as Promise<string | undefined>).then(
+                (result) => {
+                    if (!abandoned) resolve(result as string);
+                },
+                (err) => {
+                    clearTimeout(waitTimer);
+                    if (!abandoned) reject(err);
+                }
+            );
+        });
     }
 
     /**
@@ -240,8 +325,10 @@ export class AudioStreamingService {
         trackId: string,
         quality: Quality,
         sourcePath: string,
-        sourceModified: Date
+        sourceModified: Date,
+        durationSeconds: number | null = null,
     ): Promise<string> {
+        const timeoutMs = transcodeTimeoutMs(durationSeconds);
         const settings = QUALITY_SETTINGS[quality];
         if (!settings.bitrate || !settings.format) {
             throw new AppError(
@@ -368,13 +455,13 @@ export class AudioStreamingService {
                                     new AppError(
                                         ErrorCode.TRANSCODE_FAILED,
                                         ErrorCategory.RECOVERABLE,
-                                        `Transcode timed out after ${TRANSCODE_TIMEOUT_MS}ms`,
+                                        `Transcode timed out after ${timeoutMs}ms`,
                                         { trackId, quality }
                                     )
                                 )
                             )
                         );
-                }, TRANSCODE_TIMEOUT_MS);
+                }, timeoutMs);
             } catch (err: any) {
                 logger.warn(`[STREAM] Transcode could not start: ${err.message}`);
                 reject(

@@ -147,4 +147,51 @@ describe("subsonic updatePlaylist on a real playlist", () => {
         expect(rename.body["subsonic-response"].status).toBe("ok");
         expect((await prisma.playlist.findUniqueOrThrow({ where: { id: playlist.id } })).name).toBe("Renamed");
     });
+
+    it("refuses a song already in the playlist instead of silently dropping it", async () => {
+        const { user, tracks, playlist } = await fixture(3);
+        const [a, b, c] = tracks;
+        await addTracks(playlist.id, [a.id, b.id]);
+        const app = makeApp(user.id);
+
+        const dup = await request(app).get(updateUrl(playlist.id, { add: [c.id, a.id] }));
+        expect(dup.body["subsonic-response"].status).toBe("failed");
+        // Nothing of the request is written, not even the valid add.
+        expect((await itemsInOrder(playlist.id)).map((i) => i.trackId)).toEqual([a.id, b.id]);
+
+        // Removing a song and adding it back in the same request is allowed.
+        const readd = await request(app).get(updateUrl(playlist.id, { remove: [0], add: [a.id] }));
+        expect(readd.body["subsonic-response"].status).toBe("ok");
+        expect((await itemsInOrder(playlist.id)).map((i) => i.trackId)).toEqual([b.id, a.id]);
+    });
+
+    it("refuses unknown song ids without writing anything", async () => {
+        const { user, tracks, playlist } = await fixture(2);
+        await addTracks(playlist.id, [tracks[0].id]);
+        const app = makeApp(user.id);
+
+        const res = await request(app).get(updateUrl(playlist.id, { add: [tracks[1].id, "no-such-track"] }));
+        expect(res.body["subsonic-response"].status).toBe("failed");
+        expect(res.body["subsonic-response"].error.code).toBe(70);
+        expect((await itemsInOrder(playlist.id)).map((i) => i.trackId)).toEqual([tracks[0].id]);
+    });
+
+    it("createPlaylist leaves no empty playlist behind for a bad song id, and refuses repeats", async () => {
+        const { user, tracks } = await fixture(2);
+        const app = makeApp(user.id);
+        const before = await prisma.playlist.count({ where: { userId: user.id } });
+
+        const bad = await request(app).get(`/rest/createPlaylist.view?f=json&name=New&songId=${tracks[0].id}&songId=missing-id`);
+        expect(bad.body["subsonic-response"].status).toBe("failed");
+        const dup = await request(app).get(`/rest/createPlaylist.view?f=json&name=New&songId=${tracks[0].id}&songId=${tracks[0].id}`);
+        expect(dup.body["subsonic-response"].status).toBe("failed");
+        expect(await prisma.playlist.count({ where: { userId: user.id } })).toBe(before);
+
+        const ok = await request(app).get(`/rest/createPlaylist.view?f=json&name=New&songId=${tracks[1].id}&songId=${tracks[0].id}`);
+        const body = ok.body["subsonic-response"];
+        expect(body.status).toBe("ok");
+        expect(body.playlist.entry.map((e: any) => e.id)).toEqual([tracks[1].id, tracks[0].id]);
+        expect(typeof body.playlist.created).toBe("string");
+        expect(typeof body.playlist.changed).toBe("string");
+    });
 });

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { normalizeArtistName } from "../../services/artistIdentity";
 import { prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
-import { wrap, parseIntParam } from "./mappers";
+import { wrap, parseIntParam, publicImageUrl } from "./mappers";
 import { overrideOr } from "../../utils/metadataOverrides";
 
 export const artistInfoRouter = Router();
@@ -70,9 +70,11 @@ artistInfoRouter.all(["/getArtistInfo2.view", "/getArtistInfo.view"], wrap(async
             biography: overrideOr(artist.userSummary, artist.summary) || undefined,
             musicBrainzId: artist.mbid || undefined,
             "@_coverArt": `ar-${artist.id}`,
-            "@_largeImageUrl": artist.heroUrl || undefined,
-            "@_smallImageUrl": artist.heroUrl || undefined,
-            "@_mediumImageUrl": artist.heroUrl || undefined,
+            // Child elements per the spec (XML clients such as DSub read them so),
+            // and only a loadable http(s) URL, never a stored "native:..." path.
+            smallImageUrl: publicImageUrl(artist.heroUrl),
+            mediumImageUrl: publicImageUrl(artist.heroUrl),
+            largeImageUrl: publicImageUrl(artist.heroUrl),
             ...(resolvedSimilar.length > 0 ? {
                 similarArtist: resolvedSimilar.map((s) => ({
                     "@_id": s.id,

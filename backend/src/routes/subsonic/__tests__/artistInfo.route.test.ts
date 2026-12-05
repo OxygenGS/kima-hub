@@ -46,3 +46,12 @@ it("names similar artists whose names carry accents or an ampersand", async () =
     const similar = res.body["subsonic-response"].artistInfo2.similarArtist;
     expect(similar.map((a: { name: string }) => a.name)).toEqual(["Beyoncé", "Simon & Garfunkel"]);
 });
+
+it("gives image URLs as XML elements, and only http(s) ones", async () => {
+    await prisma.artist.update({ where: { id: `${P}b` }, data: { heroUrl: "https://img.example/b.jpg" } });
+    await prisma.artist.update({ where: { id: `${P}sg` }, data: { heroUrl: "native:artists/sg.jpg" } });
+    const xml = await request(app).get(`/rest/getArtistInfo2.view?id=${P}b`);
+    expect(xml.text).toContain("<largeImageUrl>https://img.example/b.jpg</largeImageUrl>");
+    const json = await request(app).get(`/rest/getArtistInfo2.view?id=${P}sg&f=json`);
+    expect(json.body["subsonic-response"].artistInfo2.largeImageUrl).toBeUndefined();
+});

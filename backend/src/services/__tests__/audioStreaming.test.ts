@@ -744,3 +744,105 @@ describe("streamFileWithRangeSupport read errors", () => {
         expect(result.outcome).toBe("end");
     }, 5_000);
 });
+
+// ---------------------------------------------------------------------------
+// Transcode time limit scales with the track; low-bitrate shortcut by codec
+// ---------------------------------------------------------------------------
+
+describe("transcode time limit", () => {
+    it("keeps the 120 s floor for songs and allows long tracks half their length", async () => {
+        const { transcodeTimeoutMs } = await import("../audioStreaming");
+        expect(transcodeTimeoutMs(null)).toBe(120_000);
+        expect(transcodeTimeoutMs(200)).toBe(120_000);
+        expect(transcodeTimeoutMs(90 * 60)).toBe(45 * 60 * 1000);
+        expect(transcodeTimeoutMs(24 * 3600)).toBe(3 * 3600 * 1000);
+    });
+
+    it("does not kill a long track's transcode at 120 s", async () => {
+        jest.useFakeTimers();
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kima-long-"));
+        const svc = new AudioStreamingService(tmpDir, 10);
+        const cmd = new FakeCommand();
+        cmd.kill = jest.fn();
+        ffmpegCommandFactory = () => cmd;
+        try {
+            const promise = (svc as any).transcodeToCache("long", "high", makeTmpFile(tmpDir), new Date(), 90 * 60);
+            promise.catch(() => {});
+            jest.advanceTimersByTime(121_000);
+            expect(cmd.kill).not.toHaveBeenCalled();
+            jest.advanceTimersByTime(45 * 60 * 1000);
+            expect(cmd.kill).toHaveBeenCalled();
+            await expect(promise).rejects.toMatchObject({ message: expect.stringContaining("timed out") });
+        } finally {
+            svc.destroy();
+            jest.useRealTimers();
+            ffmpegCommandFactory = null;
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+});
+
+describe("serving the original instead of transcoding", () => {
+    let tmpDir: string;
+    let svc: AudioStreamingService;
+
+    beforeEach(() => {
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kima-orig-"));
+        svc = new AudioStreamingService(tmpDir, 10);
+        jest.spyOn(svc as any, "getCachedTranscode").mockResolvedValue(null);
+        jest.spyOn(svc, "getCacheSize").mockResolvedValue(0);
+        jest.spyOn(svc as any, "transcodeToCache").mockResolvedValue(path.join(tmpDir, "t.mp3"));
+        (parseFile as jest.Mock).mockResolvedValue({ format: { bitrate: 192_000, duration: 200 } });
+    });
+
+    afterEach(() => {
+        svc.destroy();
+        jest.restoreAllMocks();
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    function source(ext: string) {
+        const p = path.join(tmpDir, `src${ext}`);
+        fs.writeFileSync(p, "x");
+        return p;
+    }
+
+    it("serves a low-bitrate AAC as it is", async () => {
+        const result = await svc.getStreamFilePath("t1", "high", new Date(), source(".m4a"));
+        expect(result.mimeType).toBe("audio/mp4");
+    });
+
+    it("always transcodes a format players cannot decode, whatever its bitrate", async () => {
+        const result = await svc.getStreamFilePath("t2", "high", new Date(), source(".wma"));
+        expect(result.mimeType).toBe("audio/mpeg");
+        expect((svc as any).transcodeToCache).toHaveBeenCalledWith("t2", "high", expect.any(String), expect.any(Date), 200);
+    });
+
+    it("transcodes anything but MP3 when the client asked for MP3", async () => {
+        const result = await svc.getStreamFilePath("t3", "high", new Date(), source(".m4a"), 0, { requireMp3: true });
+        expect(result.mimeType).toBe("audio/mpeg");
+        expect((svc as any).transcodeToCache).toHaveBeenCalled();
+    });
+});
+
+describe("waiting for a transcode slot", () => {
+    it("answers with an error after the wait limit and never starts the abandoned transcode", async () => {
+        jest.useFakeTimers();
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kima-wait-"));
+        const svc = new AudioStreamingService(tmpDir, 10);
+        let queued: (() => Promise<unknown>) | null = null;
+        (svc as any).transcodeQueue = { add: (fn: () => Promise<unknown>) => { queued = fn; return new Promise(() => {}); } };
+        const work = jest.fn().mockResolvedValue("x");
+        try {
+            const promise = (svc as any).queueTranscode(work, 0, "t", "high");
+            jest.advanceTimersByTime(240_001);
+            await expect(promise).rejects.toMatchObject({ message: expect.stringContaining("free slot") });
+            await queued!();
+            expect(work).not.toHaveBeenCalled();
+        } finally {
+            svc.destroy();
+            jest.useRealTimers();
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+});
