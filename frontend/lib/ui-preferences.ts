@@ -6,10 +6,13 @@ const KEY = "kima-hub-ui-preferences-v1";
 const CHANGE = "kima-hub-ui-preferences-change";
 const DEFAULT: UiPreferences = { textCase: "lowercase", hideBrowse: false };
 let fallback = DEFAULT;
+/** Set once a write fails (quota, private mode): storage then no longer reflects the choice. */
+let storageFailed = false;
 
 /** Presentation only: never affects music metadata, permissions or downloads. */
 export function readUiPreferences(): UiPreferences {
     if (typeof window === "undefined") return DEFAULT;
+    if (storageFailed) return fallback;
     try {
         const raw = window.localStorage.getItem(KEY);
         if (!raw) return DEFAULT;
@@ -31,7 +34,7 @@ export function updateUiPreferences(patch: Partial<UiPreferences>): void {
         hideBrowse: typeof patch.hideBrowse === "boolean" ? patch.hideBrowse : old.hideBrowse,
     };
     fallback = next;
-    try { window.localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* session-only fallback */ }
+    try { window.localStorage.setItem(KEY, JSON.stringify(next)); } catch { storageFailed = true; /* session-only from here on */ }
     window.dispatchEvent(new Event(CHANGE));
 }
 function subscribe(listener: () => void): () => void {

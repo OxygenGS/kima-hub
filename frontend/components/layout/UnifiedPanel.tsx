@@ -15,6 +15,14 @@ import {
     TabContent,
 } from "@/features/vibe/panel-shared";
 
+/** The activity panel tabs (see useActivityPanel) as this panel's activities. */
+const ACTIVITY_FOR_TAB: Record<string, ActivityType | undefined> = {
+    notifications: "notifications",
+    active: "downloads",
+    imports: "imports",
+    history: "history",
+};
+
 interface UnifiedPanelProps {
     isOpen: boolean;
     onToggle: () => void;
@@ -47,13 +55,17 @@ export function UnifiedPanel({ isOpen, onToggle }: UnifiedPanelProps) {
     // Respond to the cross-component tab event (discover gear, lyrics back button).
     useEffect(() => {
         const handleSetTab = (e: Event) => {
-            const tab = (e as CustomEvent<{ tab?: string }>).detail?.tab;
+            const { tab, reveal } = (e as CustomEvent<{ tab?: string; reveal?: boolean }>).detail ?? {};
             if (tab === "settings") {
                 setExpandedActivity(null);
                 setShowSettings(true);
-            } else {
-                setShowSettings(false);
+                return;
             }
+            setShowSettings(false);
+            // Opening the panel on an activity tab ("active" after a retry or a
+            // new download) shows that activity, as the phone overlay does.
+            const activity = reveal && tab ? ACTIVITY_FOR_TAB[tab] : undefined;
+            if (activity) setExpandedActivity(activity);
         };
         window.addEventListener("set-activity-panel-tab", handleSetTab);
         return () => window.removeEventListener("set-activity-panel-tab", handleSetTab);

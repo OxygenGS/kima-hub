@@ -52,16 +52,19 @@ lyricsRouter.all("/getLyricsBySongId.view", wrap(async (req, res) => {
                     ? parseInt(fracRaw, 10) * 10
                     : parseInt(fracRaw.slice(0, 3), 10);
                 const start = min * 60000 + sec * 1000 + fracMs;
-                return { start, value: match[4] || "" };
+                return { "@_start": start, "#text": match[4] || "" };
             })
-            .filter((line): line is { start: number; value: string } => Boolean(line));
+            .filter((line): line is { "@_start": number; "#text": string } => Boolean(line));
 
         if (lines.length > 0) {
+            // Attributes in XML (<structuredLyrics lang="und" synced="true">,
+            // <line start="1200">text</line>); JSON is { start, value } after the
+            // response layer strips "@_" and maps "#text" to "value".
             structuredLyrics.push({
-                displayArtist,
-                displayTitle,
-                lang: "und",
-                synced: true,
+                "@_displayArtist": displayArtist,
+                "@_displayTitle": displayTitle,
+                "@_lang": "und",
+                "@_synced": true,
                 line: lines,
             });
         }
@@ -72,14 +75,14 @@ lyricsRouter.all("/getLyricsBySongId.view", wrap(async (req, res) => {
             .split("\n")
             .map((line) => line.trim())
             .filter(Boolean)
-            .map((value) => ({ value }));
+            .map((value) => ({ "#text": value }));
 
         if (lines.length > 0) {
             structuredLyrics.push({
-                displayArtist,
-                displayTitle,
-                lang: "und",
-                synced: false,
+                "@_displayArtist": displayArtist,
+                "@_displayTitle": displayTitle,
+                "@_lang": "und",
+                "@_synced": false,
                 line: lines,
             });
         }

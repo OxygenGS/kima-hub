@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { playOrder } from "@/features/queue/queuePresentation";
 import { useAudioControls, useAudioState } from "@/lib/audio-context";
 import { getNextTrackInfo } from "@/lib/audio-controls-context";
 import { partyApi } from "@/features/party/partyApi";
@@ -77,11 +79,14 @@ export function usePlayerStudio() {
 
 /** The live queue for the Now Playing panel, with the existing play-from-index action. */
 export function usePlayerQueue() {
-    const { queue, currentIndex, playbackType } = useAudioState();
+    const { queue, currentIndex, playbackType, isShuffle, shuffleIndices } = useAudioState();
     const { playTracks } = useAudioControls();
+    // Queue indices in the order they play (shuffle-aware).
+    const order = useMemo(() => playOrder(queue.length, isShuffle, shuffleIndices), [queue.length, isShuffle, shuffleIndices]);
     return {
         queue,
         currentIndex,
+        order,
         playbackType,
         playIndex: (index: number) => playTracks(queue, index),
     };

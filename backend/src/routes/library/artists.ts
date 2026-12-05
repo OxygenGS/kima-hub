@@ -27,7 +27,7 @@ import pLimit from "p-limit";
 import { toAudioFeaturesDTO } from "../../utils/audioFeatures";
 import { TRACK_LIST_SELECT } from "../../utils/trackSelects";
 import { LINKED_OUT_REFUSAL, isBehindLinkOut, resolveWithinMusicRoot } from "./trackPath";
-import { parseLimit } from "./paging";
+import { parseLimit, parseOffset } from "./paging";
 import { effectiveAlbumCover, effectiveArtistHero } from "../../utils/effectiveArtwork";
 import { findArtistArtwork, withAlbumArtwork } from "../../services/artwork";
 import { listenBrainzService } from "../../services/listenBrainz";
@@ -183,7 +183,7 @@ router.get("/artists", async (req, res) => {
     } = req.query;
 
     const limit = parseLimit(limitParam, 50);
-    const offset = parseInt(offsetParam as string, 10) || 0;
+    const offset = parseOffset(offsetParam);
 
     const orderBy = ARTIST_SORT_MAP[sortBy as string] ?? {
       sortName: "asc" as const,

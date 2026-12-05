@@ -25,8 +25,12 @@ export function AccountLanguageSync() {
     useEffect(() => {
         if (!userId) return;
         let active = true;
+        // A pick made while the account's language is still loading is newer
+        // than that answer: it must not be switched back when the answer lands.
+        let pickedMeanwhile = false;
 
         const stopListening = onLocaleChosen((locale) => {
+            pickedMeanwhile = true;
             api.setAccountLanguage(locale).catch(() => {
                 // The choice still holds in this browser; the next pick retries.
             });
@@ -34,7 +38,7 @@ export function AccountLanguageSync() {
 
         api.getSettings()
             .then((settings) => {
-                if (!active) return;
+                if (!active || pickedMeanwhile) return;
                 const saved = (settings as { language?: unknown }).language;
                 if (isLocale(saved)) {
                     setLocale(saved, { automatic: true });

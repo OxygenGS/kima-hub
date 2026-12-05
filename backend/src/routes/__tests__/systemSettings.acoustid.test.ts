@@ -111,3 +111,31 @@ describe("acoustidApiKey round-trip", () => {
         expect(get.body.acoustidApiKey).toBeNull();
     });
 });
+
+describe(".env sync on a partial save", () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        (prisma.systemSettings.findUnique as jest.Mock).mockResolvedValue({ ...baseRow });
+        (prisma.systemSettings.upsert as jest.Mock).mockImplementation(async ({ create, update }) => ({
+            ...baseRow, ...(update ?? create),
+        }));
+    });
+
+    it("leaves LIDARR_ENABLED alone when the save does not mention Lidarr", async () => {
+        const { writeEnvFile } = jest.requireMock("../../utils/envWriter");
+
+        const res = await request(app).post("/system-settings").send({ acoustidApiKey: "abc" });
+
+        expect(res.status).toBe(200);
+        expect(writeEnvFile).toHaveBeenCalledTimes(1);
+        expect(writeEnvFile.mock.calls[0][0].LIDARR_ENABLED).toBeUndefined();
+    });
+
+    it("still writes LIDARR_ENABLED when the save sets it", async () => {
+        const { writeEnvFile } = jest.requireMock("../../utils/envWriter");
+
+        await request(app).post("/system-settings").send({ lidarrEnabled: false });
+
+        expect(writeEnvFile.mock.calls[0][0].LIDARR_ENABLED).toBe("false");
+    });
+});

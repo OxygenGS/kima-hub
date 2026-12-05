@@ -246,3 +246,40 @@ describe('SearchService indexed typo fallback', () => {
         expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
 });
+
+describe('SearchService paging keeps one search tier across pages', () => {
+    const { prisma } = require('../../utils/db');
+
+    beforeEach(() => {
+        (prisma.$queryRaw as jest.Mock).mockReset();
+        (prisma.track.findMany as jest.Mock).mockReset().mockResolvedValue([{
+            id: 'sub', title: 'Love', albumId: 'al', duration: 1,
+            album: { title: 'A', artistId: 'ar', artist: { name: 'X' } },
+        }]);
+    });
+
+    it('ends the results past the last full-text match instead of switching to substring matches', async () => {
+        const hit = { id: 't1', title: 'Love', albumId: 'al', albumTitle: 'A', artistId: 'ar', artistName: 'X', duration: 1, rank: 1 };
+        // Page at offset 40 is empty; the probe at offset 0 shows full text does match.
+        (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([]).mockResolvedValueOnce([hit]);
+        expect(await svc.searchTracks({ query: 'love', limit: 20, offset: 40 })).toEqual([]);
+        expect(prisma.track.findMany).not.toHaveBeenCalled();
+    });
+
+    it('pages through substring matches when full text matches nothing at all', async () => {
+        (prisma.$queryRaw as jest.Mock).mockResolvedValue([]);
+        const result = await svc.searchTracks({ query: 'love', limit: 20, offset: 20 });
+        expect(result.map((t: any) => t.id)).toEqual(['sub']);
+        expect(prisma.track.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 20 }));
+    });
+
+    it('filters DISCOVER albums inside the queries when libraryOnly is set', async () => {
+        (prisma.$queryRaw as jest.Mock).mockResolvedValue([]);
+        await svc.searchTracks({ query: 'love', limit: 5, offset: 0, libraryOnly: true });
+        const values = (prisma.$queryRaw as jest.Mock).mock.calls[0].slice(1);
+        expect(values.some((v: any) => typeof v?.sql === 'string' && v.sql.includes(`"location" = 'LIBRARY'`))).toBe(true);
+        expect(prisma.track.findMany).toHaveBeenCalledWith(expect.objectContaining({
+            where: expect.objectContaining({ album: { location: 'LIBRARY' } }),
+        }));
+    });
+});

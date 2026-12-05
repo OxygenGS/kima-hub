@@ -68,6 +68,13 @@ export function AuthenticatedLayout({ children }: { children: ReactNode }) {
         };
     }, [toggle, open, close, setActiveTab]);
 
+    // On a phone or tablet the activity panel is a full-screen overlay: it
+    // closes when the page changes (a notification's "View" link), and an open
+    // state remembered from the docked desktop panel does not reopen it.
+    useEffect(() => {
+        if (isMobileOrTablet) close();
+    }, [isMobileOrTablet, pathname, close]);
+
     const isPublicPage = publicPaths.some(
         (p) => pathname === p || pathname.startsWith(p + "/")
     );

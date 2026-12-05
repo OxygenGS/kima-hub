@@ -6,6 +6,7 @@
 
 import { prisma } from "../utils/db";
 import { logger } from "../utils/logger";
+import { LIBRARY_LOCATION } from "./libraryFilters";
 
 /**
  * Thrown when a unique MBID collision is detected.
@@ -34,7 +35,7 @@ export async function reassignAlbumRgMbid(
     await prisma.$transaction(async (tx) => {
         const album = await tx.album.findUnique({
             where: { id: albumId },
-            select: { rgMbid: true, artistId: true },
+            select: { rgMbid: true, artistId: true, location: true },
         });
 
         if (!album) {
@@ -62,8 +63,12 @@ export async function reassignAlbumRgMbid(
             throw err;
         }
 
+        // The ownership row moves with its source intact: "native_scan" and
+        // "discovery_liked" are what protects an artist's library from the
+        // discovery cleanup, and must not turn into "enrichment" on an MBID fix.
+        let previousSource: string | null = null;
         try {
-            await tx.ownedAlbum.delete({
+            const removed = await tx.ownedAlbum.delete({
                 where: {
                     artistId_rgMbid: {
                         artistId,
@@ -71,6 +76,7 @@ export async function reassignAlbumRgMbid(
                     },
                 },
             });
+            previousSource = removed?.source ?? null;
         } catch (err: any) {
             // Row may not exist (e.g., enrichment-created album without OwnedAlbum)
             if (err.code !== "P2025") {
@@ -78,26 +84,30 @@ export async function reassignAlbumRgMbid(
             }
         }
 
-        try {
-            await tx.ownedAlbum.upsert({
-                where: {
-                    artistId_rgMbid: {
+        // With no previous row, only a library album gains one: a DISCOVER
+        // album is provisional and an MBID fix must not make it owned.
+        if (previousSource !== null || album.location === LIBRARY_LOCATION) {
+            try {
+                await tx.ownedAlbum.upsert({
+                    where: {
+                        artistId_rgMbid: {
+                            artistId,
+                            rgMbid: newRgMbid,
+                        },
+                    },
+                    create: {
                         artistId,
                         rgMbid: newRgMbid,
+                        source: previousSource ?? "enrichment",
                     },
-                },
-                create: {
-                    artistId,
-                    rgMbid: newRgMbid,
-                    source: "enrichment",
-                },
-                update: {},
-            });
-        } catch (err: any) {
-            if (err.code === "P2002") {
-                throw new DuplicateMbidError("album", newRgMbid);
+                    update: {},
+                });
+            } catch (err: any) {
+                if (err.code === "P2002") {
+                    throw new DuplicateMbidError("album", newRgMbid);
+                }
+                throw err;
             }
-            throw err;
         }
 
         // Move DiscoveryAlbum rows to the new rgMbid. Rows whose (userId,

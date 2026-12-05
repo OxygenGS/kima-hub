@@ -42,6 +42,8 @@ export function SeekSlider({
     const [previewProgress, setPreviewProgress] = useState<number | null>(null);
     const sliderRef = useRef<HTMLDivElement>(null);
     const touchIdentifierRef = useRef<number | null>(null);
+    // The click that follows a mouse press-and-release already seeked in mouseup.
+    const suppressClickUntilRef = useRef(0);
 
     const calculateProgress = useCallback((clientX: number): number => {
         if (!sliderRef.current) return 0;
@@ -142,6 +144,7 @@ export function SeekSlider({
         if (previewProgress !== null) {
             const newTime = (previewProgress / 100) * duration;
             onSeek(newTime);
+            suppressClickUntilRef.current = Date.now() + 500;
         }
 
         setIsDragging(false);
@@ -152,6 +155,10 @@ export function SeekSlider({
         (e: React.MouseEvent<HTMLDivElement>) => {
             // Don't handle click if we just finished dragging
             if (isDragging) return;
+            if (Date.now() < suppressClickUntilRef.current) {
+                suppressClickUntilRef.current = 0;
+                return;
+            }
             if (!canSeek) return;
 
             const newProgress = calculateProgress(e.clientX);

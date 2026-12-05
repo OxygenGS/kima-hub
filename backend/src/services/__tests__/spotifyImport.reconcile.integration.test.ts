@@ -43,8 +43,14 @@ beforeAll(async () => {
     const filler = Array.from({ length: 60 }, (_, i) => `Album Cut ${i + 1}`);
     await artistWithTracks("a", "The Beatles", [...filler, "Let It Be"]);
     await artistWithTracks("b", "Other Band", ["Intro"]);
+    await artistWithTracks("c", "Present Artist", ["Already Here Song"]);
     await prisma.user.create({ data: { id: `${P}usr`, username: `${P}-user`, passwordHash: "x" } });
     await prisma.playlist.create({ data: { id: `${P}pl`, userId: `${P}usr`, name: "Imported" } });
+    // A pending song whose match is already in the playlist (added by hand).
+    await prisma.playlistItem.create({ data: { playlistId: `${P}pl`, trackId: `${P}ct0`, sort: 0, rank: "0V" } });
+    await prisma.playlistPendingTrack.create({
+        data: { playlistId: `${P}pl`, spotifyArtist: "Present Artist", spotifyTitle: "Already Here Song", spotifyAlbum: "X", sort: 2, rank: "c" },
+    });
     await prisma.playlistPendingTrack.createMany({
         data: [
             { playlistId: `${P}pl`, spotifyArtist: "The Beatles", spotifyTitle: "Let It Be", spotifyAlbum: "Let It Be", sort: 0, rank: "a" },
@@ -64,6 +70,13 @@ describe("reconciling pending Spotify tracks", () => {
     it("finds a song by a multi-word artist who has many other tracks", async () => {
         const items = await prisma.playlistItem.findMany({ where: { playlistId: `${P}pl` }, include: { track: true } });
         expect(items.map((i) => i.track.title)).toContain("Let It Be");
+    });
+
+    it("settles a pending song whose match is already in the playlist, without adding it twice", async () => {
+        const pending = await prisma.playlistPendingTrack.findMany({ where: { playlistId: `${P}pl` } });
+        expect(pending.map((p) => p.spotifyTitle)).not.toContain("Already Here Song");
+        const items = await prisma.playlistItem.findMany({ where: { playlistId: `${P}pl`, trackId: `${P}ct0` } });
+        expect(items).toHaveLength(1);
     });
 
     it("does not give a short title to a different artist, and keeps it waiting", async () => {

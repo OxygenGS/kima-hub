@@ -17,8 +17,6 @@ type SSEEventType =
     | "preview:complete"
     | "enrichment:progress"
     | "playlist:updated"
-    | "connect:command-wake"
-    | "connect:handoff-wake"
     | "party:request-new"
     | "party:request-accepted"
     | "party:updated";

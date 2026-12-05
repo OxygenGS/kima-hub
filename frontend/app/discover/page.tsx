@@ -107,7 +107,9 @@ export default function DiscoverWeeklyPage() {
         }
 
         return () => {
-            setSettingsContent(null);
+            // Only clear what this page put there: lyrics opened over it must
+            // survive leaving Discover or a config change.
+            if (settingsOwnerRef.current === "discover") setSettingsContent(null);
         };
     }, [config, setConfig, reloadData, refreshBatchStatus, setPendingGeneration, setSettingsContent]);
 

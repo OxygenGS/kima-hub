@@ -5,6 +5,7 @@ import { useAudioControls } from "@/lib/audio-controls-context";
 import { useAudioController } from "@/lib/audio-controller-context";
 import { api } from "@/lib/api";
 import { useAudiobookSpeed } from "@/lib/audiobook-speed";
+import { controlSpeaker } from "@/lib/server-cast";
 import type { AudioController } from "@/lib/audio-controller";
 import type { EngineSnapshot } from "@/lib/audio-engine-policy";
 
@@ -155,6 +156,8 @@ export function useMediaSession() {
             // Eagerly push position state before iOS defers JS execution
             pushControllerPosition(controller);
 
+            // While casting, Play goes to the speaker (as Pause does), never to this browser.
+            if (controlSpeaker("play")) return;
             // play() handles retry-from-error/blocked internally; no catch needed.
             controller.play();
         });

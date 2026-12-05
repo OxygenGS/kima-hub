@@ -14,11 +14,12 @@ import { useActivityPanelOpen } from "@/hooks/useActivityPanel";
 import { useIsRecent } from "@/hooks/useIsRecent";
 import { APP_VERSION } from "@/lib/version";
 import { openWhatsNew } from "@/components/whats-new/WhatsNewGate";
-import { ConnectButton } from "@/components/player/ConnectButton";
+import { CastButton } from "@/components/player/CastButton";
 import { IconButton } from "@/components/ui/IconButton";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { LOCALES, nativeLanguageName } from "@/lib/i18n/locales";
 import { FOCUS_SEARCH_EVENT, openPaletteOrSearch } from "@/lib/command-palette-trigger";
+import { SEARCH_URL_QUERY_EVENT } from "@/features/search/searchUrlEvent";
 
 const scanEnded = (status?: string) => status === "completed" || status === "failed";
 
@@ -27,7 +28,7 @@ const scanEnded = (status?: string) => status === "completed" || status === "fai
  * language, library sync and the activity panel on the right). Settings and
  * sign-out live in the sidebar's account area.
  * Mobile/tablet: the fixed header with the drawer menu, search, the command
- * palette slot, Kima Connect and notifications.
+ * palette slot, the cast menu and notifications.
  */
 export function TopBar() {
     const pathname = usePathname();
@@ -41,6 +42,8 @@ export function TopBar() {
     const isActivityPanelOpen = useActivityPanelOpen();
     const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
+    /** The last query this field navigated to. */
+    const sentQueryRef = useRef<string | null>(null);
     const queryClient = useQueryClient();
 
     // The scan's state from the server. SSE events update it as they arrive; it
@@ -108,6 +111,7 @@ export function TopBar() {
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (searchQuery.trim()) {
+            sentQueryRef.current = searchQuery.trim();
             router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
         }
     };
@@ -129,9 +133,14 @@ export function TopBar() {
             return;
         }
 
-        // Set new timeout to trigger search after 500ms of no typing
+        // Set new timeout to trigger search after 500ms of no typing. On the
+        // search page each pause refines the same search, so it replaces the
+        // history entry instead of adding one per pause.
         searchTimeoutRef.current = setTimeout(() => {
-            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+            sentQueryRef.current = searchQuery.trim();
+            const href = `/search?q=${encodeURIComponent(searchQuery.trim())}`;
+            if (pathname === "/search") router.replace(href);
+            else router.push(href);
         }, 500);
 
         // Cleanup timeout on unmount or when searchQuery changes
@@ -149,7 +158,7 @@ export function TopBar() {
 
         if (pathname === "/search" && q) {
             // Only update if different to avoid loops
-            if (q !== searchQuery) {
+            if (q !== searchQuery.trim()) {
                 setSearchQuery(q);
             }
         } else if (pathname !== "/search" && searchQuery) {
@@ -158,6 +167,20 @@ export function TopBar() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname]); // Only re-run when pathname changes
+
+    // On the search page, a new ?q= that did not come from this field (the
+    // command palette, Back/Forward) replaces what the field shows.
+    useEffect(() => {
+        const follow = (event: Event) => {
+            const q = (event as CustomEvent<string>).detail;
+            // Our own search arriving must not undo what was typed since.
+            if (!q || q === sentQueryRef.current) return;
+            sentQueryRef.current = null;
+            setSearchQuery((current) => (current.trim() === q ? current : q));
+        };
+        window.addEventListener(SEARCH_URL_QUERY_EVENT, follow);
+        return () => window.removeEventListener(SEARCH_URL_QUERY_EVENT, follow);
+    }, []);
 
     // "/" opens the command palette; while no palette handles the event the
     // search field takes focus (the same fallback the palette triggers use).
@@ -223,7 +246,7 @@ export function TopBar() {
                     onClick={openPaletteOrSearch}
                     data-command-palette-trigger
                 />
-                <ConnectButton placement="below" className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]" />
+                <CastButton placement="below" className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]" />
                 <IconButton
                     label={t("Notifications")}
                     aria-expanded={isActivityPanelOpen}

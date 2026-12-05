@@ -4,11 +4,15 @@ import path from "path";
 import { ListenSource } from "@prisma/client";
 import { prisma } from "../../utils/db";
 import { logger } from "../../utils/logger";
-import { isFileGone } from "../../utils/errors";
+import { ErrorCode, isFileGone } from "../../utils/errors";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { getAudioStreamingService } from "../../services/audioStreaming";
 import { config } from "../../config";
-import { bitrateToQuality, firstArtistGenre, mapSong, wrap } from "./mappers";
+import { bitrateToQuality, canDirectPlayRequestedFormat, firstArtistGenre, mapSong, parseRepeatedQueryParam, wrap } from "./mappers";
+import { audioMimeForPath, knownAudioMimeForPath } from "../../utils/audioMime";
+import { getCachedFilePath } from "../../services/podcastDownload";
+import { getLocalImagePathAsync } from "../../services/imageStorage";
+import { getOrCreateNativeCoverVariant } from "../../services/nativeCoverVariants";
 import { normalizeArtistName } from "../../services/artistIdentity";
 import { resolveExistingMusicFile } from "../library/trackPath";
 import { recordPlay } from "../../services/playRecording";
@@ -19,14 +23,43 @@ import { overrideOr } from "../../utils/metadataOverrides";
 
 export const playbackRouter = Router();
 
+type Quality = "original" | "high" | "medium" | "low";
+
+interface StreamRequest {
+    quality: Quality;
+    /** A codec the client asked for with `format=`; empty for none or "raw". */
+    format?: string;
+}
+
+/**
+ * What to serve for `maxBitRate` and `format`. A requested format the source
+ * already is plays as it is; any other format is transcoded, and since the
+ * transcoder only produces MP3, to MP3 (audio/mpeg, which the response says).
+ */
+export function resolveStreamRequest(
+    sourcePath: string,
+    sourceMime: string | null,
+    request: StreamRequest,
+): { quality: Quality; requireMp3: boolean } {
+    const format = (request.format ?? "").trim().toLowerCase();
+    if (!format || format === "raw") return { quality: request.quality, requireMp3: false };
+    const sourceType = knownAudioMimeForPath(sourcePath) ?? sourceMime;
+    if (canDirectPlayRequestedFormat(sourceType, format)) {
+        return { quality: request.quality, requireMp3: false };
+    }
+    return { quality: request.quality === "original" ? "high" : request.quality, requireMp3: true };
+}
+
 async function streamTrackById(
     req: Request,
     res: Response,
     id: string,
-    quality: "original" | "high" | "medium" | "low"
+    request: StreamRequest,
 ) {
     const track = await prisma.track.findUnique({ where: { id } });
     if (!track || !track.filePath) {
+        // Podcast episodes are streamed by their `streamId` through this same endpoint.
+        if (!track && (await streamPodcastEpisode(req, res, id))) return;
         return subsonicError(req, res, SubsonicError.NOT_FOUND, "Song not found");
     }
 
@@ -40,18 +73,74 @@ async function streamTrackById(
         config.music.transcodeCacheMaxGb,
     );
 
+    const { quality, requireMp3 } = resolveStreamRequest(track.filePath, track.mime, request);
+
     try {
-        const { filePath, mimeType } = await streamingService.getStreamFilePath(
-            track.id,
-            quality,
-            track.fileModified,
-            absolutePath,
-        );
-        await streamingService.streamFileWithRangeSupport(req, res, filePath, mimeType);
+        let file;
+        try {
+            file = await streamingService.getStreamFilePath(
+                track.id,
+                quality,
+                track.fileModified,
+                absolutePath,
+                0,
+                { requireMp3 },
+            );
+        } catch (err) {
+            // Without ffmpeg there is no transcode; the original still plays,
+            // as on the web stream route.
+            if ((err as { code?: string }).code !== ErrorCode.FFMPEG_NOT_FOUND || quality === "original") throw err;
+            logger.warn("[Subsonic] FFmpeg not available, serving the original file");
+            file = await streamingService.getStreamFilePath(track.id, "original", track.fileModified, absolutePath);
+        }
+        await streamingService.streamFileWithRangeSupport(req, res, file.filePath, file.mimeType);
     } catch (err) {
         if (!isFileGone(err) || res.headersSent) throw err;
         return subsonicError(req, res, SubsonicError.NOT_FOUND, "Song not found");
     }
+}
+
+/** A podcast episode the caller is subscribed to, or null. */
+async function findSubscribedEpisode(id: string, userId: string) {
+    return prisma.podcastEpisode.findFirst({
+        where: { id, podcast: { subscriptions: { some: { userId } } } },
+        select: { id: true, audioUrl: true, mimeType: true },
+    });
+}
+
+/**
+ * Streams a podcast episode by id: the downloaded copy when there is one,
+ * otherwise a redirect to the feed's audio URL. False when `id` is not an
+ * episode of one of the caller's podcasts.
+ */
+async function streamPodcastEpisode(req: Request, res: Response, id: string): Promise<boolean> {
+    const episode = await findSubscribedEpisode(id, req.user!.id);
+    if (!episode) return false;
+    const cachedPath = await getCachedFilePath(episode.id);
+    if (cachedPath) {
+        const streamingService = getAudioStreamingService(
+            config.music.transcodeCachePath,
+            config.music.transcodeCacheMaxGb,
+        );
+        await streamingService.streamFileWithRangeSupport(
+            req,
+            res,
+            cachedPath,
+            episode.mimeType || audioMimeForPath(cachedPath),
+        );
+        return true;
+    }
+    if (!episode.audioUrl) return false;
+    res.redirect(302, episode.audioUrl);
+    return true;
+}
+
+function streamRequestFrom(query: Record<string, unknown>): StreamRequest {
+    const format = typeof query.format === "string" ? query.format : undefined;
+    const quality: Quality = format === "raw"
+        ? "original"
+        : bitrateToQuality(typeof query.maxBitRate === "string" ? query.maxBitRate : undefined);
+    return { quality, format };
 }
 
 // ===================== NOW PLAYING =====================
@@ -170,19 +259,18 @@ playbackRouter.all("/getTranscodeStream.view", wrap(async (req, res) => {
     }
 
     if (mediaType === "song") {
-        const quality = bitrateToQuality(req.query.maxBitRate as string | undefined);
-        return streamTrackById(req, res, mediaId, quality);
+        // transcodeParams is what getTranscodeDecision handed out ("format=mp3"
+        // and/or "maxBitRate=128"); a value there wins over the query string.
+        const params = new URLSearchParams(transcodeParams);
+        return streamTrackById(req, res, mediaId, streamRequestFrom({
+            format: params.get("format") ?? req.query.format,
+            maxBitRate: params.get("maxBitRate") ?? req.query.maxBitRate,
+        }));
     }
 
     if (mediaType === "podcast") {
-        const episode = await prisma.podcastEpisode.findUnique({
-            where: { id: mediaId },
-            select: { audioUrl: true },
-        });
-        if (!episode?.audioUrl) {
-            return subsonicError(req, res, SubsonicError.NOT_FOUND, "Podcast episode not found");
-        }
-        return res.redirect(302, episode.audioUrl);
+        if (await streamPodcastEpisode(req, res, mediaId)) return;
+        return subsonicError(req, res, SubsonicError.NOT_FOUND, "Podcast episode not found");
     }
 
     return subsonicError(req, res, SubsonicError.GENERIC, "Unsupported mediaType");
@@ -192,16 +280,11 @@ playbackRouter.all("/stream.view", wrap(async (req, res) => {
     const id = req.query.id as string;
     if (!id) return subsonicError(req, res, SubsonicError.MISSING_PARAM, "Required parameter is missing: id");
 
-    const format = req.query.format as string | undefined;
-    const quality = format === "raw"
-        ? "original"
-        : bitrateToQuality(req.query.maxBitRate as string | undefined);
-
     // Play logging is handled exclusively by scrobble.view to avoid double-counting.
     // Subsonic clients call scrobble.view on track completion; logging here would produce
     // two Play rows per listen for clients that implement both behaviors (Symfonium, DSub).
 
-    await streamTrackById(req, res, id, quality);
+    await streamTrackById(req, res, id, streamRequestFrom(req.query));
 }));
 
 playbackRouter.all("/download.view", wrap(async (req, res) => {
@@ -211,7 +294,7 @@ playbackRouter.all("/download.view", wrap(async (req, res) => {
     const id = req.query.id as string;
     if (!id) return subsonicError(req, res, SubsonicError.MISSING_PARAM, "Required parameter is missing: id");
 
-    return streamTrackById(req, res, id, "original");
+    return streamTrackById(req, res, id, { quality: "original" });
 }));
 
 // ===================== COVER ART =====================
@@ -259,6 +342,20 @@ playbackRouter.all("/getCoverArt.view", wrap(async (req, res) => {
         }
     }
 
+    // Podcast channels and episodes use their podcast's id as coverArt.
+    if (!coverUrl) {
+        const podcast = await prisma.podcast.findUnique({
+            where: { id },
+            select: { localCoverPath: true, imageUrl: true },
+        });
+        if (podcast?.localCoverPath && fs.existsSync(podcast.localCoverPath)) {
+            res.setHeader("Cache-Control", "public, max-age=86400");
+            res.setHeader("Access-Control-Allow-Origin", "*");
+            return res.sendFile(podcast.localCoverPath);
+        }
+        if (podcast?.imageUrl) coverUrl = podcast.imageUrl;
+    }
+
     if (!coverUrl) {
         return subsonicError(req, res, SubsonicError.NOT_FOUND, "Cover art not found");
     }
@@ -270,29 +367,30 @@ playbackRouter.all("/getCoverArt.view", wrap(async (req, res) => {
 
     // Native paths use "native:" prefix; resolve against the covers cache directory
     if (coverUrl.startsWith("native:")) {
-        const nativePath = coverUrl.slice("native:".length);
-        if (!nativePath) {
-            return subsonicError(req, res, SubsonicError.NOT_FOUND, "Cover art not found");
-        }
-
-        const coversBase = path.resolve(config.music.transcodeCachePath, "../covers");
-        const resolvedPath = path.resolve(coversBase, nativePath);
-
-        // Security: ensure resolved path stays within the covers directory
-        if (!resolvedPath.startsWith(coversBase + path.sep)) {
-            return subsonicError(req, res, SubsonicError.NOT_FOUND, "Cover art not found");
-        }
-
-        if (!fs.existsSync(resolvedPath)) {
+        // Canonical path inside the covers directory: symlinks out of it are refused.
+        const resolvedPath = await getLocalImagePathAsync(coverUrl);
+        if (!resolvedPath) {
             return subsonicError(req, res, SubsonicError.NOT_FOUND, "Cover art file not found");
         }
 
-        const ext = path.extname(resolvedPath).toLowerCase();
+        // `size` asks for a square of at most that many pixels; serve a cached
+        // resized copy instead of the full-resolution original.
+        let servedPath = resolvedPath;
+        const size = parseInt(String(req.query.size ?? ""), 10);
+        if (Number.isInteger(size) && size >= 16 && size <= 2048) {
+            try {
+                servedPath = await getOrCreateNativeCoverVariant(resolvedPath, size);
+            } catch (err) {
+                logger.warn(`[Subsonic] Cover resize failed, serving original: ${(err as Error).message}`);
+            }
+        }
+
+        const ext = path.extname(servedPath).toLowerCase();
         const contentType = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
         res.setHeader("Content-Type", contentType);
         res.setHeader("Cache-Control", "public, max-age=86400");
         res.setHeader("Access-Control-Allow-Origin", "*");
-        return res.sendFile(resolvedPath);
+        return res.sendFile(servedPath);
     }
 
     // Unknown URL format — redirect as a last resort
@@ -302,8 +400,12 @@ playbackRouter.all("/getCoverArt.view", wrap(async (req, res) => {
 // ===================== SCROBBLE =====================
 
 playbackRouter.all("/scrobble.view", wrap(async (req, res) => {
-    const id = req.query.id as string;
-    if (!id) return subsonicError(req, res, SubsonicError.MISSING_PARAM, "Required parameter is missing: id");
+    // Several ids may be given (since 1.8.0), each with its own `time`, e.g. a
+    // client flushing scrobbles it queued while offline.
+    const ids = parseRepeatedQueryParam(req.query.id).filter((v) => typeof v === "string" && v);
+    const times = parseRepeatedQueryParam(req.query.time);
+    if (ids.length === 0) return subsonicError(req, res, SubsonicError.MISSING_PARAM, "Required parameter is missing: id");
+    const id = ids[ids.length - 1];
 
     const userId = req.user!.id;
     // submission=false is "now playing": it starts the public live trip, never a play.
@@ -320,15 +422,19 @@ playbackRouter.all("/scrobble.view", wrap(async (req, res) => {
     if (submission) {
         // A client's scrobble counts as played (client-attested); the 30-second
         // floor and the duplicate window in playRecording.ts still apply.
-        const timeMs = req.query.time ? parseInt(req.query.time as string, 10) : Date.now();
-        const playedAt = isNaN(timeMs) ? new Date() : new Date(timeMs);
-        await recordPlay({
-            userId,
-            trackId: id,
-            clientAttestedComplete: true,
-            source: ListenSource.SUBSONIC,
-            playedAt,
-        }).catch((err: unknown) => logger.warn("[Subsonic] scrobble play-log failed:", err));
+        // Sequential: recordPlay's duplicate window compares against earlier rows.
+        for (const [i, trackId] of ids.entries()) {
+            const rawTime = typeof times[i] === "string" ? times[i] : undefined;
+            const timeMs = rawTime ? parseInt(rawTime, 10) : Date.now();
+            const playedAt = isNaN(timeMs) ? new Date() : new Date(timeMs);
+            await recordPlay({
+                userId,
+                trackId,
+                clientAttestedComplete: true,
+                source: ListenSource.SUBSONIC,
+                playedAt,
+            }).catch((err: unknown) => logger.warn("[Subsonic] scrobble play-log failed:", err));
+        }
     }
 
     return subsonicOk(req, res);

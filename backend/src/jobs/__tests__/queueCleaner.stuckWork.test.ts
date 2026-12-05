@@ -62,3 +62,32 @@ it("closes a Discover batch left downloading past its two-hour limit, with no Li
         errorMessage: "Batch timed out after 2 hours",
     });
 });
+
+it("re-queues a stuck import's scan once, without resetting its age, so it still fails at the deadline", async () => {
+    const scanRequest = await import("../../workers/scanRequest");
+    const requestScan = jest.spyOn(scanRequest, "requestScan").mockResolvedValue({ queued: true, jobId: "scan-x" });
+    try {
+        const job = await prisma.spotifyImportJob.create({
+            data: {
+                userId: USER, spotifyPlaylistId: "37i9dQZF1DX0XUsuxWHRQd", playlistName: "RapCaviar",
+                status: "scanning", albumsTotal: 1, tracksTotal: 1, pendingTracks: [],
+            },
+        });
+        await prisma.$executeRaw`UPDATE "SpotifyImportJob" SET "updatedAt" = now() - interval '15 minutes' WHERE id = ${job.id}`;
+        const before = (await prisma.spotifyImportJob.findUniqueOrThrow({ where: { id: job.id } })).updatedAt;
+
+        await queueCleaner.checkStuckSpotifyImports();
+        await queueCleaner.checkStuckSpotifyImports();
+
+        expect(requestScan.mock.calls.filter(([req]) => req.spotifyImportJobId === job.id)).toHaveLength(1);
+        const after = await prisma.spotifyImportJob.findUniqueOrThrow({ where: { id: job.id } });
+        expect(after.updatedAt).toEqual(before);
+
+        // Past the deadline it fails, the retry having left its age alone.
+        await prisma.$executeRaw`UPDATE "SpotifyImportJob" SET "updatedAt" = now() - interval '31 minutes' WHERE id = ${job.id}`;
+        await queueCleaner.checkStuckSpotifyImports();
+        expect((await prisma.spotifyImportJob.findUniqueOrThrow({ where: { id: job.id } })).status).toBe("failed");
+    } finally {
+        requestScan.mockRestore();
+    }
+});

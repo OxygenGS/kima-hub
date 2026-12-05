@@ -22,6 +22,8 @@ jest.mock('../../utils/db', () => ({
         podcastDownload: {
             deleteMany: jest.fn(),
         },
+        // The stream route serves subscribers only.
+        podcastSubscription: { findUnique: jest.fn().mockResolvedValue({ userId: "user-123", podcastId: "pod-1" }) },
     },
 }));
 

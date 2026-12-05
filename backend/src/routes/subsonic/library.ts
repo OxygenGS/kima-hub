@@ -47,9 +47,14 @@ libraryRouter.all(["/getArtists.view", "/getIndexes.view"], wrap(async (req, res
             artist: artistList,
         }));
 
-    const responseKey = req.path.includes("getIndexes") ? "indexes" : "artists";
+    const isIndexes = req.path.includes("getIndexes");
+    const responseKey = isIndexes ? "indexes" : "artists";
     subsonicOk(req, res, {
         [responseKey]: {
+            // `indexes` requires lastModified (epoch ms); clients pass it back as
+            // ifModifiedSince. The newest library change is not tracked, so "now"
+            // always reads as changed, which is the safe answer.
+            ...(isIndexes ? { "@_lastModified": Date.now() } : {}),
             "@_ignoredArticles": IGNORED_ARTICLES,
             index: indexes,
         },
@@ -286,6 +291,7 @@ type AlbumWithArtist = {
     coverUrl: string | null;
     userCoverUrl: string | null;
     artistId: string;
+    lastSynced?: Date | null;
     artist: {
         id: string;
         name: string;
@@ -300,7 +306,7 @@ type AlbumWithArtist = {
 // The four raw album-list queries read the same columns in the same row
 // shape; only the joins, filter and ordering differ.
 const ALBUM_LIST_SELECT = Prisma.sql`
-    SELECT a.id, a.title, a."displayTitle", a.year, a."coverUrl", a."userCoverUrl", a."artistId",
+    SELECT a.id, a.title, a."displayTitle", a.year, a."coverUrl", a."userCoverUrl", a."artistId", a."lastSynced",
            json_build_object('id', ar.id, 'name', ar.name, 'displayName', ar."displayName",
                'genres', ar.genres, 'userGenres', ar."userGenres") as artist,
            (SELECT COUNT(*)::int FROM "Track" t2 WHERE t2."albumId" = a.id AND t2.corrupt = false AND t2."missingSince" IS NULL) as "songCount",
@@ -438,7 +444,7 @@ libraryRouter.all(["/getAlbumList2.view", "/getAlbumList.view"], wrap(async (req
                 JOIN "Play" p ON p."trackId" = t.id
                 WHERE a."location" = 'LIBRARY'
                   AND p."userId" = ${userId}
-                GROUP BY a.id, a.title, a."displayTitle", a.year, a."coverUrl", a."userCoverUrl", a."artistId",
+                GROUP BY a.id, a.title, a."displayTitle", a.year, a."coverUrl", a."userCoverUrl", a."artistId", a."lastSynced",
                          ar.id, ar.name, ar."displayName", ar.genres, ar."userGenres"
                 ORDER BY MAX(p."playedAt") DESC
                 LIMIT ${size} OFFSET ${offset}
@@ -454,7 +460,7 @@ libraryRouter.all(["/getAlbumList2.view", "/getAlbumList.view"], wrap(async (req
                 JOIN "Play" p ON p."trackId" = t.id
                 WHERE a."location" = 'LIBRARY'
                   AND p."userId" = ${userId}
-                GROUP BY a.id, a.title, a."displayTitle", a.year, a."coverUrl", a."userCoverUrl", a."artistId",
+                GROUP BY a.id, a.title, a."displayTitle", a.year, a."coverUrl", a."userCoverUrl", a."artistId", a."lastSynced",
                          ar.id, ar.name, ar."displayName", ar.genres, ar."userGenres"
                 ORDER BY COUNT(p.id) DESC
                 LIMIT ${size} OFFSET ${offset}

@@ -32,7 +32,10 @@ function mapQueueEntry(item: QueueTrack) {
         "@_album": item.album?.title || undefined,
         "@_artistId": item.artist?.id || undefined,
         "@_artist": item.artist?.name || undefined,
-        "@_coverArt": item.album?.coverArt || item.album?.id || undefined,
+        // coverArt is an id for getCoverArt. The web player stores the album's
+        // cover URL ("native:..." or https) in album.coverArt, which getCoverArt
+        // cannot look up, so the album id is used whenever there is one.
+        "@_coverArt": item.album?.id || (item.album?.coverArt && !/^(native:|https?:\/\/|\/)/.test(item.album.coverArt) ? item.album.coverArt : undefined),
         "@_duration": item.duration || 0,
     };
 }
@@ -165,10 +168,10 @@ queueRouter.all("/savePlayQueue.view", wrap(async (req, res) => {
     }
 
     const queueItems = await hydrateQueue(ids);
-    const currentIndex =
-        current && ids.length > 0
-            ? Math.max(0, ids.indexOf(current))
-            : 0;
+    // Unknown ids were dropped, so the index is taken in the stored queue.
+    const currentIndex = current
+        ? Math.max(0, queueItems.findIndex((item) => item.id === current))
+        : 0;
 
     await prisma.playbackState.upsert({
         where: { userId },
@@ -248,7 +251,15 @@ queueRouter.all("/savePlayQueueByIndex.view", wrap(async (req, res) => {
     }
 
     const queueItems = await hydrateQueue(ids);
-    const currentTrackId = ids.length > 0 ? ids[parsedIndex] : null;
+    // Unknown ids were dropped: map the requested position onto the stored
+    // queue (the same occurrence of that id, since a queue may repeat songs).
+    let storedIndex = 0;
+    if (ids.length > 0) {
+        const knownIds = new Set(queueItems.map((item) => item.id));
+        const kept = ids.slice(0, parsedIndex).filter((id) => knownIds.has(id)).length;
+        storedIndex = knownIds.has(ids[parsedIndex]) ? kept : Math.min(kept, Math.max(0, queueItems.length - 1));
+    }
+    const currentTrackId = queueItems[storedIndex]?.id ?? null;
 
     await prisma.playbackState.upsert({
         where: { userId },
@@ -258,7 +269,7 @@ queueRouter.all("/savePlayQueueByIndex.view", wrap(async (req, res) => {
             audiobookId: null,
             podcastId: null,
             queue: queueItems.length > 0 ? (queueItems as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
-            currentIndex: ids.length > 0 ? parsedIndex : 0,
+            currentIndex: storedIndex,
             isShuffle: false,
             position: safePosition,
             changedBy: clientName(req),
@@ -270,7 +281,7 @@ queueRouter.all("/savePlayQueueByIndex.view", wrap(async (req, res) => {
             audiobookId: null,
             podcastId: null,
             queue: queueItems.length > 0 ? (queueItems as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
-            currentIndex: ids.length > 0 ? parsedIndex : 0,
+            currentIndex: storedIndex,
             isShuffle: false,
             position: safePosition,
             changedBy: clientName(req),

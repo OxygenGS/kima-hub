@@ -10,7 +10,7 @@ import { GalaxyBackground } from "@/components/ui/GalaxyBackground";
 import { Button } from "@/components/ui/Button";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { KimaMark } from "@/components/ui/KimaMark";
-import { fill } from "@/lib/i18n/translations";
+import { fill, translate } from "@/lib/i18n/translations";
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
     "session_expired": "Your session has expired. Please sign in again.",
@@ -41,7 +41,7 @@ function LoginErrorHandler({
 export default function LoginPage() {
     const { login } = useAuth();
     const { branding } = useBranding();
-    const { t } = useLanguage();
+    const { t, locale } = useLanguage();
     const router = useRouter();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -162,7 +162,8 @@ export default function LoginPage() {
                         <form onSubmit={handleSubmit} className="space-y-4">
                             {error && (
                                 <div className="bg-danger/10  border border-danger/30 rounded-lg p-4 text-sm text-danger-light animate-shake">
-                                    {error}
+                                    {/* Known messages are catalog keys; a server's own message passes through unchanged. */}
+                                    {translate(locale, error)}
                                 </div>
                             )}
 
@@ -322,7 +323,7 @@ export default function LoginPage() {
                                     }}
                                     className="w-full text-xs text-[var(--text-secondary)] hover:text-white/80 transition-colors"
                                 >
-                                    ← Back to login
+                                    ← {t("Back to login")}
                                 </button>
                             )}
                         </form>

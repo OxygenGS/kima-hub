@@ -8,6 +8,8 @@ jest.mock("../../../utils/db", () => ({
     prisma: {
         user: { findUnique: jest.fn(), findMany: jest.fn() },
         track: { findUnique: jest.fn() },
+        // stream.view and download.view fall back to podcast episodes by id.
+        podcastEpisode: { findFirst: jest.fn() },
     },
 }));
 jest.mock("../../../utils/logger", () => ({

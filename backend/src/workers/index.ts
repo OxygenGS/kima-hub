@@ -10,7 +10,7 @@ import { processScan } from "./processors/scanProcessor";
 import { processDiscoverWeekly } from "./processors/discoverProcessor";
 import { processImportJob } from "./processors/importProcessor";
 import { createWorkerConnection } from "./enrichmentQueues";
-import { withTimeout } from "../utils/timeout";
+import { runStepsWithTimeout, withTimeout } from "../utils/timeout";
 import { spotifyImportService } from "../services/spotifyImport";
 import {
     startUnifiedEnrichmentWorker,
@@ -44,7 +44,10 @@ import { enrichmentStateService } from "../services/enrichmentState";
 
 // One pending timer per self-rescheduling cycle, so handles never pile up; shutdown clears them.
 const timers = new Map<string, NodeJS.Timeout>();
+// Set by shutdownWorkers: a cycle finishing after shutdown must not re-arm itself.
+let shuttingDown = false;
 function schedule(name: string, run: () => void, ms: number) {
+    if (shuttingDown) return;
     timers.set(name, setTimeout(run, ms));
 }
 
@@ -188,6 +191,9 @@ logger.debug("Data integrity check scheduled (every 24 hours, self-rescheduling)
 async function runReconciliationCycle() {
     if (reconciliationRunning) return;
     reconciliationRunning = true;
+    // A step that outlived its budget is still running: the guard stays up and
+    // the next cycle waits until it settles, so it never runs beside itself.
+    let stillRunning: Promise<void> | null = null;
     try {
         const activeJobs = await prisma.downloadJob.count({
             where: { status: { in: ["pending", "processing"] } },
@@ -204,18 +210,19 @@ async function runReconciliationCycle() {
             ["check waiting jobs", () => simpleDownloadManager.checkWaitingJobs(snapshot)],
         ];
         // Each step stands alone: one that fails must not stop the others this cycle.
-        for (const [name, step] of steps) {
-            try {
-                await withTimeout(step(), 120000, `${name} timed out`);
-            } catch (err) {
-                logger.error(`Download reconciliation: ${name} failed:`, err);
-            }
-        }
+        // One that times out ends the cycle, since it has not actually stopped.
+        ({ stillRunning } = await runStepsWithTimeout(steps, 120000, (name, err) =>
+            logger.error(`Download reconciliation: ${name} failed:`, err)
+        ));
     } catch (err) {
         logger.error("Download reconciliation failed:", err);
     } finally {
-        reconciliationRunning = false;
-        schedule("reconciliation", runReconciliationCycle, 2 * 60 * 1000);
+        const release = () => {
+            reconciliationRunning = false;
+            schedule("reconciliation", runReconciliationCycle, 2 * 60 * 1000);
+        };
+        if (stillRunning) void stillRunning.then(release);
+        else release();
     }
 }
 
@@ -225,13 +232,16 @@ logger.debug("Download reconciliation scheduled (every 2 minutes, self-reschedul
 
 
 async function runStuckWorkCycle() {
-    try {
-        await withTimeout(queueCleaner.recoverStuckWork(), 120000, "stuck work recovery timed out");
-    } catch (err) {
-        logger.error("Stuck work recovery failed:", err);
-    } finally {
-        schedule("stuck-work", runStuckWorkCycle, 2 * 60 * 1000);
-    }
+    // The next cycle is armed only once this one's work has really settled,
+    // timed out or not, so two recoveries never judge the same batch at once.
+    const { stillRunning } = await runStepsWithTimeout(
+        [["stuck work recovery", () => queueCleaner.recoverStuckWork()]],
+        120000,
+        (_name, err) => logger.error("Stuck work recovery failed:", err)
+    );
+    const next = () => schedule("stuck-work", runStuckWorkCycle, 2 * 60 * 1000);
+    if (stillRunning) void stillRunning.then(next);
+    else next();
 }
 
 schedule("stuck-work", runStuckWorkCycle, 60 * 1000);
@@ -241,6 +251,7 @@ schedule("stuck-work", runStuckWorkCycle, 60 * 1000);
  */
 export async function shutdownWorkers(): Promise<void> {
     logger.debug("Shutting down workers...");
+    shuttingDown = true;
 
     // Stop unified enrichment worker (async — closes BullMQ workers and queues)
     await stopUnifiedEnrichmentWorker();

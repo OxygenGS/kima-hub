@@ -83,6 +83,19 @@ function scannedToDevice(host: string, name: string | null): CastDevice {
 }
 
 let lastScanned: CastDevice[] = [];
+/**
+ * Every host a network scan found recently, from anyone's listing. A `lan:<ip>`
+ * device id is only accepted for these: otherwise any signed-in person could
+ * make the server open a Cast session to any private address they name.
+ */
+const SCANNED_HOST_TTL_MS = 6 * 60 * 60 * 1000;
+const scannedHosts = new Map<string, { device: CastDevice; at: number }>();
+
+/** For tests. */
+export function forgetScannedHosts() {
+    scannedHosts.clear();
+    lastScanned = [];
+}
 
 /**
  * Every device Kima can cast to: added ones first, then ones found on the network. `hints` are addresses
@@ -101,6 +114,8 @@ export async function listCastDevices(refresh = false, hints: Array<string | nul
     // Nothing anywhere (Kima opened on its own domain, behind a tunnel or proxy): try the usual home networks.
     const scanned = added.length + discovered.length + first.length > 0 ? first : await scanCommonHomeNetworks(networks, refresh);
     lastScanned = scanned.map((d) => scannedToDevice(d.host, d.name));
+    const now = Date.now();
+    for (const device of lastScanned) scannedHosts.set(device.host, { device, at: now });
     const seen = new Set(added.map((d) => d.host));
     const out: CastDevice[] = added.map((d) => ({ ...d, source: "added" as const, model: null }));
     for (const device of [...discovered, ...lastScanned]) {
@@ -117,7 +132,9 @@ export async function findCastDevice(id: string): Promise<CastDevice | null> {
     if (id.startsWith("lan:")) {
         const host = id.slice(4);
         if (!net.isIPv4(host) || !isPrivateAddress(host)) return null;
-        return lastScanned.find((d) => d.host === host) ?? scannedToDevice(host, null);
+        const known = scannedHosts.get(host);
+        if (!known || Date.now() - known.at > SCANNED_HOST_TTL_MS) return null;
+        return known.device;
     }
     return (discoveryCache?.devices ?? []).find((d) => d.id === id) ?? (await found(true)).find((d) => d.id === id) ?? null;
 }

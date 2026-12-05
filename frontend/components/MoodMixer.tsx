@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, type CSSProperties } from "react";
+import { useState, useEffect, useCallback, useRef, type CSSProperties } from "react";
 import { api, MoodType, MoodBucketPreset } from "@/lib/api";
 import { useAudioControls } from "@/lib/audio-controls-context";
 import { Track } from "@/lib/audio-state-context";
@@ -20,6 +20,7 @@ import { notify } from "@/lib/notify";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
 import { DialogPortal } from "@/components/ui/DialogPortal";
+import { useDialog } from "@/hooks/useDialog";
 
 interface MoodMixerProps {
     isOpen: boolean;
@@ -85,6 +86,9 @@ export function MoodMixer({ isOpen, onClose }: MoodMixerProps) {
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState<BucketMood | null>(null);
     const [isVisible, setIsVisible] = useState(false);
+    // Escape closes, Tab stays inside, focus moves into the dialog.
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useDialog(dialogRef, isOpen, onClose);
 
     const loadPresets = useCallback(async () => {
         try {
@@ -172,6 +176,7 @@ export function MoodMixer({ isOpen, onClose }: MoodMixerProps) {
             onClick={onClose}
         >
             <div
+                ref={dialogRef}
                 className="bg-gradient-to-b from-[#1a1a1a] to-[#0a0a0a] rounded-2xl max-w-lg w-full max-h-[85vh] overflow-hidden border border-white/10 animate-pop"
                 role="dialog"
                 aria-modal="true"
@@ -194,6 +199,7 @@ export function MoodMixer({ isOpen, onClose }: MoodMixerProps) {
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         aria-label={t("Close")}
                         className="p-2 rounded-full hover:bg-white/10 transition-colors"

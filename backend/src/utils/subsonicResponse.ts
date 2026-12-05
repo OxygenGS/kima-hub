@@ -42,8 +42,24 @@ function buildEnvelope(status: "ok" | "failed", data?: object) {
     };
 }
 
+/** A JSONP callback name: a JavaScript identifier path, nothing that could inject script. */
+const JSONP_CALLBACK = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
+
 function respond(req: Request, res: Response, envelope: ReturnType<typeof buildEnvelope>) {
-    if (req.query.f === "json" || req.query.f === "jsonp") {
+    if (req.query.f === "jsonp") {
+        const callback = req.query.callback;
+        if (typeof callback === "string" && callback.length <= 128 && JSONP_CALLBACK.test(callback)) {
+            res.set("Content-Type", "application/javascript; charset=utf-8");
+            res.set("X-Content-Type-Options", "nosniff");
+            // U+2028/2029 are valid in JSON but end a line in older JavaScript.
+            const body = JSON.stringify(stripAttrPrefix(envelope))
+                .replace(/\u2028/g, "\\u2028")
+                .replace(/\u2029/g, "\\u2029");
+            return res.send(`/**/ typeof ${callback} === 'function' && ${callback}(${body});`);
+        }
+        return res.json(stripAttrPrefix(envelope));
+    }
+    if (req.query.f === "json") {
         return res.json(stripAttrPrefix(envelope));
     }
     res.set("Content-Type", "text/xml; charset=utf-8");

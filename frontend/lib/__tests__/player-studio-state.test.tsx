@@ -82,6 +82,15 @@ describe("player Studio state", () => {
         expect(render().partyActive).toBe(false); state.party = { id: "p1" }; expect(render().partyActive).toBe(true);
     });
 
+    it("lists the queue in play order: the shuffle order while shuffle is on", () => {
+        expect(render() && queueResult.order).toEqual([0, 1, 2]);
+        state.isShuffle = true; state.shuffleIndices = [0, 2, 1];
+        render(); expect(queueResult.order).toEqual([0, 2, 1]);
+        // An order that does not cover the queue (not rebuilt yet) falls back to queue order.
+        state.shuffleIndices = [];
+        render(); expect(queueResult.order).toEqual([0, 1, 2]);
+    });
+
     it("plays a queue row with the existing play-from-index action", () => {
         render(); queueResult.playIndex(2); expect(state.playTracks).toHaveBeenCalledWith(queue, 2);
     });

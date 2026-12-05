@@ -34,7 +34,6 @@ import apiKeysRoutes from "./routes/apiKeys";
 import mixesRoutes from "./routes/mixes";
 import enrichmentRoutes from "./routes/enrichment";
 import deviceLinkRoutes from "./routes/deviceLink";
-import connectRoutes from "./routes/connect";
 import castRoutes from "./routes/cast";
 import spotifyRoutes from "./routes/spotify";
 import notificationsRoutes from "./routes/notifications";
@@ -162,7 +161,6 @@ app.use("/api/party", apiLimiter, partyRoutes);
 // Apply general API rate limiting to all API routes
 app.use("/api/api-keys", apiLimiter, apiKeysRoutes);
 app.use("/api/device-link", apiLimiter, deviceLinkRoutes);
-app.use("/api/connect", apiLimiter, connectRoutes);
 app.use("/api/cast", apiLimiter, castRoutes);
 // NOTE: /api/library has its own rate limiting (imageLimiter for cover-art, apiLimiter for others)
 app.use("/api/library", libraryRoutes);
@@ -354,6 +352,15 @@ async function checkPasswordReset() {
 }
 
 async function runStartupTasks() {
+    // Tracks whose file moved or was renamed get their plays, likes and playlist entries back on the
+    // new file, so older installs are repaired without waiting for the next scan.
+    try {
+        const { mergeMovedTracks } = await import("./services/movedTracks");
+        await mergeMovedTracks();
+    } catch (err) {
+        logger.error("[STARTUP] Moved-track repair failed:", err);
+    }
+
     // Auto-sync audiobooks on startup if cache is empty
     // This prevents "disappeared" audiobooks after container rebuilds
     try {

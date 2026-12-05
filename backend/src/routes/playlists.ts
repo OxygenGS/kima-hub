@@ -1634,6 +1634,25 @@ router.post("/:id/pending/:trackId/retry", requireMusicPermission("canDownloadTr
     }
 });
 
+// reconcilePendingTracks() walks every user's pending tracks; it cannot be
+// scoped to one playlist from here. Concurrent requests share a single run so
+// repeated clicks (or a script) cannot stack full-library reconciliations.
+let reconcileInFlight: Promise<unknown> | null = null;
+
+function reconcileOnce(): Promise<unknown> {
+    if (!reconcileInFlight) {
+        reconcileInFlight = (async () => {
+            const { spotifyImportService } = await import(
+                "../services/spotifyImport"
+            );
+            return spotifyImportService.reconcilePendingTracks();
+        })().finally(() => {
+            reconcileInFlight = null;
+        });
+    }
+    return reconcileInFlight;
+}
+
 /**
  * POST /playlists/:id/pending/reconcile
  * Manually trigger reconciliation for a specific playlist
@@ -1656,16 +1675,22 @@ router.post("/:id/pending/reconcile", async (req, res) => {
             return res.status(403).json({ error: "Access denied" });
         }
 
-        // Import and run reconciliation
-        const { spotifyImportService } = await import(
-            "../services/spotifyImport"
-        );
-        const result = await spotifyImportService.reconcilePendingTracks();
+        // Matched pending rows are deleted by the reconciliation, so this
+        // playlist's own drop is what it gained. The run's global totals
+        // describe other users' playlists and are not reported.
+        const pendingBefore = await prisma.playlistPendingTrack.count({
+            where: { playlistId },
+        });
+        await reconcileOnce();
+        const pendingAfter = await prisma.playlistPendingTrack.count({
+            where: { playlistId },
+        });
+        const tracksAdded = Math.max(0, pendingBefore - pendingAfter);
 
         res.json({
             message: "Reconciliation complete",
-            tracksAdded: result.tracksAdded,
-            playlistsUpdated: result.playlistsUpdated,
+            tracksAdded,
+            playlistsUpdated: tracksAdded > 0 ? 1 : 0,
         });
     } catch (error) {
         logger.error("Reconcile pending tracks error:", error);

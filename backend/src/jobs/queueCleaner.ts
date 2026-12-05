@@ -1,6 +1,7 @@
 import { prisma } from "../utils/db";
 import { logger } from "../utils/logger";
 import { requestScan } from "../workers/scanRequest";
+import { redisClient } from "../utils/redis";
 import { simpleDownloadManager } from "../services/simpleDownloadManager";
 import { artistIdentityKey } from "../services/artistIdentity";
 import { editionlessKey } from "../services/albumIdentity";
@@ -84,6 +85,12 @@ class QueueCleanerService {
                     });
                     recoveredCount++;
                 } else if (jobAge > SCANNING_RETRY_TIMEOUT) {
+                    // One re-queued scan per job. The marker lives in Redis, not on
+                    // the row: touching the row would move updatedAt, restart the
+                    // age above, and the job would never reach its fail deadline,
+                    // re-scanning the whole library every ten minutes forever.
+                    if (!(await this.claimScanRetry(job.id))) continue;
+
                     logger.debug(
                         `[IMPORT STUCK] Job ${job.id} stuck in scanning for ${Math.round(jobAge / 60000)}min - re-queuing scan`
                     );
@@ -96,12 +103,6 @@ class QueueCleanerService {
                     if (!result.queued) {
                         logger.debug(`    Scan skipped: ${result.reason}`);
                     }
-
-                    // Touch updatedAt to prevent re-queuing every 30s
-                    await prisma.spotifyImportJob.update({
-                        where: { id: job.id },
-                        data: { progress: job.progress },
-                    });
                     recoveredCount++;
                 }
             } else if (job.status === "downloading" && jobAge > DOWNLOADING_TIMEOUT) {
@@ -122,6 +123,27 @@ class QueueCleanerService {
         }
 
         return recoveredCount;
+    }
+
+    /**
+     * True once per import job (within the scanning window): the right to
+     * re-queue its scan. Redis being unreachable counts as already retried;
+     * the job still fails at its deadline.
+     */
+    private async claimScanRetry(jobId: string): Promise<boolean> {
+        try {
+            const set = await redisClient.set(
+                `spotify-import:scan-retry:${jobId}`,
+                "1",
+                "EX",
+                60 * 60,
+                "NX"
+            );
+            return set === "OK";
+        } catch (error: any) {
+            logger.warn(`[IMPORT STUCK] Could not record the scan retry for ${jobId}: ${error?.message ?? error}`);
+            return false;
+        }
     }
 
     /**

@@ -113,8 +113,10 @@ export function getNextTrackInfo(
     if (queue.length === 0) return null;
 
     let nextIndex: number;
-    if (isShuffle) {
-        const currentShufflePos = shuffleIndices.indexOf(currentIndex);
+    // A shuffle order that does not hold the current item (not built yet after
+    // a reload or a sync) plays in queue order until the controls rebuild it.
+    const currentShufflePos = isShuffle ? shuffleIndices.indexOf(currentIndex) : -1;
+    if (currentShufflePos >= 0) {
         if (currentShufflePos < shuffleIndices.length - 1) {
             nextIndex = shuffleIndices[currentShufflePos + 1];
         } else if (repeatMode === "all") {
@@ -133,6 +135,17 @@ export function getNextTrackInfo(
     }
 
     return queue[nextIndex] ? { ...queue[nextIndex], index: nextIndex } : null;
+}
+
+/** Whether `order` is a full shuffle order for a queue of `length` items. */
+export function isShuffleOrder(order: readonly number[], length: number): boolean {
+    if (order.length !== length) return false;
+    const seen = new Uint8Array(length);
+    for (const i of order) {
+        if (!Number.isInteger(i) || i < 0 || i >= length || seen[i]) return false;
+        seen[i] = 1;
+    }
+    return true;
 }
 
 const OPERATION_NAMES: Record<string, string> = {
@@ -197,13 +210,20 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
     // Session ref: always consulted by seek, handleEnded, and progress saves.
     const bookSessionRef = useRef<BookSession | null>(null);
+    // Bumped by every play action, so an async start (opening a book session)
+    // that resolves after a newer choice does not replace it.
+    const playRequestRef = useRef(0);
+    // Saves the audiobook/podcast position before other media replaces it; set below.
+    const saveOutgoingRef = useRef<() => void>(() => undefined);
 
     // Clear the session when the active book changes or playback leaves audiobook mode.
     const prevBookIdRef = useRef<string | null>(null);
     useEffect(() => {
         const currentId = state.playbackType === "audiobook" ? state.currentAudiobook?.id ?? null : null;
         if (currentId !== prevBookIdRef.current) {
-            if (currentId === null) {
+            // A session for another book (one synced from another device, say)
+            // must never map this book's times to that book's files.
+            if (currentId === null || bookSessionRef.current?.bookId !== currentId) {
                 bookSessionRef.current = null;
             }
             prevBookIdRef.current = currentId;
@@ -268,6 +288,19 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         []
     );
 
+    // Shuffle is restored (localStorage, the server, another device) without
+    // its order, and a synced queue invalidates the old one. Rebuild the order
+    // from the current item whenever it does not cover the queue.
+    useEffect(() => {
+        if (!state.isShuffle || state.activeOperation.type !== "idle") return;
+        const length = state.queue.length;
+        if (length === 0 || isShuffleOrder(state.shuffleIndices, length)) return;
+        const current = Math.min(Math.max(0, state.currentIndex), length - 1);
+        const order = generateShuffleIndices(length, current);
+        shuffleIndicesRef.current = order;
+        state.setShuffleIndices(order);
+    }, [state, generateShuffleIndices]);
+
     const playTrack = useCallback(
         (track: Track) => {
             if (state.activeOperation.type !== 'idle') {
@@ -277,6 +310,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 }
             }
 
+            saveOutgoingRef.current();
+            playRequestRef.current += 1;
             state.setPlaybackType("track");
             state.setCurrentTrack(track);
             state.setCurrentAudiobook(null);
@@ -310,6 +345,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 }
             }
 
+            saveOutgoingRef.current();
+            playRequestRef.current += 1;
             state.setPlaybackType("track");
             state.setCurrentAudiobook(null);
             state.setCurrentPodcast(null);
@@ -337,16 +374,21 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
     const startAudiobookSession = useCallback(
         async (audiobook: Audiobook, bookTime: number) => {
+            const request = ++playRequestRef.current;
             let session: BookSession;
             try {
                 session = await BookSession.open(audiobook);
             } catch (err) {
+                if (request !== playRequestRef.current) return;
                 if (err instanceof BookSessionUnavailableError || err instanceof Error) {
                     notify.error("Couldn't load audiobook -- Audiobookshelf is unreachable");
                 }
                 return;
             }
+            // The listener chose something else while the book was opening.
+            if (request !== playRequestRef.current) return;
 
+            saveOutgoingRef.current();
             bookSessionRef.current = session;
             const { file, fileTime } = session.locate(bookTime);
 
@@ -391,6 +433,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
     const playPodcast = useCallback(
         (podcast: Podcast) => {
+            saveOutgoingRef.current();
+            playRequestRef.current += 1;
             state.setPlaybackType("podcast");
             state.setCurrentPodcast(podcast);
             state.setCurrentTrack(null);
@@ -453,11 +497,17 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         if (!ctrl || ctrl.getState().currentSrc) return false;
 
         if (state.playbackType === "track" && state.currentTrack) {
-            ctrl.load(api.getStreamUrl(state.currentTrack.id), { expectedDurationS: state.currentTrack.duration });
+            // A seek made before the first Play after a reload starts there.
+            const at = getCurrentTime();
+            ctrl.load(api.getStreamUrl(state.currentTrack.id), {
+                expectedDurationS: state.currentTrack.duration,
+                ...(at > 0 ? { seekTo: at } : {}),
+            });
             return true;
         }
         if (state.playbackType === "audiobook" && state.currentAudiobook) {
             const persisted = state.currentAudiobook;
+            const request = playRequestRef.current;
             let session: BookSession;
             try {
                 session = await BookSession.open(persisted);
@@ -465,6 +515,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 notify.error("Couldn't load audiobook -- Audiobookshelf is unreachable");
                 return false;
             }
+            if (request !== playRequestRef.current) return false;
             bookSessionRef.current = session;
             const resumeAt = persisted.progress?.currentTime ?? 0;
             const { file, fileTime } = session.locate(resumeAt);
@@ -497,7 +548,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             return true;
         }
         return false;
-    }, [state, setPlaybackTime]);
+    }, [state, setPlaybackTime, getCurrentTime]);
 
     const resume = useCallback(async () => {
         if (controlSpeaker("play")) return;
@@ -520,10 +571,13 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                     ? state.currentAudiobook?.duration || 0
                     : state.currentTrack?.duration || 0;
             const isMultiTrack = state.playbackType === "audiobook" && (state.currentAudiobook?.tracks?.length ?? 0) > 1;
+            // The loaded element's own duration wins over metadata (RSS durations
+            // are often wrong); it reads 0 while a new item is still loading.
+            const engineDuration = controllerRef.current?.getDuration() ?? 0;
             const maxDuration = isMultiTrack
                 ? mediaDuration
-                : mediaDuration > 0 && playbackDurationRef.current > 0
-                    ? Math.min(mediaDuration, playbackDurationRef.current)
+                : engineDuration > 0
+                    ? engineDuration
                     : mediaDuration || playbackDurationRef.current || 0;
             const clampedTime =
                 maxDuration > 0
@@ -562,6 +616,17 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 } else {
                     // Degraded: no session (open failed or not yet restored).
                     // Plain element seek within the current file; never touch trackIndex.
+                    // The saved position moves too, so a first Play after a reload
+                    // starts where the listener seeked to.
+                    state.setCurrentAudiobook((prev) => prev ? {
+                        ...prev,
+                        progress: {
+                            currentTime: clampedTime,
+                            progress: prev.duration > 0 ? (clampedTime / prev.duration) * 100 : 0,
+                            isFinished: false,
+                            lastPlayedAt: new Date(),
+                        },
+                    } : prev);
                     const trackOffset = state.currentAudiobook.trackOffset ?? 0;
                     controllerRef.current?.seek(clampedTime - trackOffset);
                 }
@@ -596,41 +661,22 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         if (state.playbackType === "track" && controlSpeaker("next")) return;
         if (state.queue.length === 0) return;
 
-        if (state.repeatMode === "one" && state.repeatOneCount === 0) {
-            state.setRepeatOneCount(1);
-            seek(0);
-            return;
-        }
-
         state.setRepeatOneCount(0);
 
-        let nextIndex: number;
-        if (state.isShuffle) {
-            const currentShufflePos = state.shuffleIndices.indexOf(
-                state.currentIndex
-            );
-            if (currentShufflePos < state.shuffleIndices.length - 1) {
-                nextIndex = state.shuffleIndices[currentShufflePos + 1];
-            } else {
-                if (state.repeatMode === "all") {
-                    nextIndex = state.shuffleIndices[0];
-                } else {
-                    controllerRef.current?.pause();
-                    return;
-                }
-            }
-        } else {
-            if (state.currentIndex < state.queue.length - 1) {
-                nextIndex = state.currentIndex + 1;
-            } else {
-                if (state.repeatMode === "all") {
-                    nextIndex = 0;
-                } else {
-                    controllerRef.current?.pause();
-                    return;
-                }
-            }
+        // Next always advances, repeat-one included: repeat-one loops a track
+        // at its natural end (handleEnded), it does not swallow a skip.
+        const upcoming = getNextTrackInfo(
+            state.queue,
+            state.currentIndex,
+            state.isShuffle,
+            state.shuffleIndices,
+            state.repeatMode === "all" ? "all" : "off",
+        );
+        if (!upcoming) {
+            controllerRef.current?.pause();
+            return;
         }
+        const nextIndex = upcoming.index;
 
         state.setCurrentIndex(nextIndex);
         state.setCurrentTrack(state.queue[nextIndex]);
@@ -639,7 +685,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
         const streamUrl = api.getStreamUrl(state.queue[nextIndex].id);
         controllerRef.current?.load(streamUrl, { autoplay: true, expectedDurationS: state.queue[nextIndex].duration });
-    }, [state, seek]);
+    }, [state]);
 
     const previous = useCallback(() => {
         if (state.playbackType === "track" && controlSpeaker("previous")) return;
@@ -654,10 +700,10 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         state.setRepeatOneCount(0);
 
         let prevIndex: number;
-        if (state.isShuffle) {
-            const currentShufflePos = state.shuffleIndices.indexOf(
-                state.currentIndex
-            );
+        const currentShufflePos = state.isShuffle
+            ? state.shuffleIndices.indexOf(state.currentIndex)
+            : -1;
+        if (currentShufflePos >= 0) {
             if (currentShufflePos > 0) {
                 prevIndex = state.shuffleIndices[currentShufflePos - 1];
             } else {
@@ -675,6 +721,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             }
         }
 
+        if (!state.queue[prevIndex]) return;
         state.setCurrentIndex(prevIndex);
         state.setCurrentTrack(state.queue[prevIndex]);
         setCurrentTimeRef.current(0);
@@ -701,6 +748,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             // playbackType is not part of the test: adding a track during a
             // podcast starts a track queue below.
             if (queueRef.current.length === 0) {
+                saveOutgoingRef.current();
+                playRequestRef.current += 1;
                 state.setPlaybackType("track");
                 state.setQueue([track]);
                 state.setCurrentIndex(0);
@@ -712,6 +761,12 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 queueRef.current = [track];
                 currentIndexRef.current = 0;
                 shuffleIndicesRef.current = [0];
+
+                // While casting, the first song goes to the speaker, as playTrack does.
+                if (playOnSpeaker([track.id], 0, (message) => notify.error(message))) {
+                    controllerRef.current?.pause();
+                    return;
+                }
 
                 const streamUrl = api.getStreamUrl(track.id);
                 controllerRef.current?.load(streamUrl, { autoplay: true, expectedDurationS: track.duration });
@@ -770,6 +825,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         (tracks: Track[], preserveOrder = false) => {
             if (!state.currentTrack || state.playbackType !== "track") {
                 if (tracks.length > 0) {
+                    saveOutgoingRef.current();
+                    playRequestRef.current += 1;
                     state.setQueue(tracks);
                     state.setCurrentIndex(0);
                     state.setCurrentTrack(tracks[0]);
@@ -1095,6 +1152,9 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             const audiobook = currentAudiobookRef.current;
             if (!audiobook) return;
             if (controllerRef.current?.isTransitioning) return;
+            // Nothing loaded yet (restored after a reload, never played): the
+            // element's 0 is not a position, and saving it would rewind the book.
+            if (!controllerRef.current?.getState().currentSrc) return;
 
             const trackOffset = audiobook.trackOffset ?? 0;
             const withinTrackTime = controllerRef.current?.getCurrentTime() || 0;
@@ -1129,7 +1189,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             } catch (err) {
                 // Same as podcasts: gone means gone, so stop trying to save against it.
                 if ((err as { status?: number } | null)?.status === 404) {
-                    state.setCurrentAudiobook(null);
+                    state.setCurrentAudiobook((prev) => (prev?.id === audiobook.id ? null : prev));
                     return;
                 }
                 console.error("[AudioControls] Failed to save audiobook progress:", err);
@@ -1185,7 +1245,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 // than repeating the request every few seconds for the rest of the
                 // session -- which is what happens if you unsubscribe while listening.
                 if ((err as { status?: number } | null)?.status === 404) {
-                    state.setCurrentPodcast(null);
+                    state.setCurrentPodcast((prev) => (prev?.id === podcast.id ? null : prev));
                     return;
                 }
                 console.error("[AudioControls] Failed to save podcast progress:", err);
@@ -1200,6 +1260,16 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         saveAudiobookProgressRef.current = saveAudiobookProgress;
         savePodcastProgressRef.current = savePodcastProgress;
     }, [saveAudiobookProgress, savePodcastProgress]);
+
+    // Other media is about to replace the current audiobook or podcast: save
+    // its position first, since the switch never passes through "paused".
+    useLayoutEffect(() => {
+        saveOutgoingRef.current = () => {
+            if (justFinishedRef.current) return;
+            if (playbackTypeRef.current === "audiobook") void saveAudiobookProgressRef.current();
+            else if (playbackTypeRef.current === "podcast") void savePodcastProgressRef.current();
+        };
+    }, []);
 
     // -- Ended handler --
     useEffect(() => {
@@ -1579,6 +1649,9 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
         const unsubscribe = ctrl.subscribe((snap) => {
             const { status } = snap;
+            // A new item started loading: a natural end of the previous one no
+            // longer needs guarding, and its first pause must save again.
+            if (status === "loading") justFinishedRef.current = false;
             if (status === "playing") {
                 start();
             } else {

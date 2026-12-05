@@ -152,17 +152,31 @@ router.delete("/batch", async (req, res) => {
         let jobsCancelled = 0;
         let downloadJobsCancelled = 0;
 
+        const { simpleDownloadManager } = await import("../services/simpleDownloadManager");
+
         for (const batch of activeBatches) {
             logger.info(`[Discover Cancel] Processing batch ${batch.id}, status: ${batch.status}`);
+
+            // "processing" is the status of a download Lidarr is running now; it
+            // has to leave Lidarr's queue too, or cancelling stops nothing.
+            const activeJobs = batch.jobs.filter(
+                (job) => job.status === "pending" || job.status === "processing",
+            );
+            try {
+                await simpleDownloadManager.cancelJobs(activeJobs);
+            } catch (cancelError) {
+                logger.warn(`[Discover Cancel] Could not withdraw Lidarr downloads for batch ${batch.id}:`, cancelError);
+            }
 
             const downloadJobsUpdated = await prisma.downloadJob.updateMany({
                 where: {
                     discoveryBatchId: batch.id,
-                    status: { in: ["pending", "active", "waiting"] },
+                    status: { in: ["pending", "processing"] },
                 },
                 data: {
                     status: "failed",
                     error: "Cancelled by user",
+                    completedAt: new Date(),
                 },
             });
             downloadJobsCancelled += downloadJobsUpdated.count;
@@ -781,12 +795,23 @@ router.delete("/unlike", async (req, res) => {
             },
         });
 
-        await prisma.ownedAlbum.deleteMany({
+        // OwnedAlbum is not per user: the same release may be liked by
+        // someone else, and their like must keep it in the library.
+        const stillLikedElsewhere = await prisma.discoveryAlbum.count({
             where: {
                 rgMbid: albumId,
-                source: "discovery_liked",
+                status: "LIKED",
+                userId: { not: userId },
             },
         });
+        if (stillLikedElsewhere === 0) {
+            await prisma.ownedAlbum.deleteMany({
+                where: {
+                    rgMbid: albumId,
+                    source: "discovery_liked",
+                },
+            });
+        }
 
         const tracks = await prisma.discoveryTrack.findMany({
             where: { discoveryAlbumId: discoveryAlbum.id },

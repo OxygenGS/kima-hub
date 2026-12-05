@@ -1051,6 +1051,19 @@ router.get("/:id/refresh", requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
 
+        // A refresh fetches the remote feed and writes episodes; only a
+        // subscriber may trigger it, as with the other per-podcast routes.
+        const subscription = await prisma.podcastSubscription.findUnique({
+            where: {
+                userId_podcastId: { userId: req.user!.id, podcastId: id },
+            },
+        });
+        if (!subscription) {
+            return res
+                .status(404)
+                .json({ error: "Podcast not found or not subscribed" });
+        }
+
         logger.debug(`\n [PODCAST] Refresh request`);
         logger.debug(`   Podcast ID: ${id}`);
 
@@ -1129,7 +1142,18 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
             where: { id: episodeId },
         });
 
-        if (!episode) {
+        // The episode must belong to the podcast in the URL, and the caller
+        // must be subscribed to it: otherwise any user could make the server
+        // download and serve any episode by id.
+        if (!episode || episode.podcastId !== podcastId) {
+            return res.status(404).json({ error: "Episode not found" });
+        }
+        const subscription = userId
+            ? await prisma.podcastSubscription.findUnique({
+                  where: { userId_podcastId: { userId, podcastId } },
+              })
+            : null;
+        if (!subscription) {
             return res.status(404).json({ error: "Episode not found" });
         }
 

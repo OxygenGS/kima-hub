@@ -353,6 +353,17 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
     // Applies another device's state here; set by the poll effect.
     const applyRemoteRef = useRef<((serverState: ApiState) => Promise<void>) | null>(null);
     const restoreFailedRef = useRef(false);
+    // Counts what the listener chose to play (every setPlaybackType from the
+    // controls). A restore that resolves after a listener action must not
+    // replace what they started.
+    const listenerActionRef = useRef(0);
+    const setPlaybackTypeFromListener = useCallback(
+        (type: SetStateAction<"track" | "audiobook" | "podcast" | null>) => {
+            listenerActionRef.current += 1;
+            setPlaybackType(type);
+        },
+        [],
+    );
     const storedMediaRef = useRef<string | null>(currentAudiobook?.id ?? currentPodcast?.id ?? null);
     const [restoreSettled, setRestoreSettled] = useState(false);
 
@@ -452,6 +463,8 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
     // Refresh audiobook/podcast progress from API on mount, then sync with server
     useEffect(() => {
         if (typeof window === "undefined") return;
+        const startAction = listenerActionRef.current;
+        const listenerActed = () => listenerActionRef.current !== startAction;
 
         // Fetch fresh audiobook progress
         const savedAudiobook = readStorage(STORAGE_KEYS.CURRENT_AUDIOBOOK);
@@ -461,10 +474,11 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 api.getAudiobook(audiobookData.id)
                     .then((audiobook: { progress?: { currentTime: number; progress: number; isFinished: boolean } }) => {
                         if (audiobook && audiobook.progress) {
-                            setCurrentAudiobook({
-                                ...audiobookData,
-                                progress: audiobook.progress,
-                            });
+                            const progress = audiobook.progress as Audiobook["progress"];
+                            // Only refresh the stored book itself: by now the listener
+                            // or the server restore may have chosen something else.
+                            setCurrentAudiobook((prev) =>
+                                prev && prev.id === audiobookData.id ? { ...prev, progress } : prev);
                         }
                     })
                     .catch((err: unknown) => {
@@ -474,7 +488,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                         // request and this error, forever.
                         if (isGone(err)) {
                             forgetStorage(STORAGE_KEYS.CURRENT_AUDIOBOOK);
-                            setCurrentAudiobook(null);
+                            setCurrentAudiobook((prev) => (prev?.id === audiobookData.id ? null : prev));
                             setPlaybackType((type) => (type === "audiobook" ? null : type));
                             return;
                         }
@@ -499,10 +513,9 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                                 (ep: Episode) => ep.id === episodeId
                             );
                             if (episode && episode.progress) {
-                                setCurrentPodcast({
-                                    ...podcastData,
-                                    progress: episode.progress,
-                                });
+                                const progress = episode.progress;
+                                setCurrentPodcast((prev) =>
+                                    prev && prev.id === podcastData.id ? { ...prev, progress } : prev);
                             }
                         })
                         .catch((err: unknown) => {
@@ -511,7 +524,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                             // showing a player for something that is not there any more.
                             if (isGone(err)) {
                                 forgetStorage(STORAGE_KEYS.CURRENT_PODCAST);
-                                setCurrentPodcast(null);
+                                setCurrentPodcast((prev) => (prev?.id === podcastData.id ? null : prev));
                                 setPlaybackType((type) => (type === "podcast" ? null : type));
                                 return;
                             }
@@ -527,7 +540,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
         // Clear a server-restored item that turns out not to exist, unless
         // something has been queued since: live playback beats a stale restore.
         const clearRestoredPlayback = () => {
-            if (queueRef.current.length > 0) return;
+            if (queueRef.current.length > 0 || listenerActed()) return;
             setCurrentTrack(null);
             setCurrentAudiobook(null);
             setCurrentPodcast(null);
@@ -557,6 +570,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 if (serverState.playbackType === "track" && serverState.trackId) {
                     restoringMedia = api.getTrack(serverState.trackId)
                         .then((track) => {
+                            if (listenerActed()) return;
                             setCurrentTrack(track);
                             setPlaybackType("track");
                             setCurrentAudiobook(null);
@@ -566,6 +580,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 } else if (serverState.playbackType === "audiobook" && serverState.audiobookId) {
                     restoringMedia = api.getAudiobook(serverState.audiobookId)
                         .then((audiobook) => {
+                            if (listenerActed()) return;
                             setCurrentAudiobook(audiobook);
                             setPlaybackType("audiobook");
                             setCurrentTrack(null);
@@ -577,7 +592,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                     restoringMedia = api.getPodcast(podcastId)
                         .then((podcast: { title: string; coverUrl: string; episodes?: Episode[] }) => {
                             const episode = podcast.episodes?.find((ep: Episode) => ep.id === episodeId);
-                            if (episode) {
+                            if (episode && !listenerActed()) {
                                 setCurrentPodcast({
                                     id: serverState.podcastId,
                                     title: episode.title,
@@ -602,7 +617,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                         queueRef.current.length === 0 ? serverState.currentIndex! : prev,
                     );
                 }
-                if (serverState.isShuffle !== undefined) setIsShuffle(serverState.isShuffle);
+                if (serverState.isShuffle !== undefined && !listenerActed()) setIsShuffle(serverState.isShuffle);
                 await restoringMedia;
             })
             .catch(() => {
@@ -744,7 +759,8 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 return;
             }
 
-            if (serverMediaId !== currentMediaId || serverState.playbackType !== playbackType) {
+            const mediaChanged = serverMediaId !== currentMediaId || serverState.playbackType !== playbackType;
+            if (mediaChanged) {
                 if (serverState.playbackType === "track" && serverState.trackId) {
                     try {
                         const track = await api.getTrack(serverState.trackId);
@@ -790,11 +806,28 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             }
 
             if (!mounted) return;
+            // The element still holds this device's old media. Unload it, so the
+            // next Play here loads what the other device chose instead of
+            // playing the old item under the new title.
+            if (mediaChanged && controller?.getState().currentSrc) controller.cleanup();
             // Queue-only changes also sync: the media ID may not have changed.
-            if (JSON.stringify(serverState.queue || []) !== JSON.stringify(queueRef.current)) {
+            const queueChanged = JSON.stringify(serverState.queue || []) !== JSON.stringify(queueRef.current);
+            if (queueChanged) {
                 setQueue(serverState.queue || []);
-                setCurrentIndex(serverState.currentIndex || 0);
+                // The old shuffle order belongs to the old queue; the controls rebuild it.
+                setShuffleIndices([]);
                 setIsShuffle(serverState.isShuffle || false);
+            }
+            // A skip on the other device changes the track; follow its index then.
+            // The index alone is never applied while the same track keeps playing
+            // here, so a stale echo cannot move this device's queue position.
+            const index = serverState.currentIndex;
+            if (
+                (mediaChanged || queueChanged) &&
+                typeof index === "number" &&
+                (serverState.playbackType !== "track" || serverState.queue?.[index]?.id === serverState.trackId)
+            ) {
+                setCurrentIndex(index);
             }
             rememberServer(serverState);
             lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
@@ -893,7 +926,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             setCurrentTrack,
             setCurrentAudiobook,
             setCurrentPodcast,
-            setPlaybackType,
+            setPlaybackType: setPlaybackTypeFromListener,
             setQueue,
             setCurrentIndex,
             setIsShuffle,
@@ -924,6 +957,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             isMuted,
             activeOperation,
             repeatOneCount,
+            setPlaybackTypeFromListener,
         ]
     );
 

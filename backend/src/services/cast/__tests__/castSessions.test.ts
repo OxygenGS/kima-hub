@@ -227,3 +227,46 @@ describe("normalizeMediaBase", () => {
         expect(() => normalizeMediaBase(v)).toThrow();
     });
 });
+
+it("tells the previous speaker to stop when the person casts somewhere else", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+    const other = new FakeSpeaker();
+    await other.listen(key, cert);
+    try {
+        await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+        await startCast({
+            userId: "u1",
+            device: { id: "dev2", name: "Kitchen", host: "localhost", port: other.port, source: "added", model: null },
+            trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test",
+        });
+        expect(speaker.received.find((m) => m.data.type === "STOP")?.data).toMatchObject({ sessionId: "app-1" });
+        expect(castStatus("u1")).toMatchObject({ active: true, device: { name: "Kitchen" } });
+    } finally {
+        endAllCastSessions();
+        await other.close();
+    }
+});
+
+it("resumes the start song at its position even when earlier songs cannot be cast", async () => {
+    // "gone" is not returned by the database (missing or corrupt).
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+    await startCast({ userId: "u1", device: device(), trackIds: ["gone", "t0", "t1"], startIndex: 2, startSeconds: 42, mediaBase: "https://kima.test" });
+    const load = speaker.received.find((m) => m.data.type === "LOAD")!;
+    expect(load.data.queueData.items[0].media.customData.trackId).toBe("t1");
+    expect(load.data.currentTime).toBe(42);
+});
+
+it("starts at the next castable song, from its beginning, when the start song cannot be cast", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(3).filter((t) => t.id !== "t1"));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1", "t2"], startIndex: 1, startSeconds: 42, mediaBase: "https://kima.test" });
+    const load = speaker.received.find((m) => m.data.type === "LOAD")!;
+    expect(load.data.queueData.items[0].media.customData.trackId).toBe("t2");
+    expect(load.data.currentTime).toBe(0);
+});
+
+it("keeps a window of long songs short enough for its stream tickets", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(5).map((t) => ({ ...t, duration: 3600 })));
+    await startCast({ userId: "u1", device: device(), trackIds: tracks(5).map((t) => t.id), startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    const load = speaker.received.find((m) => m.data.type === "LOAD")!;
+    expect(load.data.queueData.items).toHaveLength(1);
+});

@@ -266,6 +266,24 @@ export const PLACEHOLDER_PALETTE: ColorPalette = {
     lightMuted: "#b3b3b3",
 };
 
+const COLOR_CACHE_PREFIX = "color_cache_";
+
+/**
+ * The cache key for a cover URL without its access token. Cover URLs carry
+ * `?token=<JWT>`, which changes on every token refresh; keying on it made every
+ * cached palette miss after a refresh and stored JWTs in key names.
+ */
+export function colorCacheKey(url: string): string {
+    const queryAt = url.indexOf("?");
+    if (queryAt < 0) return COLOR_CACHE_PREFIX + url;
+    const hashAt = url.indexOf("#", queryAt);
+    const query = url.slice(queryAt + 1, hashAt < 0 ? undefined : hashAt);
+    const params = new URLSearchParams(query);
+    params.delete("token");
+    const rest = params.toString();
+    return COLOR_CACHE_PREFIX + url.slice(0, queryAt) + (rest ? `?${rest}` : "");
+}
+
 function resolveSync(url: string | null | undefined): { colors: ColorPalette | null; needsAsync: boolean } {
     if (!url) return { colors: null, needsAsync: false };
     if (url.includes("placeholder") || url.startsWith("/placeholder")) {
@@ -273,7 +291,7 @@ function resolveSync(url: string | null | undefined): { colors: ColorPalette | n
     }
     if (typeof window !== "undefined") {
         try {
-            const cached = localStorage.getItem(`color_cache_${url}`);
+            const cached = localStorage.getItem(colorCacheKey(url));
             if (cached) return { colors: JSON.parse(cached) as ColorPalette, needsAsync: false };
         } catch { /* localStorage unavailable */ }
     }
@@ -298,7 +316,7 @@ export function useImageColor(imageUrl: string | null | undefined) {
         if (!imageUrl) return;
         if (imageUrl.includes("placeholder") || imageUrl.startsWith("/placeholder")) return;
 
-        const cacheKey = `color_cache_${imageUrl}`;
+        const cacheKey = colorCacheKey(imageUrl);
         try {
             if (localStorage.getItem(cacheKey)) return;
         } catch { /* localStorage unavailable */ }
@@ -312,7 +330,14 @@ export function useImageColor(imageUrl: string | null | undefined) {
                 setIsLoading(false);
                 try {
                     const MAX_COLOR_CACHE = 500;
-                    const allKeys = Object.keys(localStorage).filter(k => k.startsWith("color_cache_"));
+                    let allKeys = Object.keys(localStorage).filter(k => k.startsWith(COLOR_CACHE_PREFIX));
+                    // Entries from before tokens were stripped from the key never hit again.
+                    const legacy = allKeys.filter(k => /[?&]token=/.test(k));
+                    if (legacy.length > 0) {
+                        legacy.forEach(k => localStorage.removeItem(k));
+                        const removed = new Set(legacy);
+                        allKeys = allKeys.filter(k => !removed.has(k));
+                    }
                     if (allKeys.length >= MAX_COLOR_CACHE) {
                         const toRemove = allKeys.slice(0, Math.ceil(MAX_COLOR_CACHE * 0.2));
                         toRemove.forEach(k => localStorage.removeItem(k));

@@ -50,6 +50,42 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.42.0
+    "1.42.0": {
+        "titles": {
+            "Kima Hub 1.42.0 \u2014 Cleaner and more reliable": "Kima Hub 1.42.0 \u2014 Opgeruimd en betrouwbaarder"
+        },
+        "summaries": {
+            "Kima Connect makes way for casting to speakers and TVs, songs that moved on disk play again, and over a hundred bugs across the player, pages, Subsonic and the server are fixed.": "Kima Connect maakt plaats voor casten naar speakers en tv's, verplaatste nummers spelen weer, en meer dan honderd bugs in de speler, pagina's, Subsonic en de server zijn opgelost."
+        },
+        "items": {
+            "fork.1420.casting": {
+                "title": "Afspelen op speakers en tv's",
+                "summary": "De Connect-knop is nu een Cast-knop voor speakers en tv's.",
+                "body": "Kima Connect, waarmee je afspelen tussen je eigen browsers en telefoons verplaatste, is verwijderd. De knop in de speler opent nu meteen de lijst met speakers: kies een Chromecast-speaker, soundbar of tv en Kima speelt daar. Wil je op een ander apparaat verder, open Kima daar en druk op afspelen."
+            },
+            "fork.1420.moved": {
+                "title": "Verplaatste nummers spelen weer",
+                "summary": "Nummers waarvan het bestand verplaatst of hernoemd is, spelen weer, met likes en afspeellijsten intact.",
+                "body": "Als een bestand verplaatst of hernoemd werd, indexeerde Kima het opnieuw als nieuw nummer en bleef het oude item als ontbrekend staan. Afspeellijsten, likes en luistergeschiedenis bleven naar het oude item wijzen, waardoor die nummers niet speelden en de Bibliotheekdokter ze als ontbrekend telde. Kima koppelt zulke items nu aan het bestand op zijn nieuwe plek, automatisch bij het opstarten en na elke scan. Nummers die echt weg zijn, blijven als ontbrekend staan."
+            },
+            "fork.1420.player": {
+                "title": "Een stabielere speler",
+                "summary": "Shuffle, de slaaptimer, zoeken in een nummer en luisterboekvoortgang doen wat je verwacht.",
+                "body": "Shuffle houdt zijn volgorde na herladen, de slaaptimer werkt ook als de volledige speler dicht is, Volgende werkt met herhaal-\u00e9\u00e9n, een klik op de tijdbalk springt \u00e9\u00e9n keer, en de voortgang van luisterboeken en podcasts wordt bewaard als je naar iets anders overschakelt. Overslaan op een ander apparaat laat dit apparaat niet meer het oude nummer spelen."
+            },
+            "fork.1420.apps": {
+                "title": "Beter met Subsonic-apps",
+                "summary": "Apps zoals Symfonium krijgen de formaten, bitrates, podcasts en zoekresultaten waar ze om vragen.",
+                "body": "Podcastafleveringen spelen in Subsonic-apps, de bitrate die een app vraagt wordt gerespecteerd, zoekresultaten scrollen zonder sprongen of dubbelingen, en wijzigingen in afspeellijsten blijven gelijk met wat de app toont."
+            },
+            "fork.1420.fixes": {
+                "title": "Overal veel fixes",
+                "summary": "Sessies overleven een herstart van de server, pagina's zijn volledig vertaald en enkele rechtenlekken zijn gedicht.",
+                "body": "Je blijft ingelogd als de server kort herstart, slepen in afspeellijsten landt waar je loslaat, releasedatums verschuiven niet meer een dag, en meer teksten zijn vertaald. Op de server worden rechten strenger gecontroleerd, kunnen twee mensen die Kima tegelijk instellen niet meer allebei beheerder worden, en worden Discover-downloads zorgvuldiger afgehandeld."
+            }
+        }
+    },
     // release-candidate:1.41.2
     "1.41.2": {
         "titles": {
@@ -1473,6 +1509,42 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.42.0
+    "1.42.0": {
+        "titles": {
+            "Kima Hub 1.42.0 \u2014 Cleaner and more reliable": "Kima Hub 1.42.0 \u2014 Aufger\u00e4umt und zuverl\u00e4ssiger"
+        },
+        "summaries": {
+            "Kima Connect makes way for casting to speakers and TVs, songs that moved on disk play again, and over a hundred bugs across the player, pages, Subsonic and the server are fixed.": "Kima Connect weicht dem Streamen auf Lautsprecher und Fernseher, verschobene Titel spielen wieder, und \u00fcber hundert Fehler in Player, Seiten, Subsonic und Server sind behoben."
+        },
+        "items": {
+            "fork.1420.casting": {
+                "title": "Auf Lautsprechern und Fernsehern abspielen",
+                "summary": "Die Connect-Taste ist jetzt eine Cast-Taste f\u00fcr Lautsprecher und Fernseher.",
+                "body": "Kima Connect, mit dem du die Wiedergabe zwischen deinen eigenen Browsern und Handys verschoben hast, wurde entfernt. Die Taste im Player \u00f6ffnet jetzt direkt die Lautsprecherliste: W\u00e4hle einen Chromecast-Lautsprecher, eine Soundbar oder einen Fernseher, und Kima spielt dort. Um auf einem anderen Ger\u00e4t weiterzuh\u00f6ren, \u00f6ffne Kima dort und dr\u00fccke auf Wiedergabe."
+            },
+            "fork.1420.moved": {
+                "title": "Verschobene Titel spielen wieder",
+                "summary": "Titel, deren Datei verschoben oder umbenannt wurde, spielen wieder, mit Likes und Playlists.",
+                "body": "Wurde eine Datei verschoben oder umbenannt, hat Kima sie als neuen Titel indexiert und den alten Eintrag als fehlend behalten. Playlists, Likes und Wiedergabeverlauf zeigten weiter auf den alten Eintrag, sodass diese Titel nicht spielten und der Bibliotheksdoktor sie als fehlend z\u00e4hlte. Kima verbindet solche Eintr\u00e4ge jetzt mit der Datei am neuen Ort, automatisch beim Start und nach jedem Scan. Wirklich fehlende Titel bleiben als fehlend aufgef\u00fchrt."
+            },
+            "fork.1420.player": {
+                "title": "Ein stabilerer Player",
+                "summary": "Zufallswiedergabe, Sleep-Timer, Spulen und H\u00f6rbuchfortschritt verhalten sich wie erwartet.",
+                "body": "Die Zufallswiedergabe beh\u00e4lt ihre Reihenfolge nach dem Neuladen, der Sleep-Timer funktioniert auch bei geschlossenem Vollbild-Player, Weiter funktioniert mit Wiederholung eines Titels, ein Klick auf die Zeitleiste springt einmal, und der Fortschritt von H\u00f6rb\u00fcchern und Podcasts wird beim Wechsel gespeichert. Ein Sprung auf einem anderen Ger\u00e4t l\u00e4sst dieses Ger\u00e4t nicht mehr den alten Titel spielen."
+            },
+            "fork.1420.apps": {
+                "title": "Besser mit Subsonic-Apps",
+                "summary": "Apps wie Symfonium bekommen die Formate, Bitraten, Podcasts und Suchergebnisse, die sie anfragen.",
+                "body": "Podcastfolgen spielen in Subsonic-Apps, die angefragte Bitrate wird eingehalten, Suchergebnisse scrollen ohne Spr\u00fcnge oder Doppelte, und Playlist-\u00c4nderungen bleiben im Einklang mit der Anzeige der App."
+            },
+            "fork.1420.fixes": {
+                "title": "Viele Korrekturen \u00fcberall",
+                "summary": "Sitzungen \u00fcberstehen einen Serverneustart, Seiten sind vollst\u00e4ndig \u00fcbersetzt und einige Berechtigungsl\u00fccken sind geschlossen.",
+                "body": "Du bleibst angemeldet, wenn der Server kurz neu startet, Ziehen in Playlists landet dort, wo du losl\u00e4sst, Ver\u00f6ffentlichungsdaten verrutschen nicht mehr um einen Tag, und mehr Texte sind \u00fcbersetzt. Auf dem Server werden Berechtigungen strenger gepr\u00fcft, zwei Personen, die Kima gleichzeitig einrichten, k\u00f6nnen nicht mehr beide Admin werden, und Discover-Downloads werden sorgf\u00e4ltiger behandelt."
+            }
+        }
+    },
     // release-candidate:1.41.2
     "1.41.2": {
         "titles": {
@@ -1677,6 +1749,42 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.42.0
+    "1.42.0": {
+        "titles": {
+            "Kima Hub 1.42.0 \u2014 Cleaner and more reliable": "Kima Hub 1.42.0 \u2014 Plus simple et plus fiable"
+        },
+        "summaries": {
+            "Kima Connect makes way for casting to speakers and TVs, songs that moved on disk play again, and over a hundred bugs across the player, pages, Subsonic and the server are fixed.": "Kima Connect laisse place \u00e0 la diffusion vers les enceintes et t\u00e9l\u00e9viseurs, les morceaux d\u00e9plac\u00e9s se lisent \u00e0 nouveau, et plus d'une centaine de bugs du lecteur, des pages, de Subsonic et du serveur sont corrig\u00e9s."
+        },
+        "items": {
+            "fork.1420.casting": {
+                "title": "Lire sur les enceintes et t\u00e9l\u00e9viseurs",
+                "summary": "Le bouton Connect est d\u00e9sormais un bouton Cast pour les enceintes et t\u00e9l\u00e9viseurs.",
+                "body": "Kima Connect, qui d\u00e9pla\u00e7ait la lecture entre vos propres navigateurs et t\u00e9l\u00e9phones, a \u00e9t\u00e9 retir\u00e9. Le bouton du lecteur ouvre maintenant directement la liste des enceintes : choisissez une enceinte Chromecast, une barre de son ou un t\u00e9l\u00e9viseur et Kima y joue. Pour continuer sur un autre appareil, ouvrez Kima dessus et appuyez sur lecture."
+            },
+            "fork.1420.moved": {
+                "title": "Les morceaux d\u00e9plac\u00e9s se lisent \u00e0 nouveau",
+                "summary": "Les morceaux dont le fichier a \u00e9t\u00e9 d\u00e9plac\u00e9 ou renomm\u00e9 se lisent \u00e0 nouveau, avec leurs favoris et playlists.",
+                "body": "Quand un fichier \u00e9tait d\u00e9plac\u00e9 ou renomm\u00e9, Kima l'indexait comme un nouveau morceau et gardait l'ancienne entr\u00e9e comme manquante. Les playlists, favoris et l'historique pointaient encore vers l'ancienne entr\u00e9e : ces morceaux ne se lisaient pas et le Docteur de biblioth\u00e8que les comptait comme manquants. Kima relie d\u00e9sormais ces entr\u00e9es au fichier \u00e0 son nouvel emplacement, automatiquement au d\u00e9marrage et apr\u00e8s chaque analyse. Les morceaux vraiment disparus restent indiqu\u00e9s comme manquants."
+            },
+            "fork.1420.player": {
+                "title": "Un lecteur plus stable",
+                "summary": "La lecture al\u00e9atoire, la minuterie, la navigation dans un morceau et la progression des livres audio se comportent comme pr\u00e9vu.",
+                "body": "La lecture al\u00e9atoire garde son ordre apr\u00e8s un rechargement, la minuterie fonctionne aussi lecteur plein \u00e9cran ferm\u00e9, Suivant fonctionne avec la r\u00e9p\u00e9tition d'un morceau, un clic sur la barre de progression saute une seule fois, et la progression des livres audio et podcasts est enregistr\u00e9e quand vous passez \u00e0 autre chose. Un saut sur un autre appareil ne fait plus rejouer l'ancien morceau ici."
+            },
+            "fork.1420.apps": {
+                "title": "Mieux avec les applis Subsonic",
+                "summary": "Les applis comme Symfonium re\u00e7oivent les formats, d\u00e9bits, podcasts et r\u00e9sultats de recherche demand\u00e9s.",
+                "body": "Les \u00e9pisodes de podcast se lisent dans les applis Subsonic, le d\u00e9bit demand\u00e9 est respect\u00e9, les r\u00e9sultats de recherche d\u00e9filent sans sauts ni doublons, et les modifications de playlist restent en phase avec l'appli."
+            },
+            "fork.1420.fixes": {
+                "title": "De nombreuses corrections",
+                "summary": "Les sessions survivent \u00e0 un red\u00e9marrage du serveur, les pages sont enti\u00e8rement traduites et plusieurs failles de permissions sont ferm\u00e9es.",
+                "body": "Vous restez connect\u00e9 quand le serveur red\u00e9marre bri\u00e8vement, le glisser-d\u00e9poser dans les playlists arrive l\u00e0 o\u00f9 vous l\u00e2chez, les dates de sortie ne reculent plus d'un jour, et davantage de textes sont traduits. C\u00f4t\u00e9 serveur, les permissions sont v\u00e9rifi\u00e9es plus strictement, deux personnes configurant Kima en m\u00eame temps ne peuvent plus devenir toutes deux administratrices, et les t\u00e9l\u00e9chargements Discover sont g\u00e9r\u00e9s avec plus de soin."
+            }
+        }
+    },
     // release-candidate:1.41.2
     "1.41.2": {
         "titles": {
@@ -1881,6 +1989,42 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.42.0
+    "1.42.0": {
+        "titles": {
+            "Kima Hub 1.42.0 \u2014 Cleaner and more reliable": "Kima Hub 1.42.0 \u2014 M\u00e1s ordenado y m\u00e1s fiable"
+        },
+        "summaries": {
+            "Kima Connect makes way for casting to speakers and TVs, songs that moved on disk play again, and over a hundred bugs across the player, pages, Subsonic and the server are fixed.": "Kima Connect deja paso a la transmisi\u00f3n a altavoces y televisores, las canciones movidas vuelven a sonar y se corrigen m\u00e1s de cien errores del reproductor, las p\u00e1ginas, Subsonic y el servidor."
+        },
+        "items": {
+            "fork.1420.casting": {
+                "title": "Reproducir en altavoces y televisores",
+                "summary": "El bot\u00f3n Connect es ahora un bot\u00f3n Cast para altavoces y televisores.",
+                "body": "Kima Connect, que mov\u00eda la reproducci\u00f3n entre tus propios navegadores y tel\u00e9fonos, se ha eliminado. El bot\u00f3n del reproductor abre ahora directamente la lista de altavoces: elige un altavoz Chromecast, una barra de sonido o un televisor y Kima suena all\u00ed. Para seguir en otro dispositivo, abre Kima en \u00e9l y pulsa reproducir."
+            },
+            "fork.1420.moved": {
+                "title": "Las canciones movidas vuelven a sonar",
+                "summary": "Las canciones cuyo archivo se movi\u00f3 o renombr\u00f3 vuelven a sonar, con sus me gusta y listas.",
+                "body": "Cuando un archivo se mov\u00eda o renombraba, Kima lo indexaba como una canci\u00f3n nueva y dejaba la entrada antigua como ausente. Las listas, los me gusta y el historial segu\u00edan apuntando a la entrada antigua, as\u00ed que esas canciones no sonaban y el Doctor de la biblioteca las contaba como ausentes. Kima ahora une esas entradas con el archivo en su nuevo lugar, autom\u00e1ticamente al arrancar y tras cada escaneo. Las canciones que de verdad faltan siguen apareciendo como ausentes."
+            },
+            "fork.1420.player": {
+                "title": "Un reproductor m\u00e1s estable",
+                "summary": "El modo aleatorio, el temporizador, avanzar dentro de una canci\u00f3n y el progreso de audiolibros funcionan como esperas.",
+                "body": "El modo aleatorio conserva su orden tras recargar, el temporizador funciona tambi\u00e9n con el reproductor a pantalla completa cerrado, Siguiente funciona con repetir una, un clic en la barra de progreso salta una sola vez, y el progreso de audiolibros y podcasts se guarda al cambiar a otra cosa. Un salto en otro dispositivo ya no hace que este vuelva a sonar la canci\u00f3n anterior."
+            },
+            "fork.1420.apps": {
+                "title": "Mejor con apps Subsonic",
+                "summary": "Apps como Symfonium reciben los formatos, tasas de bits, podcasts y resultados de b\u00fasqueda que piden.",
+                "body": "Los episodios de podcast suenan en apps Subsonic, se respeta la tasa de bits que pide la app, los resultados de b\u00fasqueda se desplazan sin saltos ni duplicados, y los cambios en las listas coinciden con lo que muestra la app."
+            },
+            "fork.1420.fixes": {
+                "title": "Muchas correcciones",
+                "summary": "Las sesiones sobreviven a un reinicio del servidor, las p\u00e1ginas se traducen por completo y se cierran varios huecos de permisos.",
+                "body": "Sigues conectado cuando el servidor se reinicia un momento, arrastrar en las listas deja la canci\u00f3n donde la sueltas, las fechas de lanzamiento ya no retroceden un d\u00eda y hay m\u00e1s textos traducidos. En el servidor, los permisos se comprueban con m\u00e1s rigor, dos personas configurando Kima a la vez ya no pueden ser ambas administradoras, y las descargas de Discover se gestionan con m\u00e1s cuidado."
+            }
+        }
+    },
     // release-candidate:1.41.2
     "1.41.2": {
         "titles": {

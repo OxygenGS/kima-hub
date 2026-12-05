@@ -1,16 +1,17 @@
 import { Router, type Response } from "express";
 import multer from "multer";
+import fs from "fs";
 import path from "path";
 import { createRateLimiter } from "../middleware/rateLimiter";
 import { withRetry } from "../utils/async";
 import { logger } from "../utils/logger";
-import { requireAuthOrToken, requireMusicPermission } from "../middleware/auth";
+import { requireAdmin, requireAuthOrToken, requireMusicPermission } from "../middleware/auth";
 import { safeError } from "../utils/errors";
 import { z } from "zod";
 import { spotifyService } from "../services/spotify";
 import { spotifyImportService, getImportJob } from "../services/spotifyImport";
 import { deezerService } from "../services/deezer";
-import { readSessionLog, getSessionLogPath } from "../utils/playlistLogger";
+import { getSessionLogPath } from "../utils/playlistLogger";
 import { parseM3U } from "../services/m3uParser";
 import { recogniseMusicLink, lacksLinkScheme, FULL_LINK_MESSAGE, type MusicLink, type MusicPlatform } from "../services/musicLink";
 
@@ -435,14 +436,39 @@ router.post("/import/m3u", requireMusicPermission("canRequestAlbums"), requireMu
  * GET /api/spotify/import/session-log
  * Get the current session log for debugging import issues
  */
-router.get("/import/session-log", async (_req, res) => {
+/** How much of the end of the session log one request returns. */
+const SESSION_LOG_TAIL_BYTES = 1024 * 1024;
+
+/** The last `maxBytes` of a file, read without blocking the event loop; "" when it does not exist. */
+async function readTail(filePath: string, maxBytes: number): Promise<string> {
+    let handle: fs.promises.FileHandle;
     try {
-        const log = readSessionLog();
+        handle = await fs.promises.open(filePath, "r");
+    } catch (error: any) {
+        if (error?.code === "ENOENT") return "";
+        throw error;
+    }
+    try {
+        const { size } = await handle.stat();
+        const length = Math.min(size, maxBytes);
+        const buffer = Buffer.alloc(length);
+        await handle.read(buffer, 0, length, size - length);
+        return buffer.toString("utf-8");
+    } finally {
+        await handle.close();
+    }
+}
+
+// Admin only: the log is shared by every user's imports and retries (user and
+// playlist ids, titles, server paths).
+router.get("/import/session-log", requireAdmin, async (_req, res) => {
+    try {
         const logPath = getSessionLogPath();
+        const log = await readTail(logPath, SESSION_LOG_TAIL_BYTES);
 
         res.json({
             path: logPath,
-            content: log,
+            content: log || "No session log found",
         });
     } catch (error) {
         safeError(res, "Session log", error);

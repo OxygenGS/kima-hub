@@ -28,48 +28,6 @@ export interface CastStatus {
     error: string | null;
 }
 
-export interface ConnectDevice {
-    id: string;
-    name: string;
-    status: "idle" | "playing" | "paused";
-    trackTitle: string | null;
-    lastSeen: number;
-}
-
-export type ConnectCommandType = "pause" | "next" | "previous";
-
-export interface ConnectCommand {
-    id: string;
-    type: ConnectCommandType;
-    createdAt: number;
-}
-
-export type ConnectCommandOutcome = "handled" | "ignored";
-export type ConnectCommandStatus = "queued" | ConnectCommandOutcome | "expired";
-export interface ConnectCommandReceipt extends ConnectCommand {
-    deviceId: string;
-    status: ConnectCommandStatus;
-    reportedAt?: number;
-}
-
-export type ConnectHandoffStatus = "pending" | "started" | "declined" | "cancelled" | "observed";
-
-export interface ConnectHandoff {
-    id: string;
-    sourceDeviceId: string;
-    targetDeviceId: string;
-    sourceName: string;
-    trackTitle: string | null;
-    sourceTrackId: string;
-    trackIds: string[];
-    currentIndex: number;
-    positionSeconds: number;
-    createdAt: number;
-    expiresAt: number;
-    serverNow: number;
-    status: ConnectHandoffStatus;
-}
-
 export interface AlbumCoverRecoveryStatus {
     inProgress: boolean;
     total: number;
@@ -363,6 +321,10 @@ export const getApiBaseUrl = () => {
 
 type RefreshResult = "refreshed" | "rejected" | "network-error" | "superseded";
 
+/** Statuses from /auth/refresh that mean the refresh token itself is invalid. */
+const REFRESH_REJECTED_STATUSES = new Set([400, 401, 403]);
+const REFRESH_TIMEOUT_MS = 15_000;
+
 // Distinguishes a transient network outage during token refresh from a real
 // 401 (session expired) so callers don't log the user out on a dropped
 // connection.
@@ -648,6 +610,8 @@ class ApiClient {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ refreshToken }),
                     credentials: "include",
+                    // A hung backend must not stall every request waiting on this refresh.
+                    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
                 }
             );
         } catch (error) {
@@ -659,12 +623,25 @@ class ApiClient {
 
         if (this.sessionGeneration !== generation) return "superseded";
         if (!response.ok) {
-            // Server explicitly rejected the refresh token -- session is invalid.
-            this.clearToken();
-            return "rejected";
+            // Only an explicit verdict on the refresh token ends the session.
+            // Rate limiting (429) and proxy/backend errors (5xx) while the
+            // server restarts are transient: keep the tokens and retry later.
+            if (REFRESH_REJECTED_STATUSES.has(response.status)) {
+                this.clearToken();
+                return "rejected";
+            }
+            console.error("[API] Token refresh failed transiently:", response.status);
+            return "network-error";
         }
 
-        const data = await response.json();
+        let data: { token?: string; refreshToken?: string };
+        try {
+            data = await response.json();
+        } catch (error) {
+            if (this.sessionGeneration !== generation) return "superseded";
+            console.error("[API] Token refresh returned an unreadable body:", error);
+            return "network-error";
+        }
         // A login or sign-out may have occurred while the response body arrived.
         // Never resurrect the old account's token or discard the new account.
         if (this.sessionGeneration !== generation) return "superseded";
@@ -700,8 +677,10 @@ class ApiClient {
                 ? AbortSignal.any([AbortSignal.timeout(30_000), fetchOptions.signal])
                 : AbortSignal.timeout(30_000);
 
+        // FormData needs the browser-set multipart Content-Type (with its boundary).
+        const isFormData = typeof FormData !== "undefined" && fetchOptions.body instanceof FormData;
         const headers: HeadersInit = {
-            "Content-Type": "application/json",
+            ...(isFormData ? {} : { "Content-Type": "application/json" }),
             ...fetchOptions.headers,
         };
 
@@ -1832,12 +1811,7 @@ class ApiClient {
         );
     }
 
-    // Kima Connect - short-lived, account-scoped browser players (no external services).
-    /** A 4-hour ticket valid only for /stream and cover-art reads, for devices that fetch media themselves (Chromecast). */
-    async getStreamTicket(): Promise<{ ticket: string; expiresIn: number }> {
-        return this.request<{ ticket: string; expiresIn: number }>("/auth/stream-ticket", { method: "POST" });
-    }
-
+    // Casting to speakers and TVs through the Kima server.
     /** The address a speaker fetches audio from: this site's API origin (and base path). */
     castMediaBase(): string {
         const base = getApiBaseUrl() || "";
@@ -1876,85 +1850,6 @@ class ApiClient {
 
     async stopCast() {
         return this.request<CastStatus>("/cast/stop", { method: "POST" });
-    }
-
-    async getConnectDevices() {
-        return this.request<{ devices: ConnectDevice[] }>("/connect/devices");
-    }
-
-    async connectHeartbeat(device: {
-        id: string;
-        name: string;
-        status: "idle" | "playing" | "paused";
-        trackTitle: string | null;
-    }) {
-        // `handoffs` is absent from servers older than the folded heartbeat.
-        return this.request<{
-            command: ConnectCommand | null;
-            ttlSeconds: number;
-            handoffs?: { incoming: ConnectHandoff | null; outgoing: ConnectHandoff | null };
-        }>("/connect/heartbeat", {
-            method: "POST",
-            body: JSON.stringify(device),
-        });
-    }
-
-    async sendConnectCommand(deviceId: string, type: ConnectCommandType) {
-        return this.request<{ queued: true; commandId: string }>(
-            "/connect/devices/" + encodeURIComponent(deviceId) + "/command",
-            { method: "POST", body: JSON.stringify({ type }) },
-        );
-    }
-
-    /** These receipts describe the target browser's handler, not guaranteed audible playback. */
-    async getConnectCommandReceipt(commandId: string) {
-        return this.request<{ command: ConnectCommandReceipt }>(
-            "/connect/commands/" + encodeURIComponent(commandId),
-            { silent404: true },
-        );
-    }
-
-    async acknowledgeConnectCommand(commandId: string, deviceId: string, outcome: ConnectCommandOutcome) {
-        return this.request<{ command: ConnectCommandReceipt }>(
-            "/connect/commands/" + encodeURIComponent(commandId) + "/ack",
-            { method: "POST", body: JSON.stringify({ deviceId, outcome }), silent404: true },
-        );
-    }
-
-    // Explicit, receiver-confirmed playback transfer. The source keeps playing until
-    // the target reports actual playback and the source bridge sees that receipt.
-    async offerConnectHandoff(offer: {
-        sourceDeviceId: string;
-        targetDeviceId: string;
-        trackIds: string[];
-        currentIndex: number;
-        positionSeconds: number;
-    }) {
-        return this.request<{ id: string; expiresAt: number }>("/connect/handoffs", {
-            method: "POST",
-            body: JSON.stringify(offer),
-        });
-    }
-
-    async getIncomingConnectHandoff(deviceId: string) {
-        return this.request<{ handoff: ConnectHandoff | null }>(
-            "/connect/handoffs/incoming/" + encodeURIComponent(deviceId),
-        );
-    }
-
-    async getOutgoingConnectHandoff(deviceId: string) {
-        return this.request<{ handoff: ConnectHandoff | null }>(
-            "/connect/handoffs/outgoing/" + encodeURIComponent(deviceId),
-        );
-    }
-
-    async updateConnectHandoff(
-        handoffId: string, deviceId: string, action: "started" | "declined" | "cancelled" | "observed",
-    ) {
-        return this.request<{ status: ConnectHandoffStatus }>(
-            "/connect/handoffs/" + encodeURIComponent(handoffId) + "/" + action,
-            { method: "POST", body: JSON.stringify({ deviceId }) },
-        );
     }
 
     // Playback State (cross-device sync)
@@ -2734,7 +2629,8 @@ class ApiClient {
         });
     }
 
-    // M3U Import (uses raw fetch -- FormData requires browser-set Content-Type)
+    // M3U Import: multipart upload through request(), so an expired access
+    // token is refreshed and retried like every other call.
     async importM3U(
         file: File,
         playlistName: string
@@ -2743,20 +2639,12 @@ class ApiClient {
         formData.append("file", file);
         formData.append("playlistName", playlistName);
 
-        const response = await fetch(`${getApiBaseUrl()}/api/spotify/import/m3u`, {
+        // Matching a long playlist can outlast the default 30s JSON timeout.
+        return this.request("/spotify/import/m3u", {
             method: "POST",
-            headers: { Authorization: `Bearer ${this.getToken()}` },
             body: formData,
+            noTimeout: true,
         });
-
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(
-                (error as Record<string, string>).error || "M3U import failed"
-            );
-        }
-
-        return response.json();
     }
     // Authorized and revalidated server-side in a serializable transaction.
     async confirmSmartImportRepair(jobId: string, input: ConfirmSmartImportRepair): Promise<SmartImportRepairResult> {

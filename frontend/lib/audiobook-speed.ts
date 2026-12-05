@@ -6,12 +6,15 @@ export type AudiobookSpeed = typeof AUDIOBOOK_SPEEDS[number];
 const STORAGE_KEY = "kima-hub-audiobook-speed-v1";
 const CHANGE_EVENT = "kima-hub-audiobook-speed-change";
 let temporarySpeed: AudiobookSpeed = 1;
+/** Set once a write fails (quota, private mode): storage then no longer reflects the choice. */
+let storageFailed = false;
 
 export function isAudiobookSpeed(value: number): value is AudiobookSpeed {
     return AUDIOBOOK_SPEEDS.some(speed => speed === value);
 }
 export function readAudiobookSpeed(): AudiobookSpeed {
     if (typeof window === "undefined") return 1;
+    if (storageFailed) return temporarySpeed;
     try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) return 1;
@@ -23,7 +26,7 @@ export function setAudiobookSpeed(value: AudiobookSpeed): void {
     if (typeof window === "undefined" || !isAudiobookSpeed(value)) return;
     temporarySpeed = value;
     try { window.localStorage.setItem(STORAGE_KEY, String(value)); }
-    catch { /* Keep the speed for this session if local storage is blocked. */ }
+    catch { storageFailed = true; /* Keep the speed for this session if local storage is blocked. */ }
     window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 function subscribe(listener: () => void): () => void {

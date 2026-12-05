@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { intlLocale } from "@/lib/i18n/locales";
+import { daysUntilRelease, formatReleaseDay } from "@/features/releases/releaseDate";
 
 interface ReleaseItem {
     id: number | string;
@@ -82,20 +83,15 @@ export default function ReleasesPage() {
     };
 
     const formatDate = (dateStr: string) => {
-        const date = new Date(dateStr);
-        const now = new Date();
-        const diffDays = Math.ceil((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        const diffDays = daysUntilRelease(dateStr);
+        if (diffDays === null) return "";
 
         if (diffDays === 0) return t("Today");
         if (diffDays === 1) return t("Tomorrow");
         if (diffDays > 0 && diffDays <= 7) return fill(t("In {count} days"), { count: diffDays });
         if (diffDays < 0 && diffDays >= -7) return fill(t("{count} days ago"), { count: Math.abs(diffDays) });
 
-        return date.toLocaleDateString(intlLocale(locale), {
-            month: "short",
-            day: "numeric",
-            year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
-        });
+        return formatReleaseDay(dateStr, intlLocale(locale));
     };
 
     if (loading) {

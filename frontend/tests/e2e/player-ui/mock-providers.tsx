@@ -53,9 +53,9 @@ export function SeekSlider({ onSeek }: { onSeek: (time: number) => void }) { ret
 export function VibeToggleButton({ unavailable, hideWhenUnavailable, className }: { unavailable: boolean; hideWhenUnavailable?: boolean; className?: string }) {
     return unavailable && hideWhenUnavailable ? null : <button type="button" className={className} disabled={unavailable} aria-label="Vibe"><AudioWaveform size={20} /></button>;
 }
-// Connect is tested independently; this isolated fixture shows only its trigger (no signed-in user or API).
-export function ConnectButton({ className }: { className?: string }) {
-    return <button type="button" className={className} aria-label="Kima Connect"><Cast size={18} /></button>;
+// The cast menu is tested independently; this isolated fixture shows only its trigger (no signed-in user or API).
+export function CastButton({ className }: { className?: string }) {
+    return <button type="button" className={className} aria-label="Play on a speaker or TV"><Cast size={18} /></button>;
 }
 export function SleepTimer() {
     const [open, setOpen] = useState(false);

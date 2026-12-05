@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../utils/db";
 import { logger } from "../utils/logger";
 import { redisClient } from "../utils/redis";
@@ -11,6 +12,38 @@ interface SearchOptions {
     query: string;
     limit?: number;
     offset?: number;
+    /**
+     * Only library music: albums in DISCOVER (and tracks on them, and artists
+     * with only such albums) are left out in the query itself, so a page is
+     * never cut short after LIMIT/OFFSET. Used by the Subsonic API.
+     */
+    libraryOnly?: boolean;
+}
+
+/** `AND <alias>.location = 'LIBRARY'` when libraryOnly, else nothing. Aliases are fixed literals. */
+function libraryAlbumFilter(alias: "a" | "alb", libraryOnly: boolean | undefined): Prisma.Sql {
+    return libraryOnly ? Prisma.raw(`AND ${alias}."location" = 'LIBRARY'`) : Prisma.empty;
+}
+
+/**
+ * Pages through search tiers (full text, then substring, then typo matching).
+ * A later tier is only consulted when the earlier one matches nothing at all:
+ * an empty page past the end of the full-text matches is the end of the
+ * results, not a reason to switch algorithms, which would hand page 3 of a
+ * client's scroll a differently ordered result set (duplicates, endless paging).
+ */
+async function pageThroughTiers<T>(
+    limit: number,
+    offset: number,
+    tiers: Array<(limit: number, offset: number) => Promise<T[]>>,
+): Promise<T[]> {
+    for (const [i, tier] of tiers.entries()) {
+        const page = await tier(limit, offset);
+        if (page.length > 0) return page;
+        const isLast = i === tiers.length - 1;
+        if (!isLast && offset > 0 && (await tier(1, 0)).length > 0) return [];
+    }
+    return [];
 }
 
 export interface ArtistSearchResult {
@@ -122,7 +155,7 @@ export class SearchService {
      * substring matching find nothing; familiar searches retain their fast path.
      * PostgreSQL pg_trgm is installed by the additive migration.
      */
-    private async fuzzyArtists({ query, limit = 20, offset = 0 }: SearchOptions): Promise<ArtistSearchResult[]> {
+    private async fuzzyArtists({ query, limit = 20, offset = 0, libraryOnly }: SearchOptions): Promise<ArtistSearchResult[]> {
         const term = query.trim().normalize("NFC");
         if (Array.from(term).length < 3 || term.length > 100) return [];
         try {
@@ -131,7 +164,7 @@ export class SearchService {
                        similarity(a.name, ${term})::double precision AS rank
                 FROM "Artist" a
                 WHERE a.name % ${term}
-                  AND EXISTS (SELECT 1 FROM "Album" alb WHERE alb."artistId" = a.id)
+                  AND EXISTS (SELECT 1 FROM "Album" alb WHERE alb."artistId" = a.id ${libraryAlbumFilter("alb", libraryOnly)})
                 ORDER BY rank DESC, a.name ASC
                 LIMIT ${limit} OFFSET ${offset}
             `;
@@ -141,7 +174,7 @@ export class SearchService {
         }
     }
 
-    private async fuzzyAlbums({ query, limit = 20, offset = 0 }: SearchOptions): Promise<AlbumSearchResult[]> {
+    private async fuzzyAlbums({ query, limit = 20, offset = 0, libraryOnly }: SearchOptions): Promise<AlbumSearchResult[]> {
         const term = query.trim().normalize("NFC");
         if (Array.from(term).length < 3 || term.length > 100) return [];
         try {
@@ -151,7 +184,7 @@ export class SearchService {
                        similarity(a.title, ${term})::double precision AS rank
                 FROM "Album" a
                 INNER JOIN "Artist" ar ON ar.id = a."artistId"
-                WHERE a.title % ${term}
+                WHERE a.title % ${term} ${libraryAlbumFilter("a", libraryOnly)}
                 ORDER BY rank DESC, a.title ASC
                 LIMIT ${limit} OFFSET ${offset}
             `;
@@ -161,7 +194,7 @@ export class SearchService {
         }
     }
 
-    private async fuzzyTracks({ query, limit = 20, offset = 0 }: SearchOptions): Promise<TrackSearchResult[]> {
+    private async fuzzyTracks({ query, limit = 20, offset = 0, libraryOnly }: SearchOptions): Promise<TrackSearchResult[]> {
         const term = query.trim().normalize("NFC");
         if (Array.from(term).length < 3 || term.length > 100) return [];
         try {
@@ -172,7 +205,7 @@ export class SearchService {
                 FROM "Track" t
                 INNER JOIN "Album" a ON a.id = t."albumId"
                 INNER JOIN "Artist" ar ON ar.id = a."artistId"
-                WHERE t.title % ${term} AND t."missingSince" IS NULL
+                WHERE t.title % ${term} AND t."missingSince" IS NULL ${libraryAlbumFilter("a", libraryOnly)}
                 ORDER BY rank DESC, t.title ASC
                 LIMIT ${limit} OFFSET ${offset}
             `;
@@ -186,6 +219,7 @@ export class SearchService {
         query,
         limit = 20,
         offset = 0,
+        libraryOnly,
     }: SearchOptions): Promise<ArtistSearchResult[]> {
         const results = await prisma.artist.findMany({
             where: {
@@ -194,7 +228,7 @@ export class SearchService {
                     mode: "insensitive",
                 },
                 albums: {
-                    some: {},
+                    some: libraryOnly ? { location: "LIBRARY" } : {},
                 },
             },
             select: {
@@ -217,6 +251,7 @@ export class SearchService {
         query,
         limit = 20,
         offset = 0,
+        libraryOnly,
     }: SearchOptions): Promise<ArtistSearchResult[]> {
         if (!query || query.trim().length === 0) {
             return [];
@@ -224,11 +259,11 @@ export class SearchService {
 
         const tsquery = this.queryToTsquery(query);
         if (!tsquery) {
-            return this.searchArtistsFallback({ query, limit, offset });
+            return this.searchArtistsFallback({ query, limit, offset, libraryOnly });
         }
 
         try {
-            const results = await prisma.$queryRaw<ArtistSearchResult[]>`
+            const fts = (limit: number, offset: number) => prisma.$queryRaw<ArtistSearchResult[]>`
         SELECT
           a.id,
           a.name,
@@ -238,7 +273,7 @@ export class SearchService {
           ts_rank(a."searchVector", to_tsquery('english', ${tsquery})) AS rank
         FROM "Artist" a
         WHERE a."searchVector" @@ to_tsquery('english', ${tsquery})
-          AND EXISTS (SELECT 1 FROM "Album" alb WHERE alb."artistId" = a.id)
+          AND EXISTS (SELECT 1 FROM "Album" alb WHERE alb."artistId" = a.id ${libraryAlbumFilter("alb", libraryOnly)})
         ORDER BY
             CASE WHEN lower(a.name) = lower(${query.trim()}) THEN 0
                  WHEN left(lower(a.name), length(${query.trim()})) = lower(${query.trim()}) THEN 1
@@ -248,12 +283,14 @@ export class SearchService {
         OFFSET ${offset}
       `;
 
-            if (results.length > 0) return results;
-            const substring = await this.searchArtistsFallback({ query, limit, offset });
-            return substring.length ? substring : this.fuzzyArtists({ query, limit, offset });
+            return await pageThroughTiers(limit, offset, [
+                fts,
+                (l, o) => this.searchArtistsFallback({ query, limit: l, offset: o, libraryOnly }),
+                (l, o) => this.fuzzyArtists({ query, limit: l, offset: o, libraryOnly }),
+            ]);
         } catch (error) {
             logger.error("Artist search error:", error);
-            return this.searchArtistsFallback({ query, limit, offset });
+            return this.searchArtistsFallback({ query, limit, offset, libraryOnly });
         }
     }
 
@@ -261,9 +298,11 @@ export class SearchService {
         query,
         limit = 20,
         offset = 0,
+        libraryOnly,
     }: SearchOptions): Promise<AlbumSearchResult[]> {
         const results = await prisma.album.findMany({
             where: {
+                ...(libraryOnly ? { location: "LIBRARY" as const } : {}),
                 OR: [
                     {
                         title: {
@@ -315,6 +354,7 @@ export class SearchService {
         query,
         limit = 20,
         offset = 0,
+        libraryOnly,
     }: SearchOptions): Promise<AlbumSearchResult[]> {
         if (!query || query.trim().length === 0) {
             return [];
@@ -322,11 +362,11 @@ export class SearchService {
 
         const tsquery = this.queryToTsquery(query);
         if (!tsquery) {
-            return this.searchAlbumsFallback({ query, limit, offset });
+            return this.searchAlbumsFallback({ query, limit, offset, libraryOnly });
         }
 
         try {
-            const results = await prisma.$queryRaw<AlbumSearchResult[]>`
+            const fts = (limit: number, offset: number) => prisma.$queryRaw<AlbumSearchResult[]>`
         SELECT * FROM (
           SELECT DISTINCT ON (id) id, title, "artistId", "artistName", year, "coverUrl", rank
           FROM (
@@ -340,7 +380,7 @@ export class SearchService {
               ts_rank(a."searchVector", to_tsquery('english', ${tsquery})) AS rank
             FROM "Album" a
             LEFT JOIN "Artist" ar ON a."artistId" = ar.id
-            WHERE a."searchVector" @@ to_tsquery('english', ${tsquery})
+            WHERE a."searchVector" @@ to_tsquery('english', ${tsquery}) ${libraryAlbumFilter("a", libraryOnly)}
 
             UNION ALL
 
@@ -354,7 +394,7 @@ export class SearchService {
               ts_rank(ar."searchVector", to_tsquery('english', ${tsquery})) AS rank
             FROM "Album" a
             INNER JOIN "Artist" ar ON a."artistId" = ar.id
-            WHERE ar."searchVector" @@ to_tsquery('english', ${tsquery})
+            WHERE ar."searchVector" @@ to_tsquery('english', ${tsquery}) ${libraryAlbumFilter("a", libraryOnly)}
           ) combined
           ORDER BY id, rank DESC
         ) deduped
@@ -367,12 +407,14 @@ export class SearchService {
         OFFSET ${offset}
       `;
 
-            if (results.length > 0) return results;
-            const substring = await this.searchAlbumsFallback({ query, limit, offset });
-            return substring.length ? substring : this.fuzzyAlbums({ query, limit, offset });
+            return await pageThroughTiers(limit, offset, [
+                fts,
+                (l, o) => this.searchAlbumsFallback({ query, limit: l, offset: o, libraryOnly }),
+                (l, o) => this.fuzzyAlbums({ query, limit: l, offset: o, libraryOnly }),
+            ]);
         } catch (error) {
             logger.error("Album search error:", error);
-            return this.searchAlbumsFallback({ query, limit, offset });
+            return this.searchAlbumsFallback({ query, limit, offset, libraryOnly });
         }
     }
 
@@ -380,6 +422,7 @@ export class SearchService {
         query,
         limit = 20,
         offset = 0,
+        libraryOnly,
     }: SearchOptions): Promise<TrackSearchResult[]> {
         const results = await prisma.track.findMany({
             where: {
@@ -388,6 +431,7 @@ export class SearchService {
                     mode: "insensitive",
                 },
                 ...NOT_MISSING,
+                ...(libraryOnly ? { album: { location: "LIBRARY" as const } } : {}),
             },
             select: {
                 id: true,
@@ -429,6 +473,7 @@ export class SearchService {
         query,
         limit = 20,
         offset = 0,
+        libraryOnly,
     }: SearchOptions): Promise<TrackSearchResult[]> {
         if (!query || query.trim().length === 0) {
             return [];
@@ -436,11 +481,11 @@ export class SearchService {
 
         const tsquery = this.queryToTsquery(query);
         if (!tsquery) {
-            return this.searchTracksFallback({ query, limit, offset });
+            return this.searchTracksFallback({ query, limit, offset, libraryOnly });
         }
 
         try {
-            const results = await prisma.$queryRaw<TrackSearchResult[]>`
+            const fts = (limit: number, offset: number) => prisma.$queryRaw<TrackSearchResult[]>`
         SELECT
           t.id,
           t.title,
@@ -454,7 +499,7 @@ export class SearchService {
         LEFT JOIN "Album" a ON t."albumId" = a.id
         LEFT JOIN "Artist" ar ON a."artistId" = ar.id
         WHERE t."searchVector" @@ to_tsquery('english', ${tsquery})
-        AND t."missingSince" IS NULL
+        AND t."missingSince" IS NULL ${libraryAlbumFilter("a", libraryOnly)}
         ORDER BY
           CASE WHEN lower(t.title) = lower(${query.trim()}) THEN 0
                WHEN left(lower(t.title), length(${query.trim()})) = lower(${query.trim()}) THEN 1
@@ -464,12 +509,14 @@ export class SearchService {
         OFFSET ${offset}
       `;
 
-            if (results.length > 0) return results;
-            const substring = await this.searchTracksFallback({ query, limit, offset });
-            return substring.length ? substring : this.fuzzyTracks({ query, limit, offset });
+            return await pageThroughTiers(limit, offset, [
+                fts,
+                (l, o) => this.searchTracksFallback({ query, limit: l, offset: o, libraryOnly }),
+                (l, o) => this.fuzzyTracks({ query, limit: l, offset: o, libraryOnly }),
+            ]);
         } catch (error) {
             logger.error("Track search error:", error);
-            return this.searchTracksFallback({ query, limit, offset });
+            return this.searchTracksFallback({ query, limit, offset, libraryOnly });
         }
     }
 

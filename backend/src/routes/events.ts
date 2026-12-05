@@ -58,7 +58,12 @@ router.get("/", asyncHandler(async (req, res) => {
     let closed = false;
 
     const write = (data: string): boolean => {
-        if (closed || res.destroyed || res.writableEnded) return false;
+        if (closed) return false;
+        if (res.destroyed || res.writableEnded) {
+            // The socket went away without a 'close' we saw; release the slot.
+            teardown();
+            return false;
+        }
 
         // Backpressure: if the client is not draining, stop feeding it and cut
         // the connection. It will reconnect; an unbounded buffer will not
@@ -123,6 +128,12 @@ router.get("/", asyncHandler(async (req, res) => {
 
     req.on("close", teardown);
     res.on("error", teardown);
+    // The client may have gone during the ticket lookup above; its 'close'
+    // has then already fired and would never reach the listener, leaving the
+    // subscription to count against the per-user cap indefinitely.
+    if (req.destroyed || res.destroyed || res.writableEnded) {
+        teardown();
+    }
 }));
 
 export default router;

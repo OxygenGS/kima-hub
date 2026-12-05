@@ -93,6 +93,20 @@ describe("AccountLanguageSync", () => {
         expect(mocks.setAccountLanguage).toHaveBeenCalledWith("de");
     });
 
+    it("keeps a language picked while the account's language is still loading", async () => {
+        let answer!: (settings: { language: string }) => void;
+        mocks.getSettings.mockReset().mockImplementation(
+            () => new Promise(resolve => { answer = resolve; }),
+        );
+        await render();
+        await act(async () => pick("de"));
+        expect(mocks.setAccountLanguage).toHaveBeenCalledWith("de");
+        await act(async () => { answer({ language: "fr" }); await Promise.resolve(); });
+        await act(async () => { await Promise.resolve(); });
+        expect(shown()).toBe("de");
+        expect(localStorage.getItem("kima-hub-language")).toBe("de");
+    });
+
     it("does nothing for someone who is not signed in", async () => {
         mocks.user = null;
         await render();

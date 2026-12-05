@@ -8,3 +8,35 @@ export function moveUpcomingTrack<T>(queue: T[], currentIndex: number, index: nu
     [reordered[index], reordered[destination]] = [reordered[destination], reordered[index]];
     return reordered;
 }
+
+/**
+ * Queue indices in the order they play: the shuffle order when shuffle is on
+ * and the order covers the queue, the queue order otherwise.
+ */
+export function playOrder(length: number, isShuffle: boolean, shuffleIndices: readonly number[]): number[] {
+    if (isShuffle && shuffleIndices.length === length) {
+        const seen = new Uint8Array(length);
+        let valid = true;
+        for (const i of shuffleIndices) {
+            if (!Number.isInteger(i) || i < 0 || i >= length || seen[i]) { valid = false; break; }
+            seen[i] = 1;
+        }
+        if (valid) return [...shuffleIndices];
+    }
+    return Array.from({ length }, (_, i) => i);
+}
+
+/**
+ * Moves the upcoming queue item `index` one place earlier or later in the
+ * shuffle order, never across the playing item. Returns `order` itself when
+ * the move is not possible.
+ */
+export function moveUpcomingInOrder(order: number[], currentIndex: number, index: number, direction: -1 | 1): number[] {
+    const from = order.indexOf(index);
+    const to = from + direction;
+    const playing = order.indexOf(currentIndex);
+    if (from < 0 || to < 0 || to >= order.length || from <= playing || to <= playing) return order;
+    const reordered = [...order];
+    [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+    return reordered;
+}

@@ -20,7 +20,7 @@ interface TracksListProps {
     tracks: Track[];
     onPlay: (tracks: Track[], startIndex?: number) => void;
     onAddToQueue: (track: Track) => void;
-    onAddToPlaylist: (playlistId: string, trackId: string) => void;
+    onAddToPlaylist: (playlistId: string, trackId: string) => void | Promise<void>;
     onDelete: (trackId: string, trackTitle: string) => void;
     isLoading?: boolean;
     gridKey?: number;
@@ -228,7 +228,9 @@ export function TracksList({
     const handleAddToPlaylist = useCallback(
         async (playlistId: string) => {
             if (!selectedTrackId) return;
-            onAddToPlaylist(playlistId, selectedTrackId);
+            // Awaited so a rejected add reaches the selector, which keeps the
+            // dialog open and shows the error instead of closing as if it worked.
+            await onAddToPlaylist(playlistId, selectedTrackId);
             setShowPlaylistSelector(false);
             setSelectedTrackId(null);
         },

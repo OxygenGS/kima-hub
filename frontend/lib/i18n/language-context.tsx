@@ -27,8 +27,11 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 // Browsers that refuse localStorage can still change language for this tab.
 // The preference is intentionally not persisted when storage is unavailable.
 let memoryLocale: Locale | null = null;
+/** Set once a write fails (quota, private mode): storage then no longer holds the choice. */
+let storageWriteFailed = false;
 
 function readStoredLocale(): Locale | null {
+    if (storageWriteFailed) return memoryLocale;
     try {
         const stored = window.localStorage.getItem(STORAGE_KEY);
         return isLocale(stored) ? stored : null;
@@ -87,6 +90,7 @@ export function readSavedLocale(): Locale | null {
 /** True once this browser has a saved language choice (public pages then respect it over the browser default). */
 export function hasStoredLocalePreference(): boolean {
     if (typeof window === "undefined") return false;
+    if (storageWriteFailed) return memoryLocale !== null;
     try {
         return window.localStorage.getItem(STORAGE_KEY) !== null;
     } catch {
@@ -203,6 +207,7 @@ export function LanguageProvider({ children, initialLocale = "en", initialTable 
         try {
             window.localStorage.setItem(STORAGE_KEY, next);
         } catch {
+            storageWriteFailed = true;
             // The choice remains active in this tab even if storage is blocked.
         }
         writeCookie(next);

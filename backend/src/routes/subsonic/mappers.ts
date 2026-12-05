@@ -26,6 +26,8 @@ export type AlbumRow = {
     songCount?: number;
     duration?: number;
     genre?: string | null;
+    /** When the album entered the library; AlbumID3 `created` (required by the spec). */
+    lastSynced?: Date | string | null;
 };
 
 export type TrackRow = {
@@ -45,8 +47,21 @@ export function mapArtist(a: ArtistRow) {
         "@_name": overrideOr(a.displayName, a.name),
         "@_albumCount": a.albumCount ?? 0,
         "@_coverArt": `ar-${a.id}`,
-        "@_artistImageUrl": a.heroUrl || undefined,
+        // Only an absolute URL is a usable image address; a stored "native:..."
+        // path is not, and clients fall back to getCoverArt with coverArt.
+        "@_artistImageUrl": publicImageUrl(a.heroUrl),
     };
+}
+
+/** The value when it is an http(s) URL a client can load, else undefined. */
+export function publicImageUrl(url: string | null | undefined): string | undefined {
+    return url && /^https?:\/\//i.test(url) ? url : undefined;
+}
+
+function isoDate(value: Date | string | null | undefined): string | undefined {
+    if (!value) return undefined;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 export function mapAlbum(album: AlbumRow, artistName: string) {
@@ -60,6 +75,7 @@ export function mapAlbum(album: AlbumRow, artistName: string) {
         "@_duration": album.duration !== undefined ? Math.round(album.duration) : 0,
         "@_year": album.year || undefined,
         "@_genre": album.genre || undefined,
+        "@_created": isoDate(album.lastSynced),
     };
 }
 
@@ -184,13 +200,18 @@ export function canDirectPlayRequestedFormat(
     return knownAudioMime.has(source) && wanted === mimeToSuffix(source);
 }
 
+/**
+ * The best quality that stays within the client's `maxBitRate` cap (kbps):
+ * high = 320, medium = 192, low = 128. 0 or absent means no limit. A cap
+ * below 128 still gets low, the smallest Kima makes.
+ */
 export function bitrateToQuality(
     maxBitRate: string | undefined
 ): "original" | "high" | "medium" | "low" {
     const br = parseInt(maxBitRate || "0", 10);
-    if (br === 0 || br >= 320) return "original";
-    if (br >= 192) return "high";
-    if (br >= 128) return "medium";
+    if (!Number.isFinite(br) || br <= 0) return "original";
+    if (br >= 320) return "high";
+    if (br >= 192) return "medium";
     return "low";
 }
 

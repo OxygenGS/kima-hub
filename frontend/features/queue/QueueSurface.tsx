@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer, defaultRangeExtractor, measureElement as measureRowSize, type Range } from "@tanstack/react-virtual";
 import { Music, Play, Pause, X, Trash2, ListMusic, ChevronUp, ChevronDown, Library, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -14,6 +14,11 @@ import styles from "./QueueSurface.module.css";
 export interface QueueSurfaceProps {
     queue: Track[];
     currentIndex: number;
+    /**
+     * Queue indices in the order they play (the shuffle order while shuffle is
+     * on). Defaults to queue order. Rows still report queue indices.
+     */
+    order?: number[];
     /** True only when the selected queue item is the active audio source. */
     currentIsActive: boolean;
     isPlaying: boolean;
@@ -105,27 +110,25 @@ const QueueRow = memo(function QueueRow({
 });
 
 interface QueueListProps {
-    tracks: Track[];
-    /** Queue index of tracks[0]. */
-    startIndex: number;
+    queue: Track[];
+    /** The queue indices this list shows, in play order. */
+    indices: number[];
     editable: boolean;
-    /** Queue index of the selected item; upcoming rows cannot move above it. */
-    selectedIndex: number;
-    queueLength: number;
     t: Translate;
     onAction: (action: RowAction, index: number) => void;
 }
 
-function rowFlags(index: number, selectedIndex: number, queueLength: number) {
-    return { canMoveUp: index > selectedIndex + 1, canMoveDown: index < queueLength - 1 };
+/** Upcoming rows move within their list only, so never above the selected item. */
+function rowFlags(position: number, count: number) {
+    return { canMoveUp: position > 0, canMoveDown: position < count - 1 };
 }
 
-function PlainQueueList({ tracks, startIndex, editable, selectedIndex, queueLength, t, onAction }: QueueListProps) {
+function PlainQueueList({ queue, indices, editable, t, onAction }: QueueListProps) {
     return (
         <ol className={styles.trackList}>
-            {tracks.map((track, offset) => {
-                const index = startIndex + offset;
-                const { canMoveUp, canMoveDown } = rowFlags(index, selectedIndex, queueLength);
+            {indices.map((index, position) => {
+                const track = queue[index];
+                const { canMoveUp, canMoveDown } = rowFlags(position, indices.length);
                 return <QueueRow key={`${track.id}-${index}`} track={track} index={index} editable={editable}
                     canMoveUp={canMoveUp} canMoveDown={canMoveDown} t={t} onAction={onAction} />;
             })}
@@ -150,7 +153,7 @@ function findScrollParent(element: HTMLElement | null): HTMLElement | null {
  * container. The row holding keyboard focus stays mounted while it is scrolled
  * away, and every row announces its place in the whole list.
  */
-function VirtualQueueList({ tracks, startIndex, editable, selectedIndex, queueLength, t, onAction }: QueueListProps) {
+function VirtualQueueList({ queue, indices, editable, t, onAction }: QueueListProps) {
     const listRef = useRef<HTMLOListElement>(null);
     const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
     const [scrollMargin, setScrollMargin] = useState(0);
@@ -186,14 +189,14 @@ function VirtualQueueList({ tracks, startIndex, editable, selectedIndex, queueLe
     // component is not compiled, as with the playlist page's virtualized list.
     // eslint-disable-next-line react-hooks/incompatible-library
     const virtualizer = useVirtualizer({
-        count: tracks.length,
+        count: indices.length,
         estimateSize: () => ESTIMATED_ROW_HEIGHT,
         overscan: OVERSCAN_ROWS,
         getScrollElement: () => scrollElement,
         scrollMargin,
         rangeExtractor,
         initialRect: { width: 0, height: typeof window !== "undefined" ? window.innerHeight || 800 : 800 },
-        getItemKey: (offset) => `${tracks[offset]?.id}-${startIndex + offset}`,
+        getItemKey: (offset) => `${queue[indices[offset]]?.id}-${indices[offset]}`,
         // A row that measures 0 (hidden, or not laid out yet) keeps its estimate
         // instead of collapsing the list and pulling every row into the window.
         measureElement: (element, entry, instance) => measureRowSize(element, entry, instance) || ESTIMATED_ROW_HEIGHT,
@@ -209,19 +212,19 @@ function VirtualQueueList({ tracks, startIndex, editable, selectedIndex, queueLe
     };
 
     useEffect(() => {
-        if (focusedRef.current !== null && focusedRef.current >= tracks.length) focusedRef.current = null;
-    }, [tracks.length]);
+        if (focusedRef.current !== null && focusedRef.current >= indices.length) focusedRef.current = null;
+    }, [indices.length]);
 
     return (
         <ol ref={listRef} className={styles.trackList} onFocus={onFocus} onBlur={onBlur}
             style={{ position: "relative", height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((item) => {
-                const track = tracks[item.index];
-                const index = startIndex + item.index;
-                const { canMoveUp, canMoveDown } = rowFlags(index, selectedIndex, queueLength);
+                const index = indices[item.index];
+                const track = queue[index];
+                const { canMoveUp, canMoveDown } = rowFlags(item.index, indices.length);
                 return <QueueRow key={item.key} track={track} index={index} editable={editable}
                     canMoveUp={canMoveUp} canMoveDown={canMoveDown} t={t} onAction={onAction}
-                    posInSet={item.index + 1} setSize={tracks.length}
+                    posInSet={item.index + 1} setSize={indices.length}
                     offsetY={item.start - virtualizer.options.scrollMargin}
                     measureRef={virtualizer.measureElement} />;
             })}
@@ -230,21 +233,26 @@ function VirtualQueueList({ tracks, startIndex, editable, selectedIndex, queueLe
 }
 
 function QueueList(props: QueueListProps) {
-    return props.tracks.length > QUEUE_VIRTUALIZE_THRESHOLD
+    return props.indices.length > QUEUE_VIRTUALIZE_THRESHOLD
         ? <VirtualQueueList {...props} />
         : <PlainQueueList {...props} />;
 }
 
 /** Rendering only. Queue positions, mutations, confirmations and playback are owned by the page. */
 export function QueueSurface({
-    queue, currentIndex, currentIsActive, isPlaying, onToggleCurrent,
+    queue, currentIndex, order, currentIsActive, isPlaying, onToggleCurrent,
     onPlay, onMove, onRemove, onClear, onBrowse,
 }: QueueSurfaceProps) {
     const { t, locale } = useLanguage();
     const selectedIndex = Number.isInteger(currentIndex) && currentIndex >= 0 && currentIndex < queue.length ? currentIndex : -1;
     const selected = queue[selectedIndex];
-    const previous = selectedIndex >= 0 ? queue.slice(0, selectedIndex) : [];
-    const upcoming = queue.slice(selectedIndex + 1);
+    // What played before and what plays next, in play order (shuffle-aware).
+    const { previous, upcoming } = useMemo(() => {
+        const playOrder = order && order.length === queue.length && (selectedIndex < 0 || order.includes(selectedIndex))
+            ? order : Array.from({ length: queue.length }, (_, i) => i);
+        const at = selectedIndex >= 0 ? playOrder.indexOf(selectedIndex) : -1;
+        return { previous: at >= 0 ? playOrder.slice(0, at) : [], upcoming: playOrder.slice(at + 1) };
+    }, [order, queue.length, selectedIndex]);
     const active = currentIsActive && isPlaying;
 
     // The page passes fresh callbacks on each render; rows get one stable
@@ -311,8 +319,8 @@ export function QueueSurface({
                                 <h2 id="queue-upcoming-heading">{t("Next Up")}</h2>
                                 <span>{upcoming.length.toLocaleString(locale)}</span>
                             </div>
-                            {upcoming.length > 0 ? <QueueList tracks={upcoming} startIndex={selectedIndex + 1} editable
-                                selectedIndex={selectedIndex} queueLength={queue.length} t={t} onAction={onAction} />
+                            {upcoming.length > 0 ? <QueueList queue={queue} indices={upcoming} editable
+                                t={t} onAction={onAction} />
                                 : <p className={styles.end}>{t("You have reached the end of the queue.")}</p>}
                         </section>
                         {previous.length > 0 && <section className={styles.listSection} aria-labelledby="queue-history-heading">
@@ -320,8 +328,8 @@ export function QueueSurface({
                                 <h2 id="queue-history-heading">{t("Previously Played")}</h2>
                                 <span>{previous.length.toLocaleString(locale)}</span>
                             </div>
-                            <QueueList tracks={previous} startIndex={0} editable={false}
-                                selectedIndex={selectedIndex} queueLength={queue.length} t={t} onAction={onAction} />
+                            <QueueList queue={queue} indices={previous} editable={false}
+                                t={t} onAction={onAction} />
                         </section>}
                     </div>
                 </div>

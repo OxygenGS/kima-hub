@@ -135,6 +135,20 @@ describe("rankBetween — randomised insertion", () => {
         expect(lengthAfter(3000)).toBeLessThanOrEqual(50);
     });
 
+    it("leaves room between every pair of neighbours an append chain creates", () => {
+        // An overflow used to extend "z" to "z0", and nothing sorts strictly
+        // between "z" and "z0": moving an item into that gap threw.
+        let prev = rankSequence(1)[0];
+        for (let i = 0; i < 300; i += 1) {
+            const next = rankAfter(prev);
+            const mid = rankBetween(prev, next);
+            expect(mid > prev && mid < next).toBe(true);
+            prev = next;
+        }
+        expect(rankAfter("z")).toBe("z1");
+        expect(rankBetween("z", rankAfter("z"))).toBe("z0V");
+    });
+
     it("prepending stays ordered, and refuses loudly rather than colliding", () => {
         // Asymmetric with append by nature: nothing sorts below all-zeroes, so
         // deep prepending must subdivide and the keys grow. Ordering and

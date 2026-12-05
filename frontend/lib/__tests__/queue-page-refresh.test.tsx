@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
     queue: [] as Track[], currentTrack: null as Track | null,
     pause: vi.fn(), resume: vi.fn(), play: vi.fn(), remove: vi.fn(), clear: vi.fn(), push: vi.fn(),
     surface: null as QueueSurfaceProps | null,
+    isShuffle: false, shuffleIndices: [] as number[], setShuffleIndices: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ isAuthenticated: state.isAuthenticated }) }));
@@ -36,7 +37,7 @@ function click(selector: string) { act(() => (host.querySelector(selector) as HT
 beforeEach(() => {
     vi.clearAllMocks(); state.isAuthenticated = true; state.isPlaying = false; state.playbackType = "track"; state.currentIndex = 0;
     state.queue = [0, 1, 2].map((index) => ({ id: `id-${index}`, title: `Title ${index}`, duration: 180, artist: { name: "Artist" }, album: { title: "Album" } }));
-    state.currentTrack = state.queue[0]; state.surface = null;
+    state.currentTrack = state.queue[0]; state.surface = null; state.isShuffle = false; state.shuffleIndices = [];
     host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
@@ -66,5 +67,13 @@ describe("queue page integration", () => {
         act(() => state.surface!.onMove(2, -1)); expect(state.queue).toEqual([before[0], before[2], before[1]]);
         expect(state.currentTrack).toBe(playing); expect(state.currentIndex).toBe(0); expect(state.play).not.toHaveBeenCalled();
         act(() => state.surface!.onRemove(2)); expect(state.remove).toHaveBeenCalledWith(2);
+    });
+    it("reorders the shuffle order, not the queue, while shuffle is on", () => {
+        state.isShuffle = true; state.shuffleIndices = [0, 2, 1]; render();
+        expect(state.surface?.order).toEqual([0, 2, 1]);
+        const before = [...state.queue];
+        act(() => state.surface!.onMove(1, -1));
+        expect(state.setShuffleIndices).toHaveBeenCalledWith([0, 1, 2]);
+        expect(state.queue).toEqual(before);
     });
 });

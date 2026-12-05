@@ -6,13 +6,20 @@ const ACTIVITY_PANEL_KEY = "kima_activity_panel_open";
 
 export type ActivityPanelTab = "notifications" | "active" | "imports" | "history" | "settings";
 
-export function setActivityPanelTab(tab: ActivityPanelTab) {
-    window.dispatchEvent(new CustomEvent("set-activity-panel-tab", { detail: { tab } }));
+/**
+ * Switches the panel's tab. `reveal` marks a request to show that tab's
+ * content (openActivityPanel); without it, the desktop panel treats the event
+ * as "back to the feed" (lyrics and Discover settings use it that way).
+ */
+export function setActivityPanelTab(tab: ActivityPanelTab, options?: { reveal?: boolean }) {
+    window.dispatchEvent(new CustomEvent("set-activity-panel-tab", {
+        detail: { tab, reveal: options?.reveal === true },
+    }));
 }
 
 /** Opens the activity panel, on `tab` when one is given. */
 export function openActivityPanel(tab?: ActivityPanelTab) {
-    if (tab) setActivityPanelTab(tab);
+    if (tab) setActivityPanelTab(tab, { reveal: true });
     window.dispatchEvent(new CustomEvent("open-activity-panel"));
 }
 
@@ -20,7 +27,12 @@ export function openActivityPanel(tab?: ActivityPanelTab) {
 export function useActivityPanelOpen(): boolean {
     const [isOpen, setIsOpen] = useState(() => {
         if (typeof window === "undefined") return false;
-        return localStorage.getItem(ACTIVITY_PANEL_KEY) === "true";
+        try {
+            return window.localStorage.getItem(ACTIVITY_PANEL_KEY) === "true";
+        } catch {
+            // Private/sandboxed browsers may prohibit access to storage.
+            return false;
+        }
     });
 
     useEffect(() => {
