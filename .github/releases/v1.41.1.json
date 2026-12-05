@@ -1,0 +1,84 @@
+{
+  "release": {
+    "version": "1.41.1",
+    "title": "Kima Hub 1.41.1 — Speakers without setup",
+    "summary": "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1411.speakers",
+        "title": "Speakers without setup",
+        "summary": "Your speakers show up in the cast menu by themselves.",
+        "body": "Open the cast menu next to the player: Kima searches the home network your phone or computer is on and lists your Chromecast speakers and TVs, soundbars with Chromecast built-in included. Tap one and the music plays there. You no longer need to add a speaker by its IP address or change the Docker network; that option stays under Speaker not listed? for the rare speaker that is not found.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.41.1 — Speakers without setup": "Kima Hub 1.41.1 — Speakers zonder instellen"
+    },
+    "summaries": {
+      "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima vindt Chromecast-speakers en -tv's in je thuisnetwerk nu zelf: open het castmenu en tik op je speaker."
+    },
+    "items": {
+      "fork.1411.speakers": {
+        "title": "Speakers zonder instellen",
+        "summary": "Je speakers verschijnen vanzelf in het castmenu.",
+        "body": "Open het castmenu naast de speler: Kima zoekt in het thuisnetwerk van je telefoon of computer en toont je Chromecast-speakers en -tv's, ook soundbars met ingebouwde Chromecast. Tik erop en de muziek speelt daar. Je hoeft een speaker niet meer via zijn IP-adres toe te voegen of het Docker-netwerk aan te passen; die optie blijft onder Staat je speaker er niet bij? voor de zeldzame speaker die niet gevonden wordt."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.41.1 — Speakers without setup": "Kima Hub 1.41.1 — Lautsprecher ohne Einrichtung"
+    },
+    "summaries": {
+      "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima findet Chromecast-Lautsprecher und -Fernseher in deinem Heimnetz jetzt selbst: Cast-Menü öffnen und auf den Lautsprecher tippen."
+    },
+    "items": {
+      "fork.1411.speakers": {
+        "title": "Lautsprecher ohne Einrichtung",
+        "summary": "Deine Lautsprecher erscheinen von selbst im Cast-Menü.",
+        "body": "Öffne das Cast-Menü neben dem Player: Kima durchsucht das Heimnetz deines Handys oder Computers und zeigt deine Chromecast-Lautsprecher und -Fernseher, auch Soundbars mit integriertem Chromecast. Tippe darauf und die Musik spielt dort. Du musst keinen Lautsprecher mehr per IP-Adresse hinzufügen oder das Docker-Netzwerk ändern; diese Option bleibt unter Lautsprecher nicht dabei? für den seltenen Lautsprecher, der nicht gefunden wird."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.41.1 — Speakers without setup": "Kima Hub 1.41.1 — Enceintes sans configuration"
+    },
+    "summaries": {
+      "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima trouve désormais tout seul les enceintes et téléviseurs Chromecast de ton réseau domestique : ouvre le menu de diffusion et touche ton enceinte."
+    },
+    "items": {
+      "fork.1411.speakers": {
+        "title": "Enceintes sans configuration",
+        "summary": "Tes enceintes apparaissent toutes seules dans le menu de diffusion.",
+        "body": "Ouvre le menu de diffusion à côté du lecteur : Kima cherche sur le réseau domestique de ton téléphone ou ordinateur et affiche tes enceintes et téléviseurs Chromecast, barres de son avec Chromecast intégré comprises. Touche-en une et la musique y joue. Tu n'as plus besoin d'ajouter une enceinte par son adresse IP ni de modifier le réseau Docker ; cette option reste sous Ton enceinte n'apparaît pas ? pour la rare enceinte introuvable."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.41.1 — Speakers without setup": "Kima Hub 1.41.1 — Altavoces sin configuración"
+    },
+    "summaries": {
+      "Kima now finds Chromecast speakers and TVs on your home network by itself: open the cast menu and tap your speaker.": "Kima ahora encuentra solo los altavoces y televisores Chromecast de tu red doméstica: abre el menú de transmisión y toca tu altavoz."
+    },
+    "items": {
+      "fork.1411.speakers": {
+        "title": "Altavoces sin configuración",
+        "summary": "Tus altavoces aparecen solos en el menú de transmisión.",
+        "body": "Abre el menú de transmisión junto al reproductor: Kima busca en la red doméstica de tu móvil u ordenador y muestra tus altavoces y televisores Chromecast, también barras de sonido con Chromecast integrado. Toca uno y la música suena allí. Ya no hace falta añadir un altavoz por su dirección IP ni cambiar la red de Docker; esa opción sigue en ¿No aparece tu altavoz? para el raro altavoz que no se encuentre."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.41.1 makes casting to speakers work without setup. No migrations.\n\n### Casting\n- When the cast menu opens, the server searches the requester's home network for Google Cast devices (`services/cast/castScan.ts`): it derives the /24 from the request address, forwarded addresses and the address Kima was opened on (`near`), limited to private home ranges (10/8, 192.168/16, 100.64/10; Docker's 172.16/12 is skipped; at most three networks), checks TCP port 8009 and reads the device name. Results are cached for 60 seconds. Unlike the mDNS search, this works from Docker's default bridge network.\n- Found speakers get a `lan:<ip>` id that only accepts private IPv4 addresses; the routes stay behind login.\n- The cast menu shows a searching hint and a clearer empty state; adding a speaker by IP address (admins) moves behind a Speaker not listed? toggle. `CAST_MEDIA_URL` is now documented as only needed when the speaker cannot reach the address Kima was opened on.\n\n### Upgrade\n- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating."
+}
