@@ -74,6 +74,7 @@ export default function PodcastsPage() {
     const [isSearching, setIsSearching] = useState(false);
     const [showDropdown, setShowDropdown] = useState(false);
     const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const searchSeqRef = useRef(0);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const { isAuthenticated } = useAuth();
     const router = useRouter();
@@ -190,10 +191,14 @@ export default function PodcastsPage() {
         if (searchTimeoutRef.current) {
             clearTimeout(searchTimeoutRef.current);
         }
+        // Only the newest query's answer is shown: a slower earlier request,
+        // or one still running after the box was cleared, is dropped.
+        const seq = ++searchSeqRef.current;
 
         if (searchQuery.trim().length < 2) {
             setSearchResults([]);
             setShowDropdown(false);
+            setIsSearching(false);
             return;
         }
 
@@ -201,6 +206,7 @@ export default function PodcastsPage() {
         searchTimeoutRef.current = setTimeout(async () => {
             try {
                 const results = await api.discoverSearch(searchQuery, "podcasts", 8);
+                if (seq !== searchSeqRef.current) return;
                 const podcastResults =
                     results?.results?.filter(
                         (r: { type: string }) => r.type === "podcast"
@@ -208,11 +214,12 @@ export default function PodcastsPage() {
                 setSearchResults(podcastResults);
                 setShowDropdown(podcastResults.length > 0);
             } catch (error) {
+                if (seq !== searchSeqRef.current) return;
                 console.error("Podcast search failed:", error);
                 setSearchResults([]);
                 setShowDropdown(false);
             } finally {
-                setIsSearching(false);
+                if (seq === searchSeqRef.current) setIsSearching(false);
             }
         }, 500);
 

@@ -37,9 +37,10 @@ export default function OnboardingPage() {
     const [initialLoading, setInitialLoading] = useState(true);
     const [error, setError] = useState("");
     const hasCheckedSession = useRef(false);
-    const showPasswordMismatch = error === "Passwords don't match";
+    // The error holds the translated text, so it is compared in the same language.
+    const showPasswordMismatch = error === t("Passwords don't match");
     const showPasswordTooShort =
-        error === "Password must be at least 6 characters";
+        error === t("Password must be at least 6 characters");
 
     // Step 1: Account creation
     const [username, setUsername] = useState("");
@@ -153,7 +154,7 @@ export default function OnboardingPage() {
         try {
             if (type === "lidarr") {
                 if (!lidarr.url || !lidarr.apiKey) {
-                    throw new Error("URL and API key are required");
+                    throw new Error(t("URL and API key are required"));
                 }
                 await api.post("/system-settings/test-lidarr", {
                     url: lidarr.url,
@@ -161,7 +162,7 @@ export default function OnboardingPage() {
                 });
             } else if (type === "audiobookshelf") {
                 if (!audiobookshelf.url || !audiobookshelf.apiKey) {
-                    throw new Error("URL and API key are required");
+                    throw new Error(t("URL and API key are required"));
                 }
                 await api.post("/system-settings/test-audiobookshelf", {
                     url: audiobookshelf.url,

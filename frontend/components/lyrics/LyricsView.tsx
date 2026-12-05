@@ -17,7 +17,9 @@ const VARIANTS = {
         frame: "flex-1",
         scroller: "flex-1 overflow-y-auto p-5",
         list: "space-y-1 py-8 overflow-hidden",
-        line: "px-2 text-base",
+        // The active line grows 10% from its left edge; the wider right
+        // padding keeps a full-width line inside the clipped list when it does.
+        line: "pl-2 pr-[12%] text-base",
         empty: "text-sm",
         active: "scale-110 opacity-100",
         idle: "scale-100 opacity-30",

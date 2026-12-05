@@ -15,6 +15,7 @@ import { usePreview } from "@/hooks/usePreview";
 import { useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { mosaicCovers } from "@/features/playlist/coverMosaic";
+import { dropAfterItemId } from "@/features/playlist/dropPosition";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import {
@@ -495,9 +496,9 @@ export default function PlaylistDetailPage() {
         const hours = Math.floor(seconds / 3600);
         const mins = Math.floor((seconds % 3600) / 60);
         if (hours > 0) {
-            return `${hours} hr ${mins} min`;
+            return `${hours.toLocaleString(locale)} ${t("hr")} ${mins.toLocaleString(locale)} ${t("min")}`;
         }
-        return `${mins} min`;
+        return `${mins.toLocaleString(locale)} ${t("min")}`;
     };
 
     const handlePlayPlaylist = () => {
@@ -551,11 +552,17 @@ export default function PlaylistDetailPage() {
             handleDragEnd();
             return;
         }
+        const items: PlaylistItem[] = playlist?.items ?? [];
+        const afterItemId = dropAfterItemId(items.map((item) => item.id), draggedItemId, targetItemId);
+        if (afterItemId === undefined) {
+            handleDragEnd();
+            return;
+        }
         try {
             await moveTrack({
                 playlistId,
                 itemId: draggedItemId,
-                afterItemId: targetItemId,
+                afterItemId,
             });
         } catch {
             notify.error(t("Failed to reorder track"));
@@ -688,7 +695,7 @@ export default function PlaylistDetailPage() {
                                 "text-xs tabular-nums mr-2 hidden sm:inline",
                                 isMissing ? "text-warning" : "text-danger-light"
                             )}>
-                                {isMissing ? "Missing from disk" : "Failed"}
+                                {t(isMissing ? "Missing from disk" : "Failed")}
                             </span>
                             {!isMissing && (
                                 <button
@@ -1570,7 +1577,7 @@ export default function PlaylistDetailPage() {
                 onConfirm={handleDeletePlaylist}
                 title={t("Delete Playlist?")}
                 message={`Are you sure you want to delete "${playlist.name}"? This action cannot be undone.`}
-                confirmText="Delete"
+                confirmText={t("Delete")}
                 cancelText="Cancel"
                 variant="danger"
             />

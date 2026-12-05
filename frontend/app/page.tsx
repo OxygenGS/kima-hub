@@ -78,7 +78,9 @@ export default function HomePage() {
                                 {row(sectionLoading.recentlyAdded, recentlyAdded.length, <ArtistsGrid artists={recentlyAdded} />)}
                             </section>
                         )},
-                        { key: "made-for-you", visible: sectionLoading.mixes || mixes.length > 0, content: (
+                        // Always shown: with no mixes yet, its Mood Mixer and Refresh buttons
+                        // are the only way to make some.
+                        { key: "made-for-you", visible: true, content: (
                             <section data-tv-section="made-for-you">
                                 <SectionHeader
                                     title={t("Made For You")}
@@ -89,6 +91,7 @@ export default function HomePage() {
                                                 variant="primary"
                                                 size="sm"
                                                 onClick={() => setShowMoodMixer(true)}
+                                                aria-label={t("Mood Mixer")}
                                             >
                                                 <AudioWaveform className="w-3.5 h-3.5" />
                                                 <span className="hidden sm:inline">{t("Mood Mixer")}</span>
@@ -112,7 +115,11 @@ export default function HomePage() {
                                         </div>
                                     }
                                 />
-                                {row(sectionLoading.mixes, mixes.length, <MixesGrid mixes={mixes} />)}
+                                {!sectionLoading.mixes && mixes.length === 0 ? (
+                                    <p className="t-meta">
+                                        {t("No mixes yet. Open the Mood Mixer or refresh to build them from your library.")}
+                                    </p>
+                                ) : row(sectionLoading.mixes, mixes.length, <MixesGrid mixes={mixes} />)}
                             </section>
                         )},
                         { key: "recommended", visible: sectionLoading.recommended || recommended.length > 0, content: (

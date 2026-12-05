@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import type { FilterTab } from "@/features/search/types";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { isSearchViewLoading, selectSearchView } from "@/features/search/searchView";
+import { announceSearchUrlQuery } from "@/features/search/searchUrlEvent";
 
 export default function SearchPage() {
     const { locale } = useLanguage();
@@ -60,6 +61,11 @@ export default function SearchPage() {
             setQuery(urlQuery);
         }
     }
+
+    // The top bar's field follows a ?q= it did not type (palette, Back/Forward).
+    useEffect(() => {
+        if (urlQuery) announceSearchUrlQuery(urlQuery);
+    }, [urlQuery]);
 
     const {
         showLibrary, showDiscover, libraryArtist, discoveryArtist,

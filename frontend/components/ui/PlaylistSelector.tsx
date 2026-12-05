@@ -70,17 +70,25 @@ export function PlaylistSelector({
     useEffect(() => {
         if (!isOpen) return;
         let cancelled = false;
+        // Shows the spinner, not "No playlists yet", until the list arrives.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsLoading(true);
         api.getPlaylists({ excludeSmart: true })
             .then((data) => {
                 if (!cancelled) setPlaylists(Array.isArray(data) ? data : []);
             })
-            .catch((error) => console.error("Failed to load playlists:", error));
+            .catch((error) => console.error("Failed to load playlists:", error))
+            .finally(() => {
+                if (!cancelled) setIsLoading(false);
+            });
         return () => {
             cancelled = true;
         };
     }, [isOpen]);
 
     const handleCreatePlaylist = async () => {
+        // Enter reaches here too, so it needs the same guard as the button.
+        if (!newPlaylistName.trim() || isCreating || isSaving) return;
         try {
             setIsCreating(true);
             setError(null);

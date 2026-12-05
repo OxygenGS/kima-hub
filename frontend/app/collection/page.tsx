@@ -16,6 +16,7 @@ import {
 } from "@/hooks/useQueries";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { notify } from "@/lib/notify";
 import { useLibraryActions } from "@/features/library/hooks/useLibraryActions";
 import { CollectionMasthead } from "@/features/library/components/CollectionMasthead";
 import { useLibraryVibe } from "@/features/library/useLibraryVibe";
@@ -186,21 +187,11 @@ export default function LibraryPage() {
         [total, itemsPerPage, currentPage],
     );
 
+    // A deleted artist, album or track changes every tab (an artist's albums
+    // and tracks go with it), so the whole library cache is refreshed.
     const reloadData = useCallback(async () => {
-        if (activeTab === "artists") {
-            await queryClient.invalidateQueries({
-                queryKey: ["library", "artists"],
-            });
-        } else if (activeTab === "albums") {
-            await queryClient.invalidateQueries({
-                queryKey: ["library", "albums"],
-            });
-        } else {
-            await queryClient.invalidateQueries({
-                queryKey: ["library", "tracks"],
-            });
-        }
-    }, [activeTab, queryClient]);
+        await queryClient.invalidateQueries({ queryKey: ["library"] });
+    }, [queryClient]);
 
     const {
         playArtist,
@@ -353,19 +344,18 @@ export default function LibraryPage() {
                     break;
             }
 
-            // Reload data and close dialog - the item disappearing is feedback enough
+            // The item disappearing is feedback enough.
             await reloadData();
-            setDeleteConfirm({
-                isOpen: false,
-                type: "track",
-                id: "",
-                title: "",
-            });
         } catch (error) {
             console.error(`Failed to delete ${deleteConfirm.type}:`, error);
-            // Keep dialog open on error so user can retry
+            // The confirm dialog has already closed, so the failure must be reported here.
+            notify.error(t(
+                deleteConfirm.type === "artist" ? "Failed to delete artist"
+                : deleteConfirm.type === "album" ? "Failed to delete album"
+                : "Failed to delete track",
+            ), { message: error instanceof Error ? error.message : undefined });
         }
-    }, [deleteConfirm, reloadData]);
+    }, [deleteConfirm, reloadData, t]);
 
     // Memoize delete handlers to prevent grid re-renders
     const handleDeleteArtist = useCallback((id: string, name: string) => {
@@ -400,7 +390,7 @@ export default function LibraryPage() {
             <CollectionMasthead
                 title={translate(locale, "Collection")}
                 heardLine={shelf.heard}
-                fallbackLine={`${totalItems.toLocaleString()} ${activeTab === "artists" ? "artists" : activeTab === "albums" ? "albums" : "tracks"}`}
+                fallbackLine={`${totalItems.toLocaleString(locale)} ${t(activeTab === "artists" ? "artists" : activeTab === "albums" ? "albums" : "tracks")}`}
                 shares={vibe.shares}
             />
 
@@ -524,8 +514,8 @@ export default function LibraryPage() {
                             "This will permanently delete all tracks and files from your system."
                         :   "This will permanently delete all albums, tracks, and files from your system.",
                     )}`}
-                    confirmText="Delete"
-                    cancelText="Cancel"
+                    confirmText={t("Delete")}
+                    cancelText={t("Cancel")}
                     variant="danger"
                 />
             </div>

@@ -10,7 +10,8 @@ import { cn } from "@/lib/cn";
 import { formatTime, plural } from "@/lib/format";
 import { shuffleArray } from "@/lib/shuffle";
 import { notify } from "@/lib/notify";
-import { useMixQuery } from "@/hooks/useQueries";
+import { queryKeys, useMixQuery } from "@/hooks/useQueries";
+import { useQueryClient } from "@tanstack/react-query";
 import { useDoubleTapList } from "@/hooks/useDoubleTap";
 import { CachedImage } from "@/components/ui/CachedImage";
 import { PageMessage } from "@/components/ui/PageMessage";
@@ -46,6 +47,7 @@ export default function MixPage() {
 
     const { data: mix, isLoading, error, refetch } = useMixQuery(mixId);
     const [isSaving, setIsSaving] = useState(false);
+    const queryClient = useQueryClient();
 
     const totalDuration = useMemo(() => {
         if (!mix?.tracks) return 0;
@@ -120,31 +122,30 @@ export default function MixPage() {
     const handleAddToQueue = (track: MixTrack) => addToQueue(formatTracksForPlayback([track])[0]);
 
     const handleSaveAsPlaylist = async () => {
-        if (!mix) return;
+        if (!mix || isSaving) return;
 
         setIsSaving(true);
         try {
             const result = await api.saveMixAsPlaylist(mixId);
+            // The sidebar and playlist lists read this cache; nothing else refreshes it.
+            void queryClient.invalidateQueries({ queryKey: queryKeys.playlists() });
             window.dispatchEvent(new Event("playlist-created"));
-            setTimeout(() => {
-                router.push(`/playlist/${result.id}`);
-            }, 1000);
+            // Stays "saving" until the page changes, so a second click cannot save again.
+            router.push(`/playlist/${result.id}`);
         } catch (error: unknown) {
             console.error("Failed to save mix as playlist:", error);
             const err = error as { status?: number; data?: { playlistId?: string } };
             if (err?.status === 409) {
                 notify.info(t("You've already saved this mix as a playlist."));
                 if (err?.data?.playlistId) {
-                    setTimeout(() => {
-                        router.push(`/playlist/${err.data!.playlistId}`);
-                    }, 1000);
+                    router.push(`/playlist/${err.data.playlistId}`);
+                    return;
                 }
             } else {
                 notify.error(t("Failed to save mix as playlist"), {
                     message: error instanceof Error ? error.message : undefined,
                 });
             }
-        } finally {
             setIsSaving(false);
         }
     };
