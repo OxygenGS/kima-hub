@@ -101,6 +101,36 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.41.0
+    {
+        "version": "1.41.0",
+        "title": "Kima Hub 1.41.0 \u2014 Play on your speakers",
+        "summary": "Kima now plays on Chromecast speakers and TVs from the server, the way Spotify Connect works, and Subsonic apps such as Symfonium see every song in your playlists again.",
+        "date": "2026-12-05",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1410.speakers",
+                "title": "Play on your speakers",
+                "summary": "Choose a speaker or TV in the cast menu; the Kima server plays on it and your phone is the remote.",
+                "body": "Open the cast menu next to the player and choose a speaker under Speakers and TVs. Your queue carries on there from the current song. The Kima server plays on the speaker itself, so music keeps going when your phone sleeps or leaves, and it works from any browser, iPhones included. Previous, play/pause, next, seeking and volume go straight to the speaker, and a Playing on bar shows on every page. If Kima does not find your speaker, an admin adds it by its IP address in the same menu; the Google Home app shows the address under the speaker's settings. This replaces casting from Chrome.",
+                "links": [
+                    {
+                        "label": "Open your library",
+                        "href": "/collection"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1410.symfonium",
+                "title": "Every song in Symfonium playlists",
+                "summary": "Apps such as Symfonium see the complete playlists again.",
+                "body": "A full library sync from apps such as Symfonium could hit Kima's per-minute request limit, and the refused requests left songs out of the app's library and so out of its playlists. The limit is now as generous as the web app's and covers no longer count toward it. Run a full sync in the app once after updating.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.40.0
     {
         "version": "1.40.0",
