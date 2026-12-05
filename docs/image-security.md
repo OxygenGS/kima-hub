@@ -2,7 +2,29 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.41.2 — current published release (5 December 2026)
+## v1.42.0 — current published release (5 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47579741707) passed on source commit `623d600315a5290fc12d45a340f11a0b7146a800`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47580906278) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47580929818) succeeded. Both architectures are native builds.
+
+| Native v1.42.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 90 | 3 | 0 |
+| linux/arm64 | 90 | 3 | 0 |
+
+The Dockerfile is unchanged from v1.41.2. The fresh build picked up Debian 13.8 packages, after which most earlier findings, including the nine FFmpeg `CVE-2026-135736` entries, are no longer reported (v1.41.2: 495 HIGH / 12 CRITICAL). The three remaining CRITICAL findings have no fix yet: `CVE-2026-6653` in libxml2 and `CVE-2026-115490` and `CVE-2026-116375` in `libmbedcrypto16`.
+
+Security-relevant application changes in this release:
+
+- **Kima Connect removed.** The `/api/connect` routes, device registry and handoff events are gone, which removes their attack surface. Speaker casting is unchanged.
+- **Permission checks.** Download retry checks the user's download or request permission; the Spotify import session log is admin-only and capped; podcast stream and refresh require a subscription; recovery codes are single-use under concurrency; first-user registration is serialised so two people cannot both become admin; paging values are clamped; a live-event stream closed early releases its connection slot.
+- **Casting.** A `lan:` speaker id is only accepted for an address a network scan found in the last six hours, instead of any private IPv4 address.
+- **Subsonic.** `getCoverArt` resolves native covers through the path-checked image resolver, closing a symlink escape; artist image URLs are only sent as http(s).
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47579741707) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.42.0)
+
+## Historical: v1.41.2 — published 5 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47560887507) passed on source commit `0493b7ab2925a2c519532d973a4c39dbd9df9608`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47562054208) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47562080189) succeeded. Both architectures are native builds.
 
