@@ -39,3 +39,31 @@ describe("distributedLock.keepAlive", () => {
         expect(await redisClient.get(`lock:${KEY}`)).toBeNull();
     });
 });
+
+describe("distributedLock.withLock", () => {
+    const LOCK = "test:withlock-token";
+
+    it("a holder whose lock expired does not release the lock a later holder in this process took", async () => {
+        await redisClient.del(`lock:${LOCK}`);
+        await distributedLock.withLock(LOCK, 100, async () => {
+            await wait(200); // the first lock expires mid-callback
+            // Another caller in this same process takes the now-free lock.
+            expect(await distributedLock.acquire(LOCK, 5000)).toBe(true);
+        });
+        // The first holder's release ran after that: the later lock must survive it.
+        expect(await redisClient.get(`lock:${LOCK}`)).not.toBeNull();
+        expect(await distributedLock.release(LOCK)).toBe(true);
+        expect(await redisClient.get(`lock:${LOCK}`)).toBeNull();
+    });
+
+    it("two acquisitions in one process hold different tokens", async () => {
+        await redisClient.del(`lock:${LOCK}`);
+        const seen: string[] = [];
+        for (let i = 0; i < 2; i += 1) {
+            await distributedLock.withLock(LOCK, 5000, async () => {
+                seen.push((await redisClient.get(`lock:${LOCK}`))!);
+            });
+        }
+        expect(seen[0]).not.toEqual(seen[1]);
+    });
+});

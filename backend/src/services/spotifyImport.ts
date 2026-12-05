@@ -2411,6 +2411,8 @@ class SpotifyImportService {
     let totalTracksAdded = 0;
     const playlistsWithAdditions = new Set<string>();
     const matchedPendingTrackIds: string[] = [];
+    // The subset whose match was newly added (the rest were already in the playlist).
+    const addedPendingTrackIds: string[] = [];
 
     // Group by playlist for efficient processing
     const tracksByPlaylist = new Map<string, typeof allPendingTracks>();
@@ -2499,12 +2501,17 @@ class SpotifyImportService {
 
           existingTrackIds.add(localTrack.id);
           matchedPendingTrackIds.push(pendingTrack.id);
+          addedPendingTrackIds.push(pendingTrack.id);
           totalTracksAdded++;
           playlistsWithAdditions.add(playlistId);
 
           logger.debug(
             `   ✓ Matched: "${pendingTrack.spotifyTitle}" by ${pendingTrack.spotifyArtist}`,
           );
+        } else if (localTrack) {
+          // Its song is already in the playlist (added by hand, or by an earlier
+          // match): the pending row is settled, not left waiting forever.
+          matchedPendingTrackIds.push(pendingTrack.id);
         }
       }
     }
@@ -2525,7 +2532,7 @@ class SpotifyImportService {
         });
 
         if (playlist) {
-          const tracksAddedToPlaylist = matchedPendingTrackIds.filter((id) =>
+          const tracksAddedToPlaylist = addedPendingTrackIds.filter((id) =>
             allPendingTracks.find(
               (pt) => pt.id === id && pt.playlistId === playlistId,
             ),

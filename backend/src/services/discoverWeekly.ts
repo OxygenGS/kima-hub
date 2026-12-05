@@ -314,15 +314,17 @@ class DiscoverWeeklyService {
                             1
                         );
 
-                        const newStatus = result.source === "soulseek" ? "completed" : "processing";
-                        await prisma.downloadJob.update({
-                            where: { id: job.id },
-                            data: {
-                                status: newStatus,
-                                lidarrRef: result.correlationId || null,
-                                completedAt: newStatus === "completed" ? new Date() : null,
-                            },
-                        });
+                        // A Soulseek download is finished when acquireAlbum returns. A Lidarr job's
+                        // state belongs to simpleDownloadManager: startDownload already set it to
+                        // processing, completed it (album already owned) or held it for Lidarr, and
+                        // lidarrRef is Lidarr's download id, filled in by the grab webhook. Writing
+                        // here would undo a hold or a completion and hide the job from the grab.
+                        if (result.source === "soulseek") {
+                            await prisma.downloadJob.updateMany({
+                                where: { id: job.id, status: { in: ["pending", "processing"] } },
+                                data: { status: "completed", completedAt: new Date() },
+                            });
+                        }
                     } else {
                         downloadsFailed++;
                         discoveryLogger.error(
@@ -469,7 +471,16 @@ class DiscoverWeeklyService {
         let forcedCount = 0;
 
         for (const batch of stuckBatches) {
-            const batchAge = Date.now() - batch.createdAt.getTime();
+            const now = Date.now();
+            const batchAge = now - batch.createdAt.getTime();
+            // A batch enters scanning when its last job settles, so the scan
+            // clock starts at the latest job completion, not at creation:
+            // downloads alone may legitimately take longer than the scan budget.
+            const scanningSince = Math.max(
+                batch.createdAt.getTime(),
+                ...batch.jobs.map((j) => j.completedAt?.getTime() ?? 0)
+            );
+            const scanningAge = now - scanningSince;
             const completedJobs = batch.jobs.filter(
                 (j) => j.status === "completed"
             );
@@ -477,7 +488,9 @@ class DiscoverWeeklyService {
                 (j) => j.status === "pending" || j.status === "processing"
             );
 
-            if (batchAge > ABSOLUTE_MAX_TIMEOUT) {
+            // Scanning batches have their own (shorter) budget below, counted from
+            // when scanning began; the absolute cap is for downloading batches.
+            if (batch.status !== "scanning" && batchAge > ABSOLUTE_MAX_TIMEOUT) {
                 logger.debug(
                     `\n[BATCH FORCE FAIL] Batch ${batch.id} is ${Math.round(
                         batchAge / 3600000
@@ -507,9 +520,9 @@ class DiscoverWeeklyService {
             }
 
             if (batch.status === "scanning") {
-                if (batchAge > SCANNING_FAIL_TIMEOUT) {
+                if (scanningAge > SCANNING_FAIL_TIMEOUT) {
                     logger.debug(
-                        `\n[BATCH SCAN FAIL] Batch ${batch.id} stuck in scanning for ${Math.round(batchAge / 60000)}min - force failing`
+                        `\n[BATCH SCAN FAIL] Batch ${batch.id} stuck in scanning for ${Math.round(scanningAge / 60000)}min - force failing`
                     );
 
                     await updateBatchStatus(batch.id, {
@@ -519,9 +532,9 @@ class DiscoverWeeklyService {
                     });
 
                     forcedCount++;
-                } else if (batchAge > SCANNING_RETRY_TIMEOUT) {
+                } else if (scanningAge > SCANNING_RETRY_TIMEOUT) {
                     logger.debug(
-                        `\n[BATCH SCAN RETRY] Batch ${batch.id} stuck in scanning for ${Math.round(batchAge / 60000)}min - re-queuing scan`
+                        `\n[BATCH SCAN RETRY] Batch ${batch.id} stuck in scanning for ${Math.round(scanningAge / 60000)}min - re-queuing scan`
                     );
 
                     if (batch.errorMessage === "scan-retry-queued") {

@@ -16,7 +16,7 @@ import {
 } from "../utils/artistNormalization";
 import { isMbid, parseCredit, resolveArtist, type ParsedCredit } from "./artistIdentity";
 import { normalizeIsrc } from "./recordingMatch";
-import { resolveAlbum } from "./albumIdentity";
+import { isGenericAlbumTitle, resolveAlbum } from "./albumIdentity";
 import { backfillAllArtistCounts } from "./artistCountsService";
 import { findLocalArtistImage } from "./imageStorage";
 import { LIBRARY_LOCATION } from "./libraryFilters";
@@ -93,6 +93,14 @@ async function reopenStagesForReturnedTracks(
         logger.debug(
             `[Scanner] Re-opened ${reopened} stage record(s): files returned`
         );
+    }
+}
+
+/** The audio file's tags or stream could not be parsed: the file itself is bad. */
+class UnreadableAudioError extends Error {
+    constructor(cause: unknown) {
+        super(cause instanceof Error ? cause.message : String(cause));
+        this.name = "UnreadableAudioError";
     }
 }
 
@@ -249,15 +257,22 @@ export class MusicScannerService {
                     progress.errors.push(error);
                     logger.error(`Error processing ${audioFile}:`, err);
 
+                    // Only a file whose audio cannot be read is corrupt. A database
+                    // error or a file that vanished mid-scan says nothing about the
+                    // file, and must not hide the song until the next scan.
                     const relativePath = path.relative(musicPath, audioFile);
                     const existingTrack = tracksByPath.get(relativePath);
-                    if (existingTrack) {
-                        await prisma.track.update({
-                            where: { id: existingTrack.id },
-                            data: { corrupt: true },
-                        });
-                        result.tracksCorrupt++;
-                        logger.debug(`Marked track as corrupt: ${relativePath}`);
+                    if (existingTrack && err instanceof UnreadableAudioError) {
+                        try {
+                            await prisma.track.update({
+                                where: { id: existingTrack.id },
+                                data: { corrupt: true },
+                            });
+                            result.tracksCorrupt++;
+                            logger.debug(`Marked track as corrupt: ${relativePath}`);
+                        } catch (markError) {
+                            logger.error(`Could not mark ${relativePath} corrupt:`, markError);
+                        }
                     }
                 } finally {
                     filesScanned++;
@@ -442,7 +457,10 @@ export class MusicScannerService {
             .replace(/[""„]/g, '"') // Normalize quotes
             .replace(/[–—−]/g, "-") // Normalize dashes
             .replace(/\s+/g, " ") // Collapse whitespace
-            .replace(/[^\w\s'"-]/g, ""); // Remove other special chars
+            // Keep letters and digits of every script: an ASCII-only class would
+            // fold a Japanese or Cyrillic title to "", which then "matches" any other.
+            .replace(/[^\p{L}\p{N}\s'"-]/gu, "")
+            .trim();
     }
 
     /**
@@ -499,6 +517,8 @@ export class MusicScannerService {
                 );
 
                 if (
+                    jobArtist !== "" &&
+                    jobAlbum !== "" &&
                     (jobArtist === normalizedArtist ||
                         jobArtist === normalizedPrimaryArtist) &&
                     jobAlbum === normalizedAlbum
@@ -517,6 +537,9 @@ export class MusicScannerService {
                 const jobAlbum = this.normalizeForMatching(
                     metadata?.albumTitle || ""
                 );
+                // "" is a substring of everything: a job (or file) with no usable
+                // name must not match every album scanned.
+                if (!jobArtist || !jobAlbum || !normalizedArtist || !normalizedAlbum) continue;
 
                 // Try matching both full artist name and extracted primary artist
                 const artistMatch =
@@ -541,7 +564,9 @@ export class MusicScannerService {
             }
 
             // Pass 3: Album-only match (handles featured artists on discovery albums)
-            // If the album title matches exactly, this track is likely a featured artist on a discovery album
+            // If the album title matches exactly, this track is likely a featured artist on a discovery album.
+            // Not for generic titles ("Greatest Hits", "Live"): those are shared by unrelated albums.
+            const genericTitle = isGenericAlbumTitle(albumTitle);
             for (const job of discoveryJobs) {
                 const metadata = job.metadata as any;
                 const jobAlbum = this.normalizeForMatching(
@@ -550,7 +575,8 @@ export class MusicScannerService {
 
                 if (
                     jobAlbum === normalizedAlbum &&
-                    normalizedAlbum.length > 3
+                    normalizedAlbum.length > 3 &&
+                    !genericTitle
                 ) {
                     logger.debug(
                         `[Scanner] ALBUM-ONLY MATCH (featured artist): job ${job.id}`
@@ -568,6 +594,10 @@ export class MusicScannerService {
                     where: {
                         albumTitle: { equals: albumTitle, mode: "insensitive" },
                         status: { in: ["ACTIVE", "LIKED"] },
+                        // A generic title says nothing on its own; the artist must agree too.
+                        ...(genericTitle
+                            ? { artistName: { equals: artistName, mode: "insensitive" as const } }
+                            : {}),
                     },
                 }
             );
@@ -586,7 +616,9 @@ export class MusicScannerService {
                 await prisma.discoveryAlbum.findFirst({
                     where: {
                         artistName: { equals: artistName, mode: "insensitive" },
-                        status: { in: ["ACTIVE", "LIKED", "DELETED"] }, // Include DELETED to catch cleanup scenarios
+                        // Only discoveries still in play. A DELETED one is history: an album
+                        // of that artist the user adds later is theirs, not a discovery.
+                        status: { in: ["ACTIVE", "LIKED"] },
                     },
                 });
 
@@ -795,8 +827,13 @@ export class MusicScannerService {
         relativePath: string,
         musicPath: string
     ): Promise<void> {
-        // Extract metadata
-        const metadata = await parseFile(absolutePath);
+        // Extract metadata. Only this failure means the file itself is bad.
+        let metadata: Awaited<ReturnType<typeof parseFile>>;
+        try {
+            metadata = await parseFile(absolutePath);
+        } catch (error) {
+            throw new UnreadableAudioError(error);
+        }
         const stats = await fs.promises.stat(absolutePath);
 
         // Parse basic info
@@ -988,10 +1025,16 @@ export class MusicScannerService {
         }
 
         // Only track ownership for library albums; discovery albums are
-        // provisional and must not appear as owned. Keyed on the album's OWN
-        // rgMbid rather than a locally recomputed one, so a row that resolveAlbum
-        // matched by identity is credited correctly.
-        if (!isDiscoveryAlbum) {
+        // provisional and must not appear as owned. Decided by the resolved row's
+        // own location: the create-time DISCOVER/LIBRARY decision runs only for
+        // the first file of an album, and every later file of a DISCOVER album is
+        // a lookup hit. Keyed on the album's OWN rgMbid rather than a locally
+        // recomputed one, so a row that resolveAlbum matched by identity is
+        // credited correctly.
+        const isLibraryAlbum =
+            album.location === LIBRARY_LOCATION ||
+            (isManualSoulseekImport && album.location === "DISCOVER");
+        if (isLibraryAlbum) {
             await prisma.ownedAlbum.upsert({
                 where: {
                     artistId_rgMbid: {

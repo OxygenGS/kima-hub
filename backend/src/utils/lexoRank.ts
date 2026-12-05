@@ -68,16 +68,18 @@ export function rankAfter(last: string | null | undefined): string {
     if (d < BASE - 1) {
         return last.slice(0, -1) + ALPHABET[d + 1];
     }
-    // Final digit is already the largest. Extend with the SMALLEST digit rather
-    // than the midpoint: a longer string sharing this prefix already sorts after
-    // `last`, so starting low leaves the whole next character available for the
-    // following 61 appends instead of throwing away the lower half.
+    // Final digit is already the largest. Extend with the smallest digit but one
+    // rather than the midpoint: a longer string sharing this prefix already sorts
+    // after `last`, so starting low leaves nearly the whole next character for the
+    // following 60 appends. Never "0": no key sorts strictly between `last` and
+    // `last + "0"`, so a move into that gap would have nowhere to go, while
+    // between `last` and `last + "1"` there is `last + "0V"`.
     if (last.length >= MAX_DEPTH) {
         throw new Error(
             "lexoRank: exceeded max depth; the list needs rebalancing"
         );
     }
-    return last + ALPHABET[0];
+    return last + ALPHABET[1];
 }
 
 

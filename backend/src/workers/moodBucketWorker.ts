@@ -12,6 +12,8 @@ const WORKER_INTERVAL_MS = 30 * 1000; // Run every 30 seconds
 
 let isRunning = false;
 let workerInterval: NodeJS.Timeout | null = null;
+// Set by stop: a sync that was running when stop came must not re-arm the loop.
+let stopped = false;
 let lastBuiltSignature: string | null = null;
 
 /**
@@ -19,13 +21,16 @@ let lastBuiltSignature: string | null = null;
  */
 export async function startMoodBucketWorker() {
     logger.debug(`[MoodBucket] Starting worker, interval ${WORKER_INTERVAL_MS / 1000}s`);
+    stopped = false;
 
     // Run immediately
     await syncMoodBuckets();
 
     // Then run at interval with self-rescheduling setTimeout
     function scheduleNext() {
+        if (stopped) return;
         workerInterval = setTimeout(async () => {
+            workerInterval = null;
             await syncMoodBuckets();
             scheduleNext();
         }, WORKER_INTERVAL_MS);
@@ -37,6 +42,7 @@ export async function startMoodBucketWorker() {
  * Stop the mood bucket worker
  */
 export function stopMoodBucketWorker() {
+    stopped = true;
     if (workerInterval) {
         clearTimeout(workerInterval);
         workerInterval = null;

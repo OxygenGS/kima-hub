@@ -179,6 +179,14 @@ export function nativeFileExists(nativePath: string | null | undefined): boolean
     return nativePath ? getLocalImagePath(nativePath) !== null : false;
 }
 
+/** Names only an artist folder uses for its picture. */
+const ARTIST_ONLY_IMAGE_NAMES = ["artist.jpg", "artist.png", "artist.webp"] as const;
+/** Every name an artist folder's picture may have; `folder.*` is also the album-cover convention. */
+const ARTIST_IMAGE_NAMES = [
+    ...ARTIST_ONLY_IMAGE_NAMES,
+    "folder.jpg", "folder.png", "folder.webp",
+] as const;
+
 /**
  * Check for a local artist image file in the artist's music directory.
  * Copies to the image cache if found and returns a native path.
@@ -186,7 +194,8 @@ export function nativeFileExists(nativePath: string | null | undefined): boolean
 async function checkLocalArtistImage(
     musicPath: string,
     artistDirName: string,
-    artistId: string
+    artistId: string,
+    candidates: readonly string[] = ARTIST_IMAGE_NAMES
 ): Promise<string | null> {
     const artistDir = path.join(musicPath, artistDirName);
 
@@ -196,11 +205,6 @@ async function checkLocalArtistImage(
     if (!resolvedArtistDir.startsWith(resolvedMusicPath + path.sep)) {
         return null;
     }
-
-    const candidates = [
-        "artist.jpg", "artist.png", "artist.webp",
-        "folder.jpg", "folder.png", "folder.webp",
-    ];
 
     for (const filename of candidates) {
         const filePath = path.join(artistDir, filename);
@@ -234,7 +238,16 @@ export async function findLocalArtistImage(
 ): Promise<string | null> {
     const parts = relativeTrackPath.split(path.sep);
     for (let i = parts.length - 2; i >= 0; i--) {
-        const found = await checkLocalArtistImage(musicPath, parts.slice(0, i + 1).join(path.sep), artistId);
+        // Below the top level, the track's own folder is its album's folder, whose
+        // folder.jpg is the album cover (Artist/Album/folder.jpg). Only an
+        // artist.* there names the artist; a top-level folder is the artist's own.
+        const ownAlbumFolder = i === parts.length - 2 && parts.length > 2;
+        const found = await checkLocalArtistImage(
+            musicPath,
+            parts.slice(0, i + 1).join(path.sep),
+            artistId,
+            ownAlbumFolder ? ARTIST_ONLY_IMAGE_NAMES : ARTIST_IMAGE_NAMES
+        );
         if (found) return found;
     }
     return null;

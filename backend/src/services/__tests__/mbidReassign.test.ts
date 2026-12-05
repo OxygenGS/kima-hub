@@ -111,9 +111,10 @@ describe("reassignAlbumRgMbid", () => {
             id: ALBUM_ID,
             rgMbid: OLD_RGMUBID,
             artistId: ARTIST_ID,
+            location: "LIBRARY",
         });
         mockAlbumUpdate.mockResolvedValue({ id: ALBUM_ID, rgMbid: NEW_RGMUBID });
-        mockOwnedAlbumDelete.mockResolvedValue({});
+        mockOwnedAlbumDelete.mockResolvedValue({ artistId: ARTIST_ID, rgMbid: OLD_RGMUBID, source: "enrichment" });
         mockOwnedAlbumUpsert.mockResolvedValue({});
         mockTransaction.mockImplementation(async (cb: any) => cb(prisma));
     });
@@ -173,6 +174,35 @@ describe("reassignAlbumRgMbid", () => {
             },
             update: {},
         });
+    });
+
+    it("keeps the moved row's source (a native_scan keep stays native_scan)", async () => {
+        mockOwnedAlbumDelete.mockResolvedValue({ artistId: ARTIST_ID, rgMbid: OLD_RGMUBID, source: "native_scan" });
+
+        await reassignAlbumRgMbid(ALBUM_ID, NEW_RGMUBID);
+
+        expect(mockOwnedAlbumUpsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                create: { artistId: ARTIST_ID, rgMbid: NEW_RGMUBID, source: "native_scan" },
+            })
+        );
+    });
+
+    it("does not make a DISCOVER album owned when it had no OwnedAlbum", async () => {
+        mockAlbumFindUnique.mockResolvedValue({
+            id: ALBUM_ID,
+            rgMbid: OLD_RGMUBID,
+            artistId: ARTIST_ID,
+            location: "DISCOVER",
+        });
+        const p2025Error = new Error("Record to delete doesn't exist") as any;
+        p2025Error.code = "P2025";
+        mockOwnedAlbumDelete.mockRejectedValue(p2025Error);
+
+        await reassignAlbumRgMbid(ALBUM_ID, NEW_RGMUBID);
+
+        expect(mockAlbumUpdate).toHaveBeenCalled();
+        expect(mockOwnedAlbumUpsert).not.toHaveBeenCalled();
     });
 
     it("should skip delete if old OwnedAlbum row doesn't exist (P2025)", async () => {
@@ -236,9 +266,10 @@ describe("reassignAlbumRgMbid: DiscoveryAlbum migration", () => {
             id: ALBUM_ID,
             rgMbid: OLD_RGMUBID,
             artistId: ARTIST_ID,
+            location: "LIBRARY",
         });
         mockAlbumUpdate.mockResolvedValue({ id: ALBUM_ID, rgMbid: NEW_RGMUBID });
-        mockOwnedAlbumDelete.mockResolvedValue({});
+        mockOwnedAlbumDelete.mockResolvedValue({ artistId: ARTIST_ID, rgMbid: OLD_RGMUBID, source: "enrichment" });
         mockOwnedAlbumUpsert.mockResolvedValue({});
         mockTransaction.mockImplementation(async (cb: any) => cb(prisma));
         (prisma.discoveryAlbum.updateMany as jest.Mock).mockResolvedValue({ count: 0 });

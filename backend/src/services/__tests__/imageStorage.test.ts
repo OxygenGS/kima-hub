@@ -10,7 +10,7 @@ jest.mock("../../config", () => ({
     USER_AGENT: "Kima/test",
 }));
 
-import { nativeFileExists, getCanonicalCoverFilePath, getLocalImagePath, getLocalImagePathAsync } from "../imageStorage";
+import { nativeFileExists, getCanonicalCoverFilePath, getLocalImagePath, getLocalImagePathAsync, findLocalArtistImage } from "../imageStorage";
 
 describe("nativeFileExists", () => {
     const cacheRoot = `/tmp/kima-test-cache-${process.pid}`;
@@ -98,4 +98,46 @@ describe("nativeFileExists", () => {
         await expect(getLocalImagePathAsync("https://example.invalid/image")).resolves.toBeNull();
     });
 
+});
+
+describe("findLocalArtistImage", () => {
+    const cacheRoot = `/tmp/kima-test-cache-${process.pid}`;
+    const music = path.join(cacheRoot, "music-artist-image");
+    const picture = (file: string, fill: number) => {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, Buffer.alloc(2000, fill));
+    };
+
+    beforeEach(() => fs.rmSync(music, { recursive: true, force: true }));
+    afterAll(() => fs.rmSync(cacheRoot, { recursive: true, force: true }));
+
+    it("does not take an album folder's folder.jpg (its cover) for the artist", async () => {
+        picture(path.join(music, "Artist", "Album", "folder.jpg"), 1);
+        await expect(
+            findLocalArtistImage(music, path.join("Artist", "Album", "01.flac"), "artist-a")
+        ).resolves.toBeNull();
+    });
+
+    it("takes folder.jpg from the artist folder above the album", async () => {
+        picture(path.join(music, "Artist", "Album", "folder.jpg"), 1);
+        picture(path.join(music, "Artist", "folder.jpg"), 2);
+        const found = await findLocalArtistImage(music, path.join("Artist", "Album", "01.flac"), "artist-b");
+        expect(found).toBe("native:artists/artist-b.jpg");
+        const stored = fs.readFileSync(path.join(cacheRoot, "covers", "artists", "artist-b.jpg"));
+        expect(stored[0]).toBe(2);
+    });
+
+    it("still takes an artist.jpg kept beside the tracks", async () => {
+        picture(path.join(music, "Artist", "Album", "artist.jpg"), 3);
+        await expect(
+            findLocalArtistImage(music, path.join("Artist", "Album", "01.flac"), "artist-c")
+        ).resolves.toBe("native:artists/artist-c.jpg");
+    });
+
+    it("takes folder.jpg beside tracks filed directly under a top-level artist folder", async () => {
+        picture(path.join(music, "Artist", "folder.jpg"), 4);
+        await expect(
+            findLocalArtistImage(music, path.join("Artist", "01.flac"), "artist-d")
+        ).resolves.toBe("native:artists/artist-d.jpg");
+    });
 });

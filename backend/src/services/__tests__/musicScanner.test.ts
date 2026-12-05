@@ -83,6 +83,10 @@ class TestableMusicScanner extends MusicScannerService {
     public normalize(str: string): string {
         return (this as any).normalizeForMatching(str);
     }
+
+    public checkDiscovery(artist: string, album: string): Promise<boolean> {
+        return (this as any).isDiscoveryDownload(artist, album);
+    }
 }
 
 const scanner = new TestableMusicScanner();
@@ -158,6 +162,66 @@ describe('MusicScannerService.normalizeForMatching', () => {
     it('removes characters outside word/space/quote/dash set', () => {
         expect(scanner.normalize('Tool!')).toBe('tool');
         expect(scanner.normalize('Artist (feat. Someone)')).toBe('artist feat someone');
+    });
+});
+
+describe('MusicScannerService.normalizeForMatching (non-Latin scripts)', () => {
+    it('keeps letters of every script instead of folding them to ""', () => {
+        expect(scanner.normalize('椎名林檎')).toBe('椎名林檎');
+        expect(scanner.normalize('Кино')).toBe('кино');
+        expect(scanner.normalize('椎名林檎')).not.toBe(scanner.normalize('宇多田ヒカル'));
+    });
+});
+
+// ---------------------------------------------------------------------------
+// isDiscoveryDownload: a library album must not be taken for a discovery
+// ---------------------------------------------------------------------------
+
+describe('MusicScannerService.isDiscoveryDownload', () => {
+    const { prisma } = jest.requireMock('../../utils/db');
+
+    beforeEach(() => {
+        prisma.downloadJob.findMany.mockReset().mockResolvedValue([]);
+        prisma.discoveryAlbum.findFirst.mockReset().mockResolvedValue(null);
+        prisma.album.findFirst.mockReset().mockResolvedValue(null);
+    });
+
+    it('a job with no artist/album metadata does not match every album', async () => {
+        prisma.downloadJob.findMany.mockResolvedValue([{ id: 'j1', metadata: {} }]);
+        await expect(scanner.checkDiscovery('Queen', 'A Night at the Opera')).resolves.toBe(false);
+    });
+
+    it('two different non-Latin albums do not match each other', async () => {
+        prisma.downloadJob.findMany.mockResolvedValue([
+            { id: 'j1', metadata: { artistName: '宇多田ヒカル', albumTitle: '初恋' } },
+        ]);
+        await expect(scanner.checkDiscovery('椎名林檎', '無罪モラトリアム')).resolves.toBe(false);
+    });
+
+    it('a generic title alone (album-only pass) is not a discovery match', async () => {
+        prisma.downloadJob.findMany.mockResolvedValue([
+            { id: 'j1', metadata: { artistName: 'ABBA', albumTitle: 'Greatest Hits' } },
+        ]);
+        await expect(scanner.checkDiscovery('Queen', 'Greatest Hits')).resolves.toBe(false);
+    });
+
+    it('a distinctive title shared with a discovery job still matches (featured artist)', async () => {
+        prisma.downloadJob.findMany.mockResolvedValue([
+            { id: 'j1', metadata: { artistName: 'Daft Punk', albumTitle: 'Random Access Memories' } },
+        ]);
+        await expect(scanner.checkDiscovery('Pharrell Williams', 'Random Access Memories')).resolves.toBe(true);
+    });
+
+    it('the DiscoveryAlbum title lookup needs the artist for a generic title', async () => {
+        await scanner.checkDiscovery('Queen', 'Greatest Hits');
+        const titleWhere = prisma.discoveryAlbum.findFirst.mock.calls[0][0].where;
+        expect(titleWhere.artistName).toEqual({ equals: 'Queen', mode: 'insensitive' });
+    });
+
+    it('a DELETED discovery of the artist does not claim a newly added album', async () => {
+        await scanner.checkDiscovery('Broods', 'Evergreen');
+        const artistWhere = prisma.discoveryAlbum.findFirst.mock.calls[1][0].where;
+        expect(artistWhere.status.in).not.toContain('DELETED');
     });
 });
 
