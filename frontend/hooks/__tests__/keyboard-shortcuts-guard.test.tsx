@@ -61,6 +61,16 @@ describe("global keyboard shortcuts coexist with UI controls", () => {
         expect(audio.seek).toHaveBeenLastCalledWith(40);
     });
 
+    it("does not clamp a forward seek to the metadata duration (seek clamps to the engine's)", async () => {
+        audio.currentTime = 115;
+        try {
+            await press(document.body, "ArrowRight");
+            expect(audio.seek).toHaveBeenLastCalledWith(125);
+        } finally {
+            audio.currentTime = 30;
+        }
+    });
+
     it("never hijacks buttons, sliders, links or text and form inputs", async () => {
         const button = document.createElement("button");
         const slider = document.createElement("div");

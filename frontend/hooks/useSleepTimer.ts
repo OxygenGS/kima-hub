@@ -7,7 +7,10 @@ import { useAudioControls } from "@/lib/audio-controls-context";
 let endTime: number | null = null;
 let remaining: number | null = null;
 let tickInterval: ReturnType<typeof setInterval> | null = null;
-let expireCallback: (() => void) | null = null;
+// Pause callbacks registered by useSleepTimerExpiry. It is mounted with the
+// app's media controls, not with a player surface: the mini player has no
+// timer button, and expiry must still pause after the full player closes.
+const expireCallbacks = new Set<() => void>();
 
 const listeners = new Set<() => void>();
 function notify() { listeners.forEach((fn) => fn()); }
@@ -27,7 +30,7 @@ function tick() {
         endTime = null;
         remaining = null;
         if (tickInterval) { clearInterval(tickInterval); tickInterval = null; }
-        expireCallback?.();
+        expireCallbacks.forEach((pause) => pause());
         notify();
         return;
     }
@@ -52,6 +55,12 @@ function getEndTime() { return endTime; }
 function getRemaining() { return remaining; }
 function getServerSnapshot() { return null; }
 
+/** For tests. */
+export function resetSleepTimerForTests() {
+    stopTimer();
+    expireCallbacks.clear();
+}
+
 interface SleepTimerState {
     remainingSeconds: number | null;
     isActive: boolean;
@@ -60,35 +69,35 @@ interface SleepTimerState {
     displayRemaining: string;
 }
 
-export function useSleepTimer(): SleepTimerState {
+/** Pauses playback when the sleep timer runs out. Mount once, where the app's media controls live. */
+export function useSleepTimerExpiry(): void {
     const { pause } = useAudioControls();
-
     const pauseRef = useRef(pause);
     useEffect(() => { pauseRef.current = pause; }, [pause]);
 
     useEffect(() => {
-        expireCallback = () => pauseRef.current();
-        return () => { expireCallback = null; };
+        const onExpire = () => pauseRef.current();
+        expireCallbacks.add(onExpire);
+        return () => { expireCallbacks.delete(onExpire); };
     }, []);
+}
 
+/** Formats the time left from whole minutes, so 59m30s reads "1h 0m", never "0h 60m" or "1h 60m". */
+export function formatSleepRemaining(remainingSeconds: number): string {
+    if (remainingSeconds < 60) return `0:${String(Math.max(0, remainingSeconds)).padStart(2, "0")}`;
+    const totalMinutes = Math.ceil(remainingSeconds / 60);
+    if (totalMinutes >= 60) return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
+    return `${totalMinutes}m`;
+}
+
+export function useSleepTimer(): SleepTimerState {
     const active = useSyncExternalStore(subscribe, getEndTime, getServerSnapshot);
     const remainingSeconds = useSyncExternalStore(subscribe, getRemaining, getServerSnapshot);
 
     const setTimer = useCallback((minutes: number) => { startTimer(minutes); }, []);
     const clearTimer = useCallback(() => { stopTimer(); }, []);
 
-    let displayRemaining = "";
-    if (remainingSeconds !== null) {
-        if (remainingSeconds >= 3600) {
-            const h = Math.floor(remainingSeconds / 3600);
-            const m = Math.ceil((remainingSeconds % 3600) / 60);
-            displayRemaining = `${h}h ${m}m`;
-        } else if (remainingSeconds >= 60) {
-            displayRemaining = `${Math.ceil(remainingSeconds / 60)}m`;
-        } else {
-            displayRemaining = `0:${String(remainingSeconds).padStart(2, "0")}`;
-        }
-    }
+    const displayRemaining = remainingSeconds === null ? "" : formatSleepRemaining(remainingSeconds);
 
     return {
         remainingSeconds,

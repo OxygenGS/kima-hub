@@ -404,8 +404,13 @@ export function transition(
                 snap.expectedDurationS > 0 &&
                 currentTime >= snap.expectedDurationS - tol;
             const isHonest = honestByElement || honestByServer;
+            // The browser fires `pause` immediately before every `ended`, so a
+            // stream that was playing arrives here as a system pause with the
+            // listener's intent still "play". Only a user pause is not playback.
+            const wasPlaying = ESCALATABLE_STATUSES.has(snap.status) ||
+                (snap.status === "paused" && snap.pauseClass === "system" && snap.intent === "play");
 
-            if (!isHonest && snap.src && ESCALATABLE_STATUSES.has(snap.status)) {
+            if (!isHonest && snap.src && wasPlaying) {
                 // Truncated delivery -- escalate like native-error (skip nudge).
                 const updated: EngineSnapshot = {
                     ...snap,

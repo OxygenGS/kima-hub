@@ -528,6 +528,31 @@ describe("native-ended: truncated vs honest", () => {
         expect(hasEffect(effects, "emit-ended")).toBe(true);
     });
 
+    it("truncated delivery still escalates after the native pause that precedes every ended", () => {
+        const playing = playingSnap({ currentTime: 50, duration: 200 });
+        const paused = tr(playing, { type: "native-pause", now: NOW }).snapshot;
+        const { snapshot, effects } = tr(paused, {
+            type: "native-ended",
+            currentTime: 50,
+            duration: 200,
+            now: NOW,
+        });
+        expect(hasEffect(effects, "emit-ended")).toBe(false);
+        expect(["recovering", "error"]).toContain(snapshot.status);
+    });
+
+    it("an ended after a user pause is not escalated", () => {
+        const playing = playingSnap({ currentTime: 50, duration: 200 });
+        const paused = tr(playing, { type: "pause-requested", cls: "user", now: NOW }).snapshot;
+        const { effects } = tr(paused, {
+            type: "native-ended",
+            currentTime: 50,
+            duration: 200,
+            now: NOW,
+        });
+        expect(hasEffect(effects, "emit-ended")).toBe(true);
+    });
+
     it("truncated: currentTime at duration - tolerance - 1 escalates", () => {
         const base = playingSnap({ currentTime: 196, duration: 200 });
         const { snapshot, effects } = tr(base, {

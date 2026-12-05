@@ -10,6 +10,7 @@ import { useAudioController } from "@/lib/audio-controller-context";
 import { cn } from "@/lib/cn";
 import { useServerCast } from "@/lib/server-cast";
 import { SpeakersSection, type CastQueue } from "./SpeakersSection";
+import { playOrder } from "@/features/queue/queuePresentation";
 
 /** A speaker gets at most this many tracks from the current one onwards. */
 const CAST_QUEUE_LIMIT = 1000;
@@ -31,7 +32,10 @@ export function CastButton({ className = "", placement = "above" }: { className?
     /** The queue from the current song on, for a speaker; null for podcasts, audiobooks or an empty queue. */
     const getCastQueue = (): CastQueue | null => {
         if (audio.playbackType !== "track" || audio.currentIndex < 0 || audio.currentIndex >= audio.queue.length) return null;
-        const trackIds = audio.queue.slice(audio.currentIndex, audio.currentIndex + CAST_QUEUE_LIMIT).map((track) => track.id);
+        // The speaker gets the songs in the order they would play here (the shuffle order while shuffle is on).
+        const order = playOrder(audio.queue.length, audio.isShuffle, audio.shuffleIndices);
+        const from = Math.max(0, order.indexOf(audio.currentIndex));
+        const trackIds = order.slice(from, from + CAST_QUEUE_LIMIT).map((index) => audio.queue[index].id);
         return { trackIds, startIndex: 0, position: playback.getCurrentTime() };
     };
 

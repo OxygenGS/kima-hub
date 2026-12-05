@@ -102,3 +102,16 @@ describe("seek bar keyboard accessibility", () => {
         expect(onSeek).not.toHaveBeenCalled();
     });
 });
+
+describe("seek bar mouse seeking", () => {
+    it("seeks once for a press and release, not again for the click that follows", async () => {
+        await render();
+        const slider = host.querySelector('[role="slider"]') as HTMLElement;
+        slider.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 4, right: 200, bottom: 4, x: 0, y: 0, toJSON: () => ({}) });
+        await act(async () => { slider.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX: 100 })); });
+        await act(async () => { window.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, clientX: 100 })); });
+        await act(async () => { slider.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 100, detail: 1 })); });
+        expect(onSeek).toHaveBeenCalledTimes(1);
+        expect(onSeek).toHaveBeenCalledWith(100);
+    });
+});

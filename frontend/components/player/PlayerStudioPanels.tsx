@@ -55,10 +55,13 @@ function QueueCover({ track }: { track: Track }) {
 /** The playing track, then what comes next. Rows play from that spot, like the Queue page. */
 export function QueuePanel({ transition, onNavigate }: { transition: NextTransition | null; onNavigate?: () => void }) {
     const { t, locale } = useLanguage();
-    const { queue, currentIndex, playbackType, playIndex } = usePlayerQueue();
+    const { queue, currentIndex, order, playbackType, playIndex } = usePlayerQueue();
     const current = playbackType === "track" ? queue[currentIndex] : undefined;
-    const upcoming = queue.slice(currentIndex + 1, currentIndex + 1 + PANEL_QUEUE_LIMIT);
-    const more = Math.max(0, queue.length - currentIndex - 1 - upcoming.length);
+    // What plays next, in play order: the shuffle order while shuffle is on.
+    const at = order.indexOf(currentIndex);
+    const following = order.slice(at + 1);
+    const upcoming = following.slice(0, PANEL_QUEUE_LIMIT);
+    const more = Math.max(0, following.length - upcoming.length);
     const row = (track: Track, index: number, isCurrent: boolean) => {
         const title = track.displayTitle ?? track.title;
         const body = <>
@@ -89,8 +92,8 @@ export function QueuePanel({ transition, onNavigate }: { transition: NextTransit
             <p className="px-2 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">{t("Next Up")}</p>
             {upcoming.length ? (
                 <ol className="flex flex-col gap-0.5">
-                    {upcoming.map((track, offset) => (
-                        <li key={`${track.id}-${currentIndex + 1 + offset}`}>{row(track, currentIndex + 1 + offset, false)}</li>
+                    {upcoming.map((index) => (
+                        <li key={`${queue[index].id}-${index}`}>{row(queue[index], index, false)}</li>
                     ))}
                 </ol>
             ) : <p className="px-2 py-3 text-sm text-[var(--text-secondary)]">{t("Nothing queued after this track.")}</p>}

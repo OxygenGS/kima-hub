@@ -16,10 +16,13 @@ export function UniversalPlayer() {
     const isTablet = useIsTablet();
     const isMobileOrTablet = isMobile || isTablet;
     const lastMediaIdRef = useRef<string | null>(null);
+    const pendingSwitchRef = useRef(false);
     const hasAutoSwitchedRef = useRef(false);
 
     // Auto-switch to overlay mode on mobile/tablet when user starts playing media.
     // Only fires once per mount -- auto-advances don't re-open the overlay.
+    // A new item commits while it is still loading (isPlaying false), so the
+    // change is remembered until playback actually starts.
     useEffect(() => {
         if (!isMobileOrTablet) return;
 
@@ -29,14 +32,15 @@ export function UniversalPlayer() {
             currentPodcast?.id ||
             null;
 
-        const mediaChanged = currentMediaId && currentMediaId !== lastMediaIdRef.current;
+        if (currentMediaId && currentMediaId !== lastMediaIdRef.current) pendingSwitchRef.current = true;
+        if (!currentMediaId) pendingSwitchRef.current = false;
+        lastMediaIdRef.current = currentMediaId;
 
-        if (mediaChanged && isPlaying && !hasAutoSwitchedRef.current) {
+        if (pendingSwitchRef.current && isPlaying && !hasAutoSwitchedRef.current) {
             setPlayerMode("overlay");
             hasAutoSwitchedRef.current = true;
+            pendingSwitchRef.current = false;
         }
-
-        lastMediaIdRef.current = currentMediaId;
     }, [currentTrack?.id, currentAudiobook?.id, currentPodcast?.id, isPlaying, isMobileOrTablet, setPlayerMode]);
 
     const hasMedia = !!(currentTrack || currentAudiobook || currentPodcast);

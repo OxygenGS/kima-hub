@@ -50,7 +50,7 @@ vi.mock("@/components/layout/NowPlayingGlow", () => ({ NowPlayingGlow: () => <di
 vi.mock("@/components/player/usePlayerStudio", () => ({
     usePlayerStudio: () => ({ soundLabel: state.soundLabel, soundActive: !!state.soundLabel, autoDjActive: state.autoDj,
         transitionsReady: true, toggleAutoDj: vi.fn(), partyActive: false, nextTransition: state.transition, sound: {} }),
-    usePlayerQueue: () => ({ playbackType: state.type, currentIndex: 1, playIndex: state.playIndex, queue: [
+    usePlayerQueue: () => ({ playbackType: state.type, currentIndex: 1, order: [0, 1, 2], playIndex: state.playIndex, queue: [
         { id: "previous", title: "Earlier Song", artist: { name: "A" }, album: { title: "X" }, duration: 200 },
         { id: state.id, title: state.title, artist: { name: state.subtitle }, album: { title: "X" }, duration: 240 },
         { id: "next", title: "Next Song", artist: { name: "B" }, album: { title: "Y" }, duration: 180 },

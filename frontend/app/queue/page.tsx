@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
@@ -9,16 +9,22 @@ import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { QueueSurface } from "@/features/queue/QueueSurface";
 import { StudioShortcut } from "@/features/studio/StudioShortcut";
-import { moveUpcomingTrack } from "@/features/queue/queuePresentation";
+import { moveUpcomingInOrder, moveUpcomingTrack, playOrder } from "@/features/queue/queuePresentation";
 
 export default function QueuePage() {
     const router = useRouter();
     const { t } = useLanguage();
     const { isAuthenticated, user } = useAuth();
-    const { queue, currentTrack, currentIndex, playbackType, activeOperation, setActiveOperation, setQueue } = useAudioState();
+    const {
+        queue, currentTrack, currentIndex, playbackType, activeOperation, setActiveOperation, setQueue,
+        isShuffle, shuffleIndices, setShuffleIndices,
+    } = useAudioState();
     const { playTracks, removeFromQueue, clearQueue, pause, resumeWithGesture } = useAudioControls();
     const { isPlaying } = useAudioPlayback();
     const [confirmClear, setConfirmClear] = useState(false);
+    // While shuffle is on, the list shows and reorders the order songs really play in.
+    const order = useMemo(() => playOrder(queue.length, !!isShuffle, shuffleIndices ?? []), [queue.length, isShuffle, shuffleIndices]);
+    const shuffled = !!isShuffle && order.some((index, position) => index !== position);
 
     useEffect(() => {
         if (!isAuthenticated) router.push("/login");
@@ -43,7 +49,7 @@ export default function QueuePage() {
                 <StudioShortcut />
             </div>
             <QueueSurface
-                queue={queue} currentIndex={currentIndex} currentIsActive={currentIsActive} isPlaying={isPlaying}
+                queue={queue} currentIndex={currentIndex} order={order} currentIsActive={currentIsActive} isPlaying={isPlaying}
                 onToggleCurrent={() => {
                     if (currentIsActive) {
                         if (isPlaying) pause();
@@ -51,7 +57,9 @@ export default function QueuePage() {
                     } else if (queue[currentIndex]) playTracks(queue, currentIndex);
                 }}
                 onPlay={(index) => playTracks(queue, index)}
-                onMove={(index, direction) => setQueue((previous) => moveUpcomingTrack(previous, currentIndex, index, direction))}
+                onMove={(index, direction) => shuffled
+                    ? setShuffleIndices(moveUpcomingInOrder(order, currentIndex, index, direction))
+                    : setQueue((previous) => moveUpcomingTrack(previous, currentIndex, index, direction))}
                 onRemove={removeFromQueue}
                 onClear={() => setConfirmClear(true)}
                 onBrowse={() => router.push("/collection")}

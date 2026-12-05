@@ -2,7 +2,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueueSurface, type QueueSurfaceProps } from "@/features/queue/QueueSurface";
-import { moveUpcomingTrack } from "@/features/queue/queuePresentation";
+import { moveUpcomingInOrder, moveUpcomingTrack, playOrder } from "@/features/queue/queuePresentation";
 import type { Track } from "@/lib/audio-state-context";
 import { translate } from "@/lib/i18n/translations";
 
@@ -84,5 +84,33 @@ describe("upcoming-only reorder", () => {
     it("supports a queue with no selected item and rejects noninteger indices", () => {
         expect(moveUpcomingTrack(tracks, -1, 0, 1)).toEqual([tracks[1], tracks[0], tracks[2], tracks[3]]);
         expect(moveUpcomingTrack(tracks, 0, 2.5, 1)).toBe(tracks);
+    });
+});
+
+describe("shuffle order", () => {
+    it("lists upcoming and history rows in play order, reporting queue indices", () => {
+        const p = { ...props(), currentIndex: 1, order: [3, 1, 0, 2] };
+        render(p);
+        const rows = Array.from(host.querySelectorAll("[data-queue-index]")).map((row) => row.getAttribute("data-queue-index"));
+        // Next Up first (0, then 2), then Previously Played (3).
+        expect(rows).toEqual(["0", "2", "3"]);
+        expect(action("Move up: Track 0").disabled).toBe(true);
+        expect(action("Move down: Track 2").disabled).toBe(true);
+        act(() => action("Move down: Track 0").click());
+        expect(p.onMove).toHaveBeenCalledWith(0, 1);
+    });
+    it("ignores an order that does not cover the queue", () => {
+        render({ ...props(), order: [1] });
+        const rows = Array.from(host.querySelectorAll("[data-queue-index]")).map((row) => row.getAttribute("data-queue-index"));
+        expect(rows).toEqual(["2", "3", "0"]);
+    });
+    it("builds the play order and moves within it without crossing the playing item", () => {
+        expect(playOrder(3, true, [2, 0, 1])).toEqual([2, 0, 1]);
+        expect(playOrder(3, true, [2, 2, 1])).toEqual([0, 1, 2]);
+        expect(playOrder(3, false, [2, 0, 1])).toEqual([0, 1, 2]);
+        const order = [3, 1, 0, 2];
+        expect(moveUpcomingInOrder(order, 1, 2, -1)).toEqual([3, 1, 2, 0]);
+        expect(moveUpcomingInOrder(order, 1, 0, -1)).toBe(order);
+        expect(moveUpcomingInOrder(order, 1, 3, 1)).toBe(order);
     });
 });

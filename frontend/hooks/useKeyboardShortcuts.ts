@@ -33,9 +33,6 @@ export function useKeyboardShortcuts() {
     toggleMute,
     toggleShuffle,
     playbackType,
-    currentTrack,
-    currentAudiobook,
-    currentPodcast,
   } = useAudio();
   const { getCurrentTime } = useAudioPlayback();
   const getCurrentTimeRef = useRef(getCurrentTime);
@@ -72,15 +69,6 @@ export function useKeyboardShortcuts() {
   const toggleShuffleRef = useRef(toggleShuffle);
   useEffect(() => { toggleShuffleRef.current = toggleShuffle; }, [toggleShuffle]);
 
-  const currentTrackRef = useRef(currentTrack);
-  useEffect(() => { currentTrackRef.current = currentTrack; }, [currentTrack]);
-
-  const currentAudiobookRef = useRef(currentAudiobook);
-  useEffect(() => { currentAudiobookRef.current = currentAudiobook; }, [currentAudiobook]);
-
-  const currentPodcastRef = useRef(currentPodcast);
-  useEffect(() => { currentPodcastRef.current = currentPodcast; }, [currentPodcast]);
-
   useEffect(() => {
     // Disable keyboard shortcuts on TV - use remote's media keys instead
     if (isTV) return;
@@ -103,8 +91,9 @@ export function useKeyboardShortcuts() {
         case 'arrowright': // Right arrow - Seek forward 10s
           if (playbackType === 'track' || playbackType === 'audiobook' || playbackType === 'podcast') {
             e.preventDefault();
-            const duration = currentTrackRef.current?.duration || currentAudiobookRef.current?.duration || currentPodcastRef.current?.duration || 0;
-            seekRef.current(Math.min(getCurrentTimeRef.current() + 10, duration));
+            // seek() clamps to the loaded element's duration (metadata durations,
+            // RSS ones especially, can be wrong); an unknown duration is not a limit.
+            seekRef.current(getCurrentTimeRef.current() + 10);
           }
           break;
 
