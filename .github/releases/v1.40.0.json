@@ -1,0 +1,140 @@
+{
+  "release": {
+    "version": "1.40.0",
+    "title": "Kima Hub 1.40.0 — Cast to a Chromecast",
+    "summary": "Cast your queue to a Chromecast, use the cast menu comfortably on phones, and keep Subsonic apps such as Symfonium playing from song to song.",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1400.chromecast",
+        "title": "Cast to a Chromecast",
+        "summary": "Play your queue on a Chromecast from the cast menu, in Chrome.",
+        "body": "Open the cast menu and choose Cast to a Chromecast. Your queue plays on the Chromecast from the current song and position, and the music on your phone or computer pauses. While casting, the menu has previous, play/pause, next and Stop casting. Casting works in Chrome on Android and on computers; iPhone browsers and Firefox cannot cast. Podcasts and audiobooks cannot be cast yet.",
+        "links": [
+          {
+            "label": "Open your library",
+            "href": "/collection"
+          }
+        ]
+      },
+      {
+        "kind": "note",
+        "key": "fork.1400.connectmobile",
+        "title": "Cast menu fits on phones",
+        "summary": "The cast menu no longer runs off the screen on phones.",
+        "body": "On phones the cast menu used to run off the left edge of the screen. It now opens across the screen and scrolls when it is taller than the screen. On computers it opens next to the button as before.",
+        "links": []
+      },
+      {
+        "kind": "note",
+        "key": "fork.1400.subsonic",
+        "title": "Subsonic apps keep playing",
+        "summary": "Apps such as Symfonium no longer stop at the end of a song.",
+        "body": "Apps such as Symfonium make many requests while they sync your library and load covers. When an app used up Kima's per-minute limit, the request for the next song was refused and playback stopped until you pressed next. Playing and downloading songs no longer count toward that limit. A song whose file cannot be read halfway through no longer leaves the app waiting forever, and m4a and Ogg files report their real format.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.40.0 — Cast to a Chromecast": "Kima Hub 1.40.0 — Casten naar een Chromecast"
+    },
+    "summaries": {
+      "Cast your queue to a Chromecast, use the cast menu comfortably on phones, and keep Subsonic apps such as Symfonium playing from song to song.": "Cast je wachtrij naar een Chromecast, gebruik het castmenu gemakkelijk op je telefoon en laat Subsonic-apps zoals Symfonium van nummer naar nummer doorspelen."
+    },
+    "items": {
+      "fork.1400.chromecast": {
+        "title": "Casten naar een Chromecast",
+        "summary": "Speel je wachtrij af op een Chromecast vanuit het castmenu, in Chrome.",
+        "body": "Open het castmenu en kies Casten naar een Chromecast. Je wachtrij speelt op de Chromecast vanaf het huidige nummer en dezelfde plek, en de muziek op je telefoon of computer pauzeert. Tijdens het casten heeft het menu vorige, afspelen/pauzeren, volgende en Casten stoppen. Casten werkt in Chrome op Android en op computers; browsers op een iPhone en Firefox kunnen niet casten. Podcasts en luisterboeken kunnen nog niet gecast worden."
+      },
+      "fork.1400.connectmobile": {
+        "title": "Castmenu past op telefoons",
+        "summary": "Het castmenu valt op telefoons niet meer buiten beeld.",
+        "body": "Op telefoons viel het castmenu over de linkerrand van het scherm. Het opent nu over de breedte van het scherm en scrolt als het hoger is dan het scherm. Op computers opent het zoals voorheen naast de knop."
+      },
+      "fork.1400.subsonic": {
+        "title": "Subsonic-apps spelen door",
+        "summary": "Apps zoals Symfonium stoppen niet meer aan het einde van een nummer.",
+        "body": "Apps zoals Symfonium doen veel verzoeken terwijl ze je bibliotheek bijwerken en hoesjes laden. Kwam een app aan Kima's limiet per minuut, dan werd het verzoek voor het volgende nummer geweigerd en stopte het afspelen tot je zelf op volgende drukte. Nummers afspelen en downloaden telt niet meer mee voor die limiet. Een nummer waarvan het bestand halverwege niet te lezen is, laat de app niet meer eindeloos wachten, en m4a- en Ogg-bestanden geven hun echte formaat door."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.40.0 — Cast to a Chromecast": "Kima Hub 1.40.0 — Auf einen Chromecast streamen"
+    },
+    "summaries": {
+      "Cast your queue to a Chromecast, use the cast menu comfortably on phones, and keep Subsonic apps such as Symfonium playing from song to song.": "Streame deine Warteschlange auf einen Chromecast, nutze das Cast-Menü bequem auf dem Handy und lass Subsonic-Apps wie Symfonium von Titel zu Titel weiterspielen."
+    },
+    "items": {
+      "fork.1400.chromecast": {
+        "title": "Auf einen Chromecast streamen",
+        "summary": "Spiele deine Warteschlange über das Cast-Menü auf einem Chromecast ab, in Chrome.",
+        "body": "Öffne das Cast-Menü und wähle Auf einen Chromecast streamen. Deine Warteschlange läuft ab dem aktuellen Titel und der aktuellen Stelle auf dem Chromecast, und die Musik auf Handy oder Computer pausiert. Während des Streamens bietet das Menü Zurück, Wiedergabe/Pause, Weiter und Streamen beenden. Streamen funktioniert in Chrome auf Android und auf Computern; Browser auf dem iPhone und Firefox können nicht streamen. Podcasts und Hörbücher können noch nicht gestreamt werden."
+      },
+      "fork.1400.connectmobile": {
+        "title": "Cast-Menü passt aufs Handy",
+        "summary": "Das Cast-Menü ragt auf Handys nicht mehr aus dem Bildschirm.",
+        "body": "Auf Handys ragte das Cast-Menü über den linken Bildschirmrand. Jetzt öffnet es sich über die Bildschirmbreite und scrollt, wenn es höher als der Bildschirm ist. Auf Computern öffnet es sich wie bisher neben der Taste."
+      },
+      "fork.1400.subsonic": {
+        "title": "Subsonic-Apps spielen weiter",
+        "summary": "Apps wie Symfonium bleiben am Ende eines Titels nicht mehr stehen.",
+        "body": "Apps wie Symfonium stellen viele Anfragen, während sie deine Bibliothek abgleichen und Cover laden. Erreichte eine App Kimas Limit pro Minute, wurde die Anfrage für den nächsten Titel abgelehnt und die Wiedergabe stoppte, bis du selbst auf Weiter getippt hast. Abspielen und Herunterladen zählen nicht mehr zu diesem Limit. Ein Titel, dessen Datei mittendrin nicht lesbar ist, lässt die App nicht mehr endlos warten, und m4a- und Ogg-Dateien melden ihr echtes Format."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.40.0 — Cast to a Chromecast": "Kima Hub 1.40.0 — Diffuser sur un Chromecast"
+    },
+    "summaries": {
+      "Cast your queue to a Chromecast, use the cast menu comfortably on phones, and keep Subsonic apps such as Symfonium playing from song to song.": "Diffuse ta file d'attente sur un Chromecast, utilise le menu de diffusion confortablement sur téléphone et laisse les applis Subsonic comme Symfonium enchaîner les titres."
+    },
+    "items": {
+      "fork.1400.chromecast": {
+        "title": "Diffuser sur un Chromecast",
+        "summary": "Lis ta file d'attente sur un Chromecast depuis le menu de diffusion, dans Chrome.",
+        "body": "Ouvre le menu de diffusion et choisis Diffuser sur un Chromecast. Ta file d'attente joue sur le Chromecast à partir du titre et de la position actuels, et la musique de ton téléphone ou ordinateur se met en pause. Pendant la diffusion, le menu propose précédent, lecture/pause, suivant et Arrêter la diffusion. La diffusion fonctionne dans Chrome sur Android et sur ordinateur ; les navigateurs sur iPhone et Firefox ne peuvent pas diffuser. Les podcasts et livres audio ne peuvent pas encore être diffusés."
+      },
+      "fork.1400.connectmobile": {
+        "title": "Le menu de diffusion tient sur téléphone",
+        "summary": "Le menu de diffusion ne sort plus de l'écran sur téléphone.",
+        "body": "Sur téléphone, le menu de diffusion débordait du bord gauche de l'écran. Il s'ouvre maintenant sur toute la largeur et défile s'il est plus haut que l'écran. Sur ordinateur, il s'ouvre à côté du bouton comme avant."
+      },
+      "fork.1400.subsonic": {
+        "title": "Les applis Subsonic continuent de jouer",
+        "summary": "Les applis comme Symfonium ne s'arrêtent plus à la fin d'un titre.",
+        "body": "Les applis comme Symfonium envoient beaucoup de requêtes pendant qu'elles synchronisent ta bibliothèque et chargent les pochettes. Quand une appli atteignait la limite par minute de Kima, la requête du titre suivant était refusée et la lecture s'arrêtait jusqu'à ce que tu appuies sur suivant. Lire et télécharger des titres ne comptent plus dans cette limite. Un titre dont le fichier devient illisible en cours de route ne laisse plus l'appli attendre indéfiniment, et les fichiers m4a et Ogg indiquent leur vrai format."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.40.0 — Cast to a Chromecast": "Kima Hub 1.40.0 — Transmitir a un Chromecast"
+    },
+    "summaries": {
+      "Cast your queue to a Chromecast, use the cast menu comfortably on phones, and keep Subsonic apps such as Symfonium playing from song to song.": "Transmite tu cola a un Chromecast, usa el menú de transmisión cómodamente en el móvil y deja que apps de Subsonic como Symfonium pasen de una canción a otra."
+    },
+    "items": {
+      "fork.1400.chromecast": {
+        "title": "Transmitir a un Chromecast",
+        "summary": "Reproduce tu cola en un Chromecast desde el menú de transmisión, en Chrome.",
+        "body": "Abre el menú de transmisión y elige Transmitir a un Chromecast. Tu cola suena en el Chromecast desde la canción y la posición actuales, y la música del móvil u ordenador se pausa. Durante la transmisión, el menú ofrece anterior, reproducir/pausar, siguiente y Detener transmisión. Funciona en Chrome en Android y en ordenadores; los navegadores de iPhone y Firefox no pueden transmitir. Los podcasts y audiolibros aún no se pueden transmitir."
+      },
+      "fork.1400.connectmobile": {
+        "title": "El menú de transmisión cabe en el móvil",
+        "summary": "El menú de transmisión ya no se sale de la pantalla en el móvil.",
+        "body": "En el móvil, el menú de transmisión se salía por el borde izquierdo de la pantalla. Ahora se abre a lo ancho de la pantalla y se desplaza si es más alto que ella. En ordenadores se abre junto al botón como antes."
+      },
+      "fork.1400.subsonic": {
+        "title": "Las apps de Subsonic siguen sonando",
+        "summary": "Apps como Symfonium ya no se detienen al final de una canción.",
+        "body": "Apps como Symfonium hacen muchas peticiones mientras sincronizan tu biblioteca y cargan portadas. Cuando una app alcanzaba el límite por minuto de Kima, se rechazaba la petición de la siguiente canción y la reproducción se detenía hasta que pulsabas siguiente. Reproducir y descargar canciones ya no cuenta para ese límite. Una canción cuyo archivo no se puede leer a mitad ya no deja la app esperando sin fin, y los archivos m4a y Ogg indican su formato real."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.40.0 adds Chromecast casting and fixes the cast menu on phones and Subsonic playback stopping between songs. There are no database migrations. The stream-scoped ticket from `POST /api/auth/stream-ticket` is now also accepted on GET/HEAD `/api/library/cover-art`.\n\n### Casting\n- The Kima Connect menu can cast the queue, from the current song and position, to a Chromecast through Google's Cast Web Sender SDK (Default Media Receiver). Chrome and Chromium-based browsers on Android and desktop only. The SDK loads from `www.gstatic.com` only when the menu opens; the CSP `script-src` allows that host. Originals in formats every Chromecast decodes (MP3, FLAC, Ogg/Opus, WAV, AAC) are sent as they are, anything else as the 320 kbps MP3. The Chromecast fetches audio and covers with a stream-scoped ticket. Local playback pauses; the menu offers previous, play/pause, next and stop while casting.\n- On phones the Connect menu is a sheet inside both screen edges that scrolls when needed; it no longer runs off the left edge. It now uses the design tokens.\n\n### Subsonic\n- `stream`, `download`, `hls` and `getTranscodeStream` no longer count toward the per-IP Subsonic limit (1500 a minute). A client syncing its library or prefetching covers could use up the budget, so the next song's stream request got a 429 and playback stopped. Per-user password-guess limits are unchanged.\n- A read error in the middle of a file now aborts the response instead of leaving it open with an unmet `Content-Length`, which left players waiting for the rest of the song. An error before the first byte returns a 500 without the file's length headers.\n- Song `contentType` and `suffix` come from the file extension, the same mapping `stream.view` uses. AAC `.m4a` was reported as mp3 and Ogg Vorbis as `Vorbis I`/mp3.\n\n### Upgrade\n- Preserve the complete `/data` volume and media mounts as usual before updating."
+}
