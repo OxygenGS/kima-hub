@@ -253,6 +253,9 @@ for (const locale of ["en", "nl"] as const) {
         await expect(queue.locator("[data-queue-index]")).toHaveCount(2);
         expect((await readPlayer(page)).src).toBe(source);
 
+        // TEMP-DIAG
+        console.log("TEMP-DIAG queue", JSON.stringify(await queue.locator("[data-queue-index]").evaluateAll((rows) => rows.map((r) => [r.getAttribute("data-queue-index"), r.textContent?.slice(0, 60), r.closest("section")?.getAttribute("aria-labelledby")]))));
+        console.log("TEMP-DIAG head", (await queue.textContent())?.slice(0, 400));
         await queue.getByRole("button", { name: `${t("Move up")}: CI Interface Track Three`, exact: true }).click();
         await expect(queue.locator('[data-queue-index="1"] h3')).toHaveText("CI Interface Track Three");
         expect((await readPlayer(page)).src).toBe(source);
