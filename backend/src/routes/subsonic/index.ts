@@ -46,8 +46,8 @@ import { podcastRouter } from "./podcasts";
 
 export const subsonicRouter = Router();
 
-// Subsonic auth queries the database on every request; the per-IP runaway
-// limit (middleware/rateLimiter.ts) never counts stream/download requests.
+// A per-IP runaway limit (middleware/rateLimiter.ts) that never counts media
+// or cover-art requests.
 subsonicRouter.use(subsonicLimiter);
 
 // Normalize paths: append .view suffix if missing for client compatibility.

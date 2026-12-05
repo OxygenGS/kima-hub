@@ -85,6 +85,9 @@ describe('subsonicLimiter media skip', () => {
         '/rest/download.view?id=t1',
         '/rest/getTranscodeStream.view?mediaId=t1',
         '/rest/hls.m3u8?id=t1',
+        '/rest/getCoverArt.view?id=al-1&size=500',
+        '/rest/getCoverArt?id=ar-1',
+        '/rest/getAvatar.view?username=x',
     ])('does not count %s against the per-IP budget', async (url) => {
         const res = await request(makeSubsonicApp()).get(url).expect(200);
         expect(res.headers['ratelimit-limit']).toBeUndefined();
@@ -92,23 +95,42 @@ describe('subsonicLimiter media skip', () => {
 
     it('still counts metadata endpoints', async () => {
         const res = await request(makeSubsonicApp()).get('/rest/getAlbum.view?id=a1').expect(200);
-        expect(res.headers['ratelimit-limit']).toBe('1500');
+        expect(res.headers['ratelimit-limit']).toBe('5000');
     });
 
-    it('serves the next stream even after a sync burst used up the budget', async () => {
+    it('lets a full library sync through: 2000 album requests and their covers in one minute', async () => {
         const app = makeSubsonicApp();
-        // Exhaust the limit with metadata calls (a library sync or cover prefetch).
-        for (let i = 0; i < 1500; i += 100) {
-            await Promise.all(Array.from({ length: 100 }, () => request(app).get('/rest/getCoverArt.view?id=a1')));
+        for (let i = 0; i < 2000; i += 200) {
+            const batch = await Promise.all(Array.from({ length: 200 }, (_, j) =>
+                request(app).get(`/rest/${j % 2 ? 'getAlbum' : 'getCoverArt'}.view?id=a${i + j}`)));
+            expect(batch.every((res) => res.status === 200)).toBe(true);
+        }
+    }, 60_000);
+
+    it('still stops a runaway loop, but serves the next stream and covers after it', async () => {
+        const app = makeSubsonicApp();
+        for (let i = 0; i < 5000; i += 250) {
+            await Promise.all(Array.from({ length: 250 }, () => request(app).get('/rest/getAlbum.view?id=a1')));
         }
         await request(app).get('/rest/getAlbum.view?id=a1').expect(429);
         await request(app).get('/rest/stream.view?id=next-track').expect(200);
-    }, 60_000);
+        await request(app).get('/rest/getCoverArt.view?id=a1').expect(200);
+    }, 120_000);
 
     it('matches only the media endpoint names', async () => {
         const { isSubsonicMediaPath } = await import('../rateLimiter');
         expect(isSubsonicMediaPath('/stream.view')).toBe(true);
         expect(isSubsonicMediaPath('/streamFoo.view')).toBe(false);
         expect(isSubsonicMediaPath('/getSong.view')).toBe(false);
+        expect(isSubsonicMediaPath('/getCoverArt.view')).toBe(false);
+    });
+
+    it('leaves cover art uncounted but counts every metadata call', async () => {
+        const { isSubsonicUncountedPath } = await import('../rateLimiter');
+        expect(isSubsonicUncountedPath('/getCoverArt.view')).toBe(true);
+        expect(isSubsonicUncountedPath('/stream')).toBe(true);
+        for (const name of ['/getAlbum.view', '/getPlaylist.view', '/search3.view', '/getCoverArtFoo.view']) {
+            expect(isSubsonicUncountedPath(name)).toBe(false);
+        }
     });
 });
