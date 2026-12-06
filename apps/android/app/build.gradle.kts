@@ -40,6 +40,17 @@ android {
     }
 }
 
+// The connect flow is tested against the same example answers the server's own tests write.
+val contractFixtures = rootProject.file("../shared/contract/fixtures")
+tasks.withType<Test>().configureEach {
+    inputs.dir(contractFixtures).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("kima.contract.fixtures", contractFixtures.path)
+    // The screen tests also save a picture of each screen, to look at without a device. They are a
+    // record, not a comparison: fonts are drawn a little differently from one machine to the next.
+    systemProperty("roborazzi.test.record", "true")
+    systemProperty("kima.screenshots", layout.buildDirectory.dir("outputs/screenshots").get().asFile.path)
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":player"))
@@ -54,7 +65,6 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material3.window)
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.paging.compose)
@@ -69,11 +79,16 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.compiler)
 
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.room.runtime)
+    testImplementation(libs.paging.runtime)
     debugImplementation(libs.compose.ui.test.manifest)
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A self-hosted server is often reached over http on the home network, or over https with a
+     certificate from the owner's own authority. Both are allowed here; the app itself tells the person
+     what an address means before it is used (see AddressRules and ServerProbe in :core). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

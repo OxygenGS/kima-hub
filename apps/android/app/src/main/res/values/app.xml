@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is not translated: the app's name, colours the system needs before Compose draws, and examples. -->
+<resources>
+    <string name="app_name" translatable="false">Kima Hub</string>
+    <string name="connect_address_example" translatable="false">music.example.org</string>
+
+    <color name="kima_background">#0A0A0A</color>
+    <color name="kima_brand">#FCA200</color>
+
+    <style name="Theme.KimaHub" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kima_background</item>
+        <item name="android:colorBackground">@color/kima_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/kima_brand</item>
+    </style>
+</resources>
