@@ -12,6 +12,7 @@ import io.github.oxygengs.kimahub.core.net.ServerProbe
 import io.github.oxygengs.kimahub.core.net.testConnections
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.ui.connect.Message
+import io.github.oxygengs.kimahub.ui.finish
 import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -45,6 +45,7 @@ class ShellViewModelTest {
     private val main = Executors.newSingleThreadExecutor()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val servers = mutableListOf<FakeServer>()
+    private val models = mutableListOf<ShellViewModel>()
     private val sessions by lazy {
         SessionRepository(CredentialStore(File(folder.root, "link.bin"), MemorySecretBox()), testConnections(), { emptySet() }, scope).also { runBlocking { it.start() } }
     }
@@ -54,7 +55,8 @@ class ShellViewModelTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        models.forEach { it.finish() }
+        scope.finish()
         servers.forEach { it.close() }
         Dispatchers.resetMain()
         main.shutdownNow()
@@ -71,7 +73,7 @@ class ShellViewModelTest {
         runBlocking {
             sessions.adopt(Credentials(server = server.address.display, pin = pin, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Test phone"))
         }
-        return ShellViewModel(sessions, ServerProbe(testConnections()))
+        return ShellViewModel(sessions, ServerProbe(testConnections())).also { models += it }
     }
 
     private fun ShellViewModel.awaitNotice(): ShellNotice = runBlocking {

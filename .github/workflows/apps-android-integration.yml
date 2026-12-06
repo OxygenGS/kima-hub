@@ -5,6 +5,8 @@ name: Android App Integration
 #    music, and runs the linking, browsing, streaming and playback tests against it;
 #  - "device": runs the Keystore and playback-service tests on an emulator.
 # Nothing is pushed, and the server is only reachable from the runner itself.
+# Besides pull requests it runs every night on the main branch, so that a change on the server's side
+# that breaks the app is noticed within a day, also when no app file was touched.
 
 on:
     pull_request:
@@ -14,6 +16,8 @@ on:
             - "apps/android/**"
             - "apps/testing/**"
             - ".github/workflows/apps-android-integration.yml"
+    schedule:
+        - cron: "41 2 * * *"
     workflow_dispatch:
 
 permissions:
@@ -26,6 +30,8 @@ concurrency:
 jobs:
     server:
         name: Against a real server
+        # The nightly run belongs to this repository only; a fork's copy stays quiet.
+        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 90
         env:
@@ -106,6 +112,7 @@ jobs:
 
     device:
         name: On an emulator
+        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 60
         steps:

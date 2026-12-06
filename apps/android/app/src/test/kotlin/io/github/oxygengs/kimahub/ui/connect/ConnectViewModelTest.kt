@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.ui.connect
 
 import io.github.oxygengs.kimahub.InviteInbox
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.ui.finish
 import io.github.oxygengs.kimahub.core.auth.CredentialStore
 import io.github.oxygengs.kimahub.core.auth.DeviceLinker
 import io.github.oxygengs.kimahub.core.auth.MemorySecretBox
@@ -31,7 +32,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -62,6 +62,7 @@ class ConnectViewModelTest {
     private val main = Executors.newSingleThreadExecutor()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val servers = mutableListOf<FakeServer>()
+    private val models = mutableListOf<ConnectViewModel>()
     private val memory = object : ConnectMemory {
         override var lastServer: String? = null
     }
@@ -76,7 +77,8 @@ class ConnectViewModelTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        models.forEach { it.finish() }
+        scope.finish()
         servers.forEach { it.close() }
         Dispatchers.resetMain()
         main.shutdownNow()
@@ -90,7 +92,7 @@ class ConnectViewModelTest {
 
     private fun viewModel(): ConnectViewModel {
         runBlocking { sessions.start() }
-        return ConnectViewModel(ServerProbe(testConnections()), testConnections(), DeviceLinker(), PasswordSignIn(), sessions, memory, inbox) { "Test phone" }
+        return ConnectViewModel(ServerProbe(testConnections()), testConnections(), DeviceLinker(), PasswordSignIn(), sessions, memory, inbox) { "Test phone" }.also { models += it }
     }
 
     private fun ConnectViewModel.await(what: String, condition: (ConnectUi) -> Boolean): ConnectUi = runBlocking {

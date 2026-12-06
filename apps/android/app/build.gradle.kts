@@ -75,6 +75,9 @@ android {
 // The connect flow is tested against the same example answers the server's own tests write.
 val contractFixtures = rootProject.file("../shared/contract/fixtures")
 tasks.withType<Test>().configureEach {
+    // One process per test class. These tests share what a process has one of (Dispatchers.Main, the
+    // picture loader, Robolectric's Android), and work one class leaves behind must not reach the next.
+    forkEvery = 1
     inputs.dir(contractFixtures).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("kima.contract.fixtures", contractFixtures.path)
     // The screen tests also save a picture of each screen, to look at without a device. They are a

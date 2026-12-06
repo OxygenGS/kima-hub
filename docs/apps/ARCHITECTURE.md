@@ -1,6 +1,6 @@
 # Native apps: architecture and build plan
 
-**Status: phase 0 is built (the server changes S1 to S7 and the repository layout) and awaits the maintainer's check; no app exists yet.** The maintainer's decisions of 6 December 2026 are recorded in [section 9](#9-decisions-and-remaining-questions), and what phase 0 delivered, with two deviations from the plan, in [7.1](#71-what-phase-0-delivered). This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. Building starts only on the maintainer's go-ahead. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
+**Status: phases 0 and 1 are built. The Android app links to a server, shows the library and plays it; it awaits the maintainer's signing key and the check by hand on a real phone, and no version has been released.** The maintainer's decisions of 6 December 2026 are recorded in [section 9](#9-decisions-and-remaining-questions). What each phase delivered, how it was tested and where it left the plan is in [7.1](#71-what-phase-0-delivered) and [7.2](#72-what-phase-1-delivered). This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
 
 The goal: people get the full Kima listening experience in an installed app, so a third-party Subsonic client such as Symfonium is no longer needed. The server and the web app stay as stable as they are today; every server change below is additive.
 
@@ -405,7 +405,7 @@ Code is not shared: the languages differ and the web app has no package boundary
 
 - Kotlin, Compose with Material 3 components restyled by the Kima theme, Media3, OkHttp with Retrofit and `kotlinx.serialization`, Room, WorkManager, Coil, Hilt. All Apache-2.0.
 - A few Gradle modules, not dozens: `app` (screens), `core` (network, data, models, theme), `player` (the media service).
-- Minimum: Android 8.0 (API 26), assumed until confirmed ([section 9](#9-decisions-and-remaining-questions)). Target: the current release.
+- Minimum: Android 8.0 (API 26). Target: the current release.
 - The app has no Google-only dependencies, so the same build serves GitHub, F-Droid and Play.
 
 ### 6.4 CI
@@ -415,10 +415,10 @@ Code is not shared: the languages differ and the web app has no package boundary
 | PR Checks (existing) | Every pull request | The backend tests now include the contract tests, which fail when an answer or a fixture is out of date; a new step keeps the apps apart from the image and its releases |
 | Apps checks | Pull requests touching `apps/`, the web stylesheet or the web translations | Unit tests of the shared sources and generators; design tokens match the stylesheet |
 | Apps test server | Pull requests touching `apps/testing`, and on request | Builds the image, starts the throwaway Kima with generated tones, prepares it through its API |
-| Android checks | Pull requests touching `apps/android` or the shared sources | Lint, unit tests, debug APK as an artifact |
-| Android integration | Same, plus nightly | Starts a disposable Kima with synthetic music, runs the app's data-layer tests against it on the JVM, then a small set of player tests on an emulator |
+| Android checks | Pull requests touching `apps/android` or the shared sources | Generated strings and theme are current; lint with warnings as errors; unit tests; debug and release builds. The debug APK and a picture of every screen are kept as artifacts |
+| Android integration | Pull requests touching `apps/android` or `apps/testing`, plus nightly | Builds the server image, starts a disposable Kima with generated tones, and runs the app's linking, browsing, streaming and playback code against it on the JVM. A second job runs the Keystore and playback-service tests on an emulator |
 | Desktop checks | Pull requests touching `apps/desktop` | Lint, unit tests, unsigned builds on Windows, macOS and Linux runners; a Playwright smoke test of the shell against the disposable Kima |
-| Android release | Tag `android-v*` | Signed APK and AAB, checksums, GitHub Release |
+| Android release | Tag `android-v*` | The checks again, then a signed APK with its checksum on a GitHub Release that is never marked as latest. No AAB: that format is for the Play Store, which is not a channel (decision 2) |
 | Desktop release | Tag `desktop-v*` | Windows installer, macOS disk image for both architectures, Linux AppImage and `.deb`, update metadata, GitHub Release |
 
 Third-party actions are pinned and the workflows get no more permissions than they need, as the existing ones do.
@@ -501,6 +501,42 @@ Tests:
 - Unit: models against the golden fixtures; repository and paging logic against a mock server; queue logic; the address and certificate rules; the "too old / too new server" matrix.
 - Integration: link by code against the real server (approve, deny, expire, wrong code); password and two-factor fallback; every phase 1 endpoint; a range request and a seek; a revoked key leading to the link screen; on an emulator, the service playing three tracks back to back and surviving the activity being destroyed.
 - By hand: link by QR and by typing; deny once. Play an album of a live or continuous recording and listen at the track changes. Lock the phone for an hour of playback. Take a call in the middle. Use Bluetooth and headset buttons. Switch from Wi-Fi to mobile data mid-track. Kill the app and reopen it. Remove the device in the web app and watch the app sign out. Try the `http://` LAN address and, if you have one, the `https://` address with your own certificate. Compare battery use over an evening with Symfonium.
+
+#### 7.2 What phase 1 delivered
+
+Built on 6 December 2026 in `apps/android`. No server file changed in this phase: the app uses what phase 0 added and nothing else. Nothing was released; the first release waits for the maintainer's signing key ([apps/android/README.md](../../apps/android/README.md#the-signing-key)) and the check by hand ([android-hand-checklist.md](android-hand-checklist.md)).
+
+| Part | Delivered |
+| --- | --- |
+| First start | Address typed or taken from the QR code (scanned on the phone itself, no Google service); the connection check with the too-old and too-new answers; a warning before plain `http`, worded differently for a home network and for the internet; a self-made certificate shown with its fingerprint and pinned after an explicit yes, and a changed certificate never accepted silently; linking with the code and the pairing number; the password fallback with two-factor; the key sealed by the Android Keystore; sign-out that removes the key on the server and everything saved on the phone |
+| Unlinking | A device removed in the web app is back at the first screen at its next request, with its key, caches and queue gone |
+| Browse | Albums, artists, tracks and playlists as paged lists, album, artist and playlist pages, all kept in a local database so that reopening is instant and an unreachable server shows what was saved, with a note |
+| Play | A Media3 service with queue, next, previous, seek, shuffle and repeat; gapless as Media3 provides it; background playback; notification and lock screen; headset and Bluetooth keys; audio focus, and pausing when headphones are pulled; the queue restored after the app was killed; four qualities, with the server asked to convert the next track ahead of time; volume levelling from the server's loudness values; plays reported, and kept for a retry when the server cannot be reached |
+| Look and languages | The Kima colours and shapes from the generated theme, all texts from the generated string files in English, Dutch, German, French and Spanish, layouts that widen on an unfolded foldable and on tablets |
+| Release | A shrunk release build signed from a file git ignores or from the workflow's secrets; the version taken from the tag; three workflows ([6.4](#64-ci)) |
+
+How it was tested:
+
+| Kind | What | Result |
+| --- | --- | --- |
+| Unit, on the JVM | 183 tests: the models against every golden fixture of the contract; the address, `http` and certificate rules; the version matrix; linking, sign-in and sign-out against a stand-in server; paging and the cache; queue, shuffle, repeat and restore logic; levelling; play reports; the screens' own logic | All pass |
+| Screens | 20 pictures of the real screens, drawn against a stand-in server: phone and unfolded foldable, each of the five languages at least once | Looked at one by one; this found titles drawn black on the dark background, fixed in the theme. Each test class runs in a process of its own, after work left behind by one class was seen to fail the next |
+| Lint | Android lint on all three modules, warnings as errors | Clean; the deliberate exceptions are in `apps/android/lint.xml` and the files they concern, each with its reason |
+| Against a real server | 17 tests with the app's own code against a server started from this repository's source, with the generated library: link approved, denied, wrong code, a second device on the same code, nobody answering; password; two-factor with a real authenticator code; every phase 1 route; whole, partial and converted streams; an ordinary user's key refused on an administrator route; no key and a made-up key refused; a device removed in the web app; sign-out. Then real decoding: an album of three tracks played back to back, in original and in converted quality, each play reported, and a seek | All pass |
+| On a device | 4 tests: the real Keystore, and the service playing three tracks while the screen is destroyed | **Written and compiled, not yet run**: there was no emulator where this was built. They get their first run from the "Android App Integration" workflow |
+| By hand | The checklist | The maintainer's, on the Honor Magic V5 |
+
+Where this left the plan, and what is not proven yet:
+
+1. **The three Android workflows have not run.** They start on a pull request to `main`. Until then the emulator tests are unproven, as are the workflow files themselves. The same still holds for the "Apps test server" workflow of phase 0.
+2. **"Expire" is tested as "nobody answers".** A code lives five minutes on the server and the tests do not wait that long. The server gives an expired and a used code the same answer, and that answer is tested with a used code.
+3. **The shrunk release build is built but not exercised by tests**; the tests run the debug variant. That is why the checklist asks for a release build.
+4. **The version named in one message is a guess.** Whether a server is new enough is decided by the `apiLevel` of `/api/client/info`, which a server from before phase 0 does not answer at all. Only the sentence shown for such a server names a version, "needs Kima Hub 1.43 or newer", on the assumption that the release containing phase 0 gets that number; the source still says 1.42.0. `FIRST_SERVER_VERSION` in `core/net/Compat.kt` must be set to the real number when that release is cut.
+5. **No AAB**, as the table in [6.4](#64-ci) says.
+6. **The Gradle wrapper carries no checksum of the Gradle download.** The checksum could not be fetched where this was built. One line in `gradle/wrapper/gradle-wrapper.properties` adds it.
+7. **Smaller things left for later phases.** Covers are cached by address, so a replaced cover shows after the cache turns over or after signing out (phase 4 reworks the cache for offline). Play reports that could not be sent are retried while the app lives, not after it was killed. Volume levelling is off until switched on. The language follows the phone, or Android's per-app setting on Android 13 and later; the app has no language switch of its own. An artist's page opens albums but has no "play all".
+8. **Tested Android versions.** The JVM tests emulate Android 15 and the workflow's emulator runs Android 15. Android 17, on the maintainer's phone, is covered by the hand checklist only.
+9. **Battery, calls, Bluetooth and an hour with the screen off** cannot be automated and are on the checklist.
 
 ### Phase 2: Android — a daily driver (L)
 
@@ -618,4 +654,6 @@ Decided by the maintainer on 6 December 2026:
 Still open:
 
 - **12. Android Auto.** Is there a car or head unit with Android Auto? Without one, phase 6 is tested in the desktop head unit emulator only and Android Auto is labelled as untested in a real car.
-- **The maintainer's check of phase 0** ([7.1](#71-what-phase-0-delivered)), and with it the go-ahead for phase 1.
+- **The signing key.** Decision 3 is the maintainer's to carry out: [the steps](../../apps/android/README.md#the-signing-key). No release can be made before it exists.
+- **The maintainer's check of phase 1** by hand ([android-hand-checklist.md](android-hand-checklist.md)), and with it the go-ahead for phase 2.
+- **A pull request**, when the maintainer wants one: the app workflows only run there ([7.2](#72-what-phase-1-delivered)).
