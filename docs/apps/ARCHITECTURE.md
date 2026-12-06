@@ -1,6 +1,6 @@
 # Native apps: architecture and build plan
 
-**Status: plan with the maintainer's decisions of 6 December 2026 recorded; nothing built yet.** This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. Building starts only on the maintainer's go-ahead. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
+**Status: phase 0 is built (the server changes S1 to S7 and the repository layout) and awaits the maintainer's check; no app exists yet.** The maintainer's decisions of 6 December 2026 are recorded in [section 9](#9-decisions-and-remaining-questions), and what phase 0 delivered, with two deviations from the plan, in [7.1](#71-what-phase-0-delivered). This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. Building starts only on the maintainer's go-ahead. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
 
 The goal: people get the full Kima listening experience in an installed app, so a third-party Subsonic client such as Symfonium is no longer needed. The server and the web app stay as stable as they are today; every server change below is additive.
 
@@ -283,8 +283,8 @@ All additive. None changes what the web app or a Subsonic client sends or receiv
 | S3 | `POST /api/device-link/verify` and `POST /api/api-keys` also return the new key's `id` | The app must know its own key | New field |
 | S4 | `GET` and `DELETE /api/api-keys/current`, valid only when the request is signed in with a key | Sign-out removes the device's key from the server | New routes |
 | S5 | Response schemas, contract tests and fixtures for the phase 1 endpoints | [4.3](#43-keeping-the-contract-honest) | Tests only |
-| S6 | A limit on wrong codes at `verify`, per address, using the existing guess-limit helper; and an optional `pairingNumber` in the request, shown to the owner at approval and not stored | [5.1](#51-linking-a-device) | Only refuses abuse; the new field is optional |
-| S7 | The `/device` page becomes reachable from **Settings → Native Apps** and gains an "Open in the app" button that uses `kimahub://link?server=…&code=…` | The page exists but nothing links to it; a phone cannot scan its own screen | Web UI addition. The QR code keeps its present content (`kima://link?code=…&server=…`), which the app's scanner reads, so anything else that reads it today keeps working. |
+| S6 | An optional `pairingNumber` (four to six digits) in the `verify` request, shown to the owner at approval and not stored. The limit on wrong codes that was planned here was dropped, see [5.1](#51-linking-a-device) | [5.1](#51-linking-a-device) | The new field is optional |
+| S7 | The `/device` page becomes reachable from **Settings → Native Apps**, shows the pairing number at approval, and on an Android device gains an "Open in the app" button that uses `kimahub://link?server=…&code=…` | The page exists but nothing links to it; a phone cannot scan its own screen | Web UI addition. The QR code keeps its present content (`kima://link?code=…&server=…`), which the app's scanner reads, so anything else that reads it today keeps working. |
 
 **Phase 2:**
 
@@ -317,7 +317,7 @@ All additive. None changes what the web app or a Subsonic client sends or receiv
 
 **Main route: device link.** It suits the requirements as built: the app never sees the password, two-factor is covered because the person approving is already signed in with it, and the result is a key for this one device.
 
-1. In the web app: **Settings → Native Apps → Link the app**. A code and a QR code appear.
+1. In the web app: **Settings → Native Apps → Link a device**. A code and a QR code appear.
 2. In the app: scan the QR code (it already carries the server address and the code), or type the address and the code. Opened on the phone itself, the page offers a button that opens the app through `kimahub://`.
 3. The app calls `/api/client/info`, then `verify` with its device name, and waits.
 4. The web page shows "*Pixel 8* wants to link" with approve and deny.
@@ -325,8 +325,8 @@ All additive. None changes what the web app or a Subsonic client sends or receiv
 
 Hardening, given that `verify` needs no sign-in:
 
-- A guess limit on wrong codes (S6). A code has about a billion possibilities and lives five minutes, so guessing one is unlikely, but nothing bounds it today except the general limit.
-- **A pairing number.** A code alone proves little: someone who guesses or observes a code can send their own request with a plausible device name, and the owner may approve the wrong device. The app shows a random four-digit number and sends it along; the web page shows it next to the device name ("Pixel 8 · 4821"). The person approves only when the numbers match. This is the second half of S6.
+- **No separate limit on wrong codes.** The first plan added one per address. It was dropped while building: an existing test states the opposite on purpose ("wrong codes are not capped across the server, so a stranger cannot block linking"), and the server's own rule is that an address can be claimed by a client and is not something to count guesses against. A code has about a billion possibilities and lives five minutes, the general request limit applies, and a right code still gives nothing without the owner's approval. The pairing number below closes what remained.
+- **A pairing number.** A code alone proves little: someone who guesses or observes a code can send their own request with a plausible device name, and the owner may approve the wrong device. The app shows a random four-digit number and sends it along; the web page shows it next to the device name ("Pixel 8 · 4821"). The person approves only when the numbers match. This is S6. An app that sends no number is shown as before, so nothing that links today changes.
 - The QR code is scanned with ZXing inside the app. No Google ML Kit, which is proprietary.
 
 **Fallback route: sign in with the password.** For someone with only the phone at hand. The app sends username, password and, when asked, the two-factor code to `/api/auth/login`, uses the short-lived token once to create an API key named after the device, and then discards both token and password. Nothing but the key is ever written to storage. Recovery codes work in the same field.
@@ -412,7 +412,9 @@ Code is not shared: the languages differ and the web app has no package boundary
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| Apps contract | Pull requests touching the backend or `apps/shared/contract` | Backend contract tests; fails when fixtures are out of date |
+| PR Checks (existing) | Every pull request | The backend tests now include the contract tests, which fail when an answer or a fixture is out of date; a new step keeps the apps apart from the image and its releases |
+| Apps checks | Pull requests touching `apps/`, the web stylesheet or the web translations | Unit tests of the shared sources and generators; design tokens match the stylesheet |
+| Apps test server | Pull requests touching `apps/testing`, and on request | Builds the image, starts the throwaway Kima with generated tones, prepares it through its API |
 | Android checks | Pull requests touching `apps/android` or the shared sources | Lint, unit tests, debug APK as an artifact |
 | Android integration | Same, plus nightly | Starts a disposable Kima with synthetic music, runs the app's data-layer tests against it on the JVM, then a small set of player tests on an emulator |
 | Desktop checks | Pull requests touching `apps/desktop` | Lint, unit tests, unsigned builds on Windows, macOS and Linux runners; a Playwright smoke test of the shell against the disposable Kima |
@@ -458,6 +460,33 @@ Three kinds of test recur:
 
 Tests: backend unit and contract tests; the existing web end-to-end and Subsonic tests unchanged and green; the image's contents compared before and after.
 By hand: on your own server, open **Settings → Native Apps**, find the link page, see a code and a QR code; confirm an existing Subsonic client still plays.
+
+#### 7.1 What phase 0 delivered
+
+Built on 6 December 2026, on the server at v1.42.0. No version number was changed and no changelog entry written: both belong to the release the maintainer cuts.
+
+| Item | Delivered | How it was tested |
+| --- | --- | --- |
+| S1, S2 | `GET /api/client/info` and `GET /api/client/bootstrap`. Bootstrap carries the user, `permissions` (`admin`, `requestAlbums`, `downloadTracks`), the key the request was signed with, the language and playback quality, capability flags and the queue limit | Route tests on a real database |
+| S3, S4 | The new key's `id` in the answers of `verify` and `POST /api/api-keys`; `GET` and `DELETE /api/api-keys/current` | Route tests, among them that a device can never reach another device's key |
+| S5 | 25 answers under contract in `backend/src/contracts/`, each with a schema, a real example in `apps/shared/contract/fixtures/` and a JSON Schema | A test that signs in as an app does and calls the real routes; proven to fail on a dropped field, a withdrawn promise and a changed example |
+| S6 | The optional pairing number | Route tests |
+| S7 | The row in **Settings → Native Apps**, the pairing number at approval, "Open in the app" on Android, five new sentences in five languages | Unit tests, and a run in a real browser on a desktop and an Android profile, in Dutch |
+| Repository | `apps/` with its guides, `apps` in `.dockerignore`, a rule that keeps app source folders named `data` tracked | The isolation check below |
+| Generators | Design tokens from the web stylesheet and the Kotlin theme file from those; Android `strings.xml` in five languages from the web translations | 20 unit tests in Node, no dependencies |
+| Test server | A generated library of tones, a compose file and a seed script | The library and the seed were run against a real server process started empty; the compose file itself could not be run where this was built (no Docker) and gets its first run from the "Apps test server" workflow |
+| Release safety | `.github/ci/check-apps-isolation.py`, run on every pull request | Its self-test rejects ten weakened inputs |
+
+Two deviations from the plan as approved:
+
+1. **No limit on wrong link codes** (half of S6). The reason is in [5.1](#51-linking-a-device). One existing test gained one line, because it pinned the exact answer of `verify` and that answer has the new `apiKeyId` field.
+2. **"Open in the app" shows on Android only.** The desktop app signs in like a browser first (decision 8), so a desktop has nothing that takes the link yet. The button comes to desktops with the keychain-held key in phase 7.
+
+One thing learned for phase 1: a track's `mime` field holds the format as the scanner names it ("FLAC", "MPEG 1 Layer 3"), not a media type. The app shows it and takes the real type from the stream's `Content-Type`. The contract says so.
+
+Whole-suite results at the end of the phase: backend 342 test files with 2,958 tests, all green; frontend unit tests 152 files with 1,175 tests, all green; frontend lint without errors; both type checks clean; the repository's own guard scripts (documentation links and references, privacy, naming, release metadata, compose, publisher) pass.
+
+Not done where this was built, and left to CI on the pull request: the web end-to-end (Playwright) suites, and building the image to compare its contents. That `apps/` cannot enter the image is checked statically instead, and the backend was type-checked without its test folders, as the image build sees it.
 
 ### Phase 1: Android — link, browse, play (L)
 
@@ -551,15 +580,15 @@ By hand: a real drive, including a tunnel with downloads; start a cast from the 
 | The first play of a transcoded track waits for the whole conversion. | Original quality by default on Wi-Fi; prewarm the next track; a visible "preparing" state; S15 later. |
 | Gapless depends on the files. MP3 transcodes carry padding information; odd source files may not. | Phase 1's listening test uses continuous albums in several formats. Known limits are documented instead of promised away. |
 | Crossfade and the equaliser exist on the web but not in the Android app. | Stated as out of scope for the first phases (decided, [section 9](#9-decisions-and-remaining-questions)). Media3 has no built-in crossfade. |
-| Phone makers kill background apps. | A proper foreground media service is the supported path; the hand checklist includes an hour with the screen off; a help page for the usual battery settings. |
+| Phone makers kill background apps. The maintainer's test phone is an Honor, a make known for strict battery management. | A proper foreground media service is the supported path; the hand checklist includes an hour with the screen off on that phone; a help page for the usual battery settings, Honor's among them. |
 | A lost signing key ends updates for every installed copy. | Two offline backups before the first release; Play App Signing if Play is used. |
 | Unsigned desktop builds frighten users or are blocked. | Accepted for now: the builds are labelled previews and the install guide shows the warning and how to pass it. Certificates are reconsidered when the desktop app leaves preview. |
 | The macOS and Linux builds are not tested by hand. | One bundled engine on all three systems, a CI smoke test that launches each packaged build, and the preview label until someone tests them. |
 | A lost or stolen phone holds a working key. | The key is in the Keystore; one click in the web app removes it; S20 lets a password change remove all of them; S14 limits what an administrator's phone can do. |
-| A link code is guessed or misused. | Owner approval, the pairing number, the guess limit. |
+| A link code is guessed or misused. | Owner approval and the pairing number. A code lives five minutes and is useless without the approval. |
 | The shell loads remote pages. | Only the chosen origin, no Node access, an empty bridge at first, and every later bridge function reviewed as an attack surface. |
 | Electron falls behind on Chromium security fixes. | Dependency bot plus a smoke test gate; a release cadence for the shell even when nothing else changed. |
-| App releases confuse the server's release tooling or the "latest release" pointer. | Verified in phase 0 with prefixed tags and releases never marked latest; if it cannot be made safe, the apps move to their own repository and only `apps/shared/contract` stays here. |
+| App releases confuse the server's release tooling or the "latest release" pointer. | Checked in phase 0 and kept by `.github/ci/check-apps-isolation.py` on every pull request: the image publisher starts only on `v*` tags and then demands `vMAJOR.MINOR.PATCH`, so `android-v…` and `desktop-v…` cannot start it; an app release workflow must set `make_latest: false` and may not touch the container registry. |
 | Upstream Kima later ships its own apps or changes the same routes. | Own names and ids; the contract is this fork's. The existing upstream audit ([upstream-compatibility.md](../upstream-compatibility.md)) gains a check of the contract endpoints. |
 | No push notifications without Google or a relay. | Accepted. Notifications arrive when the app is open or at the next background check. UnifiedPush is a possible later addition. |
 
@@ -582,12 +611,11 @@ Decided by the maintainer on 6 December 2026:
 | 9 | Password change | An unchecked box "also unlink all apps and devices" (S20). |
 | 10 | Administrator keys | Keys the app obtains cannot use administrator routes (S14), built in phase 4 with its own review. |
 | 11 | Support window | An app supports every server release of the last twelve months. The first supported server is the release that contains phase 0. |
+| 12 | Test phone | An Honor Magic V5 on Android 17. It is a foldable, so phase 1 builds its screens to adapt to the narrow outer and the wide inner display from the start. The minimum stays Android 8.0. The Android Auto half of this question is still open, below. |
 | 13 | Update check | On by default, with a switch to turn it off, and described in `PRIVACY.md`. |
 | 14 | Desktop testing | Windows by hand. macOS and Linux are built and smoke-tested in CI and stay previews. |
 
 Still open:
 
-- **12. Android version and test devices.** The plan assumes Android 8.0 as the minimum. Which phone and Android version will the maintainer test on, and is there a car or head unit with Android Auto? Without one, phase 6 is tested in the desktop head unit emulator only and Android Auto is labelled as untested in a real car.
-- **The go-ahead for phase 0.**
-
-On the go-ahead the work starts with phase 0, which changes only the server and the repository layout and is released as a normal server version.
+- **12. Android Auto.** Is there a car or head unit with Android Auto? Without one, phase 6 is tested in the desktop head unit emulator only and Android Auto is labelled as untested in a real car.
+- **The maintainer's check of phase 0** ([7.1](#71-what-phase-0-delivered)), and with it the go-ahead for phase 1.
