@@ -1,0 +1,582 @@
+# Native apps: architecture and build plan
+
+**Status: proposal, nothing built yet.** This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0 and waits for the maintainer's approval before any code is written. The open decisions are collected in [section 9](#9-open-questions-for-the-maintainer).
+
+The goal: people get the full Kima listening experience in an installed app, so a third-party Subsonic client such as Symfonium is no longer needed. The server and the web app stay as stable as they are today; every server change below is additive.
+
+## Contents
+
+1. [Summary of the decisions](#1-summary-of-the-decisions)
+2. [The server API today](#2-the-server-api-today)
+3. [Approach: options weighed](#3-approach-options-weighed)
+4. [The contract between app and server](#4-the-contract-between-app-and-server)
+5. [Security](#5-security)
+6. [Repository, CI, signing and releases](#6-repository-ci-signing-and-releases)
+7. [Phased build plan](#7-phased-build-plan)
+8. [Risks](#8-risks)
+9. [Open questions for the maintainer](#9-open-questions-for-the-maintainer)
+
+---
+
+## 1. Summary of the decisions
+
+| Topic | Decision |
+| --- | --- |
+| Android | A native app: Kotlin, Jetpack Compose, Media3 (ExoPlayer with a `MediaLibraryService`). It is a second user interface, limited to listening. Server management stays in the web app. |
+| Desktop | A thin shell around the web UI **as the user's own server serves it**. Recommended shell: Electron. Tauri is the close runner-up; see [3.4](#34-desktop-electron-or-tauri). |
+| One cross-platform codebase | Rejected. See [3.3](#33-rejected-alternatives). |
+| API | Kima's own `/api`, not Subsonic. A documented subset becomes the *client contract*, frozen by tests. |
+| Versioning | An integer `apiLevel` plus capability flags from a new public endpoint. No `/api/v2` copy of the API. |
+| Sign-in | The existing device-link flow gives the app its own revocable API key. Password sign-in exists as a fallback and is exchanged for a key at once; the password is never stored. |
+| Repository | Same repository, under `apps/`. App releases use their own tag prefixes, so the server release pipeline is untouched. |
+| Names | Android application id `io.github.oxygengs.kimahub`, desktop app id `io.github.oxygengs.kimahub.desktop`, link scheme `kimahub://`. Proposals; see [question 4](#9-open-questions-for-the-maintainer). |
+
+Three findings shaped the plan more than anything else:
+
+- **The server is already close to app-ready.** An API key sent as `X-API-Key` is accepted on every authenticated `/api` route, streaming supports byte ranges and validators, and the device-link flow with owner approval exists, including a web page that shows the code and a QR code. Phase 1 on Android needs only small server additions.
+- **The `/api` surface is shaped by the web app and has no stability promise.** There is no version, no schema for responses, and the same object (a track) has seven different shapes depending on the endpoint. A web app ships together with its server; an installed app does not. This is the main thing the contract in section 4 fixes.
+- **Three things the request lists do not exist yet anywhere in Kima's own API:** track likes (only the Subsonic API can write them, and the web app has no like button), offline storage in the web app (the service worker deliberately caches no media), and any way to fetch only what changed in the library.
+
+---
+
+## 2. The server API today
+
+Read from the code at v1.42.0. Everything is JSON over HTTP under `/api`, served on the same port as the web app (the Next.js server forwards `/api`, `/rest` and `/health` to the backend). Ids are cuid strings.
+
+### 2.1 Sign-in and tokens
+
+`backend/src/middleware/auth.ts` accepts four credentials on a request, in this order:
+
+| Credential | Lifetime | Revoked by | Suited to an app |
+| --- | --- | --- | --- |
+| Session cookie | 7 days | — | No. Login does not set one; effectively unused. |
+| API key in `X-API-Key` | Until revoked | Deleting that one key | **Yes.** Per device, shown in Settings, stored on the server only as a SHA-256 digest. |
+| Login token, `Authorization: Bearer` | 24 hours, renewed with a 30-day refresh token | Password change (`tokenVersion`) | Only as a stepping stone to a key. |
+| `?token=` in the address | As the token inside it | As above | Only for players that cannot send headers. A *stream ticket* (4 hours, valid only on `…/stream` and cover-art addresses) exists for that. |
+
+Relevant routes:
+
+- `POST /api/auth/login` takes `{username, password, token?}`. With two-factor on and no code it answers `200 {requires2FA: true}`; the client asks for the code and repeats the call. Recovery codes are accepted in the same field.
+- `POST /api/auth/refresh`, `GET /api/auth/me` (id, username, role, `canRequestAlbums`, `canDownloadTracks`), `POST /api/auth/stream-ticket`.
+- `POST /api/api-keys` creates a key from a signed-in session, `GET` lists, `DELETE /:id` revokes.
+- Device link (`backend/src/routes/deviceLink.ts`): a signed-in user asks for a six-character code that lives five minutes (`POST /api/device-link/generate`). The device sends it with a name to `POST /api/device-link/verify`, which needs no sign-in and **holds the request for up to 45 seconds until the code's owner approves or denies** in the web app. On approval the device receives `{apiKey, userId, username}`. The web page at `/device` already drives this, shows a QR code with the server address and the code, and lists and revokes linked devices. It is reachable only by address; no menu links to it.
+
+What an app runs into:
+
+- `verify` does not return the id of the key it created, and no route says "the key I am using". An app therefore cannot remove its own key when the user signs out.
+- A key stores only a name, a creation time and a last-used time. The device list cannot say what kind of client or which app version it is.
+- **A key is not affected by a password change.** Changing the password signs out every login token but leaves every API key working. Today that is the right behaviour for Subsonic clients; with phones in the picture it deserves a visible choice. See [5.3](#53-revoking-a-device).
+- A key has the full rights of its user, including administration when the user is an administrator.
+- `verify` is bounded only by the general limit of 5,000 requests a minute per address. The owner's approval is what protects it; see [5.1](#51-linking-a-device).
+
+### 2.2 What an app needs, by area
+
+Legend: **Ready** = usable as it is. **Care** = usable, with the noted caveat. **Missing** = needs a server change.
+
+| Area | Endpoints | State |
+| --- | --- | --- |
+| Library lists | `GET /api/library/artists`, `/albums`, `/tracks` with `limit`, `offset`, `sortBy`, `filter`; each answers with its list plus `total`, `offset` and `limit` | **Ready.** Page size up to 10,000. |
+| Album | `GET /api/library/albums/:id` | **Care.** Returns the raw database row plus tracks, and calls Lidarr and Deezer while answering, so it can be slow. |
+| Artist | `GET /api/library/artists/:id/overview` (database only) and `/artists/:id` (adds outside sources) | **Ready** for the overview; **care** for the full page, which is slow. |
+| Home | `GET /api/library/recently-listened`, `/recently-added`, `/genres`, `/decades` | **Ready.** |
+| Search | `GET /api/search?q&type&limit` | **Care.** Track and album results are stubs (`trackNo: 0`, no cover). Enough to list and play; not enough to cache. |
+| Streaming | `GET /api/library/tracks/:id/stream?quality=original\|high\|medium\|low` | **Ready.** Details in [2.3](#23-streaming-and-covers). |
+| Covers | `GET /api/library/cover-art/:id?url=&size=` | **Ready.** |
+| Lyrics | `GET /api/library/tracks/:id/lyrics` → plain and synced text | **Ready.** |
+| Loudness | `GET /api/library/tracks/loudness?ids=` (EBU R128 estimate per track) | **Ready.** The app can level volume the way the web player does. |
+| Play reporting | `POST /api/plays {trackId, secondsListened}`; the server decides whether it counts | **Ready.** Streaming alone records nothing. |
+| Queue across devices | `GET/POST/DELETE /api/playback-state`, with `?since=`, an ETag, partial updates and compare-and-set through `baseUpdatedAt` (409 on conflict) | **Care.** One row per user, no device identity. The `/api` route never writes the position inside the track (only the Subsonic route does), and nothing announces a change, so other devices must poll. |
+| Playlists | `GET /api/playlists`, `/:id`, create, rename, delete, add, remove, move items | **Care.** The list is a bare array with page/limit paging; the detail returns every item at once; two "add items" routes answer with different keys. |
+| Likes | — | **Missing.** `LikedTrack` exists, but only `/rest/star`, `/unstar` and `/setRating` write it. No `/api` route, no web button. Albums and artists cannot be liked at all. |
+| Radio and mixes | `GET /api/library/radio?type&value`, `GET /api/mixes`, `/mixes/:id`, mood mixes | **Care.** The radio answer includes each track's `filePath` on the server; a mix's `color` is a CSS gradient string. |
+| Flow and Vibe | `POST /api/vibe/flow`, `/flow/feedback`, `GET /vibe/similar/:trackId`, `POST /vibe/search`, `/vibe/path`, `/vibe/alchemy`, `GET /vibe/map` | **Ready** for Flow, similar tracks and text search. The map is a large payload built for the 3D web view. |
+| Discover, Release Radar | `/api/discover/*`, `/api/releases/*` | **Ready** to read. Actions that fetch music need `canRequestAlbums`. |
+| Podcasts | Lists, episodes with paging, subscribe, stream with byte ranges, `POST …/progress` | **Ready.** Progress comes embedded in the episode lists. |
+| Audiobooks | List, detail with chapters, stream (passed through from Audiobookshelf), `POST /:id/progress` | **Care.** The list is not paged. |
+| Offline | `POST /api/offline/albums/:id/download` (a list of stream addresses), `…/tracks/:id/complete`, `GET /albums`, `/stats` | **Care.** It is bookkeeping only; the client downloads through the stream route. Albums only. Rows are keyed by user, track and quality with **no device**, so two devices of one person overwrite each other and share one quota. Needs `canDownloadTracks`. |
+| Casting | `GET /api/cast/devices`, `POST /cast/play`, `/control`, `/stop`, `GET /status` | **Ready.** The *server* talks to the Chromecast; a client is only a remote control. No Google Cast SDK is needed in the app. |
+| Settings | `GET/POST /api/settings`, `PUT /api/settings/language` | **Care.** `wifiOnly`, `offlineEnabled` and `maxCacheSizeMb` are per user, not per device. |
+| Notifications | `GET /api/notifications`, `/unread-count`, mark read, clear | **Ready** as an in-app list. No push of any kind exists. |
+| Live events | `POST /api/events/ticket`, then `GET /api/events?ticket=` (server-sent events) | **Care.** At most five streams per user, no replay after a reconnect, a fresh ticket for every connection. |
+| Server facts | `GET /api/health` (public; includes the version), `GET /api/system/features`, `GET /api/branding` (public) | **Care.** No API version and no list of capabilities. |
+| Server management | Scans, enrichment, users, integrations, Soulseek, imports, Library Doctor | Out of scope for the Android app; these stay in the web app. |
+
+### 2.3 Streaming and covers
+
+Read from `backend/src/routes/library/streaming.ts` and `backend/src/services/audioStreaming.ts`.
+
+- `original` sends the file as it is. `high`, `medium` and `low` are MP3 at 320, 192 and 128 kbit/s. A source that is already at or below the target in a common format is sent untouched.
+- Every answer comes from a finished file, so byte ranges, `ETag`, `Last-Modified` and `304` all work, for transcodes too. This is what a native player needs for seeking and for caching.
+- **The first request for a transcode waits until ffmpeg has converted the whole track.** After that it comes from the server's transcode cache. `POST /api/library/tracks/:id/prewarm` starts the conversion early; the app should call it for the next track in the queue.
+- There is no Opus or AAC output. MP3 at 128 kbit/s is the smallest choice for mobile data.
+- Stream and cover requests are outside the rate limits that matter here: streams are never counted, covers have their own budget of 3,000 a minute.
+- Cover values in answers are strings of three kinds: a local file (`native:…`), an outside address that the server fetches on the client's behalf, and an audiobook cover. `size` from 16 to 2048 resizes local covers. A missing local cover may answer with a redirect to an outside address.
+
+### 2.4 What is web-specific or unstable
+
+| Topic | Finding | Consequence |
+| --- | --- | --- |
+| Cookies | Not used for sign-in. Only the party guest page and the language choice use one. | None for apps. |
+| CORS | Every origin is allowed by default. With `ALLOWED_ORIGINS` set (as [security.md](../security.md) advises for internet-facing servers) other origins are refused. | A native HTTP client sends no `Origin`, and a shell that loads the server's own pages is same-origin: both are unaffected. A shell that *bundles* the web UI would be refused on exactly the hardened servers. |
+| Server-rendered parts | The root layout reads cookies and headers and fetches branding on the server; the event stream and the PWA manifest go through Next.js route handlers; `rewrites`, `redirects` and the content security policy live in `frontend/next.config.ts`; fourteen routes have dynamic segments. | A static export of the web app would be a rewrite of its foundations. See [3.3](#33-rejected-alternatives). |
+| Base address | `getApiBaseUrl()` in `frontend/lib/api.ts` is fixed at build time. | The web UI cannot be pointed at another server at runtime without changing it. |
+| Response shapes | No schema validates any answer. Album, artist and playlist details spread the database row into the answer, so a migration changes the API. A track has seven shapes: nested in the track list, flat in the detail, with `filePath` in radio, stubbed in search, with the artist as a plain string in recommendations, and two more in Vibe and mixes. Cover fields are named `coverArt`, `coverUrl`, `heroUrl` or `image`. | The app needs one mapper per endpoint and the server needs tests that fail when a contract shape changes. |
+| Lists | Three paging styles (limit/offset, page/limit, none) and both bare arrays and wrapped objects. | Handled per endpoint in the app. |
+| Errors | Usually `{error: string}`, sometimes with `code`, `details`, `message` or `permission`. A rate-limit refusal is plain text, not JSON. | The app branches on the HTTP status and on `code` where one exists, never on the text. |
+| Change tracking | No list takes "changed since". Albums and artists have no modification time, and deletions leave no trace. | The app is online-first with a cache; a full offline copy of the library is a later, separate step. |
+| Audio features in the web player | Crossfade, Auto DJ and the equaliser (Sound Lab) are built on Web Audio in `frontend/lib/audio-controller.ts` and are switched off for phone browsers. | They come along for free in a desktop shell and would have to be rebuilt natively on Android. |
+
+### 2.5 Subsonic
+
+`/rest` implements OpenSubsonic and is what Symfonium and Feishin use today ([subsonic.md](../subsonic.md)). It stays exactly as it is. It has no access to Flow, Vibe, mixes, Discover, audiobooks, podcast progress, casting, notifications, settings, device linking or the compare-and-set queue. It is the only way to write a like.
+
+---
+
+## 3. Approach: options weighed
+
+### 3.1 The three options
+
+**(a) The web UI in a shell on every platform** (Tauri or Capacitor, connecting to a remote server).
+
+**(b) Native per platform** (Kotlin with Compose and Media3 on Android; something lighter on desktop).
+
+**(c) One cross-platform codebase** (Compose Multiplatform, Flutter or React Native).
+
+| Criterion | (a) Shell everywhere | (b) Native Android, shell on desktop | (c) One codebase |
+| --- | --- | --- | --- |
+| Android playback: background, lock screen, notification, headset keys, audio focus | Weak. A WebView is throttled or stopped in the background unless a native service owns playback. | Best. Media3 is the platform's own answer. | Good, but through a wrapper around the same Media3 (Flutter `audio_service`, React Native track players). |
+| Android Auto | Not possible without a native media library service, which no WebView provides. | Native `MediaLibraryService`. | Possible through the wrappers, second-class. |
+| Gapless | Web: two audio elements, close but not sample-exact. | ExoPlayer plays a playlist gaplessly for FLAC, Opus, Vorbis, AAC and MP3 with encoder padding information. | Android as (b); desktop depends on a second engine (libmpv or VLC). |
+| Offline downloads on Android | WebView storage: quota, eviction, no downloads while the app is closed. | Files on disk, background workers, Media3 cache. | Possible. |
+| Desktop media keys (SMTC, MPRIS, macOS Now Playing) | From the browser engine's Media Session, which the web player already feeds. | Same. | Hand-built per operating system. |
+| Native feel | Web feel everywhere. | Native on Android; on desktop the web UI is already the desktop design. | In between. Flutter draws its own widgets. |
+| Reuse of existing code, translations and design | Highest. | Desktop: everything. Android: translations and design tokens through a generator; no code. | Lowest. Nothing is reused except through the same generators. |
+| Upkeep for one developer | Lowest on paper; highest risk in practice because playback on Android would be a hybrid. | Two user interfaces to keep current: web (which is also desktop) and Android. | Three: web plus the new one, and that one has two playback engines. |
+| Feature parity with the web app | Automatic. | Automatic on desktop. On Android by choice, feature by feature. | Never automatic. |
+| GPL-3.0 | Fine. | Fine: Media3, Compose, OkHttp and Room are Apache-2.0; Electron and Tauri are MIT. | Fine for Flutter and Compose Multiplatform. |
+
+### 3.2 Chosen: native Android, shell on desktop
+
+**Android gets a native app.** The stated bar is "no need for Symfonium any more". That bar is set by Media3-based players: playback that survives the screen turning off, a proper media session, Android Auto, and downloads that work with the app closed. Every other route on Android ends up wrapping Media3 anyway, and a wrapper adds a layer that fails in ways one developer cannot easily debug. The price is a second user interface. It is kept affordable by a firm scope: the Android app is for listening. Scans, enrichment, users, integrations and the other administrator screens stay in the web app, opened in the browser from the app's settings.
+
+**Desktop gets a shell that loads the web UI from the user's server.** On a computer the web app *is* the designed experience, including Sound Lab, the 3D Vibe map and every administrator screen. Loading it from the server rather than bundling it has decisive advantages:
+
+- The UI always matches the server it talks to. There is no compatibility matrix on desktop at all.
+- Nothing in the web app has to change for a first version: same origin, same sign-in, same content security policy.
+- It works on servers that set `ALLOWED_ORIGINS`.
+
+What the shell adds over a browser tab or the installed PWA has to be worth installing. The list: a server chooser with a connection check, remembered servers, support for a self-signed certificate after an explicit confirmation, a tray icon with basic controls, media keys that work while the window is closed to the tray, start at login, one window that is always "Kima", operating-system notifications, the `kimahub://` link scheme and automatic updates. Offline listening on desktop is *not* in the first version, because the web app has none to reuse; see phase 7.
+
+### 3.3 Rejected alternatives
+
+- **Capacitor or a WebView on Android.** The web player would have to hand playback to a native service to survive the background, and Android Auto has no WebView at all, so the queue and the data layer would exist twice: once in the web player (about 9,700 lines of player and queue code) and once natively. That means rewriting the most delicate part of the stable web app to serve two masters. It is the fastest route to feature parity and the slowest to reliable playback.
+- **A trusted web activity or the PWA as "the app".** No Android Auto, no downloads, and it is what exists today.
+- **Bundling a static export of the web UI in the desktop shell.** Blocked by the server-rendered root layout, the route handlers, the rewrites, the build-time base address and the dynamic routes ([2.4](#24-what-is-web-specific-or-unstable)). Solving these means changing the foundations of the app that must stay stable, and then keeping a bundled UI compatible with servers of other versions.
+- **Flutter.** The strongest of the single-codebase options. Rejected because playback would run on two different engines (ExoPlayer on Android, libmpv on desktop) behind community plugins of uneven upkeep, Android Auto support through `audio_service` trails Media3, a new language enters a TypeScript and Kotlin project, and the desktop result would be a third user interface competing with a web UI that is already better on desktop.
+- **Compose Multiplatform for Android and desktop.** Shares Kotlin UI code, but desktop has no Media3: playback needs libVLC or libmpv bindings, and the Windows media controls, MPRIS and macOS Now Playing integrations would each be hand-written. It also creates the third user interface.
+- **React Native.** Would reuse TypeScript knowledge and the translation tables directly. Rejected for weak desktop support (none for Linux) and for playback through a third-party wrapper.
+- **Subsonic as the app's API.** See [4.1](#41-kimas-own-api-not-subsonic).
+
+### 3.4 Desktop: Electron or Tauri
+
+The request names Tauri, so this is argued separately. Both are compatible with GPL-3.0 and both can load a remote server's pages.
+
+| | Electron | Tauri 2 |
+| --- | --- | --- |
+| Engine | Bundled Chromium, the same on all three systems, and the engine the web UI's browser tests run on. | The system's web view: WebView2 (Chromium) on Windows, WKWebView on macOS, WebKitGTK on Linux. |
+| Media keys | Chromium maps the web player's Media Session to Windows media controls, MPRIS and macOS Now Playing without extra code. | Fine on Windows. On Linux it depends on how the distribution built WebKitGTK, and WebKit's bug tracker has open reports about MPRIS. Otherwise a native crate plus a bridge. |
+| Audio | Identical to Chrome, including the Web Audio graph behind Sound Lab. | WebKitGTK plays through GStreamer; codecs depend on installed plugins and on what an AppImage bundles. |
+| Self-signed certificates | One API for all systems to accept a certificate the user confirmed. | No uniform hook across the three web views. |
+| Bridge to remote pages | A preload script, limited to the configured server's origin. | Capabilities for remote addresses; the addresses are user-chosen, so they must be granted at runtime. |
+| Size | About 100 MB installed. | About 10 MB. |
+| Language | TypeScript, as the rest of the repository. | Rust for the native side. |
+| Upkeep | Follow Electron releases to stay on a supported Chromium. | Engine updates come from the operating system. |
+
+**Recommendation: Electron.** The criteria put playback reliability first, and Linux matters for a self-hosting audience. Electron's cost is size and a dependency that must be kept current; Tauri's cost is that the one thing this app exists for behaves differently on each system, in a web view the project does not control. If the maintainer prefers Tauri for its size, the plan changes in one place only (phase 3), and that phase should then start with a playback check on a Linux desktop before anything else is built.
+
+---
+
+## 4. The contract between app and server
+
+### 4.1 Kima's own API, not Subsonic
+
+The Android app uses `/api` only.
+
+- Everything that makes Kima more than a file server is missing from Subsonic ([2.5](#25-subsonic)).
+- Mixing both would mean two sign-in schemes, two data models and two error models in one client.
+- A client that controls both ends has no need for a lowest common denominator.
+
+Subsonic's real advantage is that its shapes are fixed by a specification. The contract below gives `/api` the same property for the parts the apps use. `/rest` is not touched and keeps its own tests.
+
+### 4.2 Versioning
+
+**No copy of the API under a new prefix.** Duplicating handlers under `/api/v1` would double the surface one developer maintains. Instead:
+
+1. **`apiLevel`**: one integer for the client contract, starting at 1. It rises whenever the contract gains something an app could depend on.
+2. **Capabilities**: named flags for optional features (`likes`, `playbackPosition`, `vibe`, `audiobooks`, `podcasts`, `cast`, `lyrics`, `transcoding`…). The app shows or hides features by flag, never by comparing version numbers.
+3. **Additive only.** Within the contract, fields are added, never renamed, retyped or removed. A change that cannot be additive gets a new endpoint or a new field next to the old one, and the old one stays for at least the support window (proposed: every server release of the previous twelve months).
+
+A new public endpoint tells an app what it is talking to before sign-in:
+
+```http
+GET /api/client/info
+```
+
+```json
+{
+  "product": "kima-hub",
+  "version": "1.43.0",
+  "apiLevel": 1,
+  "minClientApiLevel": 1,
+  "instanceName": "Kima",
+  "signIn": { "deviceLink": true, "password": true }
+}
+```
+
+It reveals nothing new: `/api/health` already publishes the version and `/api/branding` the name without sign-in. A second endpoint, `GET /api/client/bootstrap`, needs sign-in and returns in one call what the app otherwise collects from four (`/auth/me`, `/settings`, `/system/features`, `/playback-state/limit`): the user and permissions, the capability flags, limits, the key in use and the account's language.
+
+The app sends `User-Agent: KimaHub-Android/<version>` and `X-Kima-Client: android; <app version>; <api level>`.
+
+How the app behaves:
+
+| Situation | Behaviour |
+| --- | --- |
+| No `/api/client/info` (a server older than the contract, or upstream Kima) | "This server is too old for the app. It needs Kima Hub x.y or newer." The version from `/api/health` is shown when available. Nothing else is attempted. |
+| Server `apiLevel` below the app's minimum | The same message with the required version. |
+| Server `apiLevel` between the app's minimum and its target | Works. Features whose capability flag is absent are hidden. |
+| Server newer than the app | Works. Unknown fields are ignored, unknown enum values map to "unknown", unknown capabilities are ignored. |
+| Server `minClientApiLevel` above the app's level | "Update the app." This is the server's way to retire very old clients, and it should be used rarely. |
+| The product is not `kima-hub` | "This is not a Kima Hub server." |
+
+The desktop shell needs none of this for the UI, because it shows the server's own pages. It reads `/api/client/info` only to check that the address is a Kima server.
+
+### 4.3 Keeping the contract honest
+
+- **Response schemas on the server.** The backend already uses zod 4 to validate requests. Each contract endpoint gets a zod schema for its *response* in a new `backend/src/contracts/` folder. A Jest test per endpoint runs the real route against the test database and parses the answer with the schema in strict mode for required fields and tolerant mode for extra ones. A change to a contract shape fails the server's own tests, in the pull request that makes it.
+- **Golden fixtures shared with the app.** The same tests write one example answer per endpoint to `apps/shared/contract/fixtures/`. The Android unit tests parse exactly these files with the app's own models. A shape change therefore breaks the Android build in the same pull request, without an OpenAPI generator in the toolchain. zod 4 can also emit JSON Schema, which is published next to the fixtures as documentation.
+- **Tolerant models in the app.** `kotlinx.serialization` with unknown keys ignored, every non-essential field nullable or defaulted, one model per endpoint mapped to one internal model per concept (one `Track`, one `Album`). The seven track shapes stay the server's business.
+- **A support matrix in CI.** The integration tests of the app run against the current server and against the oldest supported server image.
+
+### 4.4 Contract endpoints by phase
+
+Phase 1 freezes only what phase 1 uses; each later phase adds its endpoints to the contract when it starts using them.
+
+| Phase | Endpoints entering the contract |
+| --- | --- |
+| 1 | `client/info`, `client/bootstrap`, `device-link/verify`, `auth/login` (as a stepping stone), `api-keys` (create, current), `library/artists`, `artists/:id/overview`, `library/albums`, `albums/:id`, `library/tracks`, `tracks/:id/stream`, `tracks/:id/prewarm`, `library/cover-art`, `playlists` (read), `plays`, `tracks/loudness` |
+| 2 | `search`, likes (new), `playlists` (write), `playback-state`, `events`, `library/radio`, `mixes`, `vibe/flow`, `vibe/similar`, `tracks/:id/lyrics`, `recently-listened`, `recently-added`, `settings/language`, `artists/:id` |
+| 4 | Nothing new for downloads themselves; `library/revision` (new) to refresh the cache |
+| 5 | `podcasts/*`, `audiobooks/*`, `notifications/*`, `vibe/search`, `discover/current`, `releases/radar` |
+| 6 | `cast/*` |
+
+### 4.5 Server changes
+
+All additive. None changes what the web app or a Subsonic client sends or receives today.
+
+**Phase 0 (before any app code):**
+
+| # | Change | Why | Compatibility |
+| --- | --- | --- | --- |
+| S1 | `GET /api/client/info`, public | Recognise a Kima server and its API level before sign-in | New route |
+| S2 | `GET /api/client/bootstrap`, signed in | One call at start; carries capability flags | New route |
+| S3 | `POST /api/device-link/verify` and `POST /api/api-keys` also return the new key's `id` | The app must know its own key | New field |
+| S4 | `GET` and `DELETE /api/api-keys/current`, valid only when the request is signed in with a key | Sign-out removes the device's key from the server | New routes |
+| S5 | Response schemas, contract tests and fixtures for the phase 1 endpoints | [4.3](#43-keeping-the-contract-honest) | Tests only |
+| S6 | A limit on wrong codes at `verify`, per address, using the existing guess-limit helper; and an optional `pairingNumber` in the request, shown to the owner at approval and not stored | [5.1](#51-linking-a-device) | Only refuses abuse; the new field is optional |
+| S7 | The `/device` page becomes reachable from **Settings → Native Apps** and gains an "Open in the app" button that uses `kimahub://link?server=…&code=…` | The page exists but nothing links to it; a phone cannot scan its own screen | Web UI addition. The QR code keeps its present content (`kima://link?code=…&server=…`), which the app's scanner reads, so anything else that reads it today keeps working. |
+
+**Phase 2:**
+
+| # | Change | Why | Compatibility |
+| --- | --- | --- | --- |
+| S8 | Likes in `/api`: `PUT` and `DELETE /api/library/tracks/:id/like`, `GET /api/library/liked` (paged tracks with the time of liking), `GET /api/library/liked/ids` | Likes are requested, and only Subsonic can write them today | New routes on the existing `LikedTrack` table, so stars set in Symfonium and likes set in the app are the same thing |
+| S9 | `POST /api/playback-state` accepts optional `position` (milliseconds) and `changedBy` | Resume inside a track on another device. The columns exist and Subsonic already writes them. | Optional fields; a request without them behaves as today |
+| S10 | A `playback-state:updated` event on the event stream with `{updatedAt, changedBy}` | Follow another device without polling | New event type. To be verified first: the web app ignores event types it does not know. |
+| S11 | Search results carry the real track number and cover | The app caches what it shows | Fills fields that are placeholders today |
+| S12 | Optional `clientType` and `clientVersion` on an API key, filled from `X-Kima-Client`, shown in the device list | "Pixel 8 · Kima Hub app 1.2 · used today" | Two nullable columns |
+
+**Later, each decided when its phase starts:**
+
+| # | Change | Phase | Note |
+| --- | --- | --- | --- |
+| S13 | `GET /api/library/revision`: a token that changes when a scan finishes or the library is edited | 4 | Tells the app its cached lists are stale. Not a change feed. |
+| S14 | A scope on API keys: a key made by device link cannot use administrator routes | 4 | [5.5](#55-user-permissions). Touches the core of `requireAdmin`; needs its own careful review. |
+| S15 | An Opus transcode tier for mobile data | 4 or later | Half the size of MP3 at the same quality. Optional. |
+| S16 | Changes since a point in time, with deletions | Not planned | Only if a full offline library becomes a goal. Needs modification times and tombstones on albums and artists. |
+| S17 | `filePath` removed from the radio answer | Not in this plan | A removal, so not additive. Worth a separate look: every signed-in user currently sees server paths. |
+
+---
+
+## 5. Security
+
+### 5.1 Linking a device
+
+**Main route: device link.** It suits the requirements as built: the app never sees the password, two-factor is covered because the person approving is already signed in with it, and the result is a key for this one device.
+
+1. In the web app: **Settings → Native Apps → Link the app**. A code and a QR code appear.
+2. In the app: scan the QR code (it already carries the server address and the code), or type the address and the code. Opened on the phone itself, the page offers a button that opens the app through `kimahub://`.
+3. The app calls `/api/client/info`, then `verify` with its device name, and waits.
+4. The web page shows "*Pixel 8* wants to link" with approve and deny.
+5. On approval the app receives its key, stores it ([5.2](#52-storing-the-key)) and calls `bootstrap`.
+
+Hardening, given that `verify` needs no sign-in:
+
+- A guess limit on wrong codes (S6). A code has about a billion possibilities and lives five minutes, so guessing one is unlikely, but nothing bounds it today except the general limit.
+- **A pairing number.** A code alone proves little: someone who guesses or observes a code can send their own request with a plausible device name, and the owner may approve the wrong device. The app shows a random four-digit number and sends it along; the web page shows it next to the device name ("Pixel 8 · 4821"). The person approves only when the numbers match. This is the second half of S6.
+- The QR code is scanned with ZXing inside the app. No Google ML Kit, which is proprietary.
+
+**Fallback route: sign in with the password.** For someone with only the phone at hand. The app sends username, password and, when asked, the two-factor code to `/api/auth/login`, uses the short-lived token once to create an API key named after the device, and then discards both token and password. Nothing but the key is ever written to storage. Recovery codes work in the same field.
+
+**Desktop.** The first version signs in exactly as a browser does, inside the shell: the web app keeps its tokens in the shell's own profile, as it does in a browser today. The password is not stored. Moving the desktop credential into the operating system's keychain is phase 7 ([question 8](#9-open-questions-for-the-maintainer)).
+
+### 5.2 Storing the key
+
+- **Android:** the key is encrypted with an AES-GCM key that lives in the Android Keystore (hardware-backed where the device offers it) and never leaves it; only the ciphertext is saved. The Keystore is used directly, not through the deprecated `EncryptedSharedPreferences` wrapper. Credentials are excluded from cloud backup and device transfer.
+- The key travels only in the `X-API-Key` header. It is never placed in an address, a log line, a crash report or the notification artwork path. Media3 and the image loader share one HTTP client that adds the header.
+- Where something outside the app's process must fetch media by address, the app asks for a stream ticket (4 hours, streaming and covers only).
+- **Desktop, phase 7:** the shell links as a device, keeps the key through the operating system (DPAPI on Windows, Keychain on macOS, the Secret Service on Linux) and adds the header to requests for the server's origin. This needs a small, feature-detected change to the web app's sign-in check and is therefore not in the first desktop version.
+
+### 5.3 Revoking a device
+
+- **From the web app:** Settings → Native Apps lists every key with its name and last use; removing one cuts off that device at its next request. This exists today.
+- **From the device:** signing out deletes the key on the server (S4), then locally. Offline, the local copy is deleted at once and the server-side deletion is retried.
+- **When a key stops working:** any `401` on a signed-in call makes the app drop the key, stop playback of anything not downloaded and return to the link screen. Whether downloads are then removed is [question 5](#9-open-questions-for-the-maintainer).
+- **Password change.** Today it does not touch API keys. Proposal: the change-password form gains a checkbox "also unlink all apps and devices", unchecked by default so Subsonic clients keep working as they do now.
+
+### 5.4 Plain HTTP and private certificates
+
+Kima is built for home networks, so the app must accept `http://` on a LAN, and Android refuses that unless the app allows it.
+
+- **HTTP.** The app's network security configuration permits cleartext, because the allowed hosts cannot be known in advance; Jellyfin, Home Assistant and Symfonium do the same. The app itself adds the judgement: an `http://` address on a private, link-local or carrier-grade-NAT range (which covers Tailscale) or a `.local` name is accepted with a short notice; any other `http://` address needs an explicit confirmation that the key and the music travel unencrypted. `https://` is tried first when no scheme is typed.
+- **A private certificate authority.** Since Android 7 apps ignore authorities the user installed. The configuration adds the user store to the trust anchors, so a home CA installed on the phone simply works.
+- **A self-signed certificate.** The app shows the certificate's SHA-256 fingerprint and the names it is valid for and asks once. On confirmation that one certificate is pinned for that one server. A later change of certificate stops the connection and asks again. There is no "accept all certificates" switch. Streaming and images use the same pinned client.
+- **Desktop.** The shell applies the same rule through Electron's certificate verification hook. Without confirmation a bad certificate shows an error page, as in a browser.
+- **A reverse proxy that asks for its own sign-in** (Cloudflare Access, Authelia, client certificates) is not supported in the first versions. Optional custom request headers are a possible later addition.
+
+### 5.5 User permissions
+
+- The app holds no rights of its own. The server checks every request against the database, as [user-permissions.md](../user-permissions.md) describes, and the app reads `canRequestAlbums` and `canDownloadTracks` from `bootstrap` only to hide what would be refused. A refused request (`403`) is shown as "not allowed", and the flags are refreshed.
+- Actions that fetch new music (Discover generation, Release Radar downloads, Soulseek, imports) appear only with the matching permission. The Android app's first phases contain none of them.
+- **Downloads for offline listening.** The server ties "save a file on a device" to `canDownloadTracks` in both places where it has an opinion: `/api/offline` and Subsonic's `download`. The app follows that: no permission, no download button. To be honest about its strength: this is a rule of conduct for well-behaved clients, because any client that may stream can keep the bytes. It also mixes two different things, fetching new music onto the server and keeping a copy on a phone. See [question 5](#9-open-questions-for-the-maintainer).
+- **Administrators.** An administrator's key can administer. The Android app never calls an administrator route, and S14 would let the server enforce that for keys made by device link.
+
+### 5.6 Privacy
+
+Kima has no telemetry ([PRIVACY.md](../../PRIVACY.md)), and the apps keep that: no analytics, no crash reporting service, no advertising id, no Google Play Services, no Firebase. The apps contact the user's server and nothing else, with one exception that is optional and can be turned off: the update check against GitHub Releases. `PRIVACY.md` gains a section about the apps in the phase that ships them.
+
+---
+
+## 6. Repository, CI, signing and releases
+
+### 6.1 One repository
+
+```text
+apps/
+  android/     Gradle project: Kotlin, Compose, Media3
+  desktop/     Electron shell: TypeScript
+  shared/
+    contract/  JSON Schemas and golden fixtures, generated by the backend tests
+    i18n/      Strings that exist only in the apps, and the key map
+    design/    Design tokens taken from the web app
+  testing/     Compose file and seed script for a disposable Kima with synthetic music
+backend/src/contracts/   Response schemas of the contract endpoints
+docs/apps/               This document; later the user guides
+```
+
+Why not separate repositories: the contract and its two sides change together and should be reviewed and tested in one pull request; the translation and design sources live here; and one developer gains nothing from coordinating three repositories. The costs are real and are handled as follows:
+
+- **The Docker image must not change.** `apps` is added to `.dockerignore` (it already lists `android` and `ios`).
+- **Server CI must not run for app-only changes, and the reverse.** The app workflows are filtered on `apps/**`, `backend/src/contracts/**` and their own files; the heavy image workflows get the matching exclusions.
+- **Server releases must not be disturbed.** Image publishing reacts to tags that start with `v`. App tags are `android-v1.0.0` and `desktop-v1.0.0`, and app releases are never marked as the repository's latest release. Phase 0 verifies this against the release tooling under `.github/ci/` before any tag is pushed.
+
+### 6.2 Sharing between web and apps
+
+Code is not shared: the languages differ and the web app has no package boundary. Three sources are:
+
+- **The contract** ([4.3](#43-keeping-the-contract-honest)).
+- **Translations.** The web catalogue (`frontend/lib/i18n/english-catalog.ts` and the four language tables) holds about 2,700 flat entries keyed by the English sentence, with `{name}` placeholders and no plural forms. A small generator builds Android's `strings.xml` for the five languages from a key map (Android resource name → web key), converting placeholders and escaping. So "Add to playlist" reads the same in both places and is translated once. Strings that only the app needs, and all plurals, live in `apps/shared/i18n/` in the same format with Dutch as the reference, as [internationalization.md](../internationalization.md) describes for the web. Android's lint treats a missing translation as an error. The app's language follows the account's language (`PUT /api/settings/language`) and can be overridden on the device.
+- **Design.** The tokens in `frontend/app/globals.css` (amber brand `#fca200`, the near-black backgrounds, the text greys, the 12/20/24 pixel radii, Montserrat) go into `apps/shared/design/` and generate the Compose theme. The app is dark only, as the web app is, does not use Material You's wallpaper colours by default, and applies the instance's accent colour from `/api/branding` at runtime as the web app does. Montserrat is under the Open Font License and is bundled.
+
+### 6.3 Android build
+
+- Kotlin, Compose with Material 3 components restyled by the Kima theme, Media3, OkHttp with Retrofit and `kotlinx.serialization`, Room, WorkManager, Coil, Hilt. All Apache-2.0.
+- A few Gradle modules, not dozens: `app` (screens), `core` (network, data, models, theme), `player` (the media service).
+- Proposed minimum: Android 8.0 (API 26). Target: the current release.
+- The app has no Google-only dependencies, so the same build serves GitHub, F-Droid and Play.
+
+### 6.4 CI
+
+| Workflow | Trigger | Does |
+| --- | --- | --- |
+| Apps contract | Pull requests touching the backend or `apps/shared/contract` | Backend contract tests; fails when fixtures are out of date |
+| Android checks | Pull requests touching `apps/android` or the shared sources | Lint, unit tests, debug APK as an artifact |
+| Android integration | Same, plus nightly | Starts a disposable Kima with synthetic music, runs the app's data-layer tests against it on the JVM, then a small set of player tests on an emulator |
+| Desktop checks | Pull requests touching `apps/desktop` | Lint, unit tests, unsigned builds on Windows, macOS and Linux runners; a Playwright smoke test of the shell against the disposable Kima |
+| Android release | Tag `android-v*` | Signed APK and AAB, checksums, GitHub Release |
+| Desktop release | Tag `desktop-v*` | Windows installer, macOS disk image for both architectures, Linux AppImage and `.deb`, update metadata, GitHub Release |
+
+Third-party actions are pinned and the workflows get no more permissions than they need, as the existing ones do.
+
+### 6.5 Signing
+
+Signing keys are the one thing only the maintainer can provide.
+
+- **Android.** One release keystore, created once, kept offline in two places and in the repository's Actions secrets. **Losing it means no existing installation can ever be updated**, so the backup matters more than anything else in this section. On Play, Play App Signing holds the app key and this becomes the upload key.
+- **Windows.** Without a code-signing certificate the installer triggers a SmartScreen warning. Options: accept the warning for now, apply to a signing programme for open-source projects, or pay for a certificate.
+- **macOS.** Without an Apple Developer ID (a yearly fee) the app is not notarised, and recent macOS versions make opening it a multi-step chore. Automatic updates on macOS also require signing.
+- **Linux.** No signing needed. Checksums are published for every file.
+
+### 6.6 Updates and distribution
+
+- **Android.** GitHub Releases is the first channel, with stable file names so Obtainium can follow it. The app checks for a newer release at most daily, can be told not to, and never installs by itself. F-Droid and Play are choices for the maintainer ([question 2](#9-open-questions-for-the-maintainer)). One fact weighs on that choice: Android Auto shows media apps from the Play Store without ceremony, but hides sideloaded ones until the user enables "Unknown sources" in Android Auto's hidden developer settings.
+- **Desktop.** The shell updates itself from GitHub Releases, on Windows and Linux AppImage from the start, on macOS once signed. It also follows Electron releases: a dependency bot proposes each one and CI's smoke test gates it.
+- **Versions.** Each app has its own version, independent of the server's. What ties them together is `apiLevel`, not the number.
+
+---
+
+## 7. Phased build plan
+
+Each phase ends in something installable that can be judged on a real device. A phase is finished when its tests pass in CI **and** the maintainer's checklist passes; the next one does not start earlier. Sizes are relative (S, M, L), not dates.
+
+Three kinds of test recur:
+
+- **Unit:** on the JVM or in Node, no network.
+- **Integration:** against a real Kima from `apps/testing/`, a compose file that starts the image built from the same commit, a tiny library of generated tones with proper tags (no copyrighted audio), one administrator and one restricted user.
+- **By hand:** a checklist for the maintainer's phone, car and computers, kept in `docs/apps/` and updated every phase.
+
+### Phase 0: foundations (S)
+
+*Result: the server says what it is and what it supports; the repository is ready; no app exists yet.*
+
+- Server changes S1 to S7.
+- `apps/` scaffolding, `.dockerignore`, CI filters, the disposable test server, the translation and theme generators.
+- Verify that app tags and releases cannot trigger or confuse the server release pipeline.
+
+Tests: backend unit and contract tests; the existing web end-to-end and Subsonic tests unchanged and green; the image's contents compared before and after.
+By hand: on your own server, open **Settings → Native Apps**, find the link page, see a code and a QR code; confirm an existing Subsonic client still plays.
+
+### Phase 1: Android — link, browse, play (L)
+
+*Result: an APK that links to your server, shows your library and plays it reliably.*
+
+- First start: server address or QR code, connection check, HTTP and certificate handling, device link with the pairing number, password fallback with two-factor, key in the Keystore, sign-out that removes the key.
+- Browse: artists, albums, album and artist pages, tracks, playlists (read only). Paged lists, cached so that reopening is instant and a slow network shows the previous state.
+- Play: Media3 service with queue, next, previous, seek, shuffle, repeat; gapless; background playback; media notification and lock screen; headset and Bluetooth keys; audio focus and pausing when headphones are pulled; resuming the queue after the app was killed; quality choice (original or a transcode, with prewarming of the next track); volume levelling from the server's loudness values; plays reported to the server.
+- Kima look in the five languages, for the screens that exist.
+
+Tests:
+- Unit: models against the golden fixtures; repository and paging logic against a mock server; queue logic; the address and certificate rules; the "too old / too new server" matrix.
+- Integration: link by code against the real server (approve, deny, expire, wrong code); password and two-factor fallback; every phase 1 endpoint; a range request and a seek; a revoked key leading to the link screen; on an emulator, the service playing three tracks back to back and surviving the activity being destroyed.
+- By hand: link by QR and by typing; deny once. Play an album of a live or continuous recording and listen at the track changes. Lock the phone for an hour of playback. Take a call in the middle. Use Bluetooth and headset buttons. Switch from Wi-Fi to mobile data mid-track. Kill the app and reopen it. Remove the device in the web app and watch the app sign out. Try the `http://` LAN address and, if you have one, the `https://` address with your own certificate. Compare battery use over an evening with Symfonium.
+
+### Phase 2: Android — a daily driver (L)
+
+*Result: nobody needs to open the web app or Symfonium to listen.*
+
+- Server changes S8 to S12.
+- Search; likes and a liked-tracks list; playlist create, rename, delete, add, remove, reorder; queue editing; the home screen; radio, mixes and mood mixes; Flow with "more" and "less"; similar tracks; lyrics, synced where available; sleep timer.
+- The queue and position follow the account across devices, with compare-and-set and the new event.
+- Settings: language, quality on Wi-Fi and on mobile data, about, open the web app.
+
+Tests: fixtures for the new endpoints; conflict handling of the queue (two clients, one loses and merges); a like set in the app visible through Subsonic's starred list and the reverse; event stream reconnects.
+By hand: start an album on the computer, continue on the phone at the same second, and back. Like in the app, see it in Symfonium. Edit one playlist on two devices. Use the app as your only player for a week and note every time you reach for something else.
+
+### Phase 3: desktop shell (M)
+
+*Result: installers for Windows, macOS and Linux that open your server's Kima in its own window.*
+
+- Server chooser with the same connection check and certificate rule as Android; remembered servers.
+- A locked-down window: only the chosen server's origin may load; other links open in the system browser; no Node access for pages; a preload bridge that exposes nothing in this version.
+- Tray icon with play, pause, next, previous and quit; close to tray; start at login; window state; media keys through the engine's Media Session; the `kimahub://` scheme; a clear page when the server is unreachable, with retry.
+- Automatic updates where signing allows.
+
+Tests: unit tests for the address and navigation rules; a Playwright test that launches the packaged shell against the disposable Kima, signs in and plays; an attempt to navigate off-origin that must fail.
+By hand, on each system you use: install, connect, sign in with two-factor, play with the window closed to the tray, use the keyboard's media keys, check the system's media overlay shows title and cover, try Sound Lab and crossfade, sleep and wake the computer, update to a newer build.
+
+### Phase 4: Android — offline (L)
+
+*Result: music for a flight or a tunnel.*
+
+- Download tracks, albums and playlists at a chosen quality; a queue of downloads that continues with the app closed; Wi-Fi-only and storage limits per device; a downloads screen with sizes; removing downloads.
+- Offline mode: with no connection the app shows what is downloaded and plays it. Likes, plays and playlist edits made offline are kept in an outbox and sent later, each exactly once.
+- Downloaded playlists follow their server version when online (S13).
+- Offline state lives on the device. The server's `/api/offline` bookkeeping is not used, because it cannot tell two devices apart.
+- Decisions S14 (key scope) and S15 (Opus) are taken here.
+
+Tests: download interrupted and resumed; storage full; a track deleted on the server; outbox replay with duplicates and conflicts; permission removed while downloads exist.
+By hand: download a playlist, enable aeroplane mode for a day, like and skip things, reconnect and check the web app shows the plays and likes. Fill the storage limit. Remove the download permission from the test user.
+
+### Phase 5: Android — podcasts, audiobooks, more of Kima (M)
+
+*Result: the rest of the listening features.*
+
+- Podcasts: subscriptions, episodes, playback with speed and skip buttons, progress synced, episode downloads.
+- Audiobooks: library, chapters, progress synced with the server (and through it with Audiobookshelf), sleep timer at chapter end.
+- Notifications as a list in the app, refreshed over the event stream while the app is open and by a periodic background check otherwise. No push service.
+- Vibe: text search and similar-track journeys as lists. The 3D map stays on the web.
+- Discover Weekly and Release Radar, read-only unless the user may request albums.
+
+Tests: progress round trips, including against a test Audiobookshelf where practical; a long episode with seeking; background check timing.
+By hand: listen to half an episode on the phone and finish on the web; the same for a book.
+
+### Phase 6: Android — the car, the speaker, the home screen (M)
+
+*Result: Kima wherever the phone already reaches.*
+
+- Android Auto: a browse tree (home, recent, playlists, albums, artists, downloads), voice search, artwork.
+- Casting through the server's cast routes: pick a speaker, hand the queue over, control it, take it back.
+- Home-screen widget, quick-settings tile, app shortcuts.
+
+Tests: the browse tree in the desktop head unit emulator; cast control against a mocked cast service and one real speaker.
+By hand: a real drive, including a tunnel with downloads; start a cast from the phone and stop it from the web.
+
+### Phase 7: desktop extras and release hardening (M)
+
+- Desktop: the keychain-held device key ([5.2](#52-storing-the-key)); optionally downloads for offline listening on desktop, which requires a small bridge in the web app and is the first desktop feature that changes it; a mini player.
+- Both: store listings and metadata, reproducible builds for F-Droid if wanted, user guides under `docs/apps/`, the `PRIVACY.md` section, and the README, which today says no separate native app is required, introducing the apps.
+
+---
+
+## 8. Risks
+
+| Risk | How it is contained |
+| --- | --- |
+| The Android app is a second user interface and falls behind the web app. | A written scope (listening only), capability flags so a missing feature is hidden rather than broken, and a link to the web app for the rest. |
+| A web change alters an answer the app depends on. | Contract tests fail in the same pull request; fixtures break the Android build; the old-server job catches the reverse. |
+| The server change for an app feature destabilises the web app. | Additive only; each server change ships in a normal server release with the existing end-to-end suite, before the app that needs it. |
+| The first play of a transcoded track waits for the whole conversion. | Original quality by default on Wi-Fi; prewarm the next track; a visible "preparing" state; S15 later. |
+| Gapless depends on the files. MP3 transcodes carry padding information; odd source files may not. | Phase 1's listening test uses continuous albums in several formats. Known limits are documented instead of promised away. |
+| Crossfade and the equaliser exist on the web but not in the Android app. | Stated as out of scope for the first phases ([question 6](#9-open-questions-for-the-maintainer)). Media3 has no built-in crossfade. |
+| Phone makers kill background apps. | A proper foreground media service is the supported path; the hand checklist includes an hour with the screen off; a help page for the usual battery settings. |
+| A lost signing key ends updates for every installed copy. | Two offline backups before the first release; Play App Signing if Play is used. |
+| Unsigned desktop builds frighten users or are blocked. | Decide on certificates before phase 3 ships publicly; until then call the builds previews. |
+| A lost or stolen phone holds a working key. | The key is in the Keystore; one click in the web app removes it; S14 limits what an administrator's phone can do. |
+| A link code is guessed or misused. | Owner approval, the pairing number, the guess limit. |
+| The shell loads remote pages. | Only the chosen origin, no Node access, an empty bridge at first, and every later bridge function reviewed as an attack surface. |
+| Electron falls behind on Chromium security fixes. | Dependency bot plus a smoke test gate; a release cadence for the shell even when nothing else changed. |
+| App releases confuse the server's release tooling or the "latest release" pointer. | Verified in phase 0 with prefixed tags and releases never marked latest; if it cannot be made safe, the apps move to their own repository and only `apps/shared/contract` stays here. |
+| Upstream Kima later ships its own apps or changes the same routes. | Own names and ids; the contract is this fork's. The existing upstream audit ([upstream-compatibility.md](../upstream-compatibility.md)) gains a check of the contract endpoints. |
+| No push notifications without Google or a relay. | Accepted. Notifications arrive when the app is open or at the next background check. UnifiedPush is a possible later addition. |
+
+---
+
+## 9. Open questions for the maintainer
+
+Each has a recommendation, so a short "agreed" is a complete answer.
+
+1. **Desktop shell: Electron or Tauri?** Recommended: Electron ([3.4](#34-desktop-electron-or-tauri)). It is larger but plays identically on all three systems.
+2. **Where is the Android app distributed?** Recommended: GitHub Releases from phase 1; decide on Play before phase 6, because Android Auto is only frictionless for Play installs; F-Droid when someone asks. Play needs a developer account in your name.
+3. **Signing.** Will you create and back up the Android keystore? Is there a budget for an Apple Developer ID and a Windows certificate, or do desktop builds start unsigned as previews?
+4. **Names.** App name "Kima Hub", ids `io.github.oxygengs.kimahub` and `io.github.oxygengs.kimahub.desktop`, scheme `kimahub://`. The Android id can never change after the first public release. Do you own a domain you would rather build the id from?
+5. **Offline and permissions.** Recommended: downloads in the app require `canDownloadTracks`, matching the server's existing rule, and downloads are removed from a device when its key is revoked. The alternative is a separate permission "may keep music offline" that is on by default, which keeps "fetch new music onto the server" a stricter right.
+6. **Scope of the Android app.** Recommended: listening only. No administrator screens, no Soulseek or import screens, no Sound Lab, crossfade or Auto DJ in the phases above, no 3D Vibe map. Is anything on that list something you would miss on the phone?
+7. **Likes on the web.** Phase 2 gives `/api` its like routes for the app. Should the web app get a heart button in the same phase? Recommended: yes, as a separate small web change, so the feature is not app-only.
+8. **Desktop sign-in.** Recommended: the first version signs in like a browser (tokens in the shell's profile, no password stored); the keychain-held key follows in phase 7 because it touches the web app's sign-in check. Acceptable, or must the keychain come first?
+9. **Password change and linked devices.** Recommended: add an unchecked "also unlink all apps and devices" box to the change-password form. Agreed?
+10. **Administrator keys.** Should keys made by device link be barred from administrator routes (S14)? Recommended: yes, decided and built in phase 4 with its own review.
+11. **Support window.** Recommended: an app supports every server release of the last twelve months; older servers get the "too old" message. The first supported server is the release that contains phase 0.
+12. **Minimum Android version.** Recommended: Android 8.0. Which phone and Android version will you test on, and do you have a car or head unit with Android Auto?
+13. **Update check.** The apps would ask GitHub for the newest release at most daily, with a switch to turn it off. Is that acceptable next to "Kima sends nothing anywhere", or should it be off until the user turns it on?
+14. **Desktop systems.** Which of Windows, macOS and Linux can you test by hand? What you cannot test stays a preview build.
+
+After approval the work starts with phase 0, which changes only the server and the repository layout and is released as a normal server version.
