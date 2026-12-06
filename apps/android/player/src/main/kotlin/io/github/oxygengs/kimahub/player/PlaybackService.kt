@@ -1,0 +1,170 @@
+package io.github.oxygengs.kimahub.player
+
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.CacheBitmapLoader
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaSession
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.oxygengs.kimahub.core.di.AppScope
+import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.core.session.SessionState
+import java.util.concurrent.Executors
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
+
+/**
+ * Plays music in the background. The system, the lock screen, headsets, Bluetooth and the app's own
+ * screens all talk to the media session this service owns; it keeps playing when the app's screens are
+ * gone, and stops itself when nothing is playing and nobody is connected.
+ */
+@AndroidEntryPoint
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaLibraryService() {
+    @Inject lateinit var sessions: SessionRepository
+    @Inject lateinit var settings: PlaybackSettings
+    @Inject lateinit var queueStore: QueueStore
+    @Inject lateinit var signals: PlayerSignals
+    @Inject lateinit var baseClient: OkHttpClient
+
+    @Inject
+    @AppScope
+    lateinit var appScope: CoroutineScope
+
+    private val scope = MainScope()
+    private val artworkLoader = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
+    private var session: MediaLibrarySession? = null
+    private var engine: PlaybackEngine? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val source = KimaDataSource(connection = { connection() }, quality = ::quality, fallbackClient = baseClient)
+        val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(source.factory()).setLoadErrorHandlingPolicy(PatientLoadPolicy()))
+            // Music: ducks or pauses for other sound, and pauses when headphones are pulled out.
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+            .setHandleAudioBecomingNoisy(true)
+            // Keeps the processor and the network awake while a stream plays with the screen off.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+        engine = PlaybackEngine(
+            player = player,
+            store = queueStore,
+            preferences = settings.preferences,
+            quality = ::quality,
+            api = { sessions.current?.connection?.api },
+            stopRequests = signals.stop,
+            scope = scope,
+            reports = appScope,
+        ).also { it.attach() }
+        val builder = MediaLibrarySession.Builder(this, player, Callback())
+            // Artwork for the notification is fetched by the app itself, with the key in a header.
+            .setBitmapLoader(CacheBitmapLoader(DataSourceBitmapLoader.Builder(this).setExecutorService(artworkLoader).setDataSourceFactory(source.factory()).build()))
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+            builder.setSessionActivity(PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        }
+        session = builder.build()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // The app was swiped away: music that plays goes on, an idle player does not linger.
+        if (!isPlaybackOngoing) pauseAllPlayersAndStopSelf()
+    }
+
+    override fun onDestroy() {
+        engine?.detach()
+        session?.run {
+            player.release()
+            release()
+        }
+        session = null
+        scope.cancel()
+        artworkLoader.shutdown()
+        super.onDestroy()
+    }
+
+    /** The device's link. Loading starts on a background thread, which may wait a moment for the stored key to be read. */
+    private fun connection() = when (val state = sessions.state.value) {
+        is SessionState.SignedIn -> state.session.connection
+        is SessionState.SignedOut -> null
+        SessionState.Starting -> runBlocking {
+            withTimeoutOrNull(5_000) { sessions.state.first { it != SessionState.Starting } }
+            sessions.current?.connection
+        }
+    }
+
+    private fun quality(): Quality =
+        settings.preferences.value.quality ?: Quality.fromWire(sessions.current?.account?.value?.serverQuality)
+
+    private inner class Callback : MediaLibrarySession.Callback {
+        /** A controller hands over what to play by id; where it comes from is decided here. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> =
+            Futures.immediateFuture(mediaItems.filter { it.mediaId.isNotEmpty() }.map { it.buildUpon().setUri(KimaUris.track(it.mediaId)).build() })
+
+        /** A headset or the system asks to continue where playback stopped, possibly after the app was killed. */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val saved = queueStore.read()
+            if (saved.isEmpty) return Futures.immediateFailedFuture(UnsupportedOperationException("Nothing to resume"))
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(saved.tracks.map { it.toMediaItem() }, saved.index, saved.positionMillis),
+            )
+        }
+
+        // Browsing from outside the app (the car) comes in a later phase; until then the tree is an empty root.
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val root = MediaItem.Builder()
+                .setMediaId(ROOT_ID)
+                .setMediaMetadata(MediaMetadata.Builder().setIsBrowsable(true).setIsPlayable(false).setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED).build())
+                .build()
+            return Futures.immediateFuture(LibraryResult.ofItem(root, params))
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.of(), params))
+    }
+
+    private companion object {
+        const val ROOT_ID = "kimahub.root"
+    }
+}
