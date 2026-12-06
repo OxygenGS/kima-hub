@@ -1,0 +1,83 @@
+{
+  "name": "library.album",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/albums/contract-album-1"
+  },
+  "status": 200,
+  "body": {
+    "id": "contract-album-1",
+    "rgMbid": "22222222-2222-4222-8222-222222222221",
+    "artistId": "contract-artist-1",
+    "title": "First Light",
+    "displayTitle": null,
+    "year": 2019,
+    "displayYear": null,
+    "originalYear": 2019,
+    "primaryType": "Album",
+    "coverArt": "native:albums/contract-album-1.png",
+    "artist": {
+      "id": "contract-artist-1",
+      "name": "Aurora Fields"
+    },
+    "owned": true,
+    "tracks": [
+      {
+        "id": "contract-track-1",
+        "albumId": "contract-album-1",
+        "title": "Daybreak",
+        "displayTitle": null,
+        "trackNo": 1,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "discSubtitle": null,
+        "duration": 1,
+        "mime": "audio/wav",
+        "fileSize": 16044,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": -14.2,
+        "isAvailable": true
+      },
+      {
+        "id": "contract-track-2",
+        "albumId": "contract-album-1",
+        "title": "Fields",
+        "displayTitle": "Fields (Morning Version)",
+        "trackNo": 2,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "discSubtitle": null,
+        "duration": 245,
+        "mime": "audio/flac",
+        "fileSize": 1000002,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": null,
+        "isAvailable": true
+      },
+      {
+        "id": "contract-track-3",
+        "albumId": "contract-album-1",
+        "title": "Afterglow",
+        "displayTitle": null,
+        "trackNo": 1,
+        "displayTrackNo": null,
+        "discNumber": 2,
+        "discSubtitle": "Live",
+        "duration": 301,
+        "mime": "audio/flac",
+        "fileSize": 1000001,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": "2026-01-01T12:00:00.000Z",
+        "loudness": null,
+        "isAvailable": false
+      }
+    ]
+  }
+}

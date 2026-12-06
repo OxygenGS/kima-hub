@@ -1,0 +1,13 @@
+{
+  "name": "api-keys.current.remove",
+  "since": 1,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/api-keys/current"
+  },
+  "status": 200,
+  "body": {
+    "success": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "auth.login.second-factor",
+  "since": 1,
+  "request": {
+    "method": "POST",
+    "auth": "none",
+    "path": "/api/auth/login",
+    "body": {
+      "username": "contract-two-factor",
+      "password": "<password>"
+    }
+  },
+  "status": 200,
+  "body": {
+    "requires2FA": true
+  }
+}

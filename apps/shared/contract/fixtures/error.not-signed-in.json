@@ -1,0 +1,13 @@
+{
+  "name": "error.not-signed-in",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "none",
+    "path": "/api/library/albums"
+  },
+  "status": 401,
+  "body": {
+    "error": "Not authenticated"
+  }
+}

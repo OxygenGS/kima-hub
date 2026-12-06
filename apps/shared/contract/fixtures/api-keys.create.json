@@ -1,0 +1,19 @@
+{
+  "name": "api-keys.create",
+  "since": 1,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/api-keys",
+    "body": {
+      "deviceName": "Contract desktop"
+    }
+  },
+  "status": 201,
+  "body": {
+    "id": "contract-key-2",
+    "apiKey": "<the new key, shown once>",
+    "name": "Contract desktop",
+    "createdAt": "2026-01-01T12:00:00.000Z"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "error.not-found",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/albums/no-such-album"
+  },
+  "status": 404,
+  "body": {
+    "error": "Album not found"
+  }
+}

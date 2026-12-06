@@ -1,0 +1,257 @@
+{
+  "product": "kima-hub",
+  "apiLevel": 1,
+  "minClientApiLevel": 1,
+  "answers": [
+    {
+      "name": "client.info",
+      "method": "GET",
+      "path": "/api/client/info",
+      "auth": "none",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/client.info.json",
+      "schema": "schemas/client.info.schema.json"
+    },
+    {
+      "name": "client.bootstrap",
+      "method": "GET",
+      "path": "/api/client/bootstrap",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/client.bootstrap.json",
+      "schema": "schemas/client.bootstrap.schema.json"
+    },
+    {
+      "name": "auth.login",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "auth": "none",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/auth.login.json",
+      "schema": "schemas/auth.login.schema.json"
+    },
+    {
+      "name": "auth.login.second-factor",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "auth": "none",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/auth.login.second-factor.json",
+      "schema": "schemas/auth.login.second-factor.schema.json"
+    },
+    {
+      "name": "device-link.verify",
+      "method": "POST",
+      "path": "/api/device-link/verify",
+      "auth": "none",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/device-link.verify.json",
+      "schema": "schemas/device-link.verify.schema.json"
+    },
+    {
+      "name": "api-keys.create",
+      "method": "POST",
+      "path": "/api/api-keys",
+      "auth": "signedIn",
+      "status": 201,
+      "since": 1,
+      "fixture": "fixtures/api-keys.create.json",
+      "schema": "schemas/api-keys.create.schema.json"
+    },
+    {
+      "name": "api-keys.current",
+      "method": "GET",
+      "path": "/api/api-keys/current",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/api-keys.current.json",
+      "schema": "schemas/api-keys.current.schema.json"
+    },
+    {
+      "name": "api-keys.current.remove",
+      "method": "DELETE",
+      "path": "/api/api-keys/current",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/api-keys.current.remove.json",
+      "schema": "schemas/api-keys.current.remove.schema.json"
+    },
+    {
+      "name": "library.artists",
+      "method": "GET",
+      "path": "/api/library/artists",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/library.artists.json",
+      "schema": "schemas/library.artists.schema.json"
+    },
+    {
+      "name": "library.artist-overview",
+      "method": "GET",
+      "path": "/api/library/artists/:id/overview",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/library.artist-overview.json",
+      "schema": "schemas/library.artist-overview.schema.json"
+    },
+    {
+      "name": "library.albums",
+      "method": "GET",
+      "path": "/api/library/albums",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/library.albums.json",
+      "schema": "schemas/library.albums.schema.json"
+    },
+    {
+      "name": "library.album",
+      "method": "GET",
+      "path": "/api/library/albums/:id",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/library.album.json",
+      "schema": "schemas/library.album.schema.json"
+    },
+    {
+      "name": "library.tracks",
+      "method": "GET",
+      "path": "/api/library/tracks",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/library.tracks.json",
+      "schema": "schemas/library.tracks.schema.json"
+    },
+    {
+      "name": "library.tracks.loudness",
+      "method": "GET",
+      "path": "/api/library/tracks/loudness",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/library.tracks.loudness.json",
+      "schema": "schemas/library.tracks.loudness.schema.json"
+    },
+    {
+      "name": "playlists.list",
+      "method": "GET",
+      "path": "/api/playlists",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/playlists.list.json",
+      "schema": "schemas/playlists.list.schema.json"
+    },
+    {
+      "name": "playlists.detail",
+      "method": "GET",
+      "path": "/api/playlists/:id",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/playlists.detail.json",
+      "schema": "schemas/playlists.detail.schema.json"
+    },
+    {
+      "name": "playback.stream",
+      "method": "GET",
+      "path": "/api/library/tracks/:id/stream",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/playback.stream.json",
+      "schema": "schemas/playback.stream.schema.json"
+    },
+    {
+      "name": "playback.stream.range",
+      "method": "GET",
+      "path": "/api/library/tracks/:id/stream",
+      "auth": "signedIn",
+      "status": 206,
+      "since": 1,
+      "fixture": "fixtures/playback.stream.range.json",
+      "schema": "schemas/playback.stream.range.schema.json"
+    },
+    {
+      "name": "playback.prewarm",
+      "method": "POST",
+      "path": "/api/library/tracks/:id/prewarm",
+      "auth": "signedIn",
+      "status": 202,
+      "since": 1,
+      "fixture": "fixtures/playback.prewarm.json",
+      "schema": "schemas/playback.prewarm.schema.json"
+    },
+    {
+      "name": "playback.cover-art",
+      "method": "GET",
+      "path": "/api/library/cover-art",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/playback.cover-art.json",
+      "schema": "schemas/playback.cover-art.schema.json"
+    },
+    {
+      "name": "plays.report",
+      "method": "POST",
+      "path": "/api/plays",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/plays.report.json",
+      "schema": "schemas/plays.report.schema.json"
+    },
+    {
+      "name": "plays.report.not-counted",
+      "method": "POST",
+      "path": "/api/plays",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 1,
+      "fixture": "fixtures/plays.report.not-counted.json",
+      "schema": "schemas/plays.report.not-counted.schema.json"
+    },
+    {
+      "name": "error.not-signed-in",
+      "method": "GET",
+      "path": "/api/library/albums",
+      "auth": "none",
+      "status": 401,
+      "since": 1,
+      "fixture": "fixtures/error.not-signed-in.json",
+      "schema": "schemas/error.not-signed-in.schema.json"
+    },
+    {
+      "name": "error.not-found",
+      "method": "GET",
+      "path": "/api/library/albums/:id",
+      "auth": "signedIn",
+      "status": 404,
+      "since": 1,
+      "fixture": "fixtures/error.not-found.json",
+      "schema": "schemas/error.not-found.schema.json"
+    },
+    {
+      "name": "error.not-an-api-key",
+      "method": "GET",
+      "path": "/api/api-keys/current",
+      "auth": "signedIn",
+      "status": 404,
+      "since": 1,
+      "fixture": "fixtures/error.not-an-api-key.json",
+      "schema": "schemas/error.not-an-api-key.schema.json"
+    }
+  ]
+}

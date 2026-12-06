@@ -1,0 +1,23 @@
+{
+  "name": "auth.login",
+  "since": 1,
+  "request": {
+    "method": "POST",
+    "auth": "none",
+    "path": "/api/auth/login",
+    "body": {
+      "username": "contract-listener",
+      "password": "<password>"
+    }
+  },
+  "status": 200,
+  "body": {
+    "token": "<access token>",
+    "refreshToken": "<refresh token>",
+    "user": {
+      "id": "contract-user",
+      "username": "contract-listener",
+      "role": "user"
+    }
+  }
+}

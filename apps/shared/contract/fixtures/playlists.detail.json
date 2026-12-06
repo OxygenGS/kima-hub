@@ -1,0 +1,107 @@
+{
+  "name": "playlists.detail",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/playlists/contract-playlist-1"
+  },
+  "status": 200,
+  "body": {
+    "id": "contract-playlist-1",
+    "name": "Morning",
+    "isPublic": false,
+    "userId": "contract-user",
+    "user": {
+      "username": "contract-listener"
+    },
+    "createdAt": "2026-01-01T12:00:00.000Z",
+    "updatedAt": "2026-01-01T12:00:00.000Z",
+    "coverUpdatedAt": null,
+    "trackCount": 2,
+    "isOwner": true,
+    "isHidden": false,
+    "isSmart": false,
+    "pendingCount": 0,
+    "items": [
+      {
+        "id": "contract-item-1",
+        "trackId": "contract-track-1",
+        "rank": "a0",
+        "type": "track",
+        "track": {
+          "id": "contract-track-1",
+          "albumId": "contract-album-1",
+          "title": "Daybreak",
+          "displayTitle": null,
+          "trackNo": 1,
+          "displayTrackNo": null,
+          "discNumber": 1,
+          "discSubtitle": null,
+          "duration": 1,
+          "mime": "audio/wav",
+          "fileSize": 16044,
+          "fileModified": "2026-01-01T12:00:00.000Z",
+          "corrupt": false,
+          "missingSince": null,
+          "loudness": -14.2,
+          "album": {
+            "id": "contract-album-1",
+            "rgMbid": "22222222-2222-4222-8222-222222222221",
+            "artistId": "contract-artist-1",
+            "title": "First Light",
+            "displayTitle": null,
+            "year": 2019,
+            "displayYear": null,
+            "originalYear": 2019,
+            "primaryType": "Album",
+            "coverArt": "native:albums/contract-album-1.png",
+            "artist": {
+              "id": "contract-artist-1",
+              "name": "Aurora Fields"
+            }
+          }
+        }
+      },
+      {
+        "id": "contract-item-2",
+        "trackId": "contract-track-4",
+        "rank": "a1",
+        "type": "track",
+        "track": {
+          "id": "contract-track-4",
+          "albumId": "contract-album-2",
+          "title": "Low Tide",
+          "displayTitle": null,
+          "trackNo": 1,
+          "displayTrackNo": null,
+          "discNumber": null,
+          "discSubtitle": null,
+          "duration": 198,
+          "mime": "audio/mpeg",
+          "fileSize": 1000001,
+          "fileModified": "2026-01-01T12:00:00.000Z",
+          "corrupt": false,
+          "missingSince": null,
+          "loudness": null,
+          "album": {
+            "id": "contract-album-2",
+            "rgMbid": "22222222-2222-4222-8222-222222222222",
+            "artistId": "contract-artist-1",
+            "title": "Low Tide",
+            "displayTitle": "Low Tide (EP)",
+            "year": null,
+            "displayYear": null,
+            "originalYear": null,
+            "primaryType": "EP",
+            "coverArt": null,
+            "artist": {
+              "id": "contract-artist-1",
+              "name": "Aurora Fields"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

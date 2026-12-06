@@ -1,0 +1,22 @@
+{
+  "name": "device-link.verify",
+  "since": 1,
+  "request": {
+    "method": "POST",
+    "auth": "none",
+    "path": "/api/device-link/verify",
+    "body": {
+      "code": "ABC123",
+      "deviceName": "Contract phone",
+      "pairingNumber": "4821"
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "apiKey": "<the device's key, shown once>",
+    "apiKeyId": "contract-key-1",
+    "userId": "contract-user",
+    "username": "contract-listener"
+  }
+}

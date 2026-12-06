@@ -1,0 +1,68 @@
+// The client contract, one entry per answer an installed app may rely on. The tests in ./__tests__ call
+// the real routes, hold each answer against its schema here, and keep one example of every answer in
+// apps/shared/contract/fixtures, where the app builds read them.
+
+import { z } from "zod";
+import { errorBody } from "./common";
+import {
+    apiKeyCreated,
+    apiKeyRemoved,
+    clientBootstrap,
+    clientInfo,
+    currentApiKey,
+    deviceLinked,
+    loginNeedsSecondFactor,
+    loginSucceeded,
+} from "./session";
+import { albumDetail, albumList, artistList, artistOverview, trackList, trackLoudness } from "./library";
+import { playlistDetail, playlistList } from "./playlists";
+import { audioHeaders, imageHeaders, playReport, prewarmAccepted } from "./playback";
+
+export interface ContractEntry {
+    method: "GET" | "POST" | "DELETE";
+    /** The route, with `:name` for the parts a client fills in. */
+    path: string;
+    /** `none`: no sign-in. `signedIn`: an `X-API-Key` header, or a bearer token. */
+    auth: "none" | "signedIn";
+    status: number;
+    /** The API level that introduced this answer. */
+    since: number;
+    /** The JSON body. Absent for audio and pictures, which have `headers` instead. */
+    body?: z.ZodType;
+    headers?: z.ZodType;
+}
+
+export const CLIENT_CONTRACT = {
+    "client.info": { method: "GET", path: "/api/client/info", auth: "none", status: 200, since: 1, body: clientInfo },
+    "client.bootstrap": { method: "GET", path: "/api/client/bootstrap", auth: "signedIn", status: 200, since: 1, body: clientBootstrap },
+
+    "auth.login": { method: "POST", path: "/api/auth/login", auth: "none", status: 200, since: 1, body: loginSucceeded },
+    "auth.login.second-factor": { method: "POST", path: "/api/auth/login", auth: "none", status: 200, since: 1, body: loginNeedsSecondFactor },
+    "device-link.verify": { method: "POST", path: "/api/device-link/verify", auth: "none", status: 200, since: 1, body: deviceLinked },
+    "api-keys.create": { method: "POST", path: "/api/api-keys", auth: "signedIn", status: 201, since: 1, body: apiKeyCreated },
+    "api-keys.current": { method: "GET", path: "/api/api-keys/current", auth: "signedIn", status: 200, since: 1, body: currentApiKey },
+    "api-keys.current.remove": { method: "DELETE", path: "/api/api-keys/current", auth: "signedIn", status: 200, since: 1, body: apiKeyRemoved },
+
+    "library.artists": { method: "GET", path: "/api/library/artists", auth: "signedIn", status: 200, since: 1, body: artistList },
+    "library.artist-overview": { method: "GET", path: "/api/library/artists/:id/overview", auth: "signedIn", status: 200, since: 1, body: artistOverview },
+    "library.albums": { method: "GET", path: "/api/library/albums", auth: "signedIn", status: 200, since: 1, body: albumList },
+    "library.album": { method: "GET", path: "/api/library/albums/:id", auth: "signedIn", status: 200, since: 1, body: albumDetail },
+    "library.tracks": { method: "GET", path: "/api/library/tracks", auth: "signedIn", status: 200, since: 1, body: trackList },
+    "library.tracks.loudness": { method: "GET", path: "/api/library/tracks/loudness", auth: "signedIn", status: 200, since: 1, body: trackLoudness },
+
+    "playlists.list": { method: "GET", path: "/api/playlists", auth: "signedIn", status: 200, since: 1, body: playlistList },
+    "playlists.detail": { method: "GET", path: "/api/playlists/:id", auth: "signedIn", status: 200, since: 1, body: playlistDetail },
+
+    "playback.stream": { method: "GET", path: "/api/library/tracks/:id/stream", auth: "signedIn", status: 200, since: 1, headers: audioHeaders },
+    "playback.stream.range": { method: "GET", path: "/api/library/tracks/:id/stream", auth: "signedIn", status: 206, since: 1, headers: audioHeaders },
+    "playback.prewarm": { method: "POST", path: "/api/library/tracks/:id/prewarm", auth: "signedIn", status: 202, since: 1, body: prewarmAccepted },
+    "playback.cover-art": { method: "GET", path: "/api/library/cover-art", auth: "signedIn", status: 200, since: 1, headers: imageHeaders },
+    "plays.report": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
+    "plays.report.not-counted": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
+
+    "error.not-signed-in": { method: "GET", path: "/api/library/albums", auth: "none", status: 401, since: 1, body: errorBody },
+    "error.not-found": { method: "GET", path: "/api/library/albums/:id", auth: "signedIn", status: 404, since: 1, body: errorBody },
+    "error.not-an-api-key": { method: "GET", path: "/api/api-keys/current", auth: "signedIn", status: 404, since: 1, body: errorBody },
+} as const satisfies Record<string, ContractEntry>;
+
+export type ContractName = keyof typeof CLIENT_CONTRACT;

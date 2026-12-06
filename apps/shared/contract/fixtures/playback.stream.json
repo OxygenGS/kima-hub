@@ -1,0 +1,16 @@
+{
+  "name": "playback.stream",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/tracks/contract-track-1/stream?quality=original"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "audio/wav",
+    "accept-ranges": "bytes",
+    "content-length": "16044",
+    "etag": "<changes when the file does>"
+  }
+}

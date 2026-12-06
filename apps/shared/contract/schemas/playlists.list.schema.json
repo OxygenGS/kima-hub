@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "isPublic": {
+        "type": "boolean"
+      },
+      "userId": {
+        "type": "string"
+      },
+      "user": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ]
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "coverUpdatedAt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "trackCount": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "isOwner": {
+        "type": "boolean"
+      },
+      "isHidden": {
+        "type": "boolean"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "track": {
+              "type": "object",
+              "properties": {
+                "album": {
+                  "type": "object",
+                  "properties": {
+                    "coverUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "coverUrl"
+                  ]
+                }
+              },
+              "required": [
+                "album"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ]
+        }
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "isPublic",
+      "userId",
+      "user",
+      "createdAt",
+      "updatedAt",
+      "coverUpdatedAt",
+      "trackCount",
+      "isOwner",
+      "isHidden",
+      "items"
+    ]
+  }
+}

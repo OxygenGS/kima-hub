@@ -1,0 +1,46 @@
+{
+  "name": "client.bootstrap",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/client/bootstrap"
+  },
+  "status": 200,
+  "body": {
+    "product": "kima-hub",
+    "version": "0.0.0",
+    "apiLevel": 1,
+    "minClientApiLevel": 1,
+    "user": {
+      "id": "contract-user",
+      "username": "contract-listener",
+      "role": "user"
+    },
+    "permissions": {
+      "admin": false,
+      "requestAlbums": false,
+      "downloadTracks": true
+    },
+    "apiKey": {
+      "id": "contract-key-1",
+      "name": "Contract phone",
+      "lastUsed": "2026-01-01T12:00:00.000Z",
+      "createdAt": "2026-01-01T12:00:00.000Z"
+    },
+    "settings": {
+      "language": null,
+      "playbackQuality": "original"
+    },
+    "capabilities": {
+      "audiobooks": false,
+      "cast": true,
+      "lyrics": true,
+      "podcasts": true,
+      "vibe": false
+    },
+    "limits": {
+      "maxQueueLength": 10000
+    }
+  }
+}

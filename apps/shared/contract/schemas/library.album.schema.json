@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "rgMbid": {
+      "type": "string"
+    },
+    "artistId": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "displayTitle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "year": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "displayYear": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "originalYear": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "primaryType": {
+      "type": "string"
+    },
+    "coverArt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "artist": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "owned": {
+      "type": "boolean"
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "albumId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "displayTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackNo": {
+            "type": "integer"
+          },
+          "displayTrackNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "discNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "discSubtitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": "integer"
+          },
+          "mime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fileSize": {
+            "type": "integer"
+          },
+          "fileModified": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "corrupt": {
+            "type": "boolean"
+          },
+          "missingSince": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "loudness": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "isAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "albumId",
+          "title",
+          "displayTitle",
+          "trackNo",
+          "displayTrackNo",
+          "discNumber",
+          "discSubtitle",
+          "duration",
+          "mime",
+          "fileSize",
+          "fileModified",
+          "corrupt",
+          "missingSince",
+          "loudness",
+          "isAvailable"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "rgMbid",
+    "artistId",
+    "title",
+    "displayTitle",
+    "year",
+    "displayYear",
+    "originalYear",
+    "primaryType",
+    "coverArt",
+    "artist",
+    "owned",
+    "tracks"
+  ]
+}

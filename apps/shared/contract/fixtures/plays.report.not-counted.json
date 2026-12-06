@@ -1,0 +1,18 @@
+{
+  "name": "plays.report.not-counted",
+  "since": 1,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/plays",
+    "body": {
+      "trackId": "contract-track-4",
+      "secondsListened": 3
+    }
+  },
+  "status": 200,
+  "body": {
+    "recorded": false,
+    "reason": "not-enough-listened"
+  }
+}

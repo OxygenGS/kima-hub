@@ -1,0 +1,21 @@
+{
+  "name": "client.info",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "none",
+    "path": "/api/client/info"
+  },
+  "status": 200,
+  "body": {
+    "product": "kima-hub",
+    "version": "0.0.0",
+    "apiLevel": 1,
+    "minClientApiLevel": 1,
+    "instanceName": "Kima",
+    "signIn": {
+      "deviceLink": true,
+      "password": true
+    }
+  }
+}
