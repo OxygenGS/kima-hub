@@ -8,6 +8,12 @@ plugins {
 
 android {
     namespace = "io.github.oxygengs.kimahub"
+
+    lint {
+        // A warning is looked at when it appears, not when there are fifty. What is ignored on purpose is in lint.xml.
+        warningsAsErrors = true
+        abortOnError = true
+    }
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
@@ -90,5 +96,6 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.room.runtime)
     testImplementation(libs.paging.runtime)
+    testImplementation(libs.androidx.datastore)
     debugImplementation(libs.compose.ui.test.manifest)
 }

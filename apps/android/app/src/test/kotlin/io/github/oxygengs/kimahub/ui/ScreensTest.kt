@@ -1,0 +1,404 @@
+package io.github.oxygengs.kimahub.ui
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.SavedStateHandle
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.oxygengs.kimahub.InviteInbox
+import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.core.auth.CredentialStore
+import io.github.oxygengs.kimahub.core.auth.Credentials
+import io.github.oxygengs.kimahub.core.auth.DeviceLinker
+import io.github.oxygengs.kimahub.core.auth.MemorySecretBox
+import io.github.oxygengs.kimahub.core.auth.PasswordSignIn
+import io.github.oxygengs.kimahub.core.data.Library
+import io.github.oxygengs.kimahub.core.data.LibraryCache
+import io.github.oxygengs.kimahub.core.net.FakeServer
+import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.selfSigned
+import io.github.oxygengs.kimahub.core.net.ServerProbe
+import io.github.oxygengs.kimahub.core.net.testConnections
+import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.player.PlaybackSettings
+import io.github.oxygengs.kimahub.player.PlayerConnection
+import io.github.oxygengs.kimahub.player.PlayerState
+import io.github.oxygengs.kimahub.player.QueueTrack
+import io.github.oxygengs.kimahub.player.Repeat
+import io.github.oxygengs.kimahub.ui.common.CoverUrls
+import io.github.oxygengs.kimahub.ui.common.LocalCoverUrls
+import io.github.oxygengs.kimahub.ui.common.LocalWideLayout
+import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
+import io.github.oxygengs.kimahub.ui.connect.ConnectScreen
+import io.github.oxygengs.kimahub.ui.connect.ConnectStep
+import io.github.oxygengs.kimahub.ui.connect.ConnectViewModel
+import io.github.oxygengs.kimahub.ui.detail.AlbumScreen
+import io.github.oxygengs.kimahub.ui.detail.AlbumViewModel
+import io.github.oxygengs.kimahub.ui.detail.ArtistScreen
+import io.github.oxygengs.kimahub.ui.detail.ArtistViewModel
+import io.github.oxygengs.kimahub.ui.detail.PlaylistScreen
+import io.github.oxygengs.kimahub.ui.detail.PlaylistViewModel
+import io.github.oxygengs.kimahub.ui.library.LibraryScreen
+import io.github.oxygengs.kimahub.ui.library.LibraryViewModel
+import io.github.oxygengs.kimahub.ui.player.MiniPlayer
+import io.github.oxygengs.kimahub.ui.player.PlayerScreen
+import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
+import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
+import io.github.oxygengs.kimahub.ui.settings.SettingsViewModel
+import io.github.oxygengs.kimahub.ui.theme.KimaTheme
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Every screen, drawn for real against a stand-in server: what must be on it is checked, and a picture
+ * of it is saved (build/outputs/screenshots) to look at without a device. [PHONE] is a phone held
+ * upright, [UNFOLDED] a foldable opened up.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(DelicateCoilApi::class)
+class ScreensTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val servers = mutableListOf<FakeServer>()
+    private val server = kima()
+    private val cache = Room.inMemoryDatabaseBuilder(context, LibraryCache::class.java).allowMainThreadQueries().build()
+    private val connection = testConnections().open(server.address, key = { "the-key" })
+    private val library = Library(cache, { connection.api })
+    private val player by lazy { PlayerViewModel(PlayerConnection(context), library) }
+    private val sessions by lazy {
+        SessionRepository(CredentialStore(File(folder.root, "link.bin"), MemorySecretBox()), testConnections(), { emptySet() }, scope).also { runBlocking { it.start() } }
+    }
+
+    private val playing = PlayerState(
+        connected = true,
+        queue = listOf("Daybreak", "Fields (Morning Version)", "Paper Boats", "Salt", "Wide Open", "Noorderlicht", "Half Past Nine", "Les Heures").mapIndexed { index, title ->
+            QueueTrack(id = "q$index", title = title, artistName = "Aurora Fields", albumTitle = "Nocturnes for an Empty Room", albumId = "al3", coverArt = "native:albums/al3.png", durationSeconds = 185 + index * 21)
+        },
+        index = 2, isPlaying = true, durationMillis = 227_000, shuffle = true, repeat = Repeat.All, hasPrevious = true, hasNext = true,
+    )
+
+    private fun kima(certificate: okhttp3.tls.HeldCertificate? = null) = FakeServer(certificate).also {
+        servers += it
+        DemoServer.fill(it)
+    }
+
+    /**
+     * Robolectric's stand-in for Android's picture decoder only works on the main thread (off it, the
+     * whole test process dies now and then), so pictures are decoded there in these tests. On a device
+     * the app decodes them in the background, as Coil does by default.
+     */
+    @Before
+    fun decodePicturesOnTheMainThread() {
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).decoderCoroutineContext(Dispatchers.Main.immediate).build())
+    }
+
+    @After
+    fun tearDown() {
+        // Pictures still being read belong to this test's Android; they must not outlive it.
+        SingletonImageLoader.get(context).shutdown()
+        SingletonImageLoader.reset()
+        scope.cancel()
+        cache.close()
+        servers.forEach { it.close() }
+    }
+
+    private fun string(id: Int, vararg arguments: Any) = context.getString(id, *arguments)
+
+    private fun show(content: @Composable () -> Unit) = compose.setContent {
+        KimaTheme {
+            BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                val covers = CoverUrls { reference, pixels -> connection.coverUrl(reference, pixels).toString() }
+                CompositionLocalProvider(LocalCoverUrls provides covers, LocalWideLayout provides (maxWidth >= 600.dp)) { content() }
+            }
+        }
+    }
+
+    private fun awaitText(text: String) = compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Waits until the pictures asked for have arrived and been drawn, then saves what is on screen. */
+    private fun save(name: String) {
+        var before = -1
+        var quiet = 0
+        while (quiet < 3) {
+            Thread.sleep(120)
+            compose.waitForIdle()
+            val now = servers.sumOf { it.requests.size }
+            if (now == before) quiet++ else quiet = 0
+            before = now
+        }
+        val directory = File(System.getProperty("kima.screenshots") ?: "build/outputs/screenshots").apply { mkdirs() }
+        compose.onRoot().captureRoboImage(File(directory, "$name.png").path)
+    }
+
+    private fun connect(): ConnectViewModel {
+        val memory = object : ConnectMemory {
+            override var lastServer: String? = null
+        }
+        return ConnectViewModel(ServerProbe(testConnections()), testConnections(), DeviceLinker(), PasswordSignIn(), sessions, memory, InviteInbox()) { "Honor Magic V5" }
+    }
+
+    private fun ConnectViewModel.await(what: (ConnectStep) -> Boolean) = compose.waitUntil(15_000) {
+        // Answers from the server are handed over on the main thread, which only moves when it is asked to.
+        compose.waitForIdle()
+        what(state.value.step) && !state.value.busy
+    }
+
+    private fun ConnectViewModel.toLinkStep() {
+        onAddressChange(server.address.display)
+        submitAddress()
+        await { it is ConnectStep.PlainHttp }
+        acceptPlainHttp()
+        await { it is ConnectStep.Link }
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `first start asks for the server`() {
+        show { ConnectScreen(connect()) }
+        compose.onNodeWithText(string(R.string.connect_scan_qr)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.action_continue)).assertIsDisplayed()
+        save("connect-address")
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$PHONE")
+    fun `first start in Dutch`() {
+        show { ConnectScreen(connect()) }
+        compose.onNodeWithText("Doorgaan").assertIsDisplayed()
+        save("connect-address-nl")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `an http address is explained before it is used`() {
+        val model = connect()
+        show { ConnectScreen(model) }
+        model.onAddressChange(server.address.display)
+        model.submitAddress()
+        model.await { it is ConnectStep.PlainHttp }
+        compose.onNodeWithText(string(R.string.http_title)).assertIsDisplayed()
+        save("connect-http")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a certificate of the owner's own is shown before it is trusted`() {
+        val own = kima(selfSigned("localhost"))
+        val model = connect()
+        show { ConnectScreen(model) }
+        model.onAddressChange(own.address.display)
+        model.submitAddress()
+        model.await { it is ConnectStep.Certificate }
+        compose.onNodeWithText(string(R.string.cert_trust)).assertIsDisplayed()
+        save("connect-certificate")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the code from the web app is asked for`() {
+        val model = connect()
+        show { ConnectScreen(model) }
+        model.toLinkStep()
+        model.onCodeChange("k7m2x9")
+        compose.onNodeWithText(string(R.string.link_start)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.link_use_password)).assertIsDisplayed()
+        save("connect-link")
+    }
+
+    @Test
+    @Config(qualifiers = UNFOLDED)
+    fun `the code is asked for on an unfolded phone`() {
+        val model = connect()
+        show { ConnectScreen(model) }
+        model.toLinkStep()
+        compose.onNodeWithText(string(R.string.link_start)).assertIsDisplayed()
+        save("connect-link-unfolded")
+    }
+
+    @Test
+    @Config(qualifiers = "de-$PHONE")
+    fun `signing in with a password and a second factor, in German`() {
+        server.fixture("POST", "/api/auth/login", "auth.login.second-factor")
+        val model = connect()
+        show { ConnectScreen(model) }
+        model.toLinkStep()
+        model.usePassword()
+        model.await { it is ConnectStep.Password }
+        model.signIn("contract-two-factor", "the password", null)
+        model.await { it is ConnectStep.Password && it.needsSecondFactor }
+        compose.onNodeWithText(string(R.string.password_second_factor)).assertIsDisplayed()
+        save("connect-password-de")
+    }
+
+    private fun showLibrary(withPlayer: Boolean = false) = show {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LibraryScreen(player, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSettings = {}, viewModel = LibraryViewModel(library))
+            }
+            if (withPlayer) MiniPlayer(playing, player, onOpen = {})
+        }
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the library opens on the albums, with what is playing under it`() {
+        showLibrary(withPlayer = true)
+        awaitText("First Light")
+        compose.onNodeWithText("Paper Boats").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.nav_settings)).assertIsDisplayed()
+        save("library-albums")
+    }
+
+    @Test
+    @Config(qualifiers = UNFOLDED)
+    fun `the albums on an unfolded phone`() {
+        showLibrary(withPlayer = true)
+        awaitText("First Light")
+        save("library-albums-unfolded")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the other tabs of the library`() {
+        showLibrary()
+        awaitText("First Light")
+        compose.onNodeWithText(string(R.string.library_artists)).performClick()
+        awaitText("Noordzee")
+        save("library-artists")
+        compose.onNodeWithText(string(R.string.library_tracks)).performClick()
+        awaitText("Daybreak")
+        save("library-tracks")
+        compose.onNodeWithText(string(R.string.library_playlists)).performClick()
+        awaitText("Morning")
+        save("library-playlists")
+    }
+
+    private fun showAlbum() = show { AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = AlbumViewModel(library, SavedStateHandle(mapOf("id" to "al3")))) }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `an album with two discs`() {
+        showAlbum()
+        awaitText("Nocturnes for an Empty Room")
+        compose.onNodeWithText(string(R.string.action_play_all)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.album_disc, 1)).assertIsDisplayed()
+        save("album")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-$UNFOLDED")
+    fun `an album on an unfolded phone, in French`() {
+        showAlbum()
+        awaitText("Nocturnes for an Empty Room")
+        save("album-unfolded-fr")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `an artist and a playlist`() {
+        show { ArtistScreen(onBack = {}, onAlbum = {}, viewModel = ArtistViewModel(library, SavedStateHandle(mapOf("id" to "contract-artist-1")))) }
+        awaitText("Aurora Fields")
+        save("artist")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a playlist`() {
+        show { PlaylistScreen(player, onBack = {}, viewModel = PlaylistViewModel(library, SavedStateHandle(mapOf("id" to "contract-playlist-1")))) }
+        awaitText("Morning")
+        compose.onNodeWithText(string(R.string.action_shuffle_play)).assertIsDisplayed()
+        save("playlist")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the player`() {
+        show { PlayerScreen(playing, player, onClose = {}, onAlbum = {}) }
+        compose.onNodeWithText("Paper Boats").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.action_pause)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.action_next)).assertIsDisplayed()
+        save("player")
+    }
+
+    @Test
+    @Config(qualifiers = UNFOLDED)
+    fun `the player on an unfolded phone shows the queue next to it`() {
+        show { PlayerScreen(playing, player, onClose = {}, onAlbum = {}) }
+        compose.onNodeWithText("Noorderlicht").assertIsDisplayed()
+        save("player-unfolded")
+    }
+
+    private fun showSettings() {
+        runBlocking {
+            sessions.adopt(Credentials(server = server.address.display, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Honor Magic V5"))
+        }
+        val settings = PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "playback.preferences_pb") }, scope)
+        show { SettingsScreen(onBack = {}, onLicenses = {}, viewModel = SettingsViewModel(sessions, settings, scope)) }
+    }
+
+    @Test
+    @Config(qualifiers = TALL_PHONE)
+    fun `the settings`() {
+        showSettings()
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.settings_streaming_quality)).assertIsDisplayed()
+        save("settings")
+    }
+
+    @Test
+    @Config(qualifiers = "es-$TALL_PHONE")
+    fun `the settings in Spanish`() {
+        showSettings()
+        awaitText("contract-listener")
+        save("settings-es")
+    }
+
+    private companion object {
+        const val PHONE = "w412dp-h892dp-xhdpi"
+
+        /** Taller than any phone, so that a long page is in the picture from top to bottom. */
+        const val TALL_PHONE = "w412dp-h1900dp-xhdpi"
+        const val UNFOLDED = "w724dp-h784dp-xhdpi"
+    }
+}

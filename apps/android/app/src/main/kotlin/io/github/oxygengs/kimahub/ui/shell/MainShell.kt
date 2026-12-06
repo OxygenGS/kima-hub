@@ -48,9 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,7 +88,7 @@ fun MainShell(session: Session, player: PlayerViewModel = hiltViewModel(), shell
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     val covers = remember(session) { CoverUrls { reference, pixels -> session.connection.coverUrl(reference, pixels).toString() } }
     val snackbars = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     // The screens hold on to the playback service only while they are visible; the music does not need them.
     LifecycleStartEffect(session) {
@@ -94,8 +96,8 @@ fun MainShell(session: Session, player: PlayerViewModel = hiltViewModel(), shell
         shell.check()
         onStopOrDispose { player.disconnect() }
     }
-    LaunchedEffect(player) {
-        player.notices.collect { message -> snackbars.showSnackbar(context.getString(message)) }
+    LaunchedEffect(player, resources) {
+        player.notices.collect { message -> snackbars.showSnackbar(resources.getString(message)) }
     }
     AskForNotifications(playing = playerState.isPlaying)
 
@@ -211,7 +213,7 @@ private fun AskForNotifications(playing: Boolean) {
         val preferences = context.getSharedPreferences("asked", Context.MODE_PRIVATE)
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (granted || preferences.getBoolean("notifications", false)) return@LaunchedEffect
-        preferences.edit().putBoolean("notifications", true).apply()
+        preferences.edit { putBoolean("notifications", true) }
         ask.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }

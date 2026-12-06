@@ -1,5 +1,4 @@
 {
-  "action_add_to_playlist": "Add to playlist",
   "action_back": "Back",
   "action_cancel": "Cancel",
   "action_close": "Close",
@@ -9,8 +8,6 @@
   "action_play": "Play",
   "action_play_all": "Play all",
   "action_previous": "Previous",
-  "action_refresh": "Refresh",
-  "action_retry": "Retry",
   "action_show_more": "Show more",
   "action_shuffle": "Shuffle",
   "action_shuffle_play": "Shuffle play",
@@ -24,9 +21,7 @@
   "library_playlists": "Playlists",
   "library_tracks": "Tracks",
   "link_title": "Link a device",
-  "nav_home": "Home",
   "nav_library": "Library",
-  "nav_search": "Search",
   "nav_settings": "Settings",
   "player_now_playing": "Now Playing",
   "player_queue": "Queue",
@@ -43,9 +38,8 @@
   "settings_playback": "Playback",
   "settings_signed_in_as": "Signed in as",
   "settings_streaming_quality": "Streaming quality",
-  "state_error": "Something went wrong",
   "state_loading": "Loading...",
-  "state_off": "Off",
-  "state_on": "On",
+  "toggle_off": "Off",
+  "toggle_on": "On",
   "unknown_artist": "Unknown Artist"
 }

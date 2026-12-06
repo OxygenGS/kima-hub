@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.ui.connect
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,7 +50,7 @@ class PreferencesConnectMemory(context: Context) : ConnectMemory {
     private val preferences = context.getSharedPreferences("connect", Context.MODE_PRIVATE)
     override var lastServer: String?
         get() = preferences.getString("lastServer", null)
-        set(value) = preferences.edit().putString("lastServer", value).apply()
+        set(value) = preferences.edit { putString("lastServer", value) }
 }
 
 fun interface DeviceNameSource {

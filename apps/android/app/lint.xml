@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- :core has one trust manager that accepts anything, used only to look at a certificate before the
+         person is asked about it (see Tls.kt). Lint sees its compiled form here, where the note in the
+         source no longer applies. The app's own sources are still checked. -->
+    <issue id="TrustAllX509TrustManager">
+        <ignore regexp="classes\.jar" />
+    </issue>
+    <!-- Versions are raised on purpose and tested together, not because a newer one exists. -->
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+</lint>

@@ -40,7 +40,9 @@ export function androidText(text, order) {
     const missing = order.filter((name) => !placeholders(text).includes(name));
     if (missing.length > 0) throw new Error(`"${text}" lacks {${missing[0]}}, which the English sentence has`);
 
+    // Three full stops become the one character Android's typography asks for.
     let escaped = text
+        .replace(/\.\.\./g, "\u2026")
         .replace(/\\/g, "\\\\")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")

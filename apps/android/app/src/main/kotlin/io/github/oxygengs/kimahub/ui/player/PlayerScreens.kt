@@ -252,8 +252,8 @@ private fun NowPlaying(state: PlayerState, player: PlayerViewModel, onAlbum: (St
 /** Shuffle and repeat: lit in the brand colour when on, with a dot under it for those who do not see colour. */
 @Composable
 private fun ModeButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
-    val onText = stringResource(R.string.state_on)
-    val offText = stringResource(R.string.state_off)
+    val onText = stringResource(R.string.toggle_on)
+    val offText = stringResource(R.string.toggle_off)
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { stateDescription = if (active) onText else offText }) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = label, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -274,6 +274,7 @@ private fun SeekBar(state: PlayerState, player: PlayerViewModel) {
     if (!dragging) slider.value = if (length > 0) (position.toFloat() / length).coerceIn(0f, 1f) else 0f
     val shown = if (dragging) (slider.value * length).toLong() else position.coerceAtMost(if (length > 0) length else Long.MAX_VALUE)
     val label = stringResource(R.string.player_position)
+    val colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     Column(Modifier.fillMaxWidth()) {
         Slider(
             state = slider,
@@ -287,7 +288,10 @@ private fun SeekBar(state: PlayerState, player: PlayerViewModel) {
                 moved++
             },
             enabled = length > 0,
-            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+            colors = colors,
+            // A thin line with a round handle, as in the web app.
+            thumb = { Box(Modifier.size(16.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
+            track = { SliderDefaults.Track(sliderState = it, colors = colors, enabled = length > 0, drawStopIndicator = null, thumbTrackGapSize = 0.dp, modifier = Modifier.height(4.dp)) },
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

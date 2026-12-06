@@ -52,6 +52,7 @@ test("numbers arguments by the English order, so a translation may reorder them"
 test("escapes what Android and XML would misread", () => {
     assert.equal(androidText("Don't \"stop\" <now> & go", []), "Don\\'t \\\"stop\\\" &lt;now&gt; &amp; go");
     assert.equal(androidText("@home", []), "\\@home");
+    assert.equal(androidText("Loading...", []), "Loading\u2026");
     assert.equal(androidText("Line one\nLine two", []), "Line one\\nLine two");
     assert.equal(androidText("{count} at 50%", ["count"]), "%1$d at 50%%");
     assert.match(androidStrings({ half: "50% done" }, {}, catalogs({ en: { "50% done": "50% done" } })).en, /<string name="half" formatted="false">50% done</);

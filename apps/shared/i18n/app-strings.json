@@ -21,13 +21,6 @@
       "fr": "Scanner le code QR",
       "es": "Escanear código QR"
     },
-    "connect_enter_code": {
-      "en": "Enter code",
-      "nl": "Code invoeren",
-      "de": "Code eingeben",
-      "fr": "Saisir le code",
-      "es": "Introducir código"
-    },
     "link_waiting_for_approval": {
       "en": "Waiting for your approval in Kima",
       "nl": "Wachten op je goedkeuring in Kima",
@@ -419,13 +412,6 @@
       "de": "Von {name}",
       "fr": "Par {name}",
       "es": "De {name}"
-    },
-    "player_nothing_playing": {
-      "en": "Nothing is playing",
-      "nl": "Er speelt niets",
-      "de": "Es läuft nichts",
-      "fr": "Aucune lecture en cours",
-      "es": "No se está reproduciendo nada"
     },
     "player_failed": {
       "en": "This track could not be played.",
