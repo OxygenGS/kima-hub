@@ -33,6 +33,13 @@ val contractFixtures = rootProject.file("../shared/contract/fixtures")
 tasks.withType<Test>().configureEach {
     inputs.dir(contractFixtures).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("kima.contract.fixtures", contractFixtures.path)
+    // The tests against a real server (RealServerTest) run only when one is named, and then every time:
+    //   ./gradlew :core:testDebugUnitTest -PkimaTestServer=http://127.0.0.1:3140
+    val testServer = providers.gradleProperty("kimaTestServer").orElse(providers.environmentVariable("KIMA_TEST_SERVER")).orNull
+    if (!testServer.isNullOrBlank()) {
+        systemProperty("kima.test.server", testServer)
+        outputs.upToDateWhen { false }
+    }
 }
 
 dependencies {

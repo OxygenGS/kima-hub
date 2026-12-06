@@ -23,6 +23,16 @@ android {
     }
 }
 
+// The tests against a real server (RealServerPlaybackTest) run only when one is named, and then every time:
+//   ./gradlew :player:testDebugUnitTest -PkimaTestServer=http://127.0.0.1:3140
+tasks.withType<Test>().configureEach {
+    val testServer = providers.gradleProperty("kimaTestServer").orElse(providers.environmentVariable("KIMA_TEST_SERVER")).orNull
+    if (!testServer.isNullOrBlank()) {
+        systemProperty("kima.test.server", testServer)
+        outputs.upToDateWhen { false }
+    }
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(libs.androidx.core)
