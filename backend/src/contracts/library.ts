@@ -46,6 +46,10 @@ export const track = z.object({
     discSubtitle: z.string().nullable(),
     /** Whole seconds. */
     duration: z.number().int(),
+    /**
+     * The audio format as the library scanner names it ("FLAC", "MPEG 1 Layer 3"), for display. It is
+     * not a media type: the stream's `content-type` header says what the player receives.
+     */
     mime: z.string().nullable(),
     /** Size in bytes of the original file, and when it last changed: together they name a version of it. */
     fileSize: z.number().int(),

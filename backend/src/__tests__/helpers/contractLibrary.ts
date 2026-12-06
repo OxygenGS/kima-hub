@@ -173,7 +173,7 @@ export async function seedContractLibrary(musicRoot: string, coversRoot: string)
     }) =>
         prisma.track.create({
             data: {
-                mime: "audio/flac",
+                mime: "FLAC",
                 fileSize: 1_000_000 + data.trackNo,
                 fileModified: CONTRACT_DATE,
                 updatedAt: CONTRACT_DATE,
@@ -190,7 +190,7 @@ export async function seedContractLibrary(musicRoot: string, coversRoot: string)
         discNumber: 1,
         duration: 1,
         filePath: PLAYABLE_FILE,
-        mime: "audio/wav",
+        mime: "PCM",
         fileSize: wav.length,
         loudness: -14.2,
         isrc: "QZCON2600001",
@@ -224,7 +224,7 @@ export async function seedContractLibrary(musicRoot: string, coversRoot: string)
         trackNo: 1,
         duration: 198,
         filePath: "Aurora Fields/Low Tide/01 - Low Tide.mp3",
-        mime: "audio/mpeg",
+        mime: "MPEG 1 Layer 3",
     });
     await track({
         id: "contract-track-5",
@@ -233,7 +233,7 @@ export async function seedContractLibrary(musicRoot: string, coversRoot: string)
         trackNo: 1,
         duration: 172,
         filePath: "Emile & the Quiet/Stille Nacht/01 - Stille Nacht.opus",
-        mime: "audio/opus",
+        mime: "Opus",
     });
 
     await prisma.playlist.create({
