@@ -47,6 +47,9 @@ interface ListDao {
     @Query("SELECT COUNT(*) FROM list_rows WHERE list = :list")
     suspend fun count(list: String): Int
 
+    @Query("SELECT position FROM list_rows WHERE list = :list AND id = :id ORDER BY position LIMIT 1")
+    suspend fun positionOf(list: String, id: String): Int?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(rows: List<ListRow>)
 

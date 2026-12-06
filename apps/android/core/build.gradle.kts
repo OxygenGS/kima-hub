@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
@@ -20,11 +19,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures {
-        compose = true
-    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+    // The stand-in server and the reader of the contract examples, shared with the other modules' tests.
+    testFixtures {
+        enable = true
     }
 }
 
@@ -37,6 +37,7 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
     implementation(libs.androidx.core)
+    // Only for the generated colours and sizes (KimaTokens): values, no screens, so no Compose compiler here.
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
@@ -56,6 +57,9 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+
+    testFixturesApi(libs.okhttp.mockwebserver)
+    testFixturesApi(libs.okhttp.tls)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

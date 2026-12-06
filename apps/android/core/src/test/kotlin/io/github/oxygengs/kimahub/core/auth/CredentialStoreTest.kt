@@ -2,39 +2,12 @@ package io.github.oxygengs.kimahub.core.auth
 
 import io.github.oxygengs.kimahub.core.model.Account
 import java.io.File
-import java.security.GeneralSecurityException
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-
-/** The same cipher as the Keystore box, with a key held in memory: the Android Keystore exists only on a device. */
-class MemorySecretBox : SecretBox {
-    private var key: SecretKey = newKey()
-    private fun newKey() = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
-
-    override fun seal(plain: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
-        return byteArrayOf(cipher.iv.size.toByte()) + cipher.iv + cipher.doFinal(plain)
-    }
-
-    override fun open(sealed: ByteArray): ByteArray {
-        if (sealed.isEmpty()) throw GeneralSecurityException("Empty value")
-        val nonce = sealed[0].toInt()
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, sealed, 1, nonce)) }
-        return cipher.doFinal(sealed, 1 + nonce, sealed.size - 1 - nonce)
-    }
-
-    override fun destroy() {
-        key = newKey()
-    }
-}
 
 class CredentialStoreTest {
     @get:Rule

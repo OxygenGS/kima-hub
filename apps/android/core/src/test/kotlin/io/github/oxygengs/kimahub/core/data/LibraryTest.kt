@@ -169,6 +169,8 @@ class LibraryTest {
         load(Library.TRACKS, LoadType.REFRESH)
         assertEquals(listOf("t150", "t151", "t152"), library.tracksFrom(position = 150, limit = 3).map { it.id })
         assertEquals("Only what has been loaded can be queued", 50, library.tracksFrom(position = 150, limit = 500).size)
+        assertEquals(listOf("t150", "t151"), library.tracksFrom(trackId = "t150", limit = 2).map { it.id })
+        assertTrue("A track the cache no longer holds starts nothing", library.tracksFrom(trackId = "gone", limit = 2).isEmpty())
     }
 
     @Test

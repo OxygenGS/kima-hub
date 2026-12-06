@@ -100,6 +100,22 @@ class SessionRepository(
         refreshAccount()
     }
 
+    /**
+     * The server now presents another certificate (a renewed one of the owner's own) and the person
+     * accepted it: the link stays, and from here on only [pin] is trusted for it. Null goes back to the
+     * system's own judgement, for a server that moved to a certificate every device knows.
+     */
+    suspend fun acceptCertificate(pin: String?) {
+        mutex.withLock {
+            val session = current ?: return
+            val credentials = session.credentials.copy(pin = pin)
+            val address = ServerAddress.stored(credentials.server) ?: return
+            withContext(io) { store.update { it.copy(credentials = credentials) } }
+            mutableState.value = SessionState.SignedIn(open(credentials, address, session.account.value))
+        }
+        refreshAccount()
+    }
+
     /** Asks the server who this is and what they may do. A refused key ends the session by itself. */
     suspend fun refreshAccount(): Outcome<Account> {
         val session = current ?: return Outcome.Failed(Failure.Http(401))

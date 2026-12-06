@@ -4,6 +4,7 @@ import io.github.oxygengs.kimahub.core.contract.ClientInfoWire
 import io.github.oxygengs.kimahub.core.contract.HealthWire
 import io.github.oxygengs.kimahub.core.contract.KimaJson
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -53,7 +54,13 @@ class ServerProbe(
 
     /** Asks one address who it is. [pin] is the certificate accepted for it earlier, if any. */
     suspend fun check(address: ServerAddress, pin: String? = null): ProbeResult = withContext(Dispatchers.IO) {
-        val http = connections.open(address, pin).http
+        // Asking who is there must not take long: an address that stays silent is given up on, so the
+        // next one can be tried and the person is not left looking at a spinner.
+        val http = connections.open(address, pin).http.newBuilder()
+            .connectTimeout(CONNECT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(ANSWER_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(CONNECT_SECONDS + ANSWER_SECONDS, TimeUnit.SECONDS)
+            .build()
         try {
             val answer = fetch(http, address.resolve(INFO_PATH))
             val info = answer.json?.let { runCatching { KimaJson.decodeFromJsonElement(ClientInfoWire.serializer(), it) }.getOrNull() }
@@ -101,5 +108,7 @@ class ServerProbe(
 
     private companion object {
         const val INFO_PATH = "api/client/info"
+        const val CONNECT_SECONDS = 6L
+        const val ANSWER_SECONDS = 10L
     }
 }

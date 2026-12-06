@@ -57,6 +57,12 @@ class Library(
         cache.lists().slice(TRACKS, position, limit).mapNotNull { runCatching { KimaJson.decodeFromString(Track.serializer(), it.json) }.getOrNull() }
     }
 
+    /** The same, starting at the track with [trackId]. Empty when the cache no longer holds it. */
+    suspend fun tracksFrom(trackId: String, limit: Int): List<Track> {
+        val position = withContext(Dispatchers.IO) { cache.lists().positionOf(TRACKS, trackId) } ?: return emptyList()
+        return tracksFrom(position, limit)
+    }
+
     fun artist(id: String, force: Boolean = false): Flow<Loaded<ArtistDetail>> =
         documents.load("artist/$id", ArtistDetail.serializer(), PAGE_FRESH_MILLIS, force) { ask { it.artistOverview(id) }.map { it.toArtistDetail() } }
 

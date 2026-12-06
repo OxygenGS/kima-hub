@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub.core.net
 
+import io.github.oxygengs.kimahub.core.contract.Fixtures
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.json
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.selfSigned
 import java.util.concurrent.TimeUnit
@@ -82,12 +83,13 @@ class ServerProbeTest {
 
     @Test
     fun `typed without a scheme, https is tried first and http is used when nothing speaks https there`() = runBlocking {
-        val plain = server().apply { fixture("GET", "/api/client/info", "client.info") }
-        val typed = AddressRules.read("${plain.server.hostName}:${plain.server.port}") as TypedAddress.Candidates
-        assertEquals(listOf(true, false), typed.addresses.map { it.isHttps })
-        val found = probe().find(typed.addresses) as ProbeResult.Found
-        assertFalse(found.address.isHttps)
-        assertEquals(plain.address, found.address)
+        PlainOnlyServer(Fixtures.body("client.info")).use { plain ->
+            val typed = AddressRules.read(plain.typed) as TypedAddress.Candidates
+            assertEquals(listOf(true, false), typed.addresses.map { it.isHttps })
+            val found = probe().find(typed.addresses) as ProbeResult.Found
+            assertFalse(found.address.isHttps)
+            assertEquals(plain.address, found.address)
+        }
     }
 
     @Test

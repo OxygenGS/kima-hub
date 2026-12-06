@@ -74,6 +74,21 @@ class SessionRepositoryTest {
     }
 
     @Test
+    fun `accepting a renewed certificate keeps the link and trusts only the new one`() = runBlocking {
+        kima.fixture("GET", "/api/client/bootstrap", "client.bootstrap")
+        val sessions = repository().apply { start() }
+        sessions.adopt(credentials())
+        val pin = "ab".repeat(32)
+        sessions.acceptCertificate(pin)
+        val session = sessions.current!!
+        assertEquals(pin, session.connection.pin)
+        assertEquals(credentials().copy(pin = pin), store().read().credentials)
+        assertEquals("Nothing of the account is forgotten", "Contract phone", session.account.value.keyName)
+        assertEquals(0, cleared.get())
+        assertEquals("the-key", kima.requestsTo("/api/client/bootstrap").last().headers["X-API-Key"])
+    }
+
+    @Test
     fun `after a restart the app is signed in before the network answers, with what it knew`() = runBlocking {
         val known = Account(userId = "contract-user", username = "contract-listener", canDownloadTracks = true, serverVersion = "1.43.0")
         store().write(Vault(credentials(), known))
