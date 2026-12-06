@@ -6,7 +6,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import io.github.oxygengs.kimahub.core.contract.PlayRequest
 import io.github.oxygengs.kimahub.core.model.Quality
 import io.github.oxygengs.kimahub.core.net.Failure
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 /**
  * Everything the player does besides playing: remember the queue, level the volume, warm up the next
@@ -43,6 +47,7 @@ class PlaybackEngine(
     private val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
     private val elapsedMillis: () -> Long = SystemClock::elapsedRealtime,
     private val retryDelaysMillis: List<Long> = listOf(2_000, 15_000, 60_000),
+    private val random: Random = Random.Default,
 ) : Player.Listener {
     private val clock = ListenClock()
     private var failuresInARow = 0
@@ -118,10 +123,28 @@ class PlaybackEngine(
         if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
         val tracks = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).toQueueTrack() }
         scope.launch(io) { store.writeTracks(tracks) }
+        shuffleFromHere()
         savePlace()
     }
 
+    /**
+     * With shuffle on, every track of the queue plays once: the one that is playing comes first and the
+     * others follow in a random order. Left to itself the player would put the playing track somewhere
+     * in the middle of that order, and stop without having played what came before it.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun shuffleFromHere() {
+        val exoPlayer = player as? ExoPlayer ?: return
+        val count = player.mediaItemCount
+        val current = player.currentMediaItemIndex
+        if (!player.shuffleModeEnabled || count < 2 || current !in 0 until count) return
+        if (player.currentTimeline.getFirstWindowIndex(true) == current) return
+        val others = (0 until count).filter { it != current }.shuffled(random)
+        exoPlayer.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(intArrayOf(current) + others, random.nextLong()))
+    }
+
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+        shuffleFromHere()
         warmed = null
         warmNext()
         savePlace()

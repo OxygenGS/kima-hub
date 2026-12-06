@@ -47,6 +47,9 @@ class PlayerConnection(private val context: Context) {
     private var pending: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
 
+    /** A request to play that came before the service was reached. Only the last one counts. */
+    private var whenConnected: ((Player) -> Unit)? = null
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publish(player, queueChanged = false)
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -73,6 +76,8 @@ class PlayerConnection(private val context: Context) {
             controller = connected
             connected.addListener(listener)
             publish(connected, queueChanged = true)
+            whenConnected?.let { it(connected) }
+            whenConnected = null
         }, MoreExecutors.directExecutor())
     }
 
@@ -82,20 +87,28 @@ class PlayerConnection(private val context: Context) {
         controller = null
         pending?.let { MediaController.releaseFuture(it) }
         pending = null
+        whenConnected = null
         mutableState.value = mutableState.value.copy(connected = false)
     }
 
     /** Where the current track is, for the seek bar. Asked for while the bar is on screen. */
     fun positionMillis(): Long = controller?.currentPosition?.coerceAtLeast(0) ?: 0
 
-    /** Replaces the queue and starts at [startIndex]. */
-    fun play(tracks: List<QueueTrack>, startIndex: Int = 0) {
-        val player = controller ?: return
+    /**
+     * Replaces the queue and starts at [startIndex]. [shuffle] switches shuffle on or off for this queue;
+     * null leaves it as it is. Asked before the service has answered, it is done as soon as it does.
+     */
+    fun play(tracks: List<QueueTrack>, startIndex: Int = 0, shuffle: Boolean? = null) {
         val playable = tracks.take(MAX_QUEUE)
         if (playable.isEmpty()) return
-        player.setMediaItems(playable.map { it.toMediaItem() }, startIndex.coerceIn(0, playable.lastIndex), 0)
-        player.prepare()
-        player.play()
+        val start: (Player) -> Unit = { player ->
+            if (shuffle != null) player.shuffleModeEnabled = shuffle
+            player.setMediaItems(playable.map { it.toMediaItem() }, startIndex.coerceIn(0, playable.lastIndex), 0)
+            player.prepare()
+            player.play()
+        }
+        val player = controller
+        if (player != null) start(player) else whenConnected = start
     }
 
     fun togglePlay() {

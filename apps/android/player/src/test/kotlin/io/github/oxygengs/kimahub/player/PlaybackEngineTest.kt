@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.test.utils.FakeClock
 import androidx.media3.test.utils.TestExoPlayerBuilder
+import androidx.media3.common.C
 import androidx.media3.test.utils.robolectric.RobolectricUtil
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
@@ -186,6 +187,32 @@ class PlaybackEngineTest {
         assertFalse(second.playWhenReady)
         assertEquals(track("t1", -12.0), second.getMediaItemAt(0).toQueueTrack())
         assertEquals("Nothing is loaded until someone presses play", asked, kima.requests.size)
+    }
+
+    @Test
+    fun `shuffle plays the whole queue once, from the track that is playing`() {
+        val player = player()
+        val engine = engine(player).also { it.attach() }
+        val ids = (1..8).map { "t$it" }
+        fun order() = generateSequence(player.currentMediaItemIndex) { index ->
+            player.currentTimeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true).takeIf { it != C.INDEX_UNSET }
+        }.take(20).map { ids[it] }.toList()
+
+        // Switched on in the middle of a queue.
+        player.setMediaItems(ids.map { track(it).toMediaItem() }, 5, 0)
+        player.shuffleModeEnabled = true
+        RobolectricUtil.runMainLooperUntil { player.currentTimeline.windowCount == ids.size }
+        assertEquals("t6", order().first())
+        assertEquals("Nothing is left out and nothing comes twice", ids.toSet(), order().toSet())
+        assertEquals(ids.size, order().size)
+
+        // A new queue started while shuffle is on.
+        player.setMediaItems(ids.map { track(it).toMediaItem() }, 2, 0)
+        RobolectricUtil.runMainLooperUntil { player.currentMediaItemIndex == 2 && player.currentTimeline.getFirstWindowIndex(true) == 2 }
+        assertEquals("t3", order().first())
+        assertEquals(ids.sorted(), order().sorted())
+        engine.detach()
+        player.release()
     }
 
     @Test
