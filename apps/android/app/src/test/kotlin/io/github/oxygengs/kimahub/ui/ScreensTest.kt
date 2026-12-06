@@ -195,7 +195,8 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `first start asks for the server`() {
-        show { ConnectScreen(connect()) }
+        val model = connect()
+        show { ConnectScreen(model) }
         compose.onNodeWithText(string(R.string.connect_scan_qr)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.action_continue)).assertIsDisplayed()
         save("connect-address")
@@ -204,7 +205,8 @@ class ScreensTest {
     @Test
     @Config(qualifiers = "nl-$PHONE")
     fun `first start in Dutch`() {
-        show { ConnectScreen(connect()) }
+        val model = connect()
+        show { ConnectScreen(model) }
         compose.onNodeWithText("Doorgaan").assertIsDisplayed()
         save("connect-address-nl")
     }
@@ -271,12 +273,15 @@ class ScreensTest {
         save("connect-password-de")
     }
 
-    private fun showLibrary(withPlayer: Boolean = false) = show {
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                LibraryScreen(player, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSettings = {}, viewModel = LibraryViewModel(library))
+    private fun showLibrary(withPlayer: Boolean = false) {
+        val model = LibraryViewModel(library)
+        show {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LibraryScreen(player, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSettings = {}, viewModel = model)
+                }
+                if (withPlayer) MiniPlayer(playing, player, onOpen = {})
             }
-            if (withPlayer) MiniPlayer(playing, player, onOpen = {})
         }
     }
 
@@ -314,7 +319,10 @@ class ScreensTest {
         save("library-playlists")
     }
 
-    private fun showAlbum() = show { AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = AlbumViewModel(library, SavedStateHandle(mapOf("id" to "al3")))) }
+    private fun showAlbum() {
+        val model = AlbumViewModel(library, SavedStateHandle(mapOf("id" to "al3")))
+        show { AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = model) }
+    }
 
     @Test
     @Config(qualifiers = PHONE)
@@ -336,8 +344,9 @@ class ScreensTest {
 
     @Test
     @Config(qualifiers = PHONE)
-    fun `an artist and a playlist`() {
-        show { ArtistScreen(onBack = {}, onAlbum = {}, viewModel = ArtistViewModel(library, SavedStateHandle(mapOf("id" to "contract-artist-1")))) }
+    fun `an artist`() {
+        val model = ArtistViewModel(library, SavedStateHandle(mapOf("id" to "contract-artist-1")))
+        show { ArtistScreen(onBack = {}, onAlbum = {}, viewModel = model) }
         awaitText("Aurora Fields")
         save("artist")
     }
@@ -345,7 +354,8 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `a playlist`() {
-        show { PlaylistScreen(player, onBack = {}, viewModel = PlaylistViewModel(library, SavedStateHandle(mapOf("id" to "contract-playlist-1")))) }
+        val model = PlaylistViewModel(library, SavedStateHandle(mapOf("id" to "contract-playlist-1")))
+        show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Morning")
         compose.onNodeWithText(string(R.string.action_shuffle_play)).assertIsDisplayed()
         save("playlist")
@@ -374,7 +384,8 @@ class ScreensTest {
             sessions.adopt(Credentials(server = server.address.display, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Honor Magic V5"))
         }
         val settings = PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "playback.preferences_pb") }, scope)
-        show { SettingsScreen(onBack = {}, onLicenses = {}, viewModel = SettingsViewModel(sessions, settings, scope)) }
+        val model = SettingsViewModel(sessions, settings, scope)
+        show { SettingsScreen(onBack = {}, onLicenses = {}, viewModel = model) }
     }
 
     @Test

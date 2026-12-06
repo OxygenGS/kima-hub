@@ -1,0 +1,87 @@
+name: Android App Checks
+
+# The Android app on every change to it or to what it is generated from: generated sources are up to
+# date, lint is clean, every unit test passes (the screen tests save a picture of each screen), and both
+# the debug and the release variant build. Nothing is signed and nothing is released here.
+
+on:
+    pull_request:
+        branches: [main]
+        types: [opened, synchronize, reopened]
+        paths:
+            - "apps/android/**"
+            - "apps/shared/**"
+            - "frontend/app/globals.css"
+            - "frontend/lib/i18n/**"
+            - ".github/workflows/apps-android-checks.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: apps-android-checks-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    android:
+        name: Lint, unit tests, screens, debug and release build
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        defaults:
+            run:
+                working-directory: apps/android
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: "21"
+
+            - uses: gradle/actions/setup-gradle@v4
+
+            - name: Strings and colours match the sources they are generated from
+              working-directory: .
+              run: |
+                  node apps/shared/i18n/android-strings.mjs apps/android/app/src/main/res --check
+                  node apps/shared/design/compose-theme.mjs apps/android/core/src/main/kotlin/io/github/oxygengs/kimahub/core/theme/KimaTokens.kt --check
+
+            - name: Lint (warnings count as errors)
+              run: ./gradlew lintDebug --console=plain
+
+            - name: Unit tests and screen tests
+              run: ./gradlew testDebugUnitTest --console=plain
+
+            - name: Build the debug app and the release app (unsigned)
+              run: ./gradlew :app:assembleDebug :app:assembleRelease --console=plain
+
+            - name: Keep the pictures of the screens
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: android-screens
+                  path: apps/android/app/build/outputs/screenshots
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+            - name: Keep the debug app for trying out
+              uses: actions/upload-artifact@v4
+              with:
+                  name: kima-hub-android-debug
+                  path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+                  retention-days: 14
+
+            - name: Keep the reports when something failed
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: android-reports
+                  path: |
+                      apps/android/*/build/reports
+                      apps/android/*/build/test-results
+                  retention-days: 14

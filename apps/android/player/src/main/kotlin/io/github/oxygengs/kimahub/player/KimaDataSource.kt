@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.player
 
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -43,8 +44,8 @@ class KimaDataSource(
         return when {
             trackId == null && cover == null -> spec
             server == null -> throw NotLinkedException()
-            trackId != null -> spec.withUri(Uri.parse(server.streamUrl(trackId, quality()).toString()))
-            else -> spec.withUri(Uri.parse(server.coverUrl(cover!!, ARTWORK_PIXELS).toString()))
+            trackId != null -> spec.withUri(server.streamUrl(trackId, quality()).toString().toUri())
+            else -> spec.withUri(server.coverUrl(cover!!, ARTWORK_PIXELS).toString().toUri())
         }
     }
 

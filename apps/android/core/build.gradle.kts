@@ -7,6 +7,13 @@ plugins {
 
 android {
     namespace = "io.github.oxygengs.kimahub.core"
+
+    lint {
+        // A warning is looked at when it appears, not when there are fifty. What is ignored on purpose is in lint.xml.
+        warningsAsErrors = true
+        abortOnError = true
+        lintConfig = rootProject.file("lint.xml")
+    }
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }

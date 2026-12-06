@@ -171,6 +171,7 @@ class PlaybackEngine(
      * The queue entry that failed. The player loads the next track ahead of time, so the one that failed
      * is often not the one that is current.
      */
+    @androidx.annotation.OptIn(UnstableApi::class)
     private fun failedIndex(error: PlaybackException): Int {
         val timeline = player.currentTimeline
         val period = (error as? ExoPlaybackException)?.mediaPeriodId?.periodUid?.let(timeline::getIndexOfPeriod) ?: C.INDEX_UNSET

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
     <!-- :core has one trust manager that accepts anything, used only to look at a certificate before the
-         person is asked about it (see Tls.kt). Lint sees its compiled form here, where the note in the
-         source no longer applies. The app's own sources are still checked. -->
+         person is asked about it (see Tls.kt). Lint sees its compiled form in the modules that use :core, where
+         the note in the source no longer applies. Sources are still checked. -->
     <issue id="TrustAllX509TrustManager">
         <ignore regexp="classes\.jar" />
     </issue>
