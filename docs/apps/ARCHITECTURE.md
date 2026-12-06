@@ -1,6 +1,6 @@
 # Native apps: architecture and build plan
 
-**Status: proposal, nothing built yet.** This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0 and waits for the maintainer's approval before any code is written. The open decisions are collected in [section 9](#9-open-questions-for-the-maintainer).
+**Status: plan with the maintainer's decisions of 6 December 2026 recorded; nothing built yet.** This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. Building starts only on the maintainer's go-ahead. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
 
 The goal: people get the full Kima listening experience in an installed app, so a third-party Subsonic client such as Symfonium is no longer needed. The server and the web app stay as stable as they are today; every server change below is additive.
 
@@ -14,7 +14,7 @@ The goal: people get the full Kima listening experience in an installed app, so 
 6. [Repository, CI, signing and releases](#6-repository-ci-signing-and-releases)
 7. [Phased build plan](#7-phased-build-plan)
 8. [Risks](#8-risks)
-9. [Open questions for the maintainer](#9-open-questions-for-the-maintainer)
+9. [Decisions and remaining questions](#9-decisions-and-remaining-questions)
 
 ---
 
@@ -23,13 +23,14 @@ The goal: people get the full Kima listening experience in an installed app, so 
 | Topic | Decision |
 | --- | --- |
 | Android | A native app: Kotlin, Jetpack Compose, Media3 (ExoPlayer with a `MediaLibraryService`). It is a second user interface, limited to listening. Server management stays in the web app. |
-| Desktop | A thin shell around the web UI **as the user's own server serves it**. Recommended shell: Electron. Tauri is the close runner-up; see [3.4](#34-desktop-electron-or-tauri). |
+| Desktop | A thin shell around the web UI **as the user's own server serves it**. The shell is Electron; Tauri was the close runner-up, see [3.4](#34-desktop-electron-or-tauri). |
 | One cross-platform codebase | Rejected. See [3.3](#33-rejected-alternatives). |
 | API | Kima's own `/api`, not Subsonic. A documented subset becomes the *client contract*, frozen by tests. |
 | Versioning | An integer `apiLevel` plus capability flags from a new public endpoint. No `/api/v2` copy of the API. |
 | Sign-in | The existing device-link flow gives the app its own revocable API key. Password sign-in exists as a fallback and is exchanged for a key at once; the password is never stored. |
 | Repository | Same repository, under `apps/`. App releases use their own tag prefixes, so the server release pipeline is untouched. |
-| Names | Android application id `io.github.oxygengs.kimahub`, desktop app id `io.github.oxygengs.kimahub.desktop`, link scheme `kimahub://`. Proposals; see [question 4](#9-open-questions-for-the-maintainer). |
+| Names | Android application id `io.github.oxygengs.kimahub`, desktop app id `io.github.oxygengs.kimahub.desktop`, link scheme `kimahub://`. Decided. |
+| Distribution and signing | Android through GitHub Releases, signed with a keystore the maintainer creates and keeps. Desktop builds start unsigned, as previews; Windows is the system tested by hand. |
 
 Three findings shaped the plan more than anything else:
 
@@ -192,7 +193,7 @@ The request names Tauri, so this is argued separately. Both are compatible with 
 | Language | TypeScript, as the rest of the repository. | Rust for the native side. |
 | Upkeep | Follow Electron releases to stay on a supported Chromium. | Engine updates come from the operating system. |
 
-**Recommendation: Electron.** The criteria put playback reliability first, and Linux matters for a self-hosting audience. Electron's cost is size and a dependency that must be kept current; Tauri's cost is that the one thing this app exists for behaves differently on each system, in a web view the project does not control. If the maintainer prefers Tauri for its size, the plan changes in one place only (phase 3), and that phase should then start with a playback check on a Linux desktop before anything else is built.
+**Decided: Electron.** The criteria put playback reliability first, and Linux matters for a self-hosting audience. Electron's cost is size and a dependency that must be kept current; Tauri's cost is that the one thing this app exists for behaves differently on each system, in a web view the project does not control. It also counts that only Windows is tested by hand for now: with one bundled engine, what works on Windows is far more likely to work on the two systems nobody has checked. Should the choice ever be revisited, the plan changes in one place only (phase 3), and that phase should then start with a playback check on a Linux desktop before anything else is built.
 
 ---
 
@@ -214,7 +215,7 @@ Subsonic's real advantage is that its shapes are fixed by a specification. The c
 
 1. **`apiLevel`**: one integer for the client contract, starting at 1. It rises whenever the contract gains something an app could depend on.
 2. **Capabilities**: named flags for optional features (`likes`, `playbackPosition`, `vibe`, `audiobooks`, `podcasts`, `cast`, `lyrics`, `transcoding`…). The app shows or hides features by flag, never by comparing version numbers.
-3. **Additive only.** Within the contract, fields are added, never renamed, retyped or removed. A change that cannot be additive gets a new endpoint or a new field next to the old one, and the old one stays for at least the support window (proposed: every server release of the previous twelve months).
+3. **Additive only.** Within the contract, fields are added, never renamed, retyped or removed. A change that cannot be additive gets a new endpoint or a new field next to the old one, and the old one stays for at least the support window (every server release of the previous twelve months).
 
 A new public endpoint tells an app what it is talking to before sign-in:
 
@@ -294,13 +295,16 @@ All additive. None changes what the web app or a Subsonic client sends or receiv
 | S10 | A `playback-state:updated` event on the event stream with `{updatedAt, changedBy}` | Follow another device without polling | New event type. To be verified first: the web app ignores event types it does not know. |
 | S11 | Search results carry the real track number and cover | The app caches what it shows | Fills fields that are placeholders today |
 | S12 | Optional `clientType` and `clientVersion` on an API key, filled from `X-Kima-Client`, shown in the device list | "Pixel 8 · Kima Hub app 1.2 · used today" | Two nullable columns |
+| S19 | A heart button for tracks in the web app, using S8 | A like set in the app must be visible and changeable on the web | Web UI addition |
+| S20 | `POST /api/auth/change-password` accepts an optional `revokeApiKeys`, and the web form gets a box "also unlink all apps and devices" | After a lost phone, a password change should be able to cut off its key | Optional field; the box is unchecked by default, so Subsonic clients are not surprised |
 
 **Later, each decided when its phase starts:**
 
 | # | Change | Phase | Note |
 | --- | --- | --- | --- |
 | S13 | `GET /api/library/revision`: a token that changes when a scan finishes or the library is edited | 4 | Tells the app its cached lists are stale. Not a change feed. |
-| S14 | A scope on API keys: a key made by device link cannot use administrator routes | 4 | [5.5](#55-user-permissions). Touches the core of `requireAdmin`; needs its own careful review. |
+| S14 | A scope on API keys: a key the app obtained, by device link or by the password fallback, cannot use administrator routes. Keys made by hand in Settings keep their present rights. | 4 | Decided. [5.5](#55-user-permissions). Touches the core of `requireAdmin`; needs its own careful review. |
+| S18 | A user permission "may keep music offline", on by default, returned by `auth/me` and `bootstrap` and set in User Management | 4 | Decided, in place of reusing `canDownloadTracks`. One new column with a default; followed by the app ([5.5](#55-user-permissions)). |
 | S15 | An Opus transcode tier for mobile data | 4 or later | Half the size of MP3 at the same quality. Optional. |
 | S16 | Changes since a point in time, with deletions | Not planned | Only if a full offline library becomes a goal. Needs modification times and tombstones on albums and artists. |
 | S17 | `filePath` removed from the radio answer | Not in this plan | A removal, so not additive. Worth a separate look: every signed-in user currently sees server paths. |
@@ -327,7 +331,7 @@ Hardening, given that `verify` needs no sign-in:
 
 **Fallback route: sign in with the password.** For someone with only the phone at hand. The app sends username, password and, when asked, the two-factor code to `/api/auth/login`, uses the short-lived token once to create an API key named after the device, and then discards both token and password. Nothing but the key is ever written to storage. Recovery codes work in the same field.
 
-**Desktop.** The first version signs in exactly as a browser does, inside the shell: the web app keeps its tokens in the shell's own profile, as it does in a browser today. The password is not stored. Moving the desktop credential into the operating system's keychain is phase 7 ([question 8](#9-open-questions-for-the-maintainer)).
+**Desktop.** The first version signs in exactly as a browser does, inside the shell: the web app keeps its tokens in the shell's own profile, as it does in a browser today. The password is not stored. Moving the desktop credential into the operating system's keychain is phase 7.
 
 ### 5.2 Storing the key
 
@@ -340,8 +344,8 @@ Hardening, given that `verify` needs no sign-in:
 
 - **From the web app:** Settings → Native Apps lists every key with its name and last use; removing one cuts off that device at its next request. This exists today.
 - **From the device:** signing out deletes the key on the server (S4), then locally. Offline, the local copy is deleted at once and the server-side deletion is retried.
-- **When a key stops working:** any `401` on a signed-in call makes the app drop the key, stop playback of anything not downloaded and return to the link screen. Whether downloads are then removed is [question 5](#9-open-questions-for-the-maintainer).
-- **Password change.** Today it does not touch API keys. Proposal: the change-password form gains a checkbox "also unlink all apps and devices", unchecked by default so Subsonic clients keep working as they do now.
+- **When a key stops working:** any `401` on a signed-in call makes the app drop the key, stop playback of anything not downloaded and return to the link screen. Downloads on that device are removed as well.
+- **Password change.** Today it does not touch API keys. Decided (S20): the change-password form gains a checkbox "also unlink all apps and devices", unchecked by default so Subsonic clients keep working as they do now.
 
 ### 5.4 Plain HTTP and private certificates
 
@@ -357,8 +361,8 @@ Kima is built for home networks, so the app must accept `http://` on a LAN, and 
 
 - The app holds no rights of its own. The server checks every request against the database, as [user-permissions.md](../user-permissions.md) describes, and the app reads `canRequestAlbums` and `canDownloadTracks` from `bootstrap` only to hide what would be refused. A refused request (`403`) is shown as "not allowed", and the flags are refreshed.
 - Actions that fetch new music (Discover generation, Release Radar downloads, Soulseek, imports) appear only with the matching permission. The Android app's first phases contain none of them.
-- **Downloads for offline listening.** The server ties "save a file on a device" to `canDownloadTracks` in both places where it has an opinion: `/api/offline` and Subsonic's `download`. The app follows that: no permission, no download button. To be honest about its strength: this is a rule of conduct for well-behaved clients, because any client that may stream can keep the bytes. It also mixes two different things, fetching new music onto the server and keeping a copy on a phone. See [question 5](#9-open-questions-for-the-maintainer).
-- **Administrators.** An administrator's key can administer. The Android app never calls an administrator route, and S14 would let the server enforce that for keys made by device link.
+- **Downloads for offline listening.** Today the server ties "save a file on a device" to `canDownloadTracks` in both places where it has an opinion: `/api/offline` and Subsonic's `download`. That mixes two different things, fetching new music onto the server and keeping a copy on a phone. Decided: the app gets its own permission, "may keep music offline" (S18), on by default and set per user in User Management next to the two existing ones. Without it the app shows no download button and removes downloads it already has. `canDownloadTracks`, `/api/offline` and Subsonic keep their present behaviour. To be honest about its strength: unlike the two existing permissions, this one cannot be enforced by the server alone, because any client that may stream can keep the bytes. It is a rule the app follows, and [user-permissions.md](../user-permissions.md) will say so when it is built.
+- **Administrators.** An administrator's key can administer. The Android app never calls an administrator route, and S14 (decided, phase 4) lets the server enforce that for the keys the app obtains.
 
 ### 5.6 Privacy
 
@@ -401,7 +405,7 @@ Code is not shared: the languages differ and the web app has no package boundary
 
 - Kotlin, Compose with Material 3 components restyled by the Kima theme, Media3, OkHttp with Retrofit and `kotlinx.serialization`, Room, WorkManager, Coil, Hilt. All Apache-2.0.
 - A few Gradle modules, not dozens: `app` (screens), `core` (network, data, models, theme), `player` (the media service).
-- Proposed minimum: Android 8.0 (API 26). Target: the current release.
+- Minimum: Android 8.0 (API 26), assumed until confirmed ([section 9](#9-decisions-and-remaining-questions)). Target: the current release.
 - The app has no Google-only dependencies, so the same build serves GitHub, F-Droid and Play.
 
 ### 6.4 CI
@@ -419,7 +423,7 @@ Third-party actions are pinned and the workflows get no more permissions than th
 
 ### 6.5 Signing
 
-Signing keys are the one thing only the maintainer can provide.
+Signing keys are the one thing only the maintainer can provide. Decided: the maintainer creates the Android keystore at the start of phase 1, and desktop builds start unsigned, labelled as previews.
 
 - **Android.** One release keystore, created once, kept offline in two places and in the repository's Actions secrets. **Losing it means no existing installation can ever be updated**, so the backup matters more than anything else in this section. On Play, Play App Signing holds the app key and this becomes the upload key.
 - **Windows.** Without a code-signing certificate the installer triggers a SmartScreen warning. Options: accept the warning for now, apply to a signing programme for open-source projects, or pay for a certificate.
@@ -428,7 +432,7 @@ Signing keys are the one thing only the maintainer can provide.
 
 ### 6.6 Updates and distribution
 
-- **Android.** GitHub Releases is the first channel, with stable file names so Obtainium can follow it. The app checks for a newer release at most daily, can be told not to, and never installs by itself. F-Droid and Play are choices for the maintainer ([question 2](#9-open-questions-for-the-maintainer)). One fact weighs on that choice: Android Auto shows media apps from the Play Store without ceremony, but hides sideloaded ones until the user enables "Unknown sources" in Android Auto's hidden developer settings.
+- **Android.** GitHub Releases is the channel, with stable file names so Obtainium can follow it. The app checks for a newer release at most daily and never installs by itself; the check is on by default and has a switch to turn it off. The Play Store and F-Droid are not planned. One consequence to explain in the user guide: Android Auto shows media apps from the Play Store without ceremony, but hides sideloaded ones until the user enables "Unknown sources" in Android Auto's hidden developer settings.
 - **Desktop.** The shell updates itself from GitHub Releases, on Windows and Linux AppImage from the start, on macOS once signed. It also follows Electron releases: a dependency bot proposes each one and CI's smoke test gates it.
 - **Versions.** Each app has its own version, independent of the server's. What ties them together is `apiLevel`, not the number.
 
@@ -473,7 +477,7 @@ Tests:
 
 *Result: nobody needs to open the web app or Symfonium to listen.*
 
-- Server changes S8 to S12.
+- Server changes S8 to S12, S19 and S20.
 - Search; likes and a liked-tracks list; playlist create, rename, delete, add, remove, reorder; queue editing; the home screen; radio, mixes and mood mixes; Flow with "more" and "less"; similar tracks; lyrics, synced where available; sleep timer.
 - The queue and position follow the account across devices, with compare-and-set and the new event.
 - Settings: language, quality on Wi-Fi and on mobile data, about, open the web app.
@@ -491,7 +495,7 @@ By hand: start an album on the computer, continue on the phone at the same secon
 - Automatic updates where signing allows.
 
 Tests: unit tests for the address and navigation rules; a Playwright test that launches the packaged shell against the disposable Kima, signs in and plays; an attempt to navigate off-origin that must fail.
-By hand, on each system you use: install, connect, sign in with two-factor, play with the window closed to the tray, use the keyboard's media keys, check the system's media overlay shows title and cover, try Sound Lab and crossfade, sleep and wake the computer, update to a newer build.
+By hand, on Windows (the macOS and Linux builds come from CI and stay previews until someone tests them): install, connect, sign in with two-factor, play with the window closed to the tray, use the keyboard's media keys, check the system's media overlay shows title and cover, try Sound Lab and crossfade, sleep and wake the computer, update to a newer build.
 
 ### Phase 4: Android — offline (L)
 
@@ -501,10 +505,10 @@ By hand, on each system you use: install, connect, sign in with two-factor, play
 - Offline mode: with no connection the app shows what is downloaded and plays it. Likes, plays and playlist edits made offline are kept in an outbox and sent later, each exactly once.
 - Downloaded playlists follow their server version when online (S13).
 - Offline state lives on the device. The server's `/api/offline` bookkeeping is not used, because it cannot tell two devices apart.
-- Decisions S14 (key scope) and S15 (Opus) are taken here.
+- Server changes S13, S14 (key scope, with its own review) and S18 (the offline permission). Whether to add S15 (Opus) is decided here.
 
 Tests: download interrupted and resumed; storage full; a track deleted on the server; outbox replay with duplicates and conflicts; permission removed while downloads exist.
-By hand: download a playlist, enable aeroplane mode for a day, like and skip things, reconnect and check the web app shows the plays and likes. Fill the storage limit. Remove the download permission from the test user.
+By hand: download a playlist, enable aeroplane mode for a day, like and skip things, reconnect and check the web app shows the plays and likes. Fill the storage limit. Remove the offline permission from the test user, and unlink a device; both must remove the downloads.
 
 ### Phase 5: Android — podcasts, audiobooks, more of Kima (M)
 
@@ -523,7 +527,7 @@ By hand: listen to half an episode on the phone and finish on the web; the same 
 
 *Result: Kima wherever the phone already reaches.*
 
-- Android Auto: a browse tree (home, recent, playlists, albums, artists, downloads), voice search, artwork.
+- Android Auto: a browse tree (home, recent, playlists, albums, artists, downloads), voice search, artwork. Because the app is not on the Play Store, the user guide explains the "Unknown sources" setting in Android Auto.
 - Casting through the server's cast routes: pick a speaker, hand the queue over, control it, take it back.
 - Home-screen widget, quick-settings tile, app shortcuts.
 
@@ -533,7 +537,7 @@ By hand: a real drive, including a tunnel with downloads; start a cast from the 
 ### Phase 7: desktop extras and release hardening (M)
 
 - Desktop: the keychain-held device key ([5.2](#52-storing-the-key)); optionally downloads for offline listening on desktop, which requires a small bridge in the web app and is the first desktop feature that changes it; a mini player.
-- Both: store listings and metadata, reproducible builds for F-Droid if wanted, user guides under `docs/apps/`, the `PRIVACY.md` section, and the README, which today says no separate native app is required, introducing the apps.
+- Both: user guides under `docs/apps/`, the `PRIVACY.md` section, and the README, which today says no separate native app is required, introducing the apps.
 
 ---
 
@@ -546,11 +550,12 @@ By hand: a real drive, including a tunnel with downloads; start a cast from the 
 | The server change for an app feature destabilises the web app. | Additive only; each server change ships in a normal server release with the existing end-to-end suite, before the app that needs it. |
 | The first play of a transcoded track waits for the whole conversion. | Original quality by default on Wi-Fi; prewarm the next track; a visible "preparing" state; S15 later. |
 | Gapless depends on the files. MP3 transcodes carry padding information; odd source files may not. | Phase 1's listening test uses continuous albums in several formats. Known limits are documented instead of promised away. |
-| Crossfade and the equaliser exist on the web but not in the Android app. | Stated as out of scope for the first phases ([question 6](#9-open-questions-for-the-maintainer)). Media3 has no built-in crossfade. |
+| Crossfade and the equaliser exist on the web but not in the Android app. | Stated as out of scope for the first phases (decided, [section 9](#9-decisions-and-remaining-questions)). Media3 has no built-in crossfade. |
 | Phone makers kill background apps. | A proper foreground media service is the supported path; the hand checklist includes an hour with the screen off; a help page for the usual battery settings. |
 | A lost signing key ends updates for every installed copy. | Two offline backups before the first release; Play App Signing if Play is used. |
-| Unsigned desktop builds frighten users or are blocked. | Decide on certificates before phase 3 ships publicly; until then call the builds previews. |
-| A lost or stolen phone holds a working key. | The key is in the Keystore; one click in the web app removes it; S14 limits what an administrator's phone can do. |
+| Unsigned desktop builds frighten users or are blocked. | Accepted for now: the builds are labelled previews and the install guide shows the warning and how to pass it. Certificates are reconsidered when the desktop app leaves preview. |
+| The macOS and Linux builds are not tested by hand. | One bundled engine on all three systems, a CI smoke test that launches each packaged build, and the preview label until someone tests them. |
+| A lost or stolen phone holds a working key. | The key is in the Keystore; one click in the web app removes it; S20 lets a password change remove all of them; S14 limits what an administrator's phone can do. |
 | A link code is guessed or misused. | Owner approval, the pairing number, the guess limit. |
 | The shell loads remote pages. | Only the chosen origin, no Node access, an empty bridge at first, and every later bridge function reviewed as an attack surface. |
 | Electron falls behind on Chromium security fixes. | Dependency bot plus a smoke test gate; a release cadence for the shell even when nothing else changed. |
@@ -560,23 +565,29 @@ By hand: a real drive, including a tunnel with downloads; start a cast from the 
 
 ---
 
-## 9. Open questions for the maintainer
+## 9. Decisions and remaining questions
 
-Each has a recommendation, so a short "agreed" is a complete answer.
+Decided by the maintainer on 6 December 2026:
 
-1. **Desktop shell: Electron or Tauri?** Recommended: Electron ([3.4](#34-desktop-electron-or-tauri)). It is larger but plays identically on all three systems.
-2. **Where is the Android app distributed?** Recommended: GitHub Releases from phase 1; decide on Play before phase 6, because Android Auto is only frictionless for Play installs; F-Droid when someone asks. Play needs a developer account in your name.
-3. **Signing.** Will you create and back up the Android keystore? Is there a budget for an Apple Developer ID and a Windows certificate, or do desktop builds start unsigned as previews?
-4. **Names.** App name "Kima Hub", ids `io.github.oxygengs.kimahub` and `io.github.oxygengs.kimahub.desktop`, scheme `kimahub://`. The Android id can never change after the first public release. Do you own a domain you would rather build the id from?
-5. **Offline and permissions.** Recommended: downloads in the app require `canDownloadTracks`, matching the server's existing rule, and downloads are removed from a device when its key is revoked. The alternative is a separate permission "may keep music offline" that is on by default, which keeps "fetch new music onto the server" a stricter right.
-6. **Scope of the Android app.** Recommended: listening only. No administrator screens, no Soulseek or import screens, no Sound Lab, crossfade or Auto DJ in the phases above, no 3D Vibe map. Is anything on that list something you would miss on the phone?
-7. **Likes on the web.** Phase 2 gives `/api` its like routes for the app. Should the web app get a heart button in the same phase? Recommended: yes, as a separate small web change, so the feature is not app-only.
-8. **Desktop sign-in.** Recommended: the first version signs in like a browser (tokens in the shell's profile, no password stored); the keychain-held key follows in phase 7 because it touches the web app's sign-in check. Acceptable, or must the keychain come first?
-9. **Password change and linked devices.** Recommended: add an unchecked "also unlink all apps and devices" box to the change-password form. Agreed?
-10. **Administrator keys.** Should keys made by device link be barred from administrator routes (S14)? Recommended: yes, decided and built in phase 4 with its own review.
-11. **Support window.** Recommended: an app supports every server release of the last twelve months; older servers get the "too old" message. The first supported server is the release that contains phase 0.
-12. **Minimum Android version.** Recommended: Android 8.0. Which phone and Android version will you test on, and do you have a car or head unit with Android Auto?
-13. **Update check.** The apps would ask GitHub for the newest release at most daily, with a switch to turn it off. Is that acceptable next to "Kima sends nothing anywhere", or should it be off until the user turns it on?
-14. **Desktop systems.** Which of Windows, macOS and Linux can you test by hand? What you cannot test stays a preview build.
+| # | Topic | Decision |
+| --- | --- | --- |
+| 1 | Desktop shell | Electron ([3.4](#34-desktop-electron-or-tauri)). |
+| 2 | Android distribution | GitHub Releases. No Play Store. The consequence for Android Auto is documented for users ([6.6](#66-updates-and-distribution)). |
+| 3 | Signing | The maintainer creates and backs up the Android keystore at the start of phase 1. Desktop builds start unsigned, as previews. |
+| 4 | Names | App name "Kima Hub", ids `io.github.oxygengs.kimahub` and `io.github.oxygengs.kimahub.desktop`, scheme `kimahub://`. |
+| 5 | Offline and permissions | A separate permission "may keep music offline", on by default (S18). Downloads are removed from a device when it is unlinked. |
+| 6 | Scope of the Android app | Listening only. No administrator, Soulseek or import screens, no Sound Lab, crossfade or Auto DJ, no 3D Vibe map in the phases above. |
+| 7 | Likes on the web | The web app gets a heart button in phase 2 (S19). |
+| 8 | Desktop sign-in | The first version signs in like a browser; the keychain-held key follows in phase 7. |
+| 9 | Password change | An unchecked box "also unlink all apps and devices" (S20). |
+| 10 | Administrator keys | Keys the app obtains cannot use administrator routes (S14), built in phase 4 with its own review. |
+| 11 | Support window | An app supports every server release of the last twelve months. The first supported server is the release that contains phase 0. |
+| 13 | Update check | On by default, with a switch to turn it off, and described in `PRIVACY.md`. |
+| 14 | Desktop testing | Windows by hand. macOS and Linux are built and smoke-tested in CI and stay previews. |
 
-After approval the work starts with phase 0, which changes only the server and the repository layout and is released as a normal server version.
+Still open:
+
+- **12. Android version and test devices.** The plan assumes Android 8.0 as the minimum. Which phone and Android version will the maintainer test on, and is there a car or head unit with Android Auto? Without one, phase 6 is tested in the desktop head unit emulator only and Android Auto is labelled as untested in a real car.
+- **The go-ahead for phase 0.**
+
+On the go-ahead the work starts with phase 0, which changes only the server and the repository layout and is released as a normal server version.
