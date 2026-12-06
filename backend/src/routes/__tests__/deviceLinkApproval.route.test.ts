@@ -103,6 +103,8 @@ describe("a right code", () => {
         expect(res.body).toEqual({
             success: true,
             apiKey: expect.any(String),
+            // Added for installed apps; a client that does not know it ignores it.
+            apiKeyId: expect.any(String),
             userId: owner.id,
             username: expect.stringContaining(PREFIX),
         });

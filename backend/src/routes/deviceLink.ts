@@ -4,7 +4,7 @@ import { requireAuthOrToken } from "../middleware/auth";
 import { prisma } from "../utils/db";
 import crypto from "crypto";
 import { createApiKey, listApiKeys, revokeApiKey } from "../services/users/apiKeyStore";
-import { approve, deny, waitForAnswer, waitingDevice } from "../services/users/deviceLinkApproval";
+import { approve, deny, waitForAnswer, waitingDevice, waitingPairingNumber } from "../services/users/deviceLinkApproval";
 
 const router = Router();
 
@@ -14,6 +14,14 @@ const MAX_DEVICE_NAME = 100;
 function cleanDeviceName(raw: unknown): string {
     return typeof raw === "string" && raw ? raw.slice(0, MAX_DEVICE_NAME) : "Mobile Device";
 }
+
+/**
+ * Four to six digits the device also shows on its own screen. A right code alone does not say which device sent
+ * it; the owner approves only when the number on the page matches the one on the device in their hand.
+ * Wrong codes are deliberately not capped (a cap, per address or across the server, would let a stranger block
+ * linking): the owner's approval is what keeps a link safe, and this number is what makes that approval informed.
+ */
+const PAIRING_NUMBER = /^\d{4,6}$/;
 
 /** The code the signed-in user was shown, or null when it is not theirs or does not exist. */
 function ownedCode(code: string, userId: string) {
@@ -88,6 +96,14 @@ router.post("/verify", async (req, res) => {
             return res.status(400).json({ error: "Code is required" });
         }
 
+        // Optional: older apps send none. A value that is not a short number is a client bug, not a guess.
+        const rawPairingNumber = req.body.pairingNumber;
+        if (rawPairingNumber !== undefined && rawPairingNumber !== null
+            && (typeof rawPairingNumber !== "string" || !PAIRING_NUMBER.test(rawPairingNumber))) {
+            return res.status(400).json({ error: "pairingNumber must be 4 to 6 digits" });
+        }
+        const pairingNumber: string | null = rawPairingNumber ?? null;
+
         // Find the code
         const linkCode = await prisma.deviceLinkCode.findUnique({
             where: { code: code.toUpperCase() },
@@ -110,7 +126,7 @@ router.post("/verify", async (req, res) => {
         res.on("close", () => {
             if (!res.writableFinished) appLeft.abort();
         });
-        const outcome = await waitForAnswer(linkCode.id, deviceName, appLeft.signal);
+        const outcome = await waitForAnswer(linkCode.id, deviceName, appLeft.signal, pairingNumber);
         if (outcome === "gone" || appLeft.signal.aborted) return;
         if (outcome === "already-waiting") {
             return res.status(409).json({ error: "A device is already waiting on this code" });
@@ -151,6 +167,8 @@ router.post("/verify", async (req, res) => {
         res.json({
             success: true,
             apiKey,
+            // The key's id, so the device can name its own key later (GET/DELETE /api-keys/current).
+            apiKeyId: createdApiKey.id,
             userId: linkCode.userId,
             username: linkCode.user.username,
         });
@@ -217,7 +235,13 @@ router.get("/status/:code", requireAuthOrToken, async (req, res) => {
 
         const deviceName = waitingDevice(linkCode.id);
         if (deviceName) {
-            return res.json({ status: "waiting", expiresAt: linkCode.expiresAt, deviceName });
+            const pairingNumber = waitingPairingNumber(linkCode.id);
+            return res.json({
+                status: "waiting",
+                expiresAt: linkCode.expiresAt,
+                deviceName,
+                ...(pairingNumber ? { pairingNumber } : {}),
+            });
         }
 
         res.json({

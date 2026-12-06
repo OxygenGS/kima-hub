@@ -28,6 +28,8 @@ declare global {
                 username: string;
                 role: string;
             };
+            /** The id of the API key that signed this request; unset for any other credential. */
+            apiKeyId?: string;
         }
     }
 }
@@ -226,6 +228,7 @@ async function authenticateRequest(
 
             if (apiKeyRecord && apiKeyRecord.user) {
                 touchApiKey(apiKeyRecord.id);
+                req.apiKeyId = apiKeyRecord.id;
                 return apiKeyRecord.user;
             }
         } catch (error) {

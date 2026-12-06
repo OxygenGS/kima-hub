@@ -16,7 +16,7 @@ const QUEUE_LIMIT_MAX = 100000;
 let cachedLimit: { value: number; at: number } | null = null;
 
 /** The operator's queue length limit, clamped on read in case the stored value was edited by hand. */
-async function queueLimit(): Promise<number> {
+export async function queueLimit(): Promise<number> {
     if (cachedLimit && Date.now() - cachedLimit.at < 60_000) return cachedLimit.value;
     let value = QUEUE_LIMIT_DEFAULT;
     try {

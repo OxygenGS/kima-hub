@@ -1,0 +1,20 @@
+/**
+ * The client contract: the part of /api that installed apps (Android, desktop) depend on.
+ * A web app ships with its server; an installed app does not, so this part only ever grows.
+ * The rules and the full list of contract endpoints are in docs/apps/ARCHITECTURE.md, section 4.
+ */
+
+/** What an app checks first, so it never mistakes another server for this one. */
+export const CLIENT_PRODUCT = "kima-hub";
+
+/**
+ * One integer for the whole contract. Raise it by one whenever the contract gains something an
+ * app could depend on (a new endpoint, a new field, a new capability). Never lower it.
+ */
+export const CLIENT_API_LEVEL = 1;
+
+/**
+ * The oldest app this server still serves. An app below it is told to update. Raising this
+ * locks out installed apps, so it stays at 1 until an old client is really beyond support.
+ */
+export const MIN_CLIENT_API_LEVEL = 1;

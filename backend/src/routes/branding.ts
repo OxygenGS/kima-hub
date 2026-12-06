@@ -17,7 +17,7 @@ import { requireAuth, requireAdmin } from "../middleware/auth";
 
 const router = Router();
 
-const DEFAULTS = {
+export const DEFAULTS = {
     name: "Kima",
     tagline: "Your music, your way",
     accentColor: "#fca200",

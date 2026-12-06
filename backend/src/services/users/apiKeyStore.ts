@@ -66,6 +66,11 @@ export function listApiKeys(userId: string, orderBy: "createdAt" | "lastUsed" = 
     });
 }
 
+/** One of a user's keys without the secret, or null when it is not theirs or is gone. */
+export function getApiKey(userId: string, keyId: string) {
+    return prisma.apiKey.findFirst({ where: { id: keyId, userId }, select: PUBLIC_FIELDS });
+}
+
 /** Deletes the key only if the caller owns it; false when there was nothing of theirs to delete. */
 export async function revokeApiKey(userId: string, keyId: string): Promise<boolean> {
     const deleted = await prisma.apiKey.deleteMany({ where: { id: keyId, userId } });
