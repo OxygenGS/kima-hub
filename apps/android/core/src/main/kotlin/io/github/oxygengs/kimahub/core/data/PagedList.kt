@@ -20,6 +20,9 @@ class LoadFailed(val failure: Failure) : Exception(failure.toString())
  * - The cached entries are shown first. They are replaced only by a first page that arrived whole, so a
  *   slow or failing network leaves the previous state on the screen.
  * - A list that was refreshed less than [freshForMillis] ago is not fetched again by merely opening it.
+ * - [stored] is called once a page is in the cache. The lists on screen are renewed through it, because the
+ *   database's own notice of a change is not enough: a list that is still busy with its first read ignores
+ *   that notice (room-paging 2.8), and would keep showing what it read a moment before the page arrived.
  */
 @OptIn(ExperimentalPagingApi::class)
 class ListMediator(
@@ -27,6 +30,7 @@ class ListMediator(
     private val list: String,
     private val freshForMillis: Long,
     private val now: () -> Long,
+    private val stored: () -> Unit = {},
     private val fetch: suspend (limit: Int, offset: Int) -> Outcome<FetchedPage>,
 ) : RemoteMediator<Int, ListRow>() {
     override suspend fun initialize(): InitializeAction {
@@ -58,6 +62,7 @@ class ListMediator(
             val refreshedAt = if (loadType == LoadType.REFRESH) now() else lists.state(list)?.refreshedAt ?: now()
             lists.setState(ListState(list, page.total, refreshedAt))
         }
+        stored()
         return MediatorResult.Success(endOfPaginationReached = page.entries.isEmpty() || offset + page.entries.size >= page.total)
     }
 }

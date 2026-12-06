@@ -1,6 +1,7 @@
 package io.github.oxygengs.kimahub.core.data
 
 import androidx.paging.ExperimentalPagingApi
+import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -45,6 +46,9 @@ class Library(
     private val now: () -> Long = System::currentTimeMillis,
 ) : SessionCleanup {
     private val documents = DocumentStore(cache.documents(), now)
+
+    /** Hands out the cached form of each long list, and renews the ones on screen when a page was stored. */
+    private val sources = listOf(ARTISTS, ALBUMS, TRACKS).associateWith { list -> InvalidatingPagingSourceFactory { cache.lists().paged(list) } }
 
     fun artists(): Flow<PagingData<Artist>> = paged(ARTISTS, Artist.serializer())
 
@@ -91,7 +95,9 @@ class Library(
     /** Where a list comes from and how many entries one request asks for. */
     internal fun pageSize(list: String): Int = if (list == TRACKS) 200 else 100
 
-    internal fun mediator(list: String) = ListMediator(cache, list, LIST_FRESH_MILLIS, now) { limit, offset ->
+    internal fun source(list: String) = sources.getValue(list)
+
+    internal fun mediator(list: String) = ListMediator(cache, list, LIST_FRESH_MILLIS, now, stored = { source(list).invalidate() }) { limit, offset ->
         when (list) {
             ARTISTS -> ask { it.artists(limit, offset) }.map { page -> page(page.artists.map { a -> a.toArtist() }, page.total, Artist.serializer()) { it.id } }
             ALBUMS -> ask { it.albums(limit, offset) }.map { page -> page(page.albums.map { a -> a.toAlbum() }, page.total, Album.serializer()) { it.id } }
@@ -108,7 +114,7 @@ class Library(
     private fun <T : Any> paged(list: String, serializer: KSerializer<T>): Flow<PagingData<T>> = Pager(
         config = pagingConfig(list),
         remoteMediator = mediator(list),
-        pagingSourceFactory = { cache.lists().paged(list) },
+        pagingSourceFactory = source(list),
     ).flow.map { data -> data.map { row -> KimaJson.decodeFromString(serializer, row.json) } }
 
     companion object {

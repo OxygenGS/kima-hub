@@ -82,6 +82,22 @@ class LibraryTest {
     }
 
     @Test
+    fun `a stored page renews the list on screen, also one that has not finished its first read`() = runBlocking {
+        serveTracks(450)
+        val notReadYet = library.source(Library.TRACKS)()
+        val otherList = library.source(Library.ALBUMS)()
+        load(Library.TRACKS, LoadType.REFRESH)
+        // Checked at once and not after a wait: the database's own notice comes later, and never reaches a
+        // list that has not finished its first read. Such a list would stay as empty as it was read.
+        assertTrue(notReadYet.invalid)
+        assertFalse("A list whose entries did not change is left alone", otherList.invalid)
+
+        val next = library.source(Library.TRACKS)()
+        load(Library.TRACKS, LoadType.APPEND)
+        assertTrue("The same holds for a following page", next.invalid)
+    }
+
+    @Test
     fun `nothing is asked past the end of a list`() = runBlocking {
         serveTracks(200)
         assertTrue(ended(load(Library.TRACKS, LoadType.REFRESH)))
