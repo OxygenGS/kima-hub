@@ -2,6 +2,7 @@
 import { useLanguage } from "@/lib/i18n/language-context";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { SettingsSection, SettingsRow, SettingsInput, settingsButtonClass, settingsCodeClass } from "../ui";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
@@ -100,6 +101,15 @@ export function SubsonicSection() {
 
     return (
         <SettingsSection id="subsonic" title={t("Native Apps")}>
+            <SettingsRow
+                label={t("Link a device")}
+                description={t("Sign an app in with a QR code or a one-time code. Your password is not stored on the device.")}
+            >
+                <Link href="/device" className={settingsButtonClass("secondary", "sm")}>
+                    {t("Link a device")}
+                </Link>
+            </SettingsRow>
+
             <SettingsRow
                 label={t("Server URL")}
                 description={t("Enter this in your Subsonic-compatible client. Admins can set a persistent URL in Storage settings.")}
