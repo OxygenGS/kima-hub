@@ -1,0 +1,62 @@
+{
+  "strings": {
+    "connect_title": {
+      "en": "Connect to your Kima server",
+      "nl": "Verbind met je Kima-server",
+      "de": "Mit deinem Kima-Server verbinden",
+      "fr": "Se connecter à votre serveur Kima",
+      "es": "Conéctate a tu servidor Kima"
+    },
+    "connect_server_address": {
+      "en": "Server address",
+      "nl": "Serveradres",
+      "de": "Serveradresse",
+      "fr": "Adresse du serveur",
+      "es": "Dirección del servidor"
+    },
+    "connect_scan_qr": {
+      "en": "Scan QR code",
+      "nl": "QR-code scannen",
+      "de": "QR-Code scannen",
+      "fr": "Scanner le code QR",
+      "es": "Escanear código QR"
+    },
+    "connect_enter_code": {
+      "en": "Enter code",
+      "nl": "Code invoeren",
+      "de": "Code eingeben",
+      "fr": "Saisir le code",
+      "es": "Introducir código"
+    },
+    "link_waiting_for_approval": {
+      "en": "Waiting for your approval in Kima",
+      "nl": "Wachten op je goedkeuring in Kima",
+      "de": "Warte auf deine Bestätigung in Kima",
+      "fr": "En attente de votre approbation dans Kima",
+      "es": "Esperando tu aprobación en Kima"
+    },
+    "link_pairing_number": {
+      "en": "Approve only if Kima shows this number: {number}",
+      "nl": "Keur alleen goed als Kima dit getal toont: {number}",
+      "de": "Bestätige nur, wenn Kima diese Zahl anzeigt: {number}",
+      "fr": "N'approuvez que si Kima affiche ce nombre : {number}",
+      "es": "Aprueba solo si Kima muestra este número: {number}"
+    }
+  },
+  "plurals": {
+    "album_count": {
+      "en": { "one": "{count} album", "other": "{count} albums" },
+      "nl": { "one": "{count} album", "other": "{count} albums" },
+      "de": { "one": "{count} Album", "other": "{count} Alben" },
+      "fr": { "one": "{count} album", "many": "{count} albums", "other": "{count} albums" },
+      "es": { "one": "{count} álbum", "many": "{count} álbumes", "other": "{count} álbumes" }
+    },
+    "track_count": {
+      "en": { "one": "{count} track", "other": "{count} tracks" },
+      "nl": { "one": "{count} nummer", "other": "{count} nummers" },
+      "de": { "one": "{count} Titel", "other": "{count} Titel" },
+      "fr": { "one": "{count} titre", "many": "{count} titres", "other": "{count} titres" },
+      "es": { "one": "{count} canción", "many": "{count} canciones", "other": "{count} canciones" }
+    }
+  }
+}

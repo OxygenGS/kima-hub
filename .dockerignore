@@ -15,6 +15,8 @@ coverage
 __tests__
 android
 ios
+# The installed apps are built and released apart from the server image.
+apps
 
 # Local model caches / weights -- the image must build from repo files only
 # (builder stage exports + sha-gated downloads). Keep out of build context.

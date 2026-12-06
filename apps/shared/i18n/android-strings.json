@@ -1,0 +1,19 @@
+{
+  "action_add_to_playlist": "Add to playlist",
+  "action_cancel": "Cancel",
+  "action_next": "Next",
+  "action_pause": "Pause",
+  "action_play": "Play",
+  "action_previous": "Previous",
+  "action_retry": "Retry",
+  "action_shuffle": "Shuffle",
+  "library_albums": "Albums",
+  "library_artists": "Artists",
+  "library_playlists": "Playlists",
+  "library_tracks": "Tracks",
+  "nav_home": "Home",
+  "nav_library": "Library",
+  "nav_search": "Search",
+  "nav_settings": "Settings",
+  "player_queue": "Queue"
+}
