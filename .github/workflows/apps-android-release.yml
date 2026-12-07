@@ -1,7 +1,8 @@
 name: Android App Release
 
 # Publishes the Android app as a file on a GitHub Release when a tag android-v<version> is pushed, for
-# example android-v0.1.0 or android-v0.2.0-beta.1. The app is checked first, signed with the key kept
+# example android-v0.1.0 or android-v0.2.0-beta.1. The tag may also be made on the website (Releases →
+# Draft a new release → type the tag → Publish): the release that makes is then given the signed file. The app is checked first, signed with the key kept
 # in this repository's secrets, and never marked as the repository's latest release: that place belongs
 # to the server. No container image is built or touched.
 #
@@ -138,6 +139,20 @@ jobs:
                       echo
                       echo "Signing certificate SHA-256: \`$CERTIFICATE\`"
                   } > "$RUNNER_TEMP/notes.md"
-                  flags=(--title "Kima Hub for Android $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false --verify-tag)
-                  if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
-                  gh release create "$GITHUB_REF_NAME" "$DIRECTORY"/* "${flags[@]}"
+                  if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+                      # The tag was made on the website, which makes a release with it. That release
+                      # gets the signed file; its own text stays and the certificate is added below it.
+                      gh release upload "$GITHUB_REF_NAME" "$DIRECTORY"/* --clobber
+                      {
+                          gh release view "$GITHUB_REF_NAME" --json body --jq '.body'
+                          echo
+                          echo "Signing certificate SHA-256: \`$CERTIFICATE\`"
+                      } > "$RUNNER_TEMP/notes-existing.md"
+                      flags=(--notes-file "$RUNNER_TEMP/notes-existing.md" --latest=false --draft=false)
+                      if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); else flags+=(--prerelease=false); fi
+                      gh release edit "$GITHUB_REF_NAME" "${flags[@]}"
+                  else
+                      flags=(--title "Kima Hub for Android $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false --verify-tag)
+                      if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+                      gh release create "$GITHUB_REF_NAME" "$DIRECTORY"/* "${flags[@]}"
+                  fi

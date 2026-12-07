@@ -134,6 +134,9 @@ variant still builds, unsigned: good for checking that it builds, not for instal
 1. Go through the [hand checklist](../../docs/apps/android-hand-checklist.md) with a release build.
 2. Tag the commit `android-v<version>`, for example `android-v0.1.0`, or `android-v0.2.0-beta.1`
    for a pre-release, and push the tag.
+   Without git: on the repository's website, **Releases → Draft a new release**, type the tag under
+   "Choose a tag" and create it on `main`, tick "Set as a pre-release" for a pre-release, and
+   publish. The workflow adds the signed file to that release.
 3. The "Android App Release" workflow checks the app again, signs it, and publishes
    `kima-hub-android-<version>.apk` with its SHA-256 on a GitHub Release. It never marks that release
    as the repository's latest, and it never touches the server image.
