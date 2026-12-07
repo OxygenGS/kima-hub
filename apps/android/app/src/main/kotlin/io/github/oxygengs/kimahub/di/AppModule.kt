@@ -14,6 +14,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import io.github.oxygengs.kimahub.AppLanguage
 import io.github.oxygengs.kimahub.BuildConfig
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
@@ -57,6 +58,11 @@ object AppModule {
         loader.memoryCache?.clear()
         loader.diskCache?.clear()
     }
+
+    /** The account's language is followed anew by whoever links this device next. */
+    @Provides
+    @IntoSet
+    fun languageCleanup(@ApplicationContext context: Context): SessionCleanup = SessionCleanup { AppLanguage.forgetAccount(context) }
 
     @Provides
     @Singleton

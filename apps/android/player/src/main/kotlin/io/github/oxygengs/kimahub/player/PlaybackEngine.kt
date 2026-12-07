@@ -179,6 +179,25 @@ class PlaybackEngine(
         return (0 until timeline.windowCount).mapTo(HashSet()) { timeline.getWindow(it, window).uid }
     }
 
+    /**
+     * With shuffle on, the player puts tracks that are added anywhere in its order: also among those
+     * already heard, where they would never play. They go last, in the order they were added.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun addedPlayLast(before: Set<Any>) {
+        val exoPlayer = player as? ExoPlayer ?: return
+        if (!player.shuffleModeEnabled) return
+        val timeline = player.currentTimeline
+        val window = Timeline.Window()
+        val added = (0 until timeline.windowCount).filter { timeline.getWindow(it, window).uid !in before }
+        if (added.isEmpty()) return
+        val order = shuffleOrder()
+        val wanted = order.filterNot { it in added } + added
+        if (wanted.size != timeline.windowCount || wanted == order) return
+        exoPlayer.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(wanted.toIntArray(), random.nextLong()))
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
     private suspend fun carryOut(chosen: Sleep?) {
         val exoPlayer = player as? ExoPlayer
         exoPlayer?.pauseAtEndOfMediaItems = chosen == Sleep.EndOfTrack
@@ -356,7 +375,7 @@ class PlaybackEngine(
         // tracks keeps its order: what was heard is not played again.
         val before = windows
         windows = currentWindows()
-        if (windows.none { it in before }) shuffleFromHere()
+        if (windows.none { it in before }) shuffleFromHere() else addedPlayLast(before)
         checkFlow()
         measureAhead()
         savePlace()

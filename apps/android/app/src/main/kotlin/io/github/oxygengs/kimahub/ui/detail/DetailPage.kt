@@ -3,6 +3,7 @@ package io.github.oxygengs.kimahub.ui.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,11 +46,18 @@ import io.github.oxygengs.kimahub.ui.theme.KimaIcons
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> DetailPage(title: String, loaded: Loaded<T>, onBack: () -> Unit, onRefresh: () -> Unit, content: @Composable (T) -> Unit) {
+fun <T> DetailPage(
+    title: String,
+    loaded: Loaded<T>,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable (T) -> Unit,
+) {
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(loaded.refreshing) { if (!loaded.refreshing) pulled = false }
     Column(Modifier.fillMaxSize()) {
-        TopBar(title, onBack = onBack)
+        TopBar(title, onBack = onBack, actions = actions)
         PullToRefreshBox(
             isRefreshing = pulled && loaded.refreshing,
             onRefresh = {

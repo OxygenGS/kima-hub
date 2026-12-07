@@ -3,7 +3,6 @@ package io.github.oxygengs.kimahub.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -39,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,9 +49,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.oxygengs.kimahub.AppLanguage
 import io.github.oxygengs.kimahub.BuildConfig
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.model.Quality
@@ -62,6 +64,7 @@ import io.github.oxygengs.kimahub.ui.common.LoadingBox
 import io.github.oxygengs.kimahub.ui.common.PrimaryButton
 import io.github.oxygengs.kimahub.ui.common.SecondaryButton
 import io.github.oxygengs.kimahub.ui.common.TopBar
+import io.github.oxygengs.kimahub.ui.common.joined
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -81,7 +84,7 @@ fun SettingsScreen(onBack: () -> Unit, onLicenses: () -> Unit, viewModel: Settin
                     AccountSection(session)
                     PlaybackSection(session, viewModel)
                     BackgroundSection()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) LanguageSection()
+                    LanguageSection(session, viewModel)
                     AboutSection(session, onLicenses)
                     SignOut(viewModel)
                 }
@@ -151,66 +154,122 @@ private fun AccountSection(session: Session) {
 }
 
 @Composable
+private fun qualityName(quality: Quality): String = stringResource(
+    when (quality) {
+        Quality.Original -> R.string.quality_original
+        Quality.High -> R.string.quality_high
+        Quality.Medium -> R.string.quality_medium
+        Quality.Low -> R.string.quality_low
+    },
+)
+
+@Composable
+private fun qualityHint(quality: Quality): String = when (quality) {
+    Quality.Original -> stringResource(R.string.quality_original_hint)
+    Quality.High -> "MP3 · 320 kbps"
+    Quality.Medium -> "MP3 · 192 kbps"
+    Quality.Low -> "MP3 · 128 kbps"
+}
+
+/** A setting with one value out of a few: the row shows the value, a tap opens the choices. */
+@Composable
+private fun ChoiceRow(label: String, value: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(KimaIcons.Forward, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+    }
+}
+
+private data class Choice<T>(val value: T, val name: String, val hint: String? = null)
+
+@Composable
+private fun <T> ChoiceDialog(title: String, choices: List<Choice<T>>, selected: T, onChoose: (T) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                choices.forEach { choice ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = choice.value == selected, role = Role.RadioButton, onClick = {
+                                onChoose(choice.value)
+                                onDismiss()
+                            })
+                            .heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = choice.value == selected, onClick = null, modifier = Modifier.padding(end = 12.dp))
+                        Column {
+                            Text(choice.name, style = MaterialTheme.typography.bodyLarge)
+                            if (choice.hint != null) Text(choice.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun SwitchRow(label: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
 private fun PlaybackSection(session: Session, viewModel: SettingsViewModel) {
     val account by session.account.collectAsStateWithLifecycle()
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     // Until a choice is made on this device, the account's own setting on the server is followed.
-    val quality = preferences.quality ?: Quality.fromWire(account.serverQuality)
+    val onWifi = preferences.quality ?: Quality.fromWire(account.serverQuality)
+    var asking by rememberSaveable { mutableStateOf<String?>(null) }
+    val qualities = Quality.entries.map { Choice<Quality?>(it, qualityName(it), qualityHint(it)) }
+    val wifiTitle = stringResource(R.string.settings_quality_wifi)
+    val mobileTitle = stringResource(R.string.settings_quality_mobile)
+    val sameAsWifi = stringResource(R.string.quality_same_as_wifi)
+
     Section(stringResource(R.string.settings_playback)) {
         Text(stringResource(R.string.settings_streaming_quality), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        Column(Modifier.selectableGroup()) {
-            Quality.entries.forEach { option ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(selected = option == quality, role = Role.RadioButton, onClick = { viewModel.setQuality(option) })
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = option == quality, onClick = null, modifier = Modifier.padding(horizontal = 8.dp))
-                    Column {
-                        Text(
-                            stringResource(
-                                when (option) {
-                                    Quality.Original -> R.string.quality_original
-                                    Quality.High -> R.string.quality_high
-                                    Quality.Medium -> R.string.quality_medium
-                                    Quality.Low -> R.string.quality_low
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            when (option) {
-                                Quality.Original -> stringResource(R.string.quality_original_hint)
-                                Quality.High -> "MP3 · 320 kbps"
-                                Quality.Medium -> "MP3 · 192 kbps"
-                                Quality.Low -> "MP3 · 128 kbps"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(value = preferences.levelling, role = Role.Switch, onValueChange = viewModel::setLevelling)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.settings_levelling), style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(R.string.settings_levelling_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(12.dp))
-            Switch(checked = preferences.levelling, onCheckedChange = null)
+        ChoiceRow(wifiTitle, joined(qualityName(onWifi), qualityHint(onWifi)), onClick = { asking = WIFI })
+        ChoiceRow(mobileTitle, preferences.qualityMobile?.let { joined(qualityName(it), qualityHint(it)) } ?: sameAsWifi, onClick = { asking = MOBILE })
+        SwitchRow(stringResource(R.string.settings_levelling), stringResource(R.string.settings_levelling_hint), preferences.levelling, viewModel::setLevelling)
+        if ("playbackPosition" in account.capabilities) {
+            SwitchRow(stringResource(R.string.settings_follow_devices), stringResource(R.string.settings_follow_devices_hint), preferences.followDevices, viewModel::setFollowDevices)
         }
     }
+    when (asking) {
+        WIFI -> ChoiceDialog(wifiTitle, qualities, onWifi, onChoose = { it?.let(viewModel::setQuality) }, onDismiss = { asking = null })
+        MOBILE -> ChoiceDialog(
+            mobileTitle,
+            listOf(Choice<Quality?>(null, sameAsWifi)) + qualities,
+            preferences.qualityMobile,
+            onChoose = viewModel::setQualityMobile,
+            onDismiss = { asking = null },
+        )
+    }
 }
+
+private const val WIFI = "wifi"
+private const val MOBILE = "mobile"
 
 private fun Context.isUnrestricted(): Boolean =
     runCatching { getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) }.getOrDefault(false)
@@ -252,19 +311,29 @@ private fun BackgroundSection() {
 }
 
 @Composable
-private fun LanguageSection() {
+private fun LanguageSection(session: Session, viewModel: SettingsViewModel) {
     val context = LocalContext.current
-    Section(stringResource(R.string.settings_language)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) context.open(Settings.ACTION_APP_LOCALE_SETTINGS) }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.settings_language_hint), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Icon(KimaIcons.Forward, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
-        }
+    val account by session.account.collectAsStateWithLifecycle()
+    var chosen by remember { mutableStateOf(AppLanguage.chosen(context)) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val device = stringResource(R.string.settings_language_device)
+    val title = stringResource(R.string.settings_language)
+    Section(title) {
+        ChoiceRow(title, AppLanguage.NAMES.firstOrNull { it.first == chosen }?.second ?: device, onClick = { asking = true })
+        Explanation(stringResource(R.string.settings_language_account))
+    }
+    if (asking) {
+        ChoiceDialog(
+            title = title,
+            choices = listOf(Choice<String?>(null, device)) + AppLanguage.NAMES.map { (code, name) -> Choice<String?>(code, name) },
+            selected = chosen,
+            onChoose = { language ->
+                chosen = language
+                if (language != null) viewModel.saveLanguage(language)
+                AppLanguage.choose(context, language, account.language)
+            },
+            onDismiss = { asking = false },
+        )
     }
 }
 
@@ -280,6 +349,18 @@ private fun AboutSection(session: Session, onLicenses: () -> Unit) {
         ) {
             Text(stringResource(R.string.settings_licenses), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Icon(KimaIcons.Forward, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+        }
+        val context = LocalContext.current
+        val address = session.connection.address.display
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, address.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.settings_open_web), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Icon(KimaIcons.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
         }
     }
 }

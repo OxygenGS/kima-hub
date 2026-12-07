@@ -20,6 +20,15 @@ class LoadedSource<T>(private val scope: CoroutineScope, private val source: (fo
 
     private var job: Job? = null
 
+    /**
+     * Shows a change the person just made, before the server has confirmed it. An answer that is still
+     * on its way was asked for before the change and would undo it on screen: it is no longer waited for.
+     */
+    fun change(transform: (T) -> T) {
+        job?.cancel()
+        mutable.update { before -> before.copy(value = before.value?.let(transform), refreshing = false) }
+    }
+
     fun load(force: Boolean = false) {
         job?.cancel()
         job = scope.launch {

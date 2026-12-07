@@ -73,7 +73,7 @@ class ShellViewModelTest {
         runBlocking {
             sessions.adopt(Credentials(server = server.address.display, pin = pin, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Test phone"))
         }
-        return ShellViewModel(sessions, ServerProbe(testConnections())).also { models += it }
+        return ShellViewModel(sessions, ServerProbe(testConnections()), io.github.oxygengs.kimahub.ui.common.Notices()).also { models += it }
     }
 
     private fun ShellViewModel.awaitNotice(): ShellNotice = runBlocking {

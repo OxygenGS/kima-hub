@@ -23,7 +23,7 @@ import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.model.AlbumDetail
 import io.github.oxygengs.kimahub.ui.common.Cover
 import io.github.oxygengs.kimahub.ui.common.Leading
-import io.github.oxygengs.kimahub.ui.common.TrackRow
+import io.github.oxygengs.kimahub.ui.common.LibraryTrackRow
 import io.github.oxygengs.kimahub.ui.common.duration
 import io.github.oxygengs.kimahub.ui.common.joined
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
@@ -86,14 +86,12 @@ private fun AlbumContent(detail: AlbumDetail, currentId: String?, player: Player
                 }
             }
             items(discTracks) { track ->
-                TrackRow(
-                    title = track.title,
+                LibraryTrackRow(
+                    track = track,
                     // An artist is named per track only where it differs from the album's (a compilation).
                     subtitle = track.artistName.takeIf { it.isNotBlank() && it != album.artistName }.orEmpty(),
-                    durationSeconds = track.durationSeconds,
                     onClick = { player.play(tracks, start = track) },
                     leading = Leading.Number(track.trackNo),
-                    playable = track.playable,
                     current = track.id == currentId,
                 )
             }

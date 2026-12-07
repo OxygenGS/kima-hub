@@ -4,7 +4,27 @@ import kotlinx.serialization.Serializable
 
 /** The pages of the app. Each is a small value, so the system can bring the pile of pages back after a pause. */
 @Serializable
+data object HomeRoute
+
+@Serializable
+data object SearchRoute
+
+@Serializable
 data object LibraryRoute
+
+@Serializable
+data object LikedRoute
+
+@Serializable
+data object RadioRoute
+
+/** One of the day's mixes, or (with [mood]) a fresh mix for the mood that [id] names. */
+@Serializable
+data class MixRoute(val id: String, val mood: Boolean = false)
+
+/** The tracks that sound like the track [trackId]; [title] is that track's, for the top of the page. */
+@Serializable
+data class SimilarRoute(val trackId: String, val title: String = "")
 
 @Serializable
 data class AlbumRoute(val id: String)

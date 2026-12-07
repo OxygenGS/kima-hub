@@ -10,7 +10,6 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.oxygengs.kimahub.core.auth.CredentialStore
 import io.github.oxygengs.kimahub.core.auth.DeviceLinker
-import io.github.oxygengs.kimahub.core.auth.KeystoreSecretBox
 import io.github.oxygengs.kimahub.core.auth.PasswordSignIn
 import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.LibraryCache
@@ -21,7 +20,6 @@ import io.github.oxygengs.kimahub.core.net.ConnectionFactory
 import io.github.oxygengs.kimahub.core.net.ServerProbe
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
-import java.io.File
 import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -60,12 +58,6 @@ object CoreModule {
 
     @Provides
     fun passwordSignIn() = PasswordSignIn()
-
-    /** In the folder Android never backs up or transfers, sealed by a key in the Keystore. */
-    @Provides
-    @Singleton
-    fun credentialStore(@ApplicationContext context: Context) =
-        CredentialStore(File(context.noBackupFilesDir, "link.bin"), KeystoreSecretBox())
 
     @Provides
     @Singleton

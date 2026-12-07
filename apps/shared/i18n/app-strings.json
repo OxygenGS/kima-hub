@@ -532,13 +532,6 @@
       "fr": "Ouvrir les paramètres de batterie",
       "es": "Abrir ajustes de batería"
     },
-    "settings_language_hint": {
-      "en": "Follows this device, or your choice in Android's settings.",
-      "nl": "Volgt dit apparaat, of je keuze in de instellingen van Android.",
-      "de": "Folgt diesem Gerät oder deiner Auswahl in den Android-Einstellungen.",
-      "fr": "Suit cet appareil, ou votre choix dans les paramètres d'Android.",
-      "es": "Sigue a este dispositivo, o tu elección en los ajustes de Android."
-    },
     "settings_licenses": {
       "en": "Open-source licences",
       "nl": "Opensourcelicenties",
@@ -587,6 +580,293 @@
       "de": "Zertifikat prüfen",
       "fr": "Examiner le certificat",
       "es": "Revisar certificado"
+    },
+    "action_play_next": {
+      "en": "Play next",
+      "nl": "Als volgende afspelen",
+      "de": "Als Nächstes abspielen",
+      "fr": "Lire ensuite",
+      "es": "Reproducir a continuación"
+    },
+    "action_go_to_album": {
+      "en": "Go to album",
+      "nl": "Naar album",
+      "de": "Zum Album",
+      "fr": "Voir l'album",
+      "es": "Ir al álbum"
+    },
+    "action_go_to_artist": {
+      "en": "Go to artist",
+      "nl": "Naar artiest",
+      "de": "Zum Künstler",
+      "fr": "Voir l'artiste",
+      "es": "Ir al artista"
+    },
+    "action_similar_tracks": {
+      "en": "Similar tracks",
+      "nl": "Vergelijkbare nummers",
+      "de": "Ähnliche Titel",
+      "fr": "Titres similaires",
+      "es": "Canciones similares"
+    },
+    "action_flow_from_here": {
+      "en": "Start Flow from this track",
+      "nl": "Flow starten vanaf dit nummer",
+      "de": "Flow mit diesem Titel starten",
+      "fr": "Lancer Flow à partir de ce titre",
+      "es": "Iniciar Flow desde esta canción"
+    },
+    "action_artist_radio": {
+      "en": "Artist radio",
+      "nl": "Artiestenradio",
+      "de": "Künstler-Radio",
+      "fr": "Radio de l'artiste",
+      "es": "Radio del artista"
+    },
+    "action_clear": {
+      "en": "Clear",
+      "nl": "Wissen",
+      "de": "Löschen",
+      "fr": "Effacer",
+      "es": "Borrar"
+    },
+    "action_rename": {
+      "en": "Rename",
+      "nl": "Naam wijzigen",
+      "de": "Umbenennen",
+      "fr": "Renommer",
+      "es": "Cambiar nombre"
+    },
+    "search_intro": {
+      "en": "Find artists, albums and tracks in your library.",
+      "nl": "Zoek artiesten, albums en nummers in je bibliotheek.",
+      "de": "Finde Künstler, Alben und Titel in deiner Bibliothek.",
+      "fr": "Trouvez des artistes, des albums et des titres dans votre bibliothèque.",
+      "es": "Busca artistas, álbumes y canciones en tu biblioteca."
+    },
+    "search_nothing": {
+      "en": "Nothing found for “{query}”.",
+      "nl": "Niets gevonden voor ‘{query}’.",
+      "de": "Nichts gefunden für „{query}“.",
+      "fr": "Aucun résultat pour « {query} ».",
+      "es": "No se ha encontrado nada para «{query}»."
+    },
+    "similar_title": {
+      "en": "Similar to {title}",
+      "nl": "Lijkt op {title}",
+      "de": "Ähnlich wie {title}",
+      "fr": "Similaire à {title}",
+      "es": "Similar a {title}"
+    },
+    "similar_none": {
+      "en": "The server has not analysed this track yet, so it cannot say what sounds like it.",
+      "nl": "De server heeft dit nummer nog niet geanalyseerd en kan dus nog niet zeggen wat erop lijkt.",
+      "de": "Der Server hat diesen Titel noch nicht analysiert und kann daher noch nicht sagen, was ähnlich klingt.",
+      "fr": "Le serveur n'a pas encore analysé ce titre et ne peut donc pas dire ce qui lui ressemble.",
+      "es": "El servidor aún no ha analizado esta canción, así que no puede decir qué se le parece."
+    },
+    "notice_added_to_playlist": {
+      "en": "Added to {name}",
+      "nl": "Toegevoegd aan {name}",
+      "de": "Zu {name} hinzugefügt",
+      "fr": "Ajouté à {name}",
+      "es": "Añadido a {name}"
+    },
+    "notice_already_in_playlist": {
+      "en": "Already in {name}",
+      "nl": "Staat al in {name}",
+      "de": "Bereits in {name}",
+      "fr": "Déjà dans {name}",
+      "es": "Ya está en {name}"
+    },
+    "notice_plays_next": {
+      "en": "Plays next",
+      "nl": "Wordt hierna afgespeeld",
+      "de": "Wird als Nächstes abgespielt",
+      "fr": "Sera lu ensuite",
+      "es": "Se reproducirá a continuación"
+    },
+    "notice_queue_full": {
+      "en": "The queue is full.",
+      "nl": "De wachtrij is vol.",
+      "de": "Die Warteschlange ist voll.",
+      "fr": "La file d'attente est pleine.",
+      "es": "La cola está llena."
+    },
+    "notice_failed": {
+      "en": "That did not work. Try again.",
+      "nl": "Dat is niet gelukt. Probeer het opnieuw.",
+      "de": "Das hat nicht geklappt. Versuche es erneut.",
+      "fr": "Cela n'a pas fonctionné. Réessayez.",
+      "es": "No ha funcionado. Inténtalo de nuevo."
+    },
+    "notice_unreachable": {
+      "en": "The server could not be reached.",
+      "nl": "De server is niet bereikbaar.",
+      "de": "Der Server ist nicht erreichbar.",
+      "fr": "Le serveur est injoignable.",
+      "es": "No se puede acceder al servidor."
+    },
+    "station_nothing": {
+      "en": "Nothing in your library fits this station yet.",
+      "nl": "Er staat nog niets in je bibliotheek dat bij deze zender past.",
+      "de": "In deiner Bibliothek passt noch nichts zu diesem Sender.",
+      "fr": "Rien dans votre bibliothèque ne correspond encore à cette station.",
+      "es": "Aún no hay nada en tu biblioteca que encaje con esta emisora."
+    },
+    "flow_nothing": {
+      "en": "Flow has nothing to play yet.",
+      "nl": "Flow heeft nog niets om af te spelen.",
+      "de": "Flow hat noch nichts zum Abspielen.",
+      "fr": "Flow n'a encore rien à lire.",
+      "es": "Flow aún no tiene nada que reproducir."
+    },
+    "flow_on": {
+      "en": "Flow is on: tracks are added as you listen.",
+      "nl": "Flow staat aan: er komen nummers bij terwijl je luistert.",
+      "de": "Flow ist an: Beim Hören kommen Titel hinzu.",
+      "fr": "Flow est activé : des titres s'ajoutent pendant l'écoute.",
+      "es": "Flow está activado: se añaden canciones mientras escuchas."
+    },
+    "playlist_delete_body": {
+      "en": "“{name}” is deleted for good. The tracks stay in your library.",
+      "nl": "‘{name}’ wordt definitief verwijderd. De nummers blijven in je bibliotheek.",
+      "de": "„{name}“ wird endgültig gelöscht. Die Titel bleiben in deiner Bibliothek.",
+      "fr": "« {name} » sera supprimée définitivement. Les titres restent dans votre bibliothèque.",
+      "es": "«{name}» se eliminará definitivamente. Las canciones siguen en tu biblioteca."
+    },
+    "liked_empty": {
+      "en": "Tracks you like appear here.",
+      "nl": "Nummers die je een hartje geeft, komen hier te staan.",
+      "de": "Titel, die dir gefallen, erscheinen hier.",
+      "fr": "Les titres que vous aimez apparaissent ici.",
+      "es": "Las canciones que te gustan aparecen aquí."
+    },
+    "home_empty": {
+      "en": "Play something, and this page fills up by itself.",
+      "nl": "Speel iets af, dan vult deze pagina zich vanzelf.",
+      "de": "Spiel etwas ab, dann füllt sich diese Seite von selbst.",
+      "fr": "Écoutez quelque chose, et cette page se remplira d'elle-même.",
+      "es": "Reproduce algo y esta página se llenará sola."
+    },
+    "radio_decades": {
+      "en": "Decades",
+      "nl": "Decennia",
+      "de": "Jahrzehnte",
+      "fr": "Décennies",
+      "es": "Décadas"
+    },
+    "radio_decade": {
+      "en": "{decade}s",
+      "nl": "Jaren {decade}",
+      "de": "{decade}er",
+      "fr": "Années {decade}",
+      "es": "Años {decade}"
+    },
+    "radio_hint": {
+      "en": "A station plays tracks from your own library in a random order.",
+      "nl": "Een zender speelt nummers uit je eigen bibliotheek in willekeurige volgorde.",
+      "de": "Ein Sender spielt Titel aus deiner eigenen Bibliothek in zufälliger Reihenfolge.",
+      "fr": "Une station lit des titres de votre propre bibliothèque dans un ordre aléatoire.",
+      "es": "Una emisora reproduce canciones de tu propia biblioteca en orden aleatorio."
+    },
+    "sleep_end_of_track": {
+      "en": "When this track ends",
+      "nl": "Aan het eind van dit nummer",
+      "de": "Am Ende dieses Titels",
+      "fr": "À la fin de ce titre",
+      "es": "Al terminar esta canción"
+    },
+    "sleep_stops_in": {
+      "en": "The music stops in {time}.",
+      "nl": "De muziek stopt over {time}.",
+      "de": "Die Musik stoppt in {time}.",
+      "fr": "La musique s'arrête dans {time}.",
+      "es": "La música se detiene en {time}."
+    },
+    "sleep_stops_after_track": {
+      "en": "The music stops when this track ends.",
+      "nl": "De muziek stopt aan het eind van dit nummer.",
+      "de": "Die Musik stoppt am Ende dieses Titels.",
+      "fr": "La musique s'arrête à la fin de ce titre.",
+      "es": "La música se detiene al terminar esta canción."
+    },
+    "settings_quality_wifi": {
+      "en": "On Wi-Fi",
+      "nl": "Via wifi",
+      "de": "Im WLAN",
+      "fr": "En Wi-Fi",
+      "es": "Con Wi-Fi"
+    },
+    "settings_quality_mobile": {
+      "en": "On mobile data",
+      "nl": "Via mobiele data",
+      "de": "Über mobile Daten",
+      "fr": "En données mobiles",
+      "es": "Con datos móviles"
+    },
+    "quality_same_as_wifi": {
+      "en": "Same as on Wi-Fi",
+      "nl": "Hetzelfde als via wifi",
+      "de": "Wie im WLAN",
+      "fr": "Comme en Wi-Fi",
+      "es": "Igual que con Wi-Fi"
+    },
+    "settings_follow_devices": {
+      "en": "Continue on my other devices",
+      "nl": "Verdergaan op mijn andere apparaten",
+      "de": "Auf meinen anderen Geräten fortsetzen",
+      "fr": "Continuer sur mes autres appareils",
+      "es": "Continuar en mis otros dispositivos"
+    },
+    "settings_follow_devices_hint": {
+      "en": "The queue and your place in it follow your account: start on one device, go on with another.",
+      "nl": "De wachtrij en waar je bent gebleven volgen je account: begin op het ene apparaat en ga verder op het andere.",
+      "de": "Die Warteschlange und deine Position darin folgen deinem Konto: Beginne auf einem Gerät und mach auf einem anderen weiter.",
+      "fr": "La file d'attente et votre position suivent votre compte : commencez sur un appareil, continuez sur un autre.",
+      "es": "La cola y el punto en que te quedaste siguen a tu cuenta: empieza en un dispositivo y continúa en otro."
+    },
+    "settings_open_web": {
+      "en": "Open Kima in the browser",
+      "nl": "Kima openen in de browser",
+      "de": "Kima im Browser öffnen",
+      "fr": "Ouvrir Kima dans le navigateur",
+      "es": "Abrir Kima en el navegador"
+    },
+    "settings_language_device": {
+      "en": "Same as this device",
+      "nl": "Hetzelfde als dit apparaat",
+      "de": "Wie dieses Gerät",
+      "fr": "Comme cet appareil",
+      "es": "Igual que este dispositivo"
+    },
+    "settings_language_account": {
+      "en": "A language you choose here is saved to your account, so Kima on the web uses it too.",
+      "nl": "Een taal die je hier kiest, wordt bij je account bewaard: Kima op het web gebruikt die dan ook.",
+      "de": "Eine hier gewählte Sprache wird in deinem Konto gespeichert, sodass Kima im Web sie ebenfalls verwendet.",
+      "fr": "La langue choisie ici est enregistrée dans votre compte : Kima sur le web l'utilise aussi.",
+      "es": "El idioma que elijas aquí se guarda en tu cuenta, así que Kima en la web también lo usa."
+    },
+    "player_more": {
+      "en": "More for this track",
+      "nl": "Meer voor dit nummer",
+      "de": "Mehr zu diesem Titel",
+      "fr": "Plus pour ce titre",
+      "es": "Más para esta canción"
+    },
+    "track_liked": {
+      "en": "Liked",
+      "nl": "Hartje gegeven",
+      "de": "Gefällt dir",
+      "fr": "Aimé",
+      "es": "Te gusta"
+    },
+    "playlist_none_editable": {
+      "en": "You have no playlists of your own yet.",
+      "nl": "Je hebt nog geen eigen afspeellijsten.",
+      "de": "Du hast noch keine eigenen Playlists.",
+      "fr": "Vous n'avez pas encore de playlists à vous.",
+      "es": "Aún no tienes listas propias."
     }
   },
   "plurals": {
@@ -636,6 +916,30 @@
         "one": "{count} canción",
         "many": "{count} canciones",
         "other": "{count} canciones"
+      }
+    },
+    "sleep_minutes": {
+      "en": {
+        "one": "{count} minute",
+        "other": "{count} minutes"
+      },
+      "nl": {
+        "one": "{count} minuut",
+        "other": "{count} minuten"
+      },
+      "de": {
+        "one": "{count} Minute",
+        "other": "{count} Minuten"
+      },
+      "fr": {
+        "one": "{count} minute",
+        "many": "{count} minutes",
+        "other": "{count} minutes"
+      },
+      "es": {
+        "one": "{count} minuto",
+        "many": "{count} minutos",
+        "other": "{count} minutos"
       }
     }
   }

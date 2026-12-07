@@ -31,12 +31,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.ui.common.AlbumTile
+import io.github.oxygengs.kimahub.core.model.Station
 import io.github.oxygengs.kimahub.ui.common.Cover
+import io.github.oxygengs.kimahub.ui.common.SecondaryButton
 import io.github.oxygengs.kimahub.ui.common.joined
+import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 
 @Composable
-fun ArtistScreen(onBack: () -> Unit, onAlbum: (String) -> Unit, viewModel: ArtistViewModel = hiltViewModel()) {
+fun ArtistScreen(player: PlayerViewModel, onBack: () -> Unit, onAlbum: (String) -> Unit, viewModel: ArtistViewModel = hiltViewModel()) {
     val loaded by viewModel.artist.state.collectAsStateWithLifecycle()
     DetailPage(
         title = loaded.value?.artist?.name.orEmpty(),
@@ -59,7 +62,15 @@ fun ArtistScreen(onBack: () -> Unit, onAlbum: (String) -> Unit, viewModel: Artis
                         pluralStringResource(R.plurals.album_count, detail.albums.size, detail.albums.size),
                         detail.genres.take(4).joinToString(" · "),
                     ),
-                )
+                ) {
+                    // Tracks of this artist and of artists like them, from the library, in a random order.
+                    SecondaryButton(
+                        stringResource(R.string.action_artist_radio),
+                        onClick = { player.startStation(Station.OfArtist(artist.id)) },
+                        icon = KimaIcons.Radio,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
             items(detail.albums) { album ->
                 AlbumTile(album.title, joined(album.type, album.year?.toString()), album.coverArt, onClick = { onAlbum(album.id) })

@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -62,12 +63,12 @@ import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.ui.common.AlbumTile
 import io.github.oxygengs.kimahub.ui.common.ArtistTile
 import io.github.oxygengs.kimahub.ui.common.Cover
-import io.github.oxygengs.kimahub.ui.common.Leading
+import io.github.oxygengs.kimahub.ui.common.LibraryTrackRow
 import io.github.oxygengs.kimahub.ui.common.LoadingBox
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
 import io.github.oxygengs.kimahub.ui.common.MessageBox
 import io.github.oxygengs.kimahub.ui.common.NoticeBar
 import io.github.oxygengs.kimahub.ui.common.TopBar
-import io.github.oxygengs.kimahub.ui.common.TrackRow
 import io.github.oxygengs.kimahub.ui.common.joined
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
@@ -91,6 +92,8 @@ fun LibraryScreen(
     onArtist: (String) -> Unit,
     onPlaylist: (String) -> Unit,
     onSettings: () -> Unit,
+    onLiked: () -> Unit = {},
+    onNewPlaylist: () -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -106,6 +109,12 @@ fun LibraryScreen(
     val artistGrid = rememberLazyGridState()
     val trackList = rememberLazyListState()
     val playlistList = rememberLazyListState()
+
+    // A playlist made, renamed or deleted on another page is there when this one comes back.
+    LifecycleResumeEffect(Unit) {
+        viewModel.playlists.load()
+        onPauseOrDispose {}
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.nav_library), onBack = null) {
@@ -128,19 +137,16 @@ fun LibraryScreen(
             LibraryTab.Tracks -> PagedPage(tracks) {
                 TrackList(trackList, tracks.itemCount) { index ->
                     tracks[index]?.let { track ->
-                        TrackRow(
-                            title = track.title,
+                        LibraryTrackRow(
+                            track = track,
                             subtitle = joined(track.artistName, track.albumTitle),
-                            durationSeconds = track.durationSeconds,
                             onClick = { player.playFromLibrary(track) },
-                            leading = Leading.Picture(track.coverArt),
-                            playable = track.playable,
                             current = track.id == currentId,
                         )
                     }
                 }
             }
-            LibraryTab.Playlists -> PlaylistsPage(playlists, playlistList, onPlaylist, onRefresh = { viewModel.playlists.load(force = true) })
+            LibraryTab.Playlists -> PlaylistsPage(playlists, playlistList, onPlaylist, onLiked, onNewPlaylist, onRefresh = { viewModel.playlists.load(force = true) })
         }
     }
 }
@@ -223,9 +229,17 @@ private fun TrackList(state: LazyListState, count: Int, item: @Composable (Int) 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlaylistsPage(loaded: Loaded<List<Playlist>>, state: LazyListState, onPlaylist: (String) -> Unit, onRefresh: () -> Unit) {
+private fun PlaylistsPage(
+    loaded: Loaded<List<Playlist>>,
+    state: LazyListState,
+    onPlaylist: (String) -> Unit,
+    onLiked: () -> Unit,
+    onNewPlaylist: () -> Unit,
+    onRefresh: () -> Unit,
+) {
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(loaded.refreshing) { if (!loaded.refreshing) pulled = false }
+    val likes = LocalCapabilities.current.likes
     PullToRefreshBox(
         isRefreshing = pulled && loaded.refreshing,
         onRefresh = {
@@ -235,17 +249,35 @@ private fun PlaylistsPage(loaded: Loaded<List<Playlist>>, state: LazyListState, 
         modifier = Modifier.fillMaxSize(),
     ) {
         val playlists = loaded.value
-        when {
-            playlists == null && loaded.failure != null -> MessageBox(failureText(loaded.failure), onRetry = onRefresh)
-            playlists == null -> LoadingBox()
-            playlists.isEmpty() -> MessageBox(stringResource(R.string.playlists_empty))
-            else -> Column(Modifier.fillMaxSize()) {
-                if (loaded.failure != null) NoticeBar(stringResource(R.string.library_offline))
-                LazyColumn(state = state, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
-                    items(playlists) { playlist -> PlaylistRow(playlist, onClick = { onPlaylist(playlist.id) }) }
+        Column(Modifier.fillMaxSize()) {
+            if (playlists != null && loaded.failure != null) NoticeBar(stringResource(R.string.library_offline))
+            LazyColumn(state = state, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
+                // Always there, whatever the server says: the two lists every account has a use for.
+                item { FixedRow(KimaIcons.Add, stringResource(R.string.playlist_new), onNewPlaylist) }
+                if (likes) item { FixedRow(KimaIcons.Heart, stringResource(R.string.liked_title), onLiked) }
+                when {
+                    playlists == null && loaded.failure != null -> item { MessageBox(failureText(loaded.failure), Modifier.fillParentMaxHeight(0.6f), onRetry = onRefresh) }
+                    playlists == null -> item { LoadingBox(Modifier.fillParentMaxHeight(0.6f)) }
+                    playlists.isEmpty() -> item { MessageBox(stringResource(R.string.playlists_empty), Modifier.fillParentMaxHeight(0.6f)) }
+                    else -> items(playlists, key = { it.id }) { playlist -> PlaylistRow(playlist, onClick = { onPlaylist(playlist.id) }) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FixedRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.extraSmall).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(KimaIcons.Forward, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 

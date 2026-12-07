@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +30,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.oxygengs.kimahub.InviteInbox
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.auth.CredentialStore
@@ -38,19 +40,31 @@ import io.github.oxygengs.kimahub.core.auth.MemorySecretBox
 import io.github.oxygengs.kimahub.core.auth.PasswordSignIn
 import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.LibraryCache
+import io.github.oxygengs.kimahub.core.data.Likes
+import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.selfSigned
 import io.github.oxygengs.kimahub.core.net.ServerProbe
 import io.github.oxygengs.kimahub.core.net.testConnections
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.player.FlowMode
 import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.player.Repeat
+import io.github.oxygengs.kimahub.player.SleepTimer
+import io.github.oxygengs.kimahub.ui.common.Capabilities
 import io.github.oxygengs.kimahub.ui.common.CoverUrls
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
 import io.github.oxygengs.kimahub.ui.common.LocalCoverUrls
+import io.github.oxygengs.kimahub.ui.common.LocalLikedIds
+import io.github.oxygengs.kimahub.ui.common.LocalTrackMenu
 import io.github.oxygengs.kimahub.ui.common.LocalWideLayout
+import io.github.oxygengs.kimahub.ui.common.Notices
+import io.github.oxygengs.kimahub.ui.common.TrackMenuActions
+import io.github.oxygengs.kimahub.ui.common.TrackMenuSheet
+import io.github.oxygengs.kimahub.ui.common.TrackMenuState
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
 import io.github.oxygengs.kimahub.ui.connect.ConnectScreen
 import io.github.oxygengs.kimahub.ui.connect.ConnectStep
@@ -61,11 +75,26 @@ import io.github.oxygengs.kimahub.ui.detail.ArtistScreen
 import io.github.oxygengs.kimahub.ui.detail.ArtistViewModel
 import io.github.oxygengs.kimahub.ui.detail.PlaylistScreen
 import io.github.oxygengs.kimahub.ui.detail.PlaylistViewModel
+import io.github.oxygengs.kimahub.ui.home.HomeScreen
+import io.github.oxygengs.kimahub.ui.home.HomeViewModel
 import io.github.oxygengs.kimahub.ui.library.LibraryScreen
 import io.github.oxygengs.kimahub.ui.library.LibraryViewModel
+import io.github.oxygengs.kimahub.ui.listen.LikedScreen
+import io.github.oxygengs.kimahub.ui.listen.LikedViewModel
+import io.github.oxygengs.kimahub.ui.listen.MixScreen
+import io.github.oxygengs.kimahub.ui.listen.MixViewModel
+import io.github.oxygengs.kimahub.ui.listen.RadioScreen
+import io.github.oxygengs.kimahub.ui.listen.RadioViewModel
+import io.github.oxygengs.kimahub.ui.listen.SimilarScreen
+import io.github.oxygengs.kimahub.ui.listen.SimilarViewModel
 import io.github.oxygengs.kimahub.ui.player.MiniPlayer
 import io.github.oxygengs.kimahub.ui.player.PlayerScreen
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
+import io.github.oxygengs.kimahub.ui.player.toTrack
+import io.github.oxygengs.kimahub.ui.playlists.PlaylistActionsViewModel
+import io.github.oxygengs.kimahub.ui.playlists.PlaylistPicker
+import io.github.oxygengs.kimahub.ui.search.SearchScreen
+import io.github.oxygengs.kimahub.ui.search.SearchViewModel
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsViewModel
 import io.github.oxygengs.kimahub.ui.theme.KimaTheme
@@ -74,8 +103,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -107,7 +138,10 @@ class ScreensTest {
     private val cache = Room.inMemoryDatabaseBuilder(context, LibraryCache::class.java).allowMainThreadQueries().build()
     private val connection = testConnections().open(server.address, key = { "the-key" })
     private val library = Library(cache, { connection.api })
-    private val player by lazy { PlayerViewModel(PlayerConnection(context), library) }
+    private val listening = Listening(cache, { connection.api })
+    private val likes = Likes(cache, { connection.api })
+    private val notices = Notices()
+    private val player by lazy { PlayerViewModel(PlayerConnection(context), library, listening, likes, SleepTimer(), FlowMode(), notices) }
     private val sessions by lazy {
         SessionRepository(CredentialStore(File(folder.root, "link.bin"), MemorySecretBox()), testConnections(), { emptySet() }, scope).also { runBlocking { it.start() } }
     }
@@ -147,11 +181,39 @@ class ScreensTest {
 
     private fun string(id: Int, vararg arguments: Any) = context.getString(id, *arguments)
 
-    private fun show(content: @Composable () -> Unit) = compose.setContent {
+    private val everything = Capabilities(likes = true, lyrics = true, vibe = true, sharedQueue = true)
+    private val trackMenu = TrackMenuState()
+
+    /** What the menu of a track was asked to do, for the tests that open it. */
+    private val chosen = mutableListOf<String>()
+
+    private fun show(capabilities: Capabilities = everything, liked: Set<String> = setOf("t0-1", "t3-2", "t1-0"), content: @Composable () -> Unit) = compose.setContent {
         KimaTheme {
             BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 val covers = CoverUrls { reference, pixels -> connection.coverUrl(reference, pixels).toString() }
-                CompositionLocalProvider(LocalCoverUrls provides covers, LocalWideLayout provides (maxWidth >= 600.dp)) { content() }
+                CompositionLocalProvider(
+                    LocalCoverUrls provides covers,
+                    LocalWideLayout provides (maxWidth >= 600.dp),
+                    LocalCapabilities provides capabilities,
+                    LocalLikedIds provides liked,
+                    LocalTrackMenu provides trackMenu,
+                ) {
+                    content()
+                    TrackMenuSheet(
+                        trackMenu,
+                        TrackMenuActions(
+                            liked = { it.id in liked },
+                            onLike = { chosen += "like ${it.id}" },
+                            onPlayNext = { chosen += "next ${it.id}" },
+                            onAddToQueue = { chosen += "queue ${it.id}" },
+                            onAddToPlaylist = { chosen += "playlist ${it.id}" },
+                            onAlbum = { chosen += "album $it" },
+                            onArtist = { chosen += "artist $it" },
+                            onSimilar = { chosen += "similar ${it.id}" },
+                            onFlow = { chosen += "flow ${it.id}" },
+                        ),
+                    )
+                }
             }
         }
     }
@@ -161,6 +223,13 @@ class ScreensTest {
     } catch (late: ComposeTimeoutException) {
         val asked = servers.flatMap { it.requests }.joinToString("\n") { "${it.method} ${it.url.encodedPath}?${it.url.encodedQuery.orEmpty()}" }
         throw AssertionError("\"$text\" did not appear. On screen:\n${compose.onRoot().printToString()}\nAsked of the server:\n$asked", late)
+    }
+
+    private fun awaitRequest(method: String) = try {
+        compose.waitUntil(15_000) { server.requests.any { it.method == method } }
+    } catch (late: ComposeTimeoutException) {
+        val asked = server.requests.joinToString("\n") { "${it.method} ${it.url.encodedPath}" }
+        throw AssertionError("No $method was sent. On screen:\n${compose.onRoot().printToString()}\nAsked of the server:\n$asked", late)
     }
 
     /** Waits until the pictures asked for have arrived and been drawn, then saves what is on screen. */
@@ -176,6 +245,15 @@ class ScreensTest {
         }
         val directory = File(System.getProperty("kima.screenshots") ?: "build/outputs/screenshots").apply { mkdirs() }
         compose.onRoot().captureRoboImage(File(directory, "$name.png").path)
+    }
+
+    /** As [save], for what is drawn over the page in a window of its own: a menu, a question. */
+    private fun saveWindow(name: String) {
+        compose.waitForIdle()
+        Thread.sleep(300)
+        compose.waitForIdle()
+        val directory = File(System.getProperty("kima.screenshots") ?: "build/outputs/screenshots").apply { mkdirs() }
+        captureScreenRoboImage(File(directory, "$name.png").path)
     }
 
     private fun connect(): ConnectViewModel {
@@ -353,15 +431,16 @@ class ScreensTest {
     @Config(qualifiers = PHONE)
     fun `an artist`() {
         val model = ArtistViewModel(library, SavedStateHandle(mapOf("id" to "contract-artist-1")))
-        show { ArtistScreen(onBack = {}, onAlbum = {}, viewModel = model) }
+        show { ArtistScreen(player, onBack = {}, onAlbum = {}, viewModel = model) }
         awaitText("Aurora Fields")
+        compose.onNodeWithText(string(R.string.action_artist_radio)).assertIsDisplayed()
         save("artist")
     }
 
     @Test
     @Config(qualifiers = PHONE)
     fun `a playlist`() {
-        val model = PlaylistViewModel(library, SavedStateHandle(mapOf("id" to "contract-playlist-1")))
+        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "contract-playlist-1")))
         show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Morning")
         compose.onNodeWithText(string(R.string.action_shuffle_play)).assertIsDisplayed()
@@ -386,12 +465,245 @@ class ScreensTest {
         save("player-unfolded")
     }
 
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `home offers ways to start listening`() {
+        val model = HomeViewModel(listening)
+        show { HomeScreen(player, onArtist = {}, onMix = { _, _ -> }, onLiked = {}, onRadio = {}, onSettings = {}, viewModel = model) }
+        awaitText("Your 1990s Mix")
+        compose.onNodeWithText(string(R.string.flow_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.liked_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.radio_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.mood_chill)).assertIsDisplayed()
+        // A mood without tracks is not offered.
+        compose.onNodeWithText(string(R.string.mood_sad)).assertDoesNotExist()
+        save("home")
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$UNFOLDED")
+    fun `home on an unfolded phone, in Dutch`() {
+        val model = HomeViewModel(listening)
+        show { HomeScreen(player, onArtist = {}, onMix = { _, _ -> }, onLiked = {}, onRadio = {}, onSettings = {}, viewModel = model) }
+        awaitText("Your 1990s Mix")
+        save("home-unfolded-nl")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a server that has not analysed its tracks offers no Flow`() {
+        val model = HomeViewModel(listening)
+        show(capabilities = everything.copy(vibe = false)) {
+            HomeScreen(player, onArtist = {}, onMix = { _, _ -> }, onLiked = {}, onRadio = {}, onSettings = {}, viewModel = model)
+        }
+        awaitText("Your 1990s Mix")
+        compose.onNodeWithText(string(R.string.flow_title)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.radio_title)).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `search finds artists, albums and tracks`() {
+        val model = SearchViewModel(listening)
+        show { SearchScreen(player, onAlbum = {}, onArtist = {}, viewModel = model) }
+        compose.onNodeWithText(string(R.string.search_intro)).assertIsDisplayed()
+        save("search-empty")
+        model.onQueryChange("fields", wait = 0)
+        awaitText("Harbour")
+        compose.onNodeWithText(string(R.string.library_artists)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.library_tracks)).assertIsDisplayed()
+        save("search")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `search says so when nothing is found`() {
+        val model = SearchViewModel(listening)
+        show { SearchScreen(player, onAlbum = {}, onArtist = {}, viewModel = model) }
+        model.onQueryChange("zzz", wait = 0)
+        awaitText(string(R.string.search_nothing, "zzz"))
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the liked songs`() {
+        val model = LikedViewModel(likes)
+        show { LikedScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Afterglow")
+        compose.onAllNodesWithText(string(R.string.liked_title))[0].assertIsDisplayed()
+        save("liked")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the menu of a track`() {
+        val model = LikedViewModel(likes)
+        show { LikedScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Afterglow")
+        compose.onAllNodesWithContentDescription(string(R.string.action_menu), substring = true)[1].performClick()
+        awaitText(string(R.string.action_add_to_playlist))
+        compose.onNodeWithText(string(R.string.action_play_next)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.action_similar_tracks)).assertIsDisplayed()
+        saveWindow("track-menu")
+        compose.onNodeWithText(string(R.string.action_add_to_queue)).performClick()
+        compose.waitUntil(5_000) { chosen.isNotEmpty() }
+        assertEquals(listOf("queue t1-2"), chosen)
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `one of the day's mixes`() {
+        val model = MixViewModel(listening, SavedStateHandle(mapOf("id" to "mix0", "mood" to false)))
+        show { MixScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Your 1990s Mix")
+        compose.onNodeWithText(string(R.string.action_play_all)).assertIsDisplayed()
+        save("mix")
+    }
+
+    @Test
+    @Config(qualifiers = "de-$PHONE")
+    fun `a mix for a mood, named in German`() {
+        val model = MixViewModel(listening, SavedStateHandle(mapOf("id" to "chill", "mood" to true)))
+        show { MixScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Daybreak")
+        compose.onAllNodesWithText(string(R.string.mood_chill))[0].assertIsDisplayed()
+        save("mix-mood-de")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `tracks that sound like another`() {
+        val model = SimilarViewModel(listening, SavedStateHandle(mapOf("trackId" to "t0-1", "title" to "Fields")))
+        show { SimilarScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Afterglow")
+        compose.onAllNodesWithText(string(R.string.similar_title, "Fields"))[0].assertIsDisplayed()
+        save("similar")
+    }
+
+    @Test
+    @Config(qualifiers = TALL_PHONE)
+    fun `the radio stations`() {
+        val model = RadioViewModel(listening)
+        show { RadioScreen(player, onBack = {}, viewModel = model) }
+        awaitText("indie pop")
+        compose.onNodeWithText(string(R.string.station_all)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.radio_decade, "1990")).assertIsDisplayed()
+        save("radio")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a playlist is rearranged in its edit mode`() {
+        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
+        show { PlaylistScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Onderweg")
+        compose.onNodeWithContentDescription(string(R.string.action_edit)).performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(string(R.string.action_move_down)).fetchSemanticsNodes().isNotEmpty() }
+        save("playlist-edit")
+        // The first entry goes one down: the server is told after which entry it now comes.
+        compose.onAllNodesWithContentDescription(string(R.string.action_move_down))[0].performClick()
+        awaitRequest("PATCH")
+        val move = server.requests.first { it.method == "PATCH" }
+        assertEquals("/api/playlists/long/items/item0/move", move.url.encodedPath)
+        assertEquals("""{"afterItemId":"item1"}""", move.body?.utf8())
+        compose.onAllNodesWithContentDescription(string(R.string.action_remove))[0].performClick()
+        awaitRequest("DELETE")
+        // What was second is first now, and is what goes.
+        assertEquals("/api/playlists/long/items/t1-1", server.requests.first { it.method == "DELETE" }.url.encodedPath)
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a change to a playlist that the server refuses is undone and said`() {
+        server.on("PATCH", "/api/playlists/long/items/item0/move") { FakeServer.json(403, """{"error":"Not yours"}""") }
+        val told = mutableListOf<Int>()
+        val listener = scope.launch(Dispatchers.Unconfined) { notices.messages.collect { told += it.text } }
+        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
+        show { PlaylistScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Onderweg")
+        compose.waitUntil(15_000) { model.playlist.state.value.value?.itemIds?.size == 9 && !model.playlist.state.value.refreshing }
+        model.move(0, 1)
+        assertEquals(listOf("item1", "item0"), model.playlist.state.value.value?.itemIds?.take(2))
+        // The answer is handed over on the main thread, which only moves when it is asked to.
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()
+            told.isNotEmpty()
+        }
+        // The page asks the server how the playlist is, and shows that.
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()
+            model.playlist.state.value.value?.itemIds?.take(2) == listOf("item0", "item1")
+        }
+        listener.cancel()
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a playlist is renamed and deleted from its menu`() {
+        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
+        show { PlaylistScreen(player, onBack = {}, viewModel = model) }
+        awaitText("Onderweg")
+        // The first "menu" on the page is the playlist's own, in the bar at the top; the others are the tracks'.
+        compose.onAllNodesWithContentDescription(string(R.string.action_menu))[0].performClick()
+        awaitText(string(R.string.action_rename))
+        saveWindow("playlist-menu")
+        compose.onNodeWithText(string(R.string.action_delete)).performClick()
+        awaitText(string(R.string.playlist_delete_body, "Onderweg"))
+        saveWindow("playlist-delete")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a track is added to a playlist of the account's own, or to a new one`() {
+        val model = PlaylistActionsViewModel(library, notices)
+        val track = playing.queue[2].toTrack()
+        var done = false
+        show { if (!done) PlaylistPicker(listOf(track), model, onDone = { done = true }) }
+        awaitText("Morning")
+        compose.onNodeWithText(string(R.string.playlist_new)).assertIsDisplayed()
+        saveWindow("playlist-picker")
+        compose.onNodeWithText("Morning").performClick()
+        compose.waitUntil(15_000) { server.requestsTo("/api/playlists/contract-playlist-1/items").isNotEmpty() }
+        assertEquals("""{"trackIds":["q2"]}""", server.requestsTo("/api/playlists/contract-playlist-1/items").first().body?.utf8())
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the player shows the lyrics, and the line that is sung`() {
+        show { PlayerScreen(playing, player, onClose = {}, onAlbum = {}) }
+        compose.onNodeWithContentDescription(string(R.string.player_lyrics)).performClick()
+        awaitText("Paper boats on the water")
+        save("player-lyrics")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the sleep timer is set from the player`() {
+        show { PlayerScreen(playing, player, onClose = {}, onAlbum = {}) }
+        compose.onNodeWithContentDescription(string(R.string.sleep_title)).performClick()
+        awaitText(string(R.string.sleep_end_of_track))
+        saveWindow("sleep-timer")
+        compose.onNodeWithText(string(R.string.sleep_end_of_track)).performClick()
+        compose.waitUntil(5_000) { player.sleep.value != null }
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the queue is edited from the player`() {
+        show { PlayerScreen(playing, player, onClose = {}, onAlbum = {}) }
+        compose.onNodeWithContentDescription(string(R.string.player_queue)).performClick()
+        awaitText("Noorderlicht")
+        compose.onNodeWithText(string(R.string.action_edit)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(string(R.string.action_move_up)).fetchSemanticsNodes().isNotEmpty() }
+        save("player-queue-edit")
+    }
+
     private fun showSettings() {
         runBlocking {
             sessions.adopt(Credentials(server = server.address.display, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Honor Magic V5"))
         }
         val settings = PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "playback.preferences_pb") }, scope)
-        val model = SettingsViewModel(sessions, settings, scope)
+        val model = SettingsViewModel(sessions, settings, listening, scope)
         show { SettingsScreen(onBack = {}, onLicenses = {}, viewModel = model) }
     }
 
@@ -400,7 +712,10 @@ class ScreensTest {
     fun `the settings`() {
         showSettings()
         awaitText("contract-listener")
-        compose.onNodeWithText(string(R.string.settings_streaming_quality)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.settings_quality_wifi)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.settings_quality_mobile)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.settings_follow_devices)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.settings_open_web)).assertIsDisplayed()
         save("settings")
     }
 

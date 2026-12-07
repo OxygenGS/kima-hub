@@ -259,13 +259,13 @@ class PlaybackEngineTest {
         assertEquals(before.take(3) + listOf("n1", "n2") + before.drop(3), order())
         assertEquals(playing, player.currentMediaItem!!.mediaId)
 
-        // Taking a track away, or adding one at the end, does not start the order over either.
+        // Taking a track away does not start the order over either, and a track that is added plays last:
+        // left to itself the player could put it among the tracks already heard, where it would never play.
         player.removeMediaItem((0 until player.mediaItemCount).first { player.getMediaItemAt(it).mediaId == before[4] })
         player.addMediaItem(track("last").toMediaItem())
-        RobolectricUtil.runMainLooperUntil { player.currentTimeline.windowCount == ids.size + 2 }
-        val after = order()
-        assertEquals(before.take(3) + listOf("n1", "n2"), after.take(5))
-        assertEquals((before - before[4] + listOf("n1", "n2", "last")).toSet(), after.toSet())
+        RobolectricUtil.runMainLooperUntil { player.currentTimeline.windowCount == ids.size + 2 && order().last() == "last" }
+        assertEquals(before.take(3) + listOf("n1", "n2") + (before.drop(3) - before[4]) + "last", order())
+        assertEquals(playing, player.currentMediaItem!!.mediaId)
         engine.detach()
     }
 

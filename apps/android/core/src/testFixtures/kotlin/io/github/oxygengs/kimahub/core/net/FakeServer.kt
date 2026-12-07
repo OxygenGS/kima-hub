@@ -16,13 +16,14 @@ class FakeServer(certificate: HeldCertificate? = null) : Closeable {
     val server = MockWebServer()
     val requests = CopyOnWriteArrayList<RecordedRequest>()
     private val routes = ConcurrentHashMap<String, (RecordedRequest) -> MockResponse>()
+    private val others = CopyOnWriteArrayList<(RecordedRequest) -> MockResponse?>()
 
     init {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 requests += request
                 val handler = routes["${request.method} ${request.url.encodedPath}"]
-                return handler?.invoke(request) ?: json(404, """{"error":"Not found"}""")
+                return handler?.invoke(request) ?: others.firstNotNullOfOrNull { it(request) } ?: json(404, """{"error":"Not found"}""")
             }
         }
         if (certificate != null) {
@@ -35,6 +36,11 @@ class FakeServer(certificate: HeldCertificate? = null) : Closeable {
 
     fun on(method: String, path: String, handler: (RecordedRequest) -> MockResponse) {
         routes["$method $path"] = handler
+    }
+
+    /** For paths with an id in them: asked when no route has the exact path; null passes the request on. */
+    fun otherwise(handler: (RecordedRequest) -> MockResponse?) {
+        others += handler
     }
 
     /** Answers a route with the server's own example answer. */

@@ -10,10 +10,12 @@ import io.github.oxygengs.kimahub.core.net.ServerCertificate
 import io.github.oxygengs.kimahub.core.net.ServerProbe
 import io.github.oxygengs.kimahub.core.session.Session
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.connect.ConnectViewModel
 import io.github.oxygengs.kimahub.ui.connect.Message
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -42,7 +44,11 @@ sealed interface ShellNotice {
 class ShellViewModel @Inject constructor(
     private val sessions: SessionRepository,
     private val probe: ServerProbe,
+    notices: Notices,
 ) : ViewModel() {
+    /** Short messages from wherever something was just done, for the bottom of the screen. */
+    val messages: SharedFlow<Message> = notices.messages
+
     private val mutableNotice = MutableStateFlow<ShellNotice?>(null)
     val notice: StateFlow<ShellNotice?> = mutableNotice.asStateFlow()
 

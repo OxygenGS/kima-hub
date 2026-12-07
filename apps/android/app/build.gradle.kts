@@ -70,6 +70,10 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+    bundle {
+        // The language can be chosen inside the app, so every language is in every install.
+        language { enableSplit = false }
+    }
 }
 
 // The connect flow is tested against the same example answers the server's own tests write.
@@ -126,6 +130,9 @@ dependencies {
     testImplementation(libs.room.runtime)
     testImplementation(libs.paging.runtime)
     testImplementation(libs.androidx.datastore)
+    // The whole app, put together as on a device, with only the Keystore stood in for.
+    testImplementation(libs.hilt.testing)
+    kspTest(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.test.manifest)
 
     // On a device or emulator: the Keystore and the playback service, which a JVM cannot stand in for.

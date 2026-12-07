@@ -26,6 +26,28 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.oxygengs.kimahub.core.contract.Lrc
+import io.github.oxygengs.kimahub.core.data.Loaded
+import io.github.oxygengs.kimahub.core.model.FlowChoice
+import io.github.oxygengs.kimahub.core.model.LyricLine
+import io.github.oxygengs.kimahub.core.model.Lyrics
+import io.github.oxygengs.kimahub.player.Sleep
+import io.github.oxygengs.kimahub.ui.common.EditButtons
+import io.github.oxygengs.kimahub.ui.common.LoadingBox
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
+import io.github.oxygengs.kimahub.ui.common.LocalLikedIds
+import io.github.oxygengs.kimahub.ui.common.LocalTrackMenu
+import io.github.oxygengs.kimahub.ui.common.MenuExtra
+import io.github.oxygengs.kimahub.ui.common.MessageBox
+import io.github.oxygengs.kimahub.ui.library.failureText
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -91,13 +113,15 @@ private fun rememberPosition(state: PlayerState, player: PlayerViewModel, moved:
 
 private fun QueueTrack.artistLine(unknown: String) = artistName.ifBlank { unknown }
 
-/** The bar above the bottom of every page: what is playing, and the two buttons used most. */
+/** The bar at the bottom of every page: what is playing, and the two buttons used most. */
 @Composable
-fun MiniPlayer(state: PlayerState, player: PlayerViewModel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun MiniPlayer(state: PlayerState, player: PlayerViewModel, onOpen: () -> Unit, modifier: Modifier = Modifier, lowest: Boolean = true) {
     val track = state.current ?: return
     val position = rememberPosition(state, player)
     val openLabel = stringResource(R.string.player_open)
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).windowInsetsPadding(WindowInsets.navigationBars)) {
+    // [lowest]: nothing is under this bar, so it keeps clear of the system's own bar at the bottom of the screen.
+    val insets = if (lowest) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).then(insets)) {
         LinearProgressIndicator(
             progress = { if (state.durationMillis > 0) (position.toFloat() / state.durationMillis).coerceIn(0f, 1f) else 0f },
             modifier = Modifier.fillMaxWidth().height(2.dp),
@@ -153,16 +177,29 @@ private fun PlayPauseButton(state: PlayerState, onClick: () -> Unit, large: Bool
     }
 }
 
+private enum class Panel { Playing, Queue, Lyrics }
+
 /** The player over everything else. Next to the queue where there is room, with the queue behind a button where not. */
 @Composable
 fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Unit, onAlbum: (String) -> Unit) {
     val wide = LocalWideLayout.current
-    var queueOpen by rememberSaveable { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf(Panel.Playing) }
+    var sleepOpen by rememberSaveable { mutableStateOf(false) }
+    val lyricsOn = panel == Panel.Lyrics && LocalCapabilities.current.lyrics
+    val toggleLyrics = { panel = if (panel == Panel.Lyrics) Panel.Playing else Panel.Lyrics }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(KimaIcons.Down, contentDescription = stringResource(R.string.action_close)) }
             Text(
-                stringResource(if (queueOpen && !wide) R.string.player_queue else R.string.player_now_playing),
+                stringResource(
+                    when {
+                        wide -> R.string.player_now_playing
+                        panel == Panel.Queue -> R.string.player_queue
+                        lyricsOn -> R.string.player_lyrics
+                        else -> R.string.player_now_playing
+                    },
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).semantics { heading() },
@@ -170,44 +207,70 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
             if (wide) {
                 Spacer(Modifier.width(48.dp))
             } else {
-                IconButton(onClick = { queueOpen = !queueOpen }) {
+                IconButton(onClick = { panel = if (panel == Panel.Queue) Panel.Playing else Panel.Queue }) {
                     Icon(
                         KimaIcons.Queue,
                         contentDescription = stringResource(R.string.player_queue),
-                        tint = if (queueOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        tint = if (panel == Panel.Queue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
         }
         if (wide) {
             Row(Modifier.fillMaxSize()) {
-                NowPlaying(state, player, onAlbum, Modifier.weight(1f).fillMaxHeight())
+                NowPlaying(state, player, onAlbum, lyrics = false, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, modifier = Modifier.weight(1f).fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Text(
-                        stringResource(R.string.player_queue),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
-                    )
-                    QueueList(state, player, Modifier.fillMaxSize())
+                    if (lyricsOn) {
+                        Text(
+                            stringResource(R.string.player_lyrics),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
+                        )
+                        LyricsPane(state, player, Modifier.fillMaxSize().padding(horizontal = 16.dp))
+                    } else {
+                        QueueList(state, player, titled = true, modifier = Modifier.fillMaxSize())
+                    }
                 }
             }
-        } else if (queueOpen) {
-            QueueList(state, player, Modifier.fillMaxSize())
+        } else if (panel == Panel.Queue) {
+            QueueList(state, player, titled = false, modifier = Modifier.fillMaxSize())
         } else {
-            NowPlaying(state, player, onAlbum, Modifier.fillMaxSize())
+            NowPlaying(state, player, onAlbum, lyrics = lyricsOn, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, modifier = Modifier.fillMaxSize())
         }
     }
+    if (sleepOpen) SleepDialog(player, onDismiss = { sleepOpen = false })
 }
 
+/**
+ * What plays, with everything to steer it. The picture takes the room the controls leave; with [lyrics]
+ * the words of the song take the picture's place.
+ */
 @Composable
-private fun NowPlaying(state: PlayerState, player: PlayerViewModel, onAlbum: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun NowPlaying(
+    state: PlayerState,
+    player: PlayerViewModel,
+    onAlbum: (String) -> Unit,
+    lyrics: Boolean,
+    lyricsOn: Boolean,
+    onLyrics: () -> Unit,
+    onSleep: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val track = state.current ?: return
-    BoxWithConstraints(modifier.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-        // The cover takes what the controls leave over, and never more than is pleasant to look at.
-        val coverSize = minOf(maxWidth, maxHeight - 300.dp, 420.dp).coerceAtLeast(120.dp)
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Cover(track.coverArt, size = 640.dp, modifier = Modifier.size(coverSize).aspectRatio(1f), shape = MaterialTheme.shapes.large, fallback = KimaIcons.Note)
-            Spacer(Modifier.height(24.dp))
+    Column(modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (lyrics) {
+                LyricsPane(state, player, Modifier.fillMaxSize())
+            } else {
+                // The cover takes what the controls leave over, and never more than is pleasant to look at.
+                val coverSize = minOf(maxWidth, maxHeight - 16.dp, 420.dp)
+                if (coverSize >= 64.dp) {
+                    Cover(track.coverArt, size = 640.dp, modifier = Modifier.size(coverSize).aspectRatio(1f), shape = MaterialTheme.shapes.large, fallback = KimaIcons.Note)
+                }
+            }
+        }
+        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(12.dp))
             Text(track.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             val albumId = track.albumId
@@ -220,9 +283,9 @@ private fun NowPlaying(state: PlayerState, player: PlayerViewModel, onAlbum: (St
                 Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (state.failed) ErrorText(stringResource(R.string.player_failed))
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             SeekBar(state, player)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ModeButton(KimaIcons.Shuffle, stringResource(R.string.action_shuffle), active = state.shuffle, onClick = player::toggleShuffle)
                 IconButton(onClick = player::previous, enabled = state.hasPrevious, modifier = Modifier.size(56.dp)) {
@@ -245,11 +308,58 @@ private fun NowPlaying(state: PlayerState, player: PlayerViewModel, onAlbum: (St
                     onClick = player::cycleRepeat,
                 )
             }
+            FlowBar(track, player)
+            TrackActions(track, player, lyricsOn, onLyrics, onSleep)
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
-/** Shuffle and repeat: lit in the brand colour when on, with a dot under it for those who do not see colour. */
+/** While the queue is Flow's: say so, and let the listener steer it with "more like this" and "less like this". */
+@Composable
+private fun FlowBar(track: QueueTrack, player: PlayerViewModel) {
+    val on by player.flowOn.collectAsStateWithLifecycle()
+    if (!on) return
+    val choices by player.flowChoices.collectAsStateWithLifecycle()
+    val choice = choices[track.id]
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(KimaIcons.Flow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.flow_on), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        ModeButton(KimaIcons.ThumbUp, stringResource(R.string.flow_more), active = choice == FlowChoice.More, onClick = { player.flowFeedback(track.id, FlowChoice.More) })
+        ModeButton(KimaIcons.ThumbDown, stringResource(R.string.flow_less), active = choice == FlowChoice.Less, onClick = { player.flowFeedback(track.id, FlowChoice.Less) })
+    }
+}
+
+/** Under the play buttons: the heart, the words of the song, the sleep timer, and the menu of this track. */
+@Composable
+private fun TrackActions(track: QueueTrack, player: PlayerViewModel, lyricsOn: Boolean, onLyrics: () -> Unit, onSleep: () -> Unit) {
+    val capabilities = LocalCapabilities.current
+    val liked = track.id in LocalLikedIds.current
+    val sleep by player.sleep.collectAsStateWithLifecycle()
+    val menu = LocalTrackMenu.current
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        if (capabilities.likes) {
+            IconButton(onClick = { player.toggleLike(track.id) }, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    if (liked) KimaIcons.Heart else KimaIcons.HeartOutline,
+                    contentDescription = stringResource(if (liked) R.string.action_unlike else R.string.action_like),
+                    tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (capabilities.lyrics) ModeButton(KimaIcons.Lyrics, stringResource(R.string.player_lyrics), active = lyricsOn, onClick = onLyrics)
+        ModeButton(KimaIcons.Sleep, stringResource(R.string.sleep_title), active = sleep != null, onClick = onSleep)
+        IconButton(onClick = { menu.open(track.toTrack()) }, modifier = Modifier.size(48.dp)) {
+            Icon(KimaIcons.More, contentDescription = stringResource(R.string.player_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A button that is on or off: lit in the brand colour when on, with a dot under it for those who do not see colour. */
 @Composable
 private fun ModeButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
     val onText = stringResource(R.string.toggle_on)
@@ -301,23 +411,169 @@ private fun SeekBar(state: PlayerState, player: PlayerViewModel) {
     }
 }
 
-/** The queue, in the order it was made. Tapping a track jumps to it. */
+/**
+ * The words of the song. With times in them, the line that is being sung is lit and kept in view, and a
+ * tap on a line jumps there; without, they are simply there to read.
+ */
 @Composable
-private fun QueueList(state: PlayerState, player: PlayerViewModel, modifier: Modifier = Modifier) {
+private fun LyricsPane(state: PlayerState, player: PlayerViewModel, modifier: Modifier = Modifier) {
+    val track = state.current ?: return
+    val loaded by produceState(Loaded<Lyrics>(refreshing = true), track.id) {
+        value = Loaded(refreshing = true)
+        player.lyrics(track.id).collect { value = it }
+    }
+    val lyrics = loaded.value
+    Box(modifier) {
+        when {
+            lyrics == null && loaded.failure != null -> MessageBox(failureText(loaded.failure))
+            lyrics == null -> LoadingBox()
+            lyrics.isEmpty -> MessageBox(stringResource(R.string.lyrics_none))
+            lyrics.synced -> SyncedLyrics(lyrics.lines, state, player)
+            else -> Text(
+                lyrics.plain.orEmpty().trim(),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SyncedLyrics(lines: List<LyricLine>, state: PlayerState, player: PlayerViewModel) {
+    val position = rememberPosition(state, player)
+    val current = Lrc.lineAt(lines, position + LYRICS_LEAD_MILLIS)
     val list = rememberLazyListState()
+    // The line that is sung stays a little under the top, unless a finger is moving the list.
+    LaunchedEffect(current) {
+        if (current >= 0 && !list.isScrollInProgress) list.animateScrollToItem((current - 2).coerceAtLeast(0))
+    }
+    LazyColumn(state = list, contentPadding = PaddingValues(vertical = 24.dp), modifier = Modifier.fillMaxSize()) {
+        itemsIndexed(lines) { index, line ->
+            val sung = index == current
+            Text(
+                text = line.text.ifBlank { "♪" },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (sung) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (sung) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(role = Role.Button) { player.seekTo(line.atMillis) }
+                    .semantics { selected = sung }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/** The line lights up a moment before it is sung: the eye is slower than the ear. */
+private const val LYRICS_LEAD_MILLIS = 250L
+
+/** When the music stops by itself: after some minutes, or when the track that plays has ended. */
+@Composable
+private fun SleepDialog(player: PlayerViewModel, onDismiss: () -> Unit) {
+    val sleep by player.sleep.collectAsStateWithLifecycle()
+    val remaining by produceState(player.sleepRemainingMillis(), sleep) {
+        value = player.sleepRemainingMillis()
+        while (isActive && sleep is Sleep.At) {
+            delay(1_000)
+            value = player.sleepRemainingMillis()
+        }
+    }
+    fun choose(set: () -> Unit): () -> Unit = {
+        set()
+        onDismiss()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sleep_title)) },
+        text = {
+            Column {
+                val status = when (sleep) {
+                    is Sleep.At -> stringResource(R.string.sleep_stops_in, duration(((remaining ?: 0) / 1000).toInt()))
+                    Sleep.EndOfTrack -> stringResource(R.string.sleep_stops_after_track)
+                    null -> null
+                }
+                if (status != null) {
+                    Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
+                }
+                SLEEP_MINUTES.forEach { minutes ->
+                    SleepChoice(pluralStringResource(R.plurals.sleep_minutes, minutes, minutes), choose { player.sleepIn(minutes) })
+                }
+                SleepChoice(stringResource(R.string.sleep_end_of_track), choose(player::sleepAtEndOfTrack))
+            }
+        },
+        confirmButton = {
+            if (sleep != null) TextButton(onClick = choose(player::cancelSleep)) { Text(stringResource(R.string.sleep_cancel)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+@Composable
+private fun SleepChoice(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp),
+    )
+}
+
+private val SLEEP_MINUTES = listOf(15, 30, 45, 60)
+
+/**
+ * The queue, in the order it was made. Tapping a track jumps to it. "Edit" turns every row into one that
+ * can be moved a place up or down, or taken out.
+ */
+@Composable
+private fun QueueList(state: PlayerState, player: PlayerViewModel, titled: Boolean, modifier: Modifier = Modifier) {
+    val list = rememberLazyListState()
+    var editing by rememberSaveable { mutableStateOf(false) }
     // Opens at the track that is playing, not at the top of a long queue.
     LaunchedEffect(Unit) { if (state.index > 2) list.scrollToItem(state.index - 2) }
     val unknown = stringResource(R.string.unknown_artist)
-    LazyColumn(state = list, contentPadding = PaddingValues(bottom = 24.dp), modifier = modifier) {
-        itemsIndexed(state.queue) { index, track ->
-            TrackRow(
-                title = track.title,
-                subtitle = joined(track.artistLine(unknown), track.albumTitle),
-                durationSeconds = track.durationSeconds,
-                onClick = { player.jumpTo(index) },
-                leading = Leading.Picture(track.coverArt),
-                current = index == state.index,
-            )
+    val removeLabel = stringResource(R.string.action_remove_from_queue)
+    val menu = LocalTrackMenu.current
+    val liked = LocalLikedIds.current
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (titled) {
+                Text(stringResource(R.string.player_queue), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (state.index < state.queue.lastIndex) {
+                TextButton(onClick = player::clearUpcoming) { Text(stringResource(R.string.action_clear_queue)) }
+            }
+            TextButton(onClick = { editing = !editing }) { Text(stringResource(if (editing) R.string.action_done else R.string.action_edit)) }
+        }
+        LazyColumn(state = list, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
+            itemsIndexed(state.queue) { index, track ->
+                TrackRow(
+                    title = track.title,
+                    subtitle = joined(track.artistLine(unknown), track.albumTitle),
+                    durationSeconds = track.durationSeconds,
+                    onClick = { if (!editing) player.jumpTo(index) },
+                    leading = Leading.Picture(track.coverArt),
+                    current = index == state.index,
+                    liked = track.id in liked,
+                    onMenu = { menu.open(track.toTrack(), listOf(MenuExtra(removeLabel, KimaIcons.Delete) { player.removeFromQueue(index) })) },
+                    trailing = if (editing) {
+                        {
+                            EditButtons(
+                                onUp = if (index > 0) ({ player.moveInQueue(index, index - 1) }) else null,
+                                onDown = if (index < state.queue.lastIndex) ({ player.moveInQueue(index, index + 1) }) else null,
+                                onRemove = { player.removeFromQueue(index) },
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
         }
     }
 }
