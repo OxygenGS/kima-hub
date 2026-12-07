@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -137,15 +138,8 @@ class PlaybackService : MediaLibraryService() {
     private fun metered(): Boolean = runCatching { getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered }.getOrNull() ?: false
 
     private inner class Callback : MediaLibrarySession.Callback {
-        /** The app's own screens may also ask where "play next" goes with shuffle on; nobody else may. */
-        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-            val standard = super.onConnect(session, controller)
-            if (controller.packageName != packageName) return standard
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailablePlayerCommands(standard.availablePlayerCommands)
-                .setAvailableSessionCommands(standard.availableSessionCommands.buildUpon().add(PlayerCommands.PLAY_NEXT_IN_ORDER).build())
-                .build()
-        }
+        override fun onConnectAsync(session: MediaSession, controller: MediaSession.ControllerInfo): ListenableFuture<MediaSession.ConnectionResult> =
+            Futures.immediateFuture(connectionFor(session, controller, ownUid = Process.myUid()))
 
         override fun onCustomCommand(
             session: MediaSession,
@@ -205,4 +199,23 @@ class PlaybackService : MediaLibraryService() {
     private companion object {
         const val ROOT_ID = "kimahub.root"
     }
+}
+
+/**
+ * What a controller that connects may do. The app itself (its screens, and the notification this service
+ * shows) may do everything, and may also ask where "play next" goes with shuffle on. Anyone else gets
+ * what the library gives a controller of its kind: the system and a trusted car or watch the usual
+ * controls, an unknown app less.
+ *
+ * The library's older `onConnect` is left alone on purpose: what it returns by default is a marker
+ * without any command, not the standard answer.
+ */
+@OptIn(UnstableApi::class)
+internal fun connectionFor(session: MediaSession, controller: MediaSession.ControllerInfo, ownUid: Int): MediaSession.ConnectionResult {
+    if (controller.uid != ownUid) return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller).build()
+    val everything = MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+    return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+        .setAvailablePlayerCommands(everything.availablePlayerCommands)
+        .setAvailableSessionCommands(everything.availableSessionCommands.buildUpon().add(PlayerCommands.PLAY_NEXT_IN_ORDER).build())
+        .build()
 }
