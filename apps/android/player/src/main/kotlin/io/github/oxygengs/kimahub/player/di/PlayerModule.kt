@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
+import io.github.oxygengs.kimahub.player.FlowMode
 import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerSignals
@@ -43,6 +44,10 @@ object PlayerModule {
     @Provides
     @Singleton
     fun sleepTimer() = SleepTimer()
+
+    @Provides
+    @Singleton
+    fun flowMode(store: QueueStore, @AppScope scope: CoroutineScope) = FlowMode(store, scope)
 
     @Provides
     @Singleton

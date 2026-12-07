@@ -10,7 +10,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import io.github.oxygengs.kimahub.core.contract.FlowRequest
 import io.github.oxygengs.kimahub.core.contract.PlayRequest
+import io.github.oxygengs.kimahub.core.contract.toFlowBatch
 import io.github.oxygengs.kimahub.core.model.Quality
 import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.ServerEvent
@@ -58,6 +60,7 @@ class PlaybackEngine(
     private val events: () -> Flow<ServerEvent>? = { null },
     /** The name this device goes by on the server: other devices show who chose what plays. */
     private val deviceName: () -> String? = { null },
+    private val flow: FlowMode = FlowMode(),
 ) : Player.Listener, LocalQueue {
     private val clock = ListenClock()
     private var failuresInARow = 0
@@ -74,6 +77,12 @@ class PlaybackEngine(
     private var adopting = false
     private var ticks = 0
 
+    /** The server is being asked for the next tracks of Flow. */
+    private var flowJob: Job? = null
+
+    /** True while Flow's own tracks are being added: that is not someone changing the queue. */
+    private var extending = false
+
     private val sync = QueueSync(
         api = api,
         local = this,
@@ -89,6 +98,7 @@ class PlaybackEngine(
         player.addListener(this)
         applyLevelling()
         windows = currentWindows()
+        checkFlow()
         jobs = listOf(
             scope.launch {
                 preferences.collect {
@@ -102,6 +112,8 @@ class PlaybackEngine(
                     delay(SAVE_EVERY_MILLIS)
                     if (!player.isPlaying) continue
                     savePlace()
+                    // Also here, so that a request the server could not answer is made again.
+                    extendFlow()
                     if (++ticks % SHARE_EVERY_SAVES == 0) sync.tick()
                 }
             },
@@ -193,6 +205,7 @@ class PlaybackEngine(
 
     override fun adopt(queue: SharedQueue, positionMillis: Long) {
         if (queue.tracks.isEmpty()) return
+        flow.stop()
         adopting = true
         try {
             // Two devices of one account do not play against each other: the one that was chosen last plays.
@@ -245,6 +258,58 @@ class PlaybackEngine(
         sync.reset()
         sleep.cancel()
         measured.clear()
+        flow.stop()
+    }
+
+    private fun queueIds(): List<String> = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+
+    private fun checkFlow() {
+        if (!extending) flow.seen(queueIds(), player.shuffleModeEnabled)
+    }
+
+    /**
+     * Flow goes on by itself: when few of its tracks are left to play, the server is asked for the ones
+     * that follow the last of them. An empty answer ends the session; a server that could not be reached
+     * is asked again a little later.
+     */
+    private fun extendFlow() {
+        val session = flow.session.value ?: return
+        if (!session.armed || flowJob?.isActive == true || !player.playWhenReady) return
+        val count = player.mediaItemCount
+        if (count == 0 || count - player.currentMediaItemIndex - 1 > FLOW_REFILL_AT) return
+        val server = api() ?: return
+        val ids = session.trackIds
+        val known = session.known()
+        flowJob = scope.launch {
+            val answer = attempt { server.flow(FlowRequest(seedTrackId = ids.last(), limit = FLOW_BATCH, excludeTrackIds = known.takeLast(FLOW_EXCLUDE_MAX))) }
+            // Something else was chosen while the server was picking.
+            if (flow.session.value?.trackIds != ids) return@launch
+            when (answer) {
+                is Outcome.Ok -> {
+                    val left = known.toSet()
+                    val added = answer.value.toFlowBatch().tracks.filter { it.playable && it.id !in left }.distinctBy { it.id }.map { it.toQueueTrack() }
+                    if (added.isEmpty()) flow.stop() else append(added)
+                }
+                // The track Flow would continue from is gone from the library.
+                is Outcome.Failed -> if ((answer.failure as? Failure.Http)?.status == 404) flow.stop()
+            }
+        }
+    }
+
+    /** Adds Flow's next tracks. A queue that would grow too long loses tracks that were played long ago. */
+    private fun append(added: List<QueueTrack>) {
+        val overflow = player.mediaItemCount + added.size - PlayerConnection.MAX_QUEUE
+        val dropped = if (overflow > 0) minOf(overflow, (player.currentMediaItemIndex - FLOW_HISTORY).coerceAtLeast(0)) else 0
+        val fits = added.take(PlayerConnection.MAX_QUEUE - (player.mediaItemCount - dropped))
+        if (fits.isEmpty()) return
+        extending = true
+        try {
+            flow.extended(fits.map { it.id }, dropped)
+            if (dropped > 0) player.removeMediaItems(0, dropped)
+            player.addMediaItems(fits.map { it.toMediaItem() })
+        } finally {
+            extending = false
+        }
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -254,6 +319,7 @@ class PlaybackEngine(
         warmNext()
         savePlace()
         changedHere()
+        extendFlow()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -262,6 +328,7 @@ class PlaybackEngine(
             failuresInARow = 0
             warmNext()
             changedHere()
+            extendFlow()
         } else {
             savePlace()
             // A pause is when another device is most likely to take over: it gets the exact second at once.
@@ -290,9 +357,11 @@ class PlaybackEngine(
         val before = windows
         windows = currentWindows()
         if (windows.none { it in before }) shuffleFromHere()
+        checkFlow()
         measureAhead()
         savePlace()
         changedHere()
+        extendFlow()
     }
 
     /**
@@ -312,6 +381,7 @@ class PlaybackEngine(
     }
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+        checkFlow()
         shuffleFromHere()
         warmed = null
         warmNext()
@@ -436,5 +506,15 @@ class PlaybackEngine(
         /** The server gives the loudness of at most fifty tracks at once. */
         const val MEASURE_AHEAD = 50
         const val MAX_FAILURES_IN_A_ROW = 3
+
+        /** Flow asks for more when this many tracks or fewer are left after the one that plays. */
+        const val FLOW_REFILL_AT = 6
+        const val FLOW_BATCH = 20
+
+        /** The server takes at most 250 ids to leave out. */
+        const val FLOW_EXCLUDE_MAX = 240
+
+        /** Played tracks that stay in a long Flow queue, for "previous". */
+        const val FLOW_HISTORY = 8
     }
 }

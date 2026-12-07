@@ -53,6 +53,9 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var queueStore: QueueStore
     @Inject lateinit var signals: PlayerSignals
     @Inject lateinit var sleepTimer: SleepTimer
+
+    @Inject
+    lateinit var flowMode: FlowMode
     @Inject lateinit var baseClient: OkHttpClient
 
     @Inject
@@ -85,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
             scope = scope,
             reports = appScope,
             sleep = sleepTimer,
+            flow = flowMode,
             events = { sessions.current?.connection?.let { EventStream(it).events() } },
             deviceName = { sessions.current?.account?.value?.keyName ?: Build.MODEL },
         ).also { it.attach() }

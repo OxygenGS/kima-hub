@@ -72,6 +72,7 @@ class PlaybackEngineTest {
     }
 
     private val sleep = SleepTimer()
+    private val flow = FlowMode()
 
     private fun engine(player: Player) = PlaybackEngine(
         player = player,
@@ -87,6 +88,7 @@ class PlaybackEngineTest {
         retryDelaysMillis = listOf(10, 10),
         sleep = sleep,
         deviceName = { "Test phone" },
+        flow = flow,
     ).also { it.attach() }
 
     /** Lets time pass on the main thread, where the engine waits for things. */
@@ -109,6 +111,12 @@ class PlaybackEngineTest {
             if (System.currentTimeMillis() > deadline) throw AssertionError("Timed out waiting for $what")
             Thread.sleep(20)
         }
+    }
+
+    /** Waits for something the engine does on the main thread once the server has answered. */
+    private fun awaitHere(what: String, condition: () -> Boolean) = await(what) {
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        condition()
     }
 
     @After
@@ -333,9 +341,11 @@ class PlaybackEngineTest {
         val player = player()
         engine(player)
         player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() }, 1, 0)
-        pass(1_500)
-
-        await("the queue is saved") { kima.savedStates().isNotEmpty() }
+        // The engine first looks at what the server has, then waits a moment before it saves.
+        awaitHere("the queue is saved") {
+            pass(500)
+            kima.savedStates().isNotEmpty()
+        }
         val saved = kima.savedStates().last()
         assertTrue(saved, saved.contains(""""trackId":"t2"""") && saved.contains(""""currentIndex":1""") && saved.contains(""""changedBy":"Test phone""""))
         assertTrue(saved, saved.contains(""""queue":[{"id":"t1""""))
@@ -349,8 +359,10 @@ class PlaybackEngineTest {
         player.prepare()
         player.play()
         RobolectricUtil.runMainLooperUntil { player.isPlaying }
-        pass(1_500)
-        await("the first queue is saved") { kima.savedStates().isNotEmpty() }
+        awaitHere("the first queue is saved") {
+            pass(500)
+            kima.savedStates().isNotEmpty()
+        }
         val saves = kima.savedStates().size
 
         engine.adopt(SharedQueue(listOf(track("x"), track("y"), track("z")), index = 1, shuffle = true), positionMillis = 2_500)
@@ -366,6 +378,92 @@ class PlaybackEngineTest {
         pass(1_500)
         Thread.sleep(200)
         assertTrue("Nothing about x, y and z was sent as this device's own choice", kima.savedStates().drop(saves).none { it.contains(""""id":"x"""") })
+    }
+
+    @Test
+    fun `Flow asks for more when few tracks are left, and ends when the server has nothing more`() {
+        kima.flowBatches += listOf("f3", "f4", "f5")
+        val player = player()
+        engine(player)
+        // Play is pressed first; nothing sounds until the queue is prepared, further down.
+        player.play()
+        flow.start(listOf("f1", "f2", "f3"))
+        player.setMediaItems(listOf(track("f1"), track("f2"), track("f3")).map { it.toMediaItem() })
+        awaitHere("the next tracks of Flow") { player.mediaItemCount == 5 }
+
+        assertEquals(listOf("f1", "f2", "f3", "f4", "f5"), (0 until 5).map { player.getMediaItemAt(it).mediaId })
+        assertEquals("What Flow adds is its own: the session goes on", listOf("f1", "f2", "f3", "f4", "f5"), flow.session.value?.trackIds)
+        val asked = kima.flowRequests().single()
+        assertTrue("Flow continues from the last track: $asked", asked.contains("\"seedTrackId\":\"f3\""))
+        assertTrue("What is queued is not chosen again: $asked", asked.contains("\"excludeTrackIds\":[\"f1\",\"f2\",\"f3\"]"))
+
+        player.prepare()
+        TestPlayerRunHelper.runUntilPlaybackState(player, Player.STATE_ENDED)
+        awaitHere("the end of Flow") { flow.session.value == null }
+        assertEquals("An empty answer adds nothing", 5, player.mediaItemCount)
+        assertEquals(listOf("f1", "f2", "f3", "f4", "f5"), kima.streams().map { it.url.pathSegments[3] }.distinct())
+    }
+
+    @Test
+    fun `a queue someone changed by hand is no longer Flow's, and is not extended`() {
+        val player = player()
+        engine(player)
+        flow.start(listOf("f1", "f2"))
+        player.setMediaItems(listOf(track("f1"), track("f2")).map { it.toMediaItem() })
+        assertEquals(true, flow.session.value?.armed)
+
+        player.addMediaItem(track("mine").toMediaItem())
+        assertNull(flow.session.value)
+        player.play()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertTrue(kima.flowRequests().isEmpty())
+    }
+
+    @Test
+    fun `shuffle ends Flow, and so does another queue`() {
+        val player = player()
+        engine(player)
+        flow.start(listOf("f1", "f2"))
+        player.setMediaItems(listOf(track("f1"), track("f2")).map { it.toMediaItem() })
+        player.shuffleModeEnabled = true
+        assertNull(flow.session.value)
+
+        player.shuffleModeEnabled = false
+        flow.start(listOf("f1", "f2"))
+        player.setMediaItems(listOf(track("f1"), track("f2")).map { it.toMediaItem() })
+        assertEquals(true, flow.session.value?.armed)
+        player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() })
+        assertNull(flow.session.value)
+    }
+
+    @Test
+    fun `a Flow session is still there after the app was stopped`() {
+        val files = store()
+        val first = FlowMode(files, scope, Dispatchers.Unconfined)
+        first.start(listOf("f1", "f2"))
+        first.seen(listOf("f1", "f2"), shuffle = false)
+        first.extended(listOf("f3"))
+
+        val later = FlowMode(files, scope, Dispatchers.Unconfined)
+        assertEquals(FlowSession(listOf("f1", "f2", "f3"), armed = true), later.session.value)
+        later.stop()
+        assertNull(FlowMode(files).session.value)
+    }
+
+    @Test
+    fun `a session that has not reached the player yet waits for its queue`() {
+        val mode = FlowMode()
+        mode.start(listOf("f1", "f2"))
+        // The queue that was there before is still what the player has.
+        mode.seen(listOf("t1"), shuffle = false)
+        assertEquals(false, mode.session.value?.armed)
+        mode.seen(listOf("f1", "f2"), shuffle = false)
+        assertEquals(true, mode.session.value?.armed)
+
+        // A long queue lost its oldest tracks: they are remembered, so they are not chosen again at once.
+        mode.extended(listOf("f3"), dropped = 1)
+        assertEquals(FlowSession(listOf("f2", "f3"), recent = listOf("f1"), armed = true), mode.session.value)
+        assertEquals(listOf("f1", "f2", "f3"), mode.session.value?.known())
     }
 
     @Test

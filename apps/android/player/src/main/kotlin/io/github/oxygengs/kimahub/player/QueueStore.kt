@@ -31,6 +31,7 @@ class QueueStore(private val directory: File) {
     private val tracksFile get() = File(directory, "queue.json")
     private val placeFile get() = File(directory, "queue-place.json")
     private val markFile get() = File(directory, "queue-sync.json")
+    private val flowFile get() = File(directory, "queue-flow.json")
 
     @Synchronized
     fun read(): SavedQueue {
@@ -69,6 +70,16 @@ class QueueStore(private val directory: File) {
     fun forget() {
         clear()
         markFile.delete()
+        flowFile.delete()
+    }
+
+    @Synchronized
+    fun readFlow(): FlowSession? = readFile(flowFile, FlowSession.serializer())?.takeIf { it.trackIds.isNotEmpty() }
+
+    /** Written last wins: the newest state of the session is what a restart finds. */
+    @Synchronized
+    fun writeFlow(session: FlowSession?) {
+        if (session == null) flowFile.delete() else writeFile(flowFile, FlowSession.serializer(), session)
     }
 
     @Synchronized
