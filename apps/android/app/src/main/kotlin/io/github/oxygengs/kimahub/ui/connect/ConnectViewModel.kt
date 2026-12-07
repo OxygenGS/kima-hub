@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.oxygengs.kimahub.InviteInbox
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.auth.Credentials
 import io.github.oxygengs.kimahub.core.auth.DeviceLinker
@@ -104,6 +105,7 @@ class ConnectViewModel @Inject constructor(
     private val sessions: SessionRepository,
     private val memory: ConnectMemory,
     private val invites: InviteInbox,
+    private val localNetwork: LocalNetworkGate,
     deviceNames: DeviceNameSource,
 ) : ViewModel() {
     private val defaultDeviceName = deviceNames.name().take(MAX_DEVICE_NAME)
@@ -178,7 +180,11 @@ class ConnectViewModel @Inject constructor(
                     ),
                 )
             }
-            is TypedAddress.Candidates -> look { probe.find(typed.addresses) }
+            is TypedAddress.Candidates -> look {
+                // On Android 17 a server on the home network is out of reach until the person allows it.
+                localNetwork.open(typed.addresses.first().host, byRequest = true)
+                probe.find(typed.addresses)
+            }
         }
     }
 
@@ -198,9 +204,15 @@ class ConnectViewModel @Inject constructor(
                     }
                 }
                 is ProbeResult.Incompatible -> fail(incompatible(result.why))
-                is ProbeResult.Unreachable -> fail(Message(R.string.error_unreachable))
+                is ProbeResult.Unreachable -> fail(Message(if (keptFromHomeNetwork()) R.string.error_local_network else R.string.error_unreachable))
             }
         }
+    }
+
+    /** The address just tried is on the home network, and Android does not let the app go there. */
+    private suspend fun keptFromHomeNetwork(): Boolean {
+        val typed = AddressRules.read(ui.value.address) as? TypedAddress.Candidates ?: return false
+        return localNetwork.keptFrom(typed.addresses.first().host)
     }
 
     private fun found(server: ProbeResult.Found) {

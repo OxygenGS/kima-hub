@@ -49,7 +49,9 @@ import io.github.oxygengs.kimahub.core.net.testConnections
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.player.FlowMode
 import io.github.oxygengs.kimahub.player.PlaybackSettings
+import io.github.oxygengs.kimahub.player.PlaybackLog
 import io.github.oxygengs.kimahub.player.PlayerConnection
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.player.Repeat
@@ -265,7 +267,7 @@ class ScreensTest {
         val memory = object : ConnectMemory {
             override var lastServer: String? = null
         }
-        return ConnectViewModel(ServerProbe(testConnections()), testConnections(), DeviceLinker(), PasswordSignIn(), sessions, memory, InviteInbox()) { "Honor Magic V5" }
+        return ConnectViewModel(ServerProbe(testConnections()), testConnections(), DeviceLinker(), PasswordSignIn(), sessions, memory, InviteInbox(), LocalNetworkGate(sdk = 35, granted = { true })) { "Honor Magic V5" }
     }
 
     private fun ConnectViewModel.await(what: (ConnectStep) -> Boolean) = compose.waitUntil(15_000) {
@@ -721,8 +723,8 @@ class ScreensTest {
             sessions.adopt(Credentials(server = server.address.display, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Honor Magic V5"))
         }
         val settings = PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "playback.preferences_pb") }, scope)
-        val model = SettingsViewModel(sessions, settings, listening, scope)
-        show { SettingsScreen(onBack = {}, onLicenses = {}, viewModel = model) }
+        val model = SettingsViewModel(sessions, settings, listening, PlayerConnection(context), PlaybackLog(), notices, LocalNetworkGate(sdk = 35, granted = { true }), scope)
+        show { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model) }
     }
 
     @Test

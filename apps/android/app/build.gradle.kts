@@ -14,6 +14,17 @@ val appVersionCode = Regex("""^(\d+)\.(\d+)\.(\d+)""").find(appVersionName)?.des
     ?.let { (major, minor, patch) -> major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt() }
     ?: error("The app version must begin with three numbers, as in 1.2.3: $appVersionName")
 
+// Which build this is, shown next to the version and in the playback diagnosis: the commit it was made
+// from, so that two builds of one version can be told apart.
+val buildStamp = providers.gradleProperty("kimaBuildStamp").orNull?.takeIf { it.isNotBlank() }
+    ?: runCatching {
+        providers.exec {
+            commandLine("git", "rev-parse", "--short=9", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+    }.getOrNull()?.takeIf { Regex("[0-9a-f]{7,40}").matches(it) }
+    ?: "local"
+
 // The key that signs releases is never in the repository. Its place and passwords are read from
 // keystore.properties (ignored by git; see README.md), written by hand or by the release workflow.
 val signingProperties = rootProject.file("keystore.properties").takeIf { it.isFile }
@@ -38,6 +49,7 @@ android {
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
+        buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -143,4 +155,8 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.media3.session)
+    // The app's own screens, tapped as a person taps them.
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.kotlinx.serialization.json)
 }

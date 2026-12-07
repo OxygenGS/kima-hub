@@ -867,6 +867,55 @@
       "de": "Du hast noch keine eigenen Playlists.",
       "fr": "Vous n'avez pas encore de playlists à vous.",
       "es": "Aún no tienes listas propias."
+    },
+    "action_share": {
+      "en": "Share",
+      "nl": "Delen",
+      "de": "Teilen",
+      "fr": "Partager",
+      "es": "Compartir"
+    },
+    "settings_diagnosis": {
+      "en": "Playback diagnosis",
+      "nl": "Afspeeldiagnose",
+      "de": "Wiedergabe-Diagnose",
+      "fr": "Diagnostic de lecture",
+      "es": "Diagnóstico de reproducción"
+    },
+    "settings_diagnosis_hint": {
+      "en": "What the player did in the last minutes, to send along when music does not play. It holds no server address, no key, no account and no titles.",
+      "nl": "Wat de speler de laatste minuten deed, om mee te sturen als muziek niet wil spelen. Er staat geen serveradres, geen sleutel, geen account en geen titel in.",
+      "de": "Was der Player in den letzten Minuten getan hat, zum Mitschicken, wenn Musik nicht spielt. Enthält keine Serveradresse, keinen Schlüssel, kein Konto und keine Titel.",
+      "fr": "Ce que le lecteur a fait ces dernières minutes, à joindre quand la musique ne démarre pas. Il ne contient ni adresse de serveur, ni clé, ni compte, ni titre.",
+      "es": "Lo que hizo el reproductor en los últimos minutos, para enviarlo cuando la música no suena. No contiene la dirección del servidor, ninguna clave, ninguna cuenta ni títulos."
+    },
+    "error_local_network": {
+      "en": "Android keeps this app away from your home network. Allow access to devices on the local network (the permission \"Nearby devices\") and try again.",
+      "nl": "Android houdt deze app weg van je thuisnetwerk. Sta toegang tot apparaten op het lokale netwerk toe (de toestemming 'Apparaten in de buurt') en probeer het opnieuw.",
+      "de": "Android hält diese App von deinem Heimnetz fern. Erlaube den Zugriff auf Geräte im lokalen Netzwerk (die Berechtigung „Geräte in der Nähe“) und versuche es erneut.",
+      "fr": "Android tient cette application à l'écart de votre réseau domestique. Autorisez l'accès aux appareils du réseau local (l'autorisation « Appareils à proximité ») et réessayez.",
+      "es": "Android mantiene esta app fuera de tu red doméstica. Permite el acceso a los dispositivos de la red local (el permiso «Dispositivos cercanos») y vuelve a intentarlo."
+    },
+    "settings_local_network": {
+      "en": "Home network",
+      "nl": "Thuisnetwerk",
+      "de": "Heimnetz",
+      "fr": "Réseau domestique",
+      "es": "Red doméstica"
+    },
+    "settings_local_network_body": {
+      "en": "Your server is on the home network, and Android does not let this app go there yet. Until you allow it, the server cannot be reached over Wi-Fi at home.",
+      "nl": "Je server staat op het thuisnetwerk en Android laat deze app daar nog niet bij. Tot je dat toestaat is de server thuis via wifi niet bereikbaar.",
+      "de": "Dein Server steht im Heimnetz, und Android lässt diese App dort noch nicht hin. Bis du es erlaubst, ist der Server zu Hause über WLAN nicht erreichbar.",
+      "fr": "Votre serveur est sur le réseau domestique et Android n'y laisse pas encore accéder cette application. Tant que vous ne l'autorisez pas, le serveur est injoignable en Wi-Fi à la maison.",
+      "es": "Tu servidor está en la red doméstica y Android todavía no deja que esta app llegue a ella. Hasta que lo permitas, no se puede acceder al servidor por wifi en casa."
+    },
+    "settings_local_network_allow": {
+      "en": "Allow access",
+      "nl": "Toegang toestaan",
+      "de": "Zugriff erlauben",
+      "fr": "Autoriser l'accès",
+      "es": "Permitir acceso"
     }
   },
   "plurals": {

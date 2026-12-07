@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.ui.connect
 
 import io.github.oxygengs.kimahub.InviteInbox
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
 import io.github.oxygengs.kimahub.ui.finish
 import io.github.oxygengs.kimahub.core.auth.CredentialStore
 import io.github.oxygengs.kimahub.core.auth.DeviceLinker
@@ -92,7 +93,7 @@ class ConnectViewModelTest {
 
     private fun viewModel(): ConnectViewModel {
         runBlocking { sessions.start() }
-        return ConnectViewModel(ServerProbe(testConnections()), testConnections(), DeviceLinker(), PasswordSignIn(), sessions, memory, inbox) { "Test phone" }.also { models += it }
+        return ConnectViewModel(ServerProbe(testConnections()), testConnections(), DeviceLinker(), PasswordSignIn(), sessions, memory, inbox, LocalNetworkGate(sdk = 35, granted = { true })) { "Test phone" }.also { models += it }
     }
 
     private fun ConnectViewModel.await(what: String, condition: (ConnectUi) -> Boolean): ConnectUi = runBlocking {

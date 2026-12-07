@@ -8,6 +8,10 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!-- From Android 17 on: to reach a server on the home network (the same Wi-Fi). Asked for only when
+         the server's address is one there; a server on the internet or behind a VPN needs nothing. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <application
         android:name=".KimaHubApp"
         android:allowBackup="false"

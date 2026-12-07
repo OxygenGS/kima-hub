@@ -10,7 +10,9 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
+import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.player.FlowMode
+import io.github.oxygengs.kimahub.player.PlaybackLog
 import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerSignals
@@ -51,5 +53,9 @@ object PlayerModule {
 
     @Provides
     @Singleton
-    fun connection(@ApplicationContext context: Context) = PlayerConnection(context)
+    fun playbackLog(sessions: dagger.Lazy<SessionRepository>) = PlaybackLog(serverHost = { sessions.get().current?.connection?.address?.host })
+
+    @Provides
+    @Singleton
+    fun connection(@ApplicationContext context: Context, log: PlaybackLog) = PlayerConnection(context, log)
 }

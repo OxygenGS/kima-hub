@@ -15,6 +15,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.oxygengs.kimahub.InviteInbox
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.core.session.SessionState
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkQuestion
 import io.github.oxygengs.kimahub.ui.connect.ConnectScreen
 import io.github.oxygengs.kimahub.ui.shell.MainShell
 import javax.inject.Inject
@@ -23,7 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class RootViewModel @Inject constructor(sessions: SessionRepository, invites: InviteInbox) : ViewModel() {
+class RootViewModel @Inject constructor(sessions: SessionRepository, invites: InviteInbox, val localNetwork: LocalNetworkGate) : ViewModel() {
     val state: StateFlow<SessionState> = sessions.state
 
     init {
@@ -39,6 +41,7 @@ class RootViewModel @Inject constructor(sessions: SessionRepository, invites: In
 @Composable
 fun KimaRoot(viewModel: RootViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LocalNetworkQuestion(viewModel.localNetwork)
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when (val current = state) {
             // Reading the stored link takes a moment; the window's own dark background covers it.

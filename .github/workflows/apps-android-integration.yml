@@ -130,16 +130,14 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # The SDK names its packages for Android 17 "37.0", and a bare 37.0 would be read as the
-                # number 37, which names no package.
+                # Android 17 runs on the image made for automated tests: the full one does not finish starting
+                # on a hosted runner. The SDK names its packages for Android 17 "37.0", and a bare 37.0 would
+                # be read as the number 37, which names no package.
                 include:
                     - android: "15"
                       api: "35"
                       image: google_apis
                     - android: "17"
-                      api: "37.0"
-                      image: google_apis
-                    - android: "17 (test image)"
                       api: "37.0"
                       image: aosp_atd
         steps:
@@ -158,7 +156,7 @@ jobs:
                   sudo udevadm control --reload-rules
                   sudo udevadm trigger --name-match=kvm
 
-            - name: Keystore and playback service on an emulator
+            - name: Keystore, playback service and the app's own screens on an emulator
               uses: reactivecircus/android-emulator-runner@v2
               with:
                   api-level: ${{ matrix.api }}
@@ -172,18 +170,18 @@ jobs:
                   working-directory: apps/android
                   # When a test fails, the device's own log of the last minutes is kept: the emulator is gone
                   # by the time the next step runs.
-                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { adb logcat -d -t 4000 > app/build/device-log.txt; exit 1; }
+                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { mkdir -p app/build; adb logcat -d -t 6000 > app/build/device-log.txt; exit 1; }
 
             - name: What failed on the device
               if: failure()
-              working-directory: apps/android/app/build
+              working-directory: apps/android
               run: |
                   # Every test that did not pass, with its reason: readable in the log, without the artifact.
-                  # No results at all means the emulator never got as far as the tests.
-                  cd outputs/androidTest-results 2>/dev/null || { echo "No test ran: see the emulator step."; exit 0; }
+                  # No results at all means the build or the emulator never got as far as the tests.
+                  cd app/build/outputs/androidTest-results 2>/dev/null || { echo "No test ran: see the emulator step."; exit 0; }
                   grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -400 || true
                   echo "--- the device's log, as far as it is about the app and its player ---"
-                  grep -E "kimahub|ExoPlayer|AudioTrack|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
+                  grep -E "kimahub|ExoPlayer|AudioTrack|AudioHardening|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
 
             - name: Keep the reports when something failed
               if: failure()

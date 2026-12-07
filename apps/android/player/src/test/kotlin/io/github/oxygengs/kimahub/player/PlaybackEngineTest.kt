@@ -30,6 +30,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,7 +79,7 @@ class PlaybackEngineTest {
     private val sleep = SleepTimer()
     private val flow = FlowMode()
 
-    private fun engine(player: Player, events: () -> Flow<ServerEvent>? = { null }) = PlaybackEngine(
+    private fun engine(player: Player, events: () -> Flow<ServerEvent>? = { null }, linked: Flow<Any?> = flowOf(Unit), note: (String) -> Unit = {}) = PlaybackEngine(
         player = player,
         store = store(),
         preferences = preferences,
@@ -92,8 +93,10 @@ class PlaybackEngineTest {
         retryDelaysMillis = listOf(10, 10),
         sleep = sleep,
         events = events,
+        linked = linked,
         deviceName = { "Test phone" },
         flow = flow,
+        note = note,
     ).also { it.attach() }
 
     /** Lets time pass on the main thread, where the engine waits for things. */
@@ -374,6 +377,29 @@ class PlaybackEngineTest {
         assertEquals(2_500, player.currentPosition)
         assertTrue(player.shuffleModeEnabled)
         assertEquals("It is remembered like any queue", listOf("x", "y", "z"), store().read().tracks.map { it.id })
+    }
+
+    @Test
+    fun `a device that is linked while the player is there follows the account from that moment`() {
+        val server = connection
+        connection = null
+        val link = MutableStateFlow<Any?>(null)
+        val notes = mutableListOf<String>()
+        val player = player()
+        engine(player, linked = link, note = { notes += it })
+        pass(500)
+        assertEquals("Not linked: nothing to take over", 0, player.mediaItemCount)
+
+        val entries = listOf("x", "y").joinToString(",") { """{"id":"$it","title":"Title $it","duration":${FakeKima.SECONDS}}""" }
+        kima.onAnotherDevice = """{"playbackType":"track","trackId":"x","queue":[$entries],"currentIndex":0,"isShuffle":false,"position":0,"updatedAt":"2026-01-01T13:00:00.000Z"}"""
+        connection = server
+        link.value = "linked"
+        awaitHere("the account's queue is here") {
+            pass(100)
+            player.mediaItemCount == 2
+        }
+        assertFalse("What is taken over waits for the person", player.playWhenReady)
+        assertTrue("The diagnosis says what happened: $notes", notes.any { it.startsWith("devices: taking over the account's queue, 2 tracks") })
     }
 
     @Test

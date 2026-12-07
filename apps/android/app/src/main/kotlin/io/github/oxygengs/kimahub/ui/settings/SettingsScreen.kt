@@ -34,6 +34,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -67,10 +70,11 @@ import io.github.oxygengs.kimahub.ui.common.TopBar
 import io.github.oxygengs.kimahub.ui.common.joined
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onLicenses: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onBack: () -> Unit, onLicenses: () -> Unit, onDiagnosis: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.session.collectAsStateWithLifecycle()
     val session = (state as? SessionState.SignedIn)?.session
     Column(Modifier.fillMaxSize()) {
@@ -82,10 +86,11 @@ fun SettingsScreen(onBack: () -> Unit, onLicenses: () -> Unit, viewModel: Settin
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     AccountSection(session)
+                    HomeNetworkSection(viewModel)
                     PlaybackSection(session, viewModel)
                     BackgroundSection()
                     LanguageSection(session, viewModel)
-                    AboutSection(session, onLicenses)
+                    AboutSection(session, onLicenses, onDiagnosis)
                     SignOut(viewModel)
                 }
             }
@@ -150,6 +155,37 @@ private fun AccountSection(session: Session) {
             )
         }
         Fact(stringResource(R.string.link_device_name), account.keyName ?: session.credentials.deviceName)
+    }
+}
+
+/**
+ * On Android 17 a server on the home network needs the person's leave. When that is missing this says
+ * so, and offers the system's question; when the system no longer asks, the app's page in the settings.
+ */
+@Composable
+private fun HomeNetworkSection(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var kept by remember { mutableStateOf(false) }
+    var looks by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        looks++
+        onPauseOrDispose {}
+    }
+    LaunchedEffect(looks) { kept = viewModel.keptFromHomeNetwork() }
+    if (!kept) return
+    Section(stringResource(R.string.settings_local_network)) {
+        Explanation(stringResource(R.string.settings_local_network_body))
+        SecondaryButton(
+            stringResource(R.string.settings_local_network_allow),
+            onClick = {
+                scope.launch {
+                    if (!viewModel.allowHomeNetwork()) context.open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    looks++
+                }
+            },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
 }
 
@@ -338,16 +374,23 @@ private fun LanguageSection(session: Session, viewModel: SettingsViewModel) {
 }
 
 @Composable
-private fun AboutSection(session: Session, onLicenses: () -> Unit) {
+private fun AboutSection(session: Session, onLicenses: () -> Unit, onDiagnosis: () -> Unit) {
     val account by session.account.collectAsStateWithLifecycle()
     Section(stringResource(R.string.settings_about)) {
-        Fact(stringResource(R.string.settings_app_version), BuildConfig.VERSION_NAME)
+        Fact(stringResource(R.string.settings_app_version), "${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_STAMP})")
         if (account.serverVersion.isNotBlank()) Fact(stringResource(R.string.settings_server_version), account.serverVersion)
         Row(
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onLicenses).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.settings_licenses), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Icon(KimaIcons.Forward, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDiagnosis).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.settings_diagnosis), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Icon(KimaIcons.Forward, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
         }
         val context = LocalContext.current

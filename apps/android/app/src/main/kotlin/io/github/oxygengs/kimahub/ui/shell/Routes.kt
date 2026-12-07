@@ -40,3 +40,6 @@ data object SettingsRoute
 
 @Serializable
 data object LicensesRoute
+
+@Serializable
+data object DiagnosisRoute

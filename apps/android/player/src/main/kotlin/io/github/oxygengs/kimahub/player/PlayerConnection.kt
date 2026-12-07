@@ -49,7 +49,7 @@ data class PlayerState(
  * The screens' handle on the playback service. Connected while the app is on screen; playback itself
  * lives in the service and goes on without it.
  */
-class PlayerConnection(private val context: Context) {
+class PlayerConnection(private val context: Context, private val log: PlaybackLog = PlaybackLog()) {
     private val mutableState = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = mutableState.asStateFlow()
 
@@ -77,13 +77,21 @@ class PlayerConnection(private val context: Context) {
     /** Call when the app comes on screen. */
     fun connect() {
         if (pending != null) return
+        log.note("screens: reaching for the player")
         val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java))).buildAsync()
         pending = future
         future.addListener({
             if (pending !== future) return@addListener
-            val connected = runCatching { future.get() }.getOrNull() ?: return@addListener
+            val connected = runCatching { future.get() }.getOrElse { failure ->
+                // The service could not be reached. The way is cleared, so that the next time the app
+                // comes on screen, or something is asked to play, it is tried again.
+                log.note("screens: the player could NOT be reached: ${PlaybackLog.describe(failure)}")
+                pending = null
+                return@addListener
+            }
             controller = connected
             connected.addListener(listener)
+            log.note("screens: reached the player, ${connected.availableCommands.size()} commands, ${PlaybackLog.standing(connected)}")
             publish(connected, queueChanged = true)
             whenConnected?.let { it(connected) }
             whenConnected = null
@@ -92,12 +100,32 @@ class PlayerConnection(private val context: Context) {
 
     /** Call when the app leaves the screen. Playback is not affected. */
     fun disconnect() {
+        log.note("screens: letting go of the player")
+        drop()
+        whenConnected = null
+        mutableState.value = mutableState.value.copy(connected = false)
+    }
+
+    private fun drop() {
         controller?.removeListener(listener)
         controller = null
         pending?.let { MediaController.releaseFuture(it) }
         pending = null
-        whenConnected = null
-        mutableState.value = mutableState.value.copy(connected = false)
+    }
+
+    /**
+     * The service, when it is reached. A link that was lost (the service was stopped under the app) is
+     * made again, so that a press that found nobody is not the last word.
+     */
+    private fun reached(): MediaController? {
+        val current = controller
+        if (current != null && current.isConnected) return current
+        if (current != null) {
+            log.note("screens: the link to the player was lost")
+            drop()
+        }
+        if (pending == null) connect()
+        return null
     }
 
     /** Where the current track is, for the seek bar. Asked for while the bar is on screen. */
@@ -111,13 +139,20 @@ class PlayerConnection(private val context: Context) {
         val playable = tracks.take(MAX_QUEUE)
         if (playable.isEmpty()) return
         val start: (Player) -> Unit = { player ->
+            log.note("screens: play ${playable.size} tracks from ${startIndex + 1}, shuffle $shuffle; before: ${PlaybackLog.standing(player)}")
             if (shuffle != null) player.shuffleModeEnabled = shuffle
             player.setMediaItems(playable.map { it.toMediaItem() }, startIndex.coerceIn(0, playable.lastIndex), 0)
             player.prepare()
             player.play()
         }
-        val player = controller
-        if (player != null) start(player) else whenConnected = start
+        val player = reached()
+        if (player != null) {
+            start(player)
+        } else {
+            // Carried out as soon as the service answers.
+            log.note("screens: play asked before the player was reached; it waits for the player")
+            whenConnected = start
+        }
     }
 
     /**
@@ -125,7 +160,7 @@ class PlayerConnection(private val context: Context) {
      * the queue they simply start playing.
      */
     fun playNext(tracks: List<QueueTrack>) {
-        val player = controller ?: return play(tracks)
+        val player = reached() ?: return play(tracks)
         if (player.mediaItemCount == 0) return play(tracks)
         val room = (MAX_QUEUE - player.mediaItemCount).coerceAtLeast(0)
         val added = tracks.take(room)
@@ -142,7 +177,7 @@ class PlayerConnection(private val context: Context) {
 
     /** Puts [tracks] at the end of the queue. The answer is how many fitted. */
     fun addToQueue(tracks: List<QueueTrack>): Int {
-        val player = controller
+        val player = reached()
         if (player == null || player.mediaItemCount == 0) {
             play(tracks)
             return tracks.size.coerceAtMost(MAX_QUEUE)
@@ -153,53 +188,55 @@ class PlayerConnection(private val context: Context) {
     }
 
     fun removeAt(index: Int) {
-        val player = controller ?: return
+        val player = reached() ?: return
         if (index in 0 until player.mediaItemCount) player.removeMediaItem(index)
     }
 
     fun move(from: Int, to: Int) {
-        val player = controller ?: return
+        val player = reached() ?: return
         val last = player.mediaItemCount - 1
         if (from in 0..last && to in 0..last && from != to) player.moveMediaItem(from, to)
     }
 
     /** Takes away everything that comes after the track that is playing, in the order of the list. */
     fun clearUpcoming() {
-        val player = controller ?: return
+        val player = reached() ?: return
         val from = player.currentMediaItemIndex + 1
         if (from in 1 until player.mediaItemCount) player.removeMediaItems(from, player.mediaItemCount)
     }
 
     fun togglePlay() {
-        controller?.let { Util.handlePlayPauseButtonAction(it) }
+        val player = reached() ?: return log.note("screens: play/pause pressed, but the player is not reached")
+        log.note("screens: play/pause pressed; before: ${PlaybackLog.standing(player)}")
+        Util.handlePlayPauseButtonAction(player)
     }
 
     fun next() {
-        controller?.seekToNextMediaItem()
+        reached()?.seekToNextMediaItem()
     }
 
     /** As on any player: back to the start of the track first, to the previous track when already there. */
     fun previous() {
-        controller?.seekToPrevious()
+        reached()?.seekToPrevious()
     }
 
     fun seekTo(positionMillis: Long) {
-        controller?.seekTo(positionMillis)
+        reached()?.seekTo(positionMillis)
     }
 
     fun jumpTo(index: Int) {
-        val player = controller ?: return
+        val player = reached() ?: return
         if (index !in 0 until player.mediaItemCount) return
         player.seekTo(index, 0)
         Util.handlePlayButtonAction(player)
     }
 
     fun toggleShuffle() {
-        controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+        reached()?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     }
 
     fun cycleRepeat() {
-        val player = controller ?: return
+        val player = reached() ?: return
         player.repeatMode = when (player.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
