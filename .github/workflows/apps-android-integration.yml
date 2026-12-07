@@ -162,6 +162,9 @@ jobs:
                   api-level: ${{ matrix.api }}
                   arch: x86_64
                   target: ${{ matrix.image }}
+                  # A phone's screen. Without a profile the emulator has one of 320 by 640 points, on which
+                  # half an album page is below the fold and a tap meant for a button lands on the mini player.
+                  profile: pixel_6
                   cores: 4
                   ram-size: 4096M
                   emulator-boot-timeout: 1200

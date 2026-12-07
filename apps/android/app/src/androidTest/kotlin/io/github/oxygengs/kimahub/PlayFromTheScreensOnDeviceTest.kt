@@ -15,7 +15,9 @@ import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.oxygengs.kimahub.core.auth.Credentials
 import io.github.oxygengs.kimahub.core.session.SessionState
+import dagger.hilt.android.EntryPointAccessors
 import io.github.oxygengs.kimahub.player.PlaybackService
+import io.github.oxygengs.kimahub.player.di.PlayerEntryPoint
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CopyOnWriteArrayList
@@ -217,7 +219,8 @@ class PlayFromTheScreensOnDeviceTest {
                     "item ${player.currentMediaItemIndex} of ${player.mediaItemCount} (${player.currentMediaItem?.mediaId}), at ${player.currentPosition} ms, error: $error"
             }
         }
-        return "Player: $player. Saved for the account: ${savedIds()}. Session: ${app.sessions.state.value::class.simpleName}. Asked of the server: $requests"
+        val noted = EntryPointAccessors.fromApplication(app, PlayerEntryPoint::class.java).playbackLog().text()
+        return "Player: $player. Saved for the account: ${savedIds()}. Session: ${app.sessions.state.value::class.simpleName}. Asked of the server: $requests\nWhat the app noted:\n$noted"
     }
 
     private companion object {

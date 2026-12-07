@@ -3,6 +3,7 @@ package io.github.oxygengs.kimahub.player.di
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.Module
+import dagger.hilt.EntryPoint
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -58,4 +59,11 @@ object PlayerModule {
     @Provides
     @Singleton
     fun connection(@ApplicationContext context: Context, log: PlaybackLog) = PlayerConnection(context, log)
+}
+
+/** For the tests on a device, which reach the app's own objects through here: what the player noted. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface PlayerEntryPoint {
+    fun playbackLog(): PlaybackLog
 }
