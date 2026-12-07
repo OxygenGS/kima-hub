@@ -187,7 +187,7 @@ class PlaybackEngineTest {
     }
 
     @Test
-    fun `the queue is remembered and comes back paused after the app was killed, without touching the network`() {
+    fun `the queue is remembered and comes back paused after the app was killed, without loading any of it`() {
         val first = player()
         val engine = engine(first)
         first.setMediaItems(listOf(track("t1", -12.0), track("t2"), track("t3")).map { it.toMediaItem() }, 1, 1_500)
@@ -196,7 +196,7 @@ class PlaybackEngineTest {
         TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(first)
         engine.detach()
         first.release()
-        val asked = kima.requests.size
+        val loaded = kima.streams().size
 
         // A new process: a new player, a new engine, the same files.
         val second = player()
@@ -209,7 +209,11 @@ class PlaybackEngineTest {
         assertEquals(Player.STATE_IDLE, second.playbackState)
         assertFalse(second.playWhenReady)
         assertEquals(track("t1", -12.0), second.getMediaItemAt(0).toQueueTrack())
-        assertEquals("Nothing is loaded until someone presses play", asked, kima.requests.size)
+        // Time for a player that would load something to do so. (A look at the account's saved queue is
+        // not that: it is asked of the server at every start, and whether it arrives before or after
+        // this line is chance.)
+        pass(500)
+        assertEquals("Nothing is loaded until someone presses play", loaded, kima.streams().size)
     }
 
     @Test
