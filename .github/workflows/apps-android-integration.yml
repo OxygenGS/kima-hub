@@ -123,14 +123,20 @@ jobs:
     device:
         # Android 15, and the version the app is built for: what a phone on that version does differently
         # for an app that targets it shows nowhere else.
-        name: On an emulator (Android API ${{ matrix.api }})
+        name: On an emulator (Android ${{ matrix.android }})
         if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 60
         strategy:
             fail-fast: false
             matrix:
-                api: [35, 37]
+                # The SDK names its packages for Android 17 "37.0", and a bare 37.0 would be read as the
+                # number 37, which names no package.
+                include:
+                    - android: "15"
+                      api: "35"
+                    - android: "17"
+                      api: "37.0"
         steps:
             - uses: actions/checkout@v4
 
@@ -162,9 +168,11 @@ jobs:
 
             - name: What failed on the device
               if: failure()
-              working-directory: apps/android/app/build/outputs/androidTest-results
+              working-directory: apps/android/app/build
               run: |
                   # Every test that did not pass, with its reason: readable in the log, without the artifact.
+                  # No results at all means the emulator never got as far as the tests.
+                  cd outputs/androidTest-results 2>/dev/null || { echo "No test ran: see the emulator step."; exit 0; }
                   grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -400 || true
                   echo "--- the device's log, as far as it is about the app and its player ---"
                   grep -E "kimahub|ExoPlayer|AudioTrack|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
@@ -173,7 +181,7 @@ jobs:
               if: failure()
               uses: actions/upload-artifact@v4
               with:
-                  name: android-device-reports-api-${{ matrix.api }}
+                  name: android-device-reports-android-${{ matrix.android }}
                   path: |
                       apps/android/app/build/reports
                       apps/android/app/build/outputs/androidTest-results
