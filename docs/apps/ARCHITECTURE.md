@@ -588,7 +588,7 @@ How it was tested:
 
 | Kind | What | Result |
 | --- | --- | --- |
-| Unit, on the JVM | 280 tests (184 after phase 1): every level 2 example of the contract read by its model, also with fields a newer server might add; likes, playlist changes and their caches; the event stream's reconnecting; queue editing and shuffle order in a real player; the rules of following another device, case by case; Flow; the sleep timer | All pass |
+| Unit, on the JVM | 283 tests (184 after phase 1): every level 2 example of the contract read by its model, also with fields a newer server might add; likes, playlist changes and their caches; the event stream's reconnecting; queue editing and shuffle order in a real player; the rules of following another device, case by case; Flow; the sleep timer | All pass |
 | Screens | 42 pictures (20 after phase 1), every new screen drawn against a stand-in server, on a phone and unfolded, each language at least once | Looked at one by one |
 | The whole app | 5 tests that start the real activity with everything wired as on a device, only the Keystore replaced: the three places and their back stacks, Home to a mix, a mood, a station and the settings, a liked track into a playlist, a playlist named and opened, a search | All pass |
 | Lint | All three modules, warnings as errors | Clean |
@@ -603,6 +603,7 @@ Faults found on the way, each held down by a test:
 
 - **Shuffle and a changing queue.** Left to itself the player starts its random order over whenever the queue changes, and puts an added track anywhere in that order, also among the tracks already heard, where it would never play. The engine now keeps the order, places "play next" right after the playing track and everything else that is added last.
 - **A change shown at once could be undone by an older answer.** Moving a track in a playlist right after opening its edit mode could be overwritten by the reload that was still on its way. A change now cancels the reload it outdates.
+- **A name with two addresses and a certificate of the owner's own.** Found by the first run of the tests on GitHub's machines, where `localhost` has an IPv6 and an IPv4 address and the stand-in server answers on one of them. The app then called a server with a self-made certificate "unreachable" instead of showing the certificate: the address that did not answer was reported, and the certificate problem of the other one travelled along unseen. Any home server whose name has both kinds of address, with one of them not working, would have hit this. Both the judgement and the reading of the certificate now look at every address.
 - **Tracks without loudness.** Tracks that reach the queue from a station, from Flow or from another device come without their loudness value. They are levelled after asking the server once.
 
 Four deviations from the plan as written:
@@ -615,7 +616,7 @@ Four deviations from the plan as written:
 Where this left the plan, and what is not proven yet:
 
 1. **"At the same second" holds between apps, not with the web app.** This is the one part of the phase's result that is not reached. The web app saves the queue and the track, never the second, and does not read the second another device saved. From the computer to the phone the track therefore starts at its beginning, and so it does from the phone to the computer. Between two devices with the app the second travels along; that is tested against a real server. Closing the gap is a change to the web player's own sync (save on pause and every so often, seek when taking over). It was left out of this phase on purpose: that code is the most delicate part of a web app that is stable today, and the approved plan lists no such change. It is a decision for the maintainer, in [9](#9-decisions-and-remaining-questions).
-2. **The Android workflows have still not run.** No pull request exists. The device tests, the workflow files and the release build are as unproven as after phase 1.
+2. **The Android workflows had their first run on the pull request for v1.43.0**, and failed as first runs do: the unit tests on the certificate fault above and on one test that depended on timing, the real-server job because the step that frees disk space removes the Android SDK, the emulator job on its tests. The first three are repaired; the emulator job now prints what failed. Until that job is green, the device tests stay unproven.
 3. **Flow and similar tracks were not run against real analysis.** The server used for the real-server tests runs without the analysis service, so it reports no `vibe` and the app hides both, which is tested. What the app does with the answers is tested against the contract's examples and a stand-in server.
 4. **Nothing ran on a phone.** Everything above is the JVM with an emulated Android 15. Android 17 on the Honor Magic V5, the foldable's two displays, Bluetooth, and a week of daily use are on the checklist.
 5. **Dialogs with a text field in the whole-app tests** are driven frame by frame. The test framework's own idle check keeps such a dialog busy, so the usual waiting never ends. The cause was traced to the framework, not to the app.

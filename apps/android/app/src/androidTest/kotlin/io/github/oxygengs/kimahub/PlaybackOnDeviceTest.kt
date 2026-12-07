@@ -59,8 +59,10 @@ class PlaybackOnDeviceTest {
                 val path = request.url.encodedPath
                 return when {
                     path.endsWith("/stream") -> MockResponse.Builder().code(200).addHeader("Content-Type", "audio/wav").body(Buffer().write(tone(SECONDS))).build()
-                    path == "/api/client/bootstrap" -> json("""{"product":"kima-hub","version":"0.0.0","apiLevel":1,"minClientApiLevel":1,"user":{"id":"u","username":"listener","role":"user"}}""")
-                    path == "/api/client/info" -> json("""{"product":"kima-hub","version":"0.0.0","apiLevel":1,"minClientApiLevel":1}""")
+                    path == "/api/client/bootstrap" -> json("""{"product":"kima-hub","version":"0.0.0","apiLevel":2,"minClientApiLevel":1,"user":{"id":"u","username":"listener","role":"user"}}""")
+                    path == "/api/client/info" -> json("""{"product":"kima-hub","version":"0.0.0","apiLevel":2,"minClientApiLevel":1}""")
+                    // Nothing is saved for this account on another device.
+                    path == "/api/playback-state" && request.method == "GET" -> json("null")
                     path == "/api/plays" -> json("""{"recorded":true,"playId":"p"}""")
                     else -> json("""{"ok":true}""")
                 }

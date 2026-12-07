@@ -23,6 +23,10 @@ class FakeKima : Closeable {
     val loudness = ConcurrentHashMap<String, Double>()
     private val saved = java.util.concurrent.atomic.AtomicInteger()
 
+    /** The account's saved queue as another device left it, as the server would answer it. Null: nothing is saved. */
+    @Volatile
+    var onAnotherDevice: String? = null
+
     /** What Flow answers, one batch of track ids per request. Nothing left: an empty batch. */
     val flowBatches = java.util.concurrent.ConcurrentLinkedQueue<List<String>>()
 
@@ -44,7 +48,7 @@ class FakeKima : Closeable {
                         val asked = request.url.queryParameter("ids").orEmpty().split(",").filter { it.isNotEmpty() }
                         json(200, """{"tracks":[${asked.joinToString(",") { """{"id":"$it","loudness":${loudness[it]}}""" }}]}""")
                     }
-                    path == "/api/playback-state" && request.method == "GET" -> json(200, "null")
+                    path == "/api/playback-state" && request.method == "GET" -> json(200, onAnotherDevice ?: "null")
                     path == "/api/playback-state" -> json(200, """{"playbackType":"track","updatedAt":"2026-01-01T12:00:00.${"%03d".format(saved.incrementAndGet())}Z"}""")
                     path == "/api/vibe/flow" -> {
                         val tracks = flowBatches.poll().orEmpty().joinToString(",") {

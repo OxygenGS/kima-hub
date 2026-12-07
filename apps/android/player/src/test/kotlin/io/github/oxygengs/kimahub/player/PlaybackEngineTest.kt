@@ -1,5 +1,8 @@
 package io.github.oxygengs.kimahub.player
 
+import io.github.oxygengs.kimahub.core.net.ServerEvent
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.Player
@@ -24,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
@@ -74,7 +78,7 @@ class PlaybackEngineTest {
     private val sleep = SleepTimer()
     private val flow = FlowMode()
 
-    private fun engine(player: Player) = PlaybackEngine(
+    private fun engine(player: Player, events: () -> Flow<ServerEvent>? = { null }) = PlaybackEngine(
         player = player,
         store = store(),
         preferences = preferences,
@@ -87,6 +91,7 @@ class PlaybackEngineTest {
         elapsedMillis = { clock.elapsedRealtime() },
         retryDelaysMillis = listOf(10, 10),
         sleep = sleep,
+        events = events,
         deviceName = { "Test phone" },
         flow = flow,
     ).also { it.attach() }
@@ -352,23 +357,13 @@ class PlaybackEngineTest {
     }
 
     @Test
-    fun `another device's queue is taken over paused, at its second, and is not sent back as a change`() {
+    fun `another device's queue is taken over paused and at its second`() {
         val player = player()
         val engine = engine(player)
         player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() })
         player.prepare()
         player.play()
         RobolectricUtil.runMainLooperUntil { player.isPlaying }
-        awaitHere("the first queue is saved") {
-            pass(500)
-            kima.savedStates().isNotEmpty()
-        }
-        // Pressing play is a change of its own, saved a moment after the queue. It is let through first:
-        // a save still waiting here would send whatever the player holds by then.
-        pass(1_500)
-        Thread.sleep(200)
-        pass(100)
-        val saves = kima.savedStates().size
 
         engine.adopt(SharedQueue(listOf(track("x"), track("y"), track("z")), index = 1, shuffle = true), positionMillis = 2_500)
         TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
@@ -379,10 +374,39 @@ class PlaybackEngineTest {
         assertEquals(2_500, player.currentPosition)
         assertTrue(player.shuffleModeEnabled)
         assertEquals("It is remembered like any queue", listOf("x", "y", "z"), store().read().tracks.map { it.id })
+    }
 
+    @Test
+    fun `what the server says another device chose is taken over, and is not sent back as this device's choice`() {
+        val player = player()
+        val events = MutableSharedFlow<ServerEvent>(extraBufferCapacity = 4)
+        engine(player, events = { events })
+        // Nothing plays here, so nothing changes by itself while the other device's choice arrives.
+        player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() })
+        player.prepare()
+        awaitHere("this device's own queue is saved") {
+            pass(500)
+            kima.savedStates().isNotEmpty()
+        }
+        val saves = kima.savedStates().size
+
+        val entries = listOf("x", "y", "z").joinToString(",") { """{"id":"$it","title":"Title $it","duration":${FakeKima.SECONDS}}""" }
+        kima.onAnotherDevice =
+            """{"playbackType":"track","trackId":"y","queue":[$entries],"currentIndex":1,"isShuffle":false,"position":2500,"changedBy":"Tablet","updatedAt":"2026-01-01T13:00:00.000Z"}"""
+        assertTrue(events.tryEmit(ServerEvent(ServerEvent.PLAYBACK_STATE, buildJsonObject { put("updatedAt", "2026-01-01T13:00:00.000Z") })))
+        awaitHere("the other device's queue is here") {
+            pass(100)
+            player.currentMediaItem?.mediaId == "y"
+        }
+        assertEquals(listOf("x", "y", "z"), (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
+        assertEquals(2_500, player.currentPosition)
+        assertFalse(player.playWhenReady)
+
+        // Time for a save to be made, if one were wrongly waiting.
         pass(1_500)
         Thread.sleep(200)
-        assertTrue("Nothing about x, y and z was sent as this device's own choice", kima.savedStates().drop(saves).none { it.contains(""""id":"x"""") })
+        pass(1_500)
+        assertEquals("Nothing was sent as this device's own choice", emptyList<String>(), kima.savedStates().drop(saves))
     }
 
     @Test

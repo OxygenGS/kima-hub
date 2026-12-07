@@ -39,6 +39,16 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
+            # The next step removes the runner's Android SDK to make room for the server image. The app
+            # build then fetches the two SDK packages it needs into a folder of its own, which it only
+            # does with the licences the runner already accepted in place.
+            - name: Keep the accepted Android SDK licences
+              run: |
+                  mkdir -p "$HOME/android-sdk"
+                  cp -r "${ANDROID_HOME:-/usr/local/lib/android/sdk}/licenses" "$HOME/android-sdk/licenses"
+                  echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
+                  echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> "$GITHUB_ENV"
+
             - name: Free disk and record runner resources
               run: bash .github/ci/prepare-runner-disk.sh
 
@@ -142,10 +152,19 @@ jobs:
                   working-directory: apps/android
                   script: ./gradlew :app:connectedDebugAndroidTest --console=plain
 
+            - name: What failed on the device
+              if: failure()
+              working-directory: apps/android/app/build/outputs/androidTest-results
+              run: |
+                  # Every test that did not pass, with its reason: readable in the log, without the artifact.
+                  grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-600 | head -400 || true
+
             - name: Keep the reports when something failed
               if: failure()
               uses: actions/upload-artifact@v4
               with:
                   name: android-device-reports
-                  path: apps/android/app/build/reports
+                  path: |
+                      apps/android/app/build/reports
+                      apps/android/app/build/outputs/androidTest-results
                   retention-days: 14
