@@ -3,7 +3,14 @@ package io.github.oxygengs.kimahub.core.net
 import io.github.oxygengs.kimahub.core.contract.Fixtures
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.json
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.selfSigned
+import java.net.ConnectException
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.SocketTimeoutException
+import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import okhttp3.tls.HandshakeCertificates
@@ -181,6 +188,48 @@ class ServerProbeTest {
         val connections = ConnectionFactory(base, testIdentity) { phone.trustManager }
         assertTrue(probe(connections).check(kima.address) is ProbeResult.Untrusted)
         assertTrue(probe(connections).check(kima.address, ServerCertificate.sha256(held.certificate)) is ProbeResult.Found)
+    }
+
+    // --- a name with more than one address ----------------------------------------------------------------
+
+    /**
+     * What a name with more than one address looks like when the server answers on one of them only:
+     * [dead], which nothing answers on, then the server's own.
+     */
+    private fun deadThenLive(port: Int, dead: String): List<InetAddress> {
+        val loopbacks = listOf(InetAddress.getByName("127.0.0.1"), InetAddress.getByName("::1"))
+        val live = loopbacks.first { address -> runCatching { Socket().use { it.connect(InetSocketAddress(address, port), 2_000) } }.isSuccess }
+        return listOf(InetAddress.getByName(dead), live).distinct()
+    }
+
+    /** Both ways a second address fails: the other family (IPv6 beside IPv4), and one that refuses. */
+    private val deadAddresses = listOf("::1", "127.0.0.1", "127.0.0.2")
+
+    @Test
+    fun `a certificate that is not trusted is shown also when one of the name's addresses does not answer`() = runBlocking {
+        for (dead in deadAddresses) {
+            val held = selfSigned("localhost")
+            val kima = server(held).apply { fixture("GET", "/api/client/info", "client.info") }
+            val addresses = deadThenLive(kima.server.port, dead)
+            val base = ConnectionFactory.baseClient().newBuilder().dns { addresses }.build()
+            val probe = ServerProbe(testConnections(base), HandshakeCertificateReader(timeoutMillis = 5_000) { addresses })
+
+            val result = probe.check(kima.address)
+            assertTrue("The certificate is the news, not the address that does not answer ($addresses): $result", result is ProbeResult.Untrusted)
+            assertEquals(ServerCertificate.sha256(held.certificate), (result as ProbeResult.Untrusted).certificate?.sha256)
+            assertTrue(probe.check(kima.address, ServerCertificate.sha256(held.certificate)) is ProbeResult.Found)
+        }
+    }
+
+    @Test
+    fun `an address that does not answer, with an untrusted certificate behind it, is about trust`() {
+        val untrusted = SSLHandshakeException("PKIX path building failed").apply { initCause(CertificateException("unable to find valid certification path")) }
+        val refusedFirst = ConnectException("Failed to connect to localhost/[::1]:443").apply { addSuppressed(untrusted) }
+        assertTrue(refusedFirst.isAboutTrust())
+        assertTrue("Also when it arrives wrapped", ConnectException("Failed to connect").apply { initCause(refusedFirst) }.isAboutTrust())
+        assertTrue(untrusted.isAboutTrust())
+        assertFalse(ConnectException("Failed to connect").apply { addSuppressed(SocketTimeoutException("timeout")) }.isAboutTrust())
+        assertFalse("A handshake that failed for another reason is not about who the server is", SSLHandshakeException("Remote host terminated the handshake").isAboutTrust())
     }
 
     @Test

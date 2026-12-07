@@ -56,8 +56,19 @@ suspend fun <T> attempt(call: suspend () -> T): Outcome<T> = try {
     Outcome.Failed(Failure.BadAnswer(error))
 }
 
-/** True when a TLS failure is about who the server is, not about the connection itself. */
-fun IOException.isAboutTrust(): Boolean {
+/**
+ * True when a TLS failure is about who the server is, not about the connection itself.
+ *
+ * A name can lead to several addresses, an IPv6 and an IPv4 one for instance, and they are tried one
+ * after the other. When one of them cannot be reached and another presents a certificate that is not
+ * trusted, the error that is thrown may be the unreachable one, with the other attached to it. The
+ * certificate is what the person has to hear about, so the attached errors are looked at too, also
+ * when the whole error arrives wrapped in another.
+ */
+fun IOException.isAboutTrust(): Boolean =
+    generateSequence<Throwable>(this) { it.cause }.take(8).any { link -> link.saysUntrusted() || link.suppressed.any { it.saysUntrusted() } }
+
+private fun Throwable.saysUntrusted(): Boolean {
     if (this is SSLPeerUnverifiedException) return true
     if (this !is SSLHandshakeException) return false
     return generateSequence<Throwable>(this) { it.cause }.take(8).any { it is CertificateException || it is CertPathValidatorException }

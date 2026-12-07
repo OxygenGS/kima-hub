@@ -1,6 +1,7 @@
 package io.github.oxygengs.kimahub.core.net
 
 import android.annotation.SuppressLint
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.KeyStore
@@ -116,21 +117,33 @@ fun interface CertificateReader {
     suspend fun read(address: ServerAddress): ServerCertificate?
 }
 
-class HandshakeCertificateReader(private val timeoutMillis: Int = 10_000) : CertificateReader {
+class HandshakeCertificateReader(
+    private val timeoutMillis: Int = 10_000,
+    /** Every address a name leads to. The server need not answer on each of them. */
+    private val addressesOf: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
+) : CertificateReader {
     override suspend fun read(address: ServerAddress): ServerCertificate? = withContext(Dispatchers.IO) {
         if (!address.isHttps) return@withContext null
-        runCatching {
-            val context = SSLContext.getInstance("TLS")
-            context.init(null, arrayOf(LookOnly), null)
-            Socket().use { plain ->
-                plain.connect(InetSocketAddress(address.url.host, address.url.port), timeoutMillis)
-                plain.soTimeout = timeoutMillis
-                (context.socketFactory.createSocket(plain, address.url.host, address.url.port, true) as SSLSocket).use { tls ->
-                    tls.startHandshake()
-                    (tls.session.peerCertificates.firstOrNull() as? X509Certificate)?.let(ServerCertificate::of)
-                }
+        val host = address.url.host
+        val port = address.url.port
+        val candidates = runCatching { addressesOf(host) }.getOrDefault(emptyList())
+        if (candidates.isEmpty()) return@withContext null
+        // The time is shared, so that a name with a silent address does not keep the person waiting twice as long.
+        val each = maxOf(timeoutMillis / candidates.size, minOf(MIN_ATTEMPT_MILLIS, timeoutMillis))
+        candidates.firstNotNullOfOrNull { candidate -> runCatching { present(candidate, host, port, each) }.getOrNull() }
+    }
+
+    private fun present(candidate: InetAddress, host: String, port: Int, millis: Int): ServerCertificate? {
+        val context = SSLContext.getInstance("TLS")
+        context.init(null, arrayOf(LookOnly), null)
+        return Socket().use { plain ->
+            plain.connect(InetSocketAddress(candidate, port), millis)
+            plain.soTimeout = millis
+            (context.socketFactory.createSocket(plain, host, port, true) as SSLSocket).use { tls ->
+                tls.startHandshake()
+                (tls.session.peerCertificates.firstOrNull() as? X509Certificate)?.let(ServerCertificate::of)
             }
-        }.getOrNull()
+        }
     }
 
     /**
@@ -143,5 +156,9 @@ class HandshakeCertificateReader(private val timeoutMillis: Int = 10_000) : Cert
         override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+    }
+
+    private companion object {
+        const val MIN_ATTEMPT_MILLIS = 2_000
     }
 }
