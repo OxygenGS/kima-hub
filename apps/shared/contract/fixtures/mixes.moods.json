@@ -1,0 +1,37 @@
+{
+  "name": "mixes.moods",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/mixes/mood/buckets/presets"
+  },
+  "status": 200,
+  "body": [
+    {
+      "id": "happy",
+      "name": "Upbeat",
+      "trackCount": 0
+    },
+    {
+      "id": "sad",
+      "name": "Melancholic",
+      "trackCount": 0
+    },
+    {
+      "id": "chill",
+      "name": "Calm",
+      "trackCount": 15
+    },
+    {
+      "id": "aggressive",
+      "name": "Intense",
+      "trackCount": 0
+    },
+    {
+      "id": "party",
+      "name": "Energetic",
+      "trackCount": 0
+    }
+  ]
+}

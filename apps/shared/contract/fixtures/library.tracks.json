@@ -1,0 +1,182 @@
+{
+  "name": "library.tracks",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/tracks?limit=100&offset=0"
+  },
+  "status": 200,
+  "body": {
+    "tracks": [
+      {
+        "id": "contract-track-3",
+        "albumId": "contract-album-1",
+        "title": "Afterglow",
+        "displayTitle": null,
+        "trackNo": 1,
+        "displayTrackNo": null,
+        "discNumber": 2,
+        "discSubtitle": "Live",
+        "duration": 301,
+        "mime": "FLAC",
+        "fileSize": 1000001,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": "2026-01-01T12:00:00.000Z",
+        "loudness": null,
+        "album": {
+          "id": "contract-album-1",
+          "rgMbid": "22222222-2222-4222-8222-222222222221",
+          "artistId": "contract-artist-1",
+          "title": "First Light",
+          "displayTitle": null,
+          "year": 2019,
+          "displayYear": null,
+          "originalYear": 2019,
+          "primaryType": "Album",
+          "coverArt": "native:albums/contract-album-1.png",
+          "artist": {
+            "id": "contract-artist-1",
+            "name": "Aurora Fields"
+          }
+        }
+      },
+      {
+        "id": "contract-track-1",
+        "albumId": "contract-album-1",
+        "title": "Daybreak",
+        "displayTitle": null,
+        "trackNo": 1,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "discSubtitle": null,
+        "duration": 1,
+        "mime": "PCM",
+        "fileSize": 16044,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": -14.2,
+        "album": {
+          "id": "contract-album-1",
+          "rgMbid": "22222222-2222-4222-8222-222222222221",
+          "artistId": "contract-artist-1",
+          "title": "First Light",
+          "displayTitle": null,
+          "year": 2019,
+          "displayYear": null,
+          "originalYear": 2019,
+          "primaryType": "Album",
+          "coverArt": "native:albums/contract-album-1.png",
+          "artist": {
+            "id": "contract-artist-1",
+            "name": "Aurora Fields"
+          }
+        }
+      },
+      {
+        "id": "contract-track-2",
+        "albumId": "contract-album-1",
+        "title": "Fields",
+        "displayTitle": "Fields (Morning Version)",
+        "trackNo": 2,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "discSubtitle": null,
+        "duration": 245,
+        "mime": "FLAC",
+        "fileSize": 1000002,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": null,
+        "album": {
+          "id": "contract-album-1",
+          "rgMbid": "22222222-2222-4222-8222-222222222221",
+          "artistId": "contract-artist-1",
+          "title": "First Light",
+          "displayTitle": null,
+          "year": 2019,
+          "displayYear": null,
+          "originalYear": 2019,
+          "primaryType": "Album",
+          "coverArt": "native:albums/contract-album-1.png",
+          "artist": {
+            "id": "contract-artist-1",
+            "name": "Aurora Fields"
+          }
+        }
+      },
+      {
+        "id": "contract-track-4",
+        "albumId": "contract-album-2",
+        "title": "Low Tide",
+        "displayTitle": null,
+        "trackNo": 1,
+        "displayTrackNo": null,
+        "discNumber": null,
+        "discSubtitle": null,
+        "duration": 198,
+        "mime": "MPEG 1 Layer 3",
+        "fileSize": 1000001,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": null,
+        "album": {
+          "id": "contract-album-2",
+          "rgMbid": "22222222-2222-4222-8222-222222222222",
+          "artistId": "contract-artist-1",
+          "title": "Low Tide",
+          "displayTitle": "Low Tide (EP)",
+          "year": null,
+          "displayYear": null,
+          "originalYear": null,
+          "primaryType": "EP",
+          "coverArt": null,
+          "artist": {
+            "id": "contract-artist-1",
+            "name": "Aurora Fields"
+          }
+        }
+      },
+      {
+        "id": "contract-track-5",
+        "albumId": "contract-album-3",
+        "title": "Stille Nacht",
+        "displayTitle": null,
+        "trackNo": 1,
+        "displayTrackNo": null,
+        "discNumber": null,
+        "discSubtitle": null,
+        "duration": 172,
+        "mime": "Opus",
+        "fileSize": 1000001,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": null,
+        "album": {
+          "id": "contract-album-3",
+          "rgMbid": "22222222-2222-4222-8222-222222222223",
+          "artistId": "contract-artist-2",
+          "title": "Stille Nacht",
+          "displayTitle": null,
+          "year": 2024,
+          "displayYear": null,
+          "originalYear": null,
+          "primaryType": "Single",
+          "coverArt": null,
+          "artist": {
+            "id": "contract-artist-2",
+            "name": "Émile & the Quiet"
+          }
+        }
+      }
+    ],
+    "total": 5,
+    "offset": 0,
+    "limit": 100
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "success": {
+      "type": "boolean",
+      "const": true
+    },
+    "apiKey": {
+      "type": "string"
+    },
+    "apiKeyId": {
+      "type": "string"
+    },
+    "userId": {
+      "type": "string"
+    },
+    "username": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "success",
+    "apiKey",
+    "apiKeyId",
+    "userId",
+    "username"
+  ]
+}

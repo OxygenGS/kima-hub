@@ -1,0 +1,14 @@
+{
+  "name": "playlists.remove-track",
+  "since": 2,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/playlists/contract-playlist-new/items/contract-track-4"
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "removed": 1
+  }
+}

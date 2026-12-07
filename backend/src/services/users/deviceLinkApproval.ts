@@ -13,6 +13,8 @@ const WAIT_MS = 45_000;
 
 interface Waiter {
     deviceName: string;
+    /** A number the device shows on its own screen, so the owner can tell it from another device using the same code. */
+    pairingNumber: string | null;
     release: (outcome: Outcome) => void;
 }
 
@@ -22,7 +24,12 @@ const waiting = new Map<string, Waiter>();
  * Holds a request for `codeId` until its owner answers. A code holds one request at a time; a second is turned away.
  * When `gone` aborts (the app hung up), the request stops waiting and the code is free for the next one.
  */
-export function waitForAnswer(codeId: string, deviceName: string, gone: AbortSignal): Promise<Outcome> {
+export function waitForAnswer(
+    codeId: string,
+    deviceName: string,
+    gone: AbortSignal,
+    pairingNumber: string | null = null,
+): Promise<Outcome> {
     if (waiting.has(codeId)) return Promise.resolve("already-waiting");
     return new Promise((resolve) => {
         const timer = setTimeout(() => endWait(codeId, "no-answer"), WAIT_MS);
@@ -36,7 +43,7 @@ export function waitForAnswer(codeId: string, deviceName: string, gone: AbortSig
             release("gone");
         };
         gone.addEventListener("abort", dropWaiter);
-        waiting.set(codeId, { deviceName, release });
+        waiting.set(codeId, { deviceName, pairingNumber, release });
         if (gone.aborted) dropWaiter();
     });
 }
@@ -58,4 +65,9 @@ export const deny = (codeId: string) => endWait(codeId, "denied");
 /** The name the device gave, when a request for `codeId` is waiting. */
 export function waitingDevice(codeId: string): string | null {
     return waiting.get(codeId)?.deviceName ?? null;
+}
+
+/** The pairing number the waiting device sent, when it sent one. */
+export function waitingPairingNumber(codeId: string): string | null {
+    return waiting.get(codeId)?.pairingNumber ?? null;
 }

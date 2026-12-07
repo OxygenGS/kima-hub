@@ -1,0 +1,20 @@
+{
+  "name": "playback.stream.range",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/tracks/contract-track-1/stream?quality=original",
+    "headers": {
+      "Range": "bytes=100-199"
+    }
+  },
+  "status": 206,
+  "headers": {
+    "content-type": "audio/wav",
+    "accept-ranges": "bytes",
+    "content-length": "100",
+    "content-range": "bytes 100-199/16044",
+    "etag": "<changes when the file does>"
+  }
+}

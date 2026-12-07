@@ -1,0 +1,15 @@
+{
+  "name": "likes.set",
+  "since": 2,
+  "request": {
+    "method": "PUT",
+    "auth": "signedIn",
+    "path": "/api/library/tracks/contract-track-2/like"
+  },
+  "status": 200,
+  "body": {
+    "trackId": "contract-track-2",
+    "liked": true,
+    "likedAt": "2026-01-01T12:00:00.000Z"
+  }
+}

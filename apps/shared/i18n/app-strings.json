@@ -1,0 +1,946 @@
+{
+  "strings": {
+    "connect_title": {
+      "en": "Connect to your Kima server",
+      "nl": "Verbind met je Kima-server",
+      "de": "Mit deinem Kima-Server verbinden",
+      "fr": "Se connecter à votre serveur Kima",
+      "es": "Conéctate a tu servidor Kima"
+    },
+    "connect_server_address": {
+      "en": "Server address",
+      "nl": "Serveradres",
+      "de": "Serveradresse",
+      "fr": "Adresse du serveur",
+      "es": "Dirección del servidor"
+    },
+    "connect_scan_qr": {
+      "en": "Scan QR code",
+      "nl": "QR-code scannen",
+      "de": "QR-Code scannen",
+      "fr": "Scanner le code QR",
+      "es": "Escanear código QR"
+    },
+    "link_waiting_for_approval": {
+      "en": "Waiting for your approval in Kima",
+      "nl": "Wachten op je goedkeuring in Kima",
+      "de": "Warte auf deine Bestätigung in Kima",
+      "fr": "En attente de votre approbation dans Kima",
+      "es": "Esperando tu aprobación en Kima"
+    },
+    "link_pairing_number": {
+      "en": "Approve only if Kima shows this number: {number}",
+      "nl": "Keur alleen goed als Kima dit getal toont: {number}",
+      "de": "Bestätige nur, wenn Kima diese Zahl anzeigt: {number}",
+      "fr": "N'approuvez que si Kima affiche ce nombre : {number}",
+      "es": "Aprueba solo si Kima muestra este número: {number}"
+    },
+    "connect_intro": {
+      "en": "Enter the address of your Kima Hub server, or scan the QR code on its “Link a device” page.",
+      "nl": "Vul het adres van je Kima Hub-server in, of scan de QR-code op de pagina ‘Apparaat koppelen’.",
+      "de": "Gib die Adresse deines Kima-Hub-Servers ein oder scanne den QR-Code auf der Seite „Gerät verknüpfen“.",
+      "fr": "Saisissez l'adresse de votre serveur Kima Hub ou scannez le code QR de sa page « Associer un appareil ».",
+      "es": "Introduce la dirección de tu servidor Kima Hub o escanea el código QR de su página «Vincular un dispositivo»."
+    },
+    "connect_checking": {
+      "en": "Looking for your server…",
+      "nl": "Je server wordt gezocht…",
+      "de": "Dein Server wird gesucht…",
+      "fr": "Recherche de votre serveur…",
+      "es": "Buscando tu servidor…"
+    },
+    "error_address_empty": {
+      "en": "Enter the address of your server.",
+      "nl": "Vul het adres van je server in.",
+      "de": "Gib die Adresse deines Servers ein.",
+      "fr": "Saisissez l'adresse de votre serveur.",
+      "es": "Introduce la dirección de tu servidor."
+    },
+    "error_address_invalid": {
+      "en": "This is not a server address.",
+      "nl": "Dit is geen serveradres.",
+      "de": "Das ist keine Serveradresse.",
+      "fr": "Ce n'est pas une adresse de serveur.",
+      "es": "Esto no es una dirección de servidor."
+    },
+    "error_address_scheme": {
+      "en": "The address must start with http:// or https://.",
+      "nl": "Het adres moet beginnen met http:// of https://.",
+      "de": "Die Adresse muss mit http:// oder https:// beginnen.",
+      "fr": "L'adresse doit commencer par http:// ou https://.",
+      "es": "La dirección debe empezar por http:// o https://."
+    },
+    "error_address_credentials": {
+      "en": "Leave the user name and password out of the address.",
+      "nl": "Laat de gebruikersnaam en het wachtwoord uit het adres weg.",
+      "de": "Lass Benutzername und Passwort aus der Adresse weg.",
+      "fr": "Retirez le nom d'utilisateur et le mot de passe de l'adresse.",
+      "es": "Quita el nombre de usuario y la contraseña de la dirección."
+    },
+    "error_unreachable": {
+      "en": "The server could not be reached. Check the address, and that this device is on the right network.",
+      "nl": "De server is niet bereikbaar. Controleer het adres en of dit apparaat op het juiste netwerk zit.",
+      "de": "Der Server ist nicht erreichbar. Prüfe die Adresse und ob dieses Gerät im richtigen Netzwerk ist.",
+      "fr": "Le serveur est injoignable. Vérifiez l'adresse et que cet appareil est sur le bon réseau.",
+      "es": "No se pudo conectar con el servidor. Comprueba la dirección y que este dispositivo está en la red correcta."
+    },
+    "error_not_kima": {
+      "en": "This is not a Kima Hub server.",
+      "nl": "Dit is geen Kima Hub-server.",
+      "de": "Das ist kein Kima-Hub-Server.",
+      "fr": "Ce n'est pas un serveur Kima Hub.",
+      "es": "Esto no es un servidor Kima Hub."
+    },
+    "error_server_too_old": {
+      "en": "This server is too old for the app. It needs Kima Hub {required} or newer.",
+      "nl": "Deze server is te oud voor de app. Kima Hub {required} of nieuwer is nodig.",
+      "de": "Dieser Server ist zu alt für die App. Sie braucht Kima Hub {required} oder neuer.",
+      "fr": "Ce serveur est trop ancien pour l'application. Il faut Kima Hub {required} ou une version plus récente.",
+      "es": "Este servidor es demasiado antiguo para la aplicación. Hace falta Kima Hub {required} o posterior."
+    },
+    "error_server_too_old_version": {
+      "en": "This server runs version {version}. The app needs Kima Hub {required} or newer.",
+      "nl": "Deze server draait versie {version}. De app heeft Kima Hub {required} of nieuwer nodig.",
+      "de": "Auf diesem Server läuft Version {version}. Die App braucht Kima Hub {required} oder neuer.",
+      "fr": "Ce serveur utilise la version {version}. L'application nécessite Kima Hub {required} ou une version plus récente.",
+      "es": "Este servidor usa la versión {version}. La aplicación necesita Kima Hub {required} o posterior."
+    },
+    "error_app_too_old": {
+      "en": "This server needs a newer version of the app. Update Kima Hub on this device.",
+      "nl": "Deze server heeft een nieuwere versie van de app nodig. Werk Kima Hub op dit apparaat bij.",
+      "de": "Dieser Server braucht eine neuere Version der App. Aktualisiere Kima Hub auf diesem Gerät.",
+      "fr": "Ce serveur nécessite une version plus récente de l'application. Mettez à jour Kima Hub sur cet appareil.",
+      "es": "Este servidor necesita una versión más reciente de la aplicación. Actualiza Kima Hub en este dispositivo."
+    },
+    "error_unexpected_answer": {
+      "en": "The server gave an answer the app does not understand.",
+      "nl": "De server gaf een antwoord dat de app niet begrijpt.",
+      "de": "Der Server hat eine Antwort gegeben, die die App nicht versteht.",
+      "fr": "Le serveur a donné une réponse que l'application ne comprend pas.",
+      "es": "El servidor dio una respuesta que la aplicación no entiende."
+    },
+    "http_title": {
+      "en": "This connection is not encrypted",
+      "nl": "Deze verbinding is niet versleuteld",
+      "de": "Diese Verbindung ist nicht verschlüsselt",
+      "fr": "Cette connexion n'est pas chiffrée",
+      "es": "Esta conexión no está cifrada"
+    },
+    "http_home_body": {
+      "en": "{address} uses http. On your home network that is usually fine: others on the same network could listen in, nobody outside it can.",
+      "nl": "{address} gebruikt http. Op je thuisnetwerk is dat meestal prima: anderen op hetzelfde netwerk kunnen meekijken, daarbuiten niemand.",
+      "de": "{address} verwendet http. Im Heimnetz ist das meist in Ordnung: Andere im selben Netz könnten mitlesen, außerhalb niemand.",
+      "fr": "{address} utilise http. Sur votre réseau domestique, c'est généralement acceptable : d'autres appareils du même réseau pourraient écouter, personne à l'extérieur.",
+      "es": "{address} usa http. En tu red doméstica suele ser aceptable: otros en la misma red podrían espiar, nadie fuera de ella."
+    },
+    "http_internet_body": {
+      "en": "{address} uses http over the internet. Anyone along the way can read along and take over this device's access to your library. Use https if you can.",
+      "nl": "{address} gebruikt http over het internet. Iedereen onderweg kan meelezen en de toegang van dit apparaat tot je bibliotheek overnemen. Gebruik https als dat kan.",
+      "de": "{address} verwendet http über das Internet. Jeder auf dem Weg kann mitlesen und den Zugang dieses Geräts zu deiner Bibliothek übernehmen. Nutze https, wenn möglich.",
+      "fr": "{address} utilise http sur Internet. Toute personne sur le trajet peut lire les échanges et prendre le contrôle de l'accès de cet appareil à votre bibliothèque. Utilisez https si possible.",
+      "es": "{address} usa http a través de Internet. Cualquiera en el camino puede leer el tráfico y hacerse con el acceso de este dispositivo a tu biblioteca. Usa https si puedes."
+    },
+    "http_continue": {
+      "en": "Continue without encryption",
+      "nl": "Doorgaan zonder versleuteling",
+      "de": "Ohne Verschlüsselung fortfahren",
+      "fr": "Continuer sans chiffrement",
+      "es": "Continuar sin cifrado"
+    },
+    "cert_title": {
+      "en": "Do you trust this server?",
+      "nl": "Vertrouw je deze server?",
+      "de": "Vertraust du diesem Server?",
+      "fr": "Faites-vous confiance à ce serveur ?",
+      "es": "¿Confías en este servidor?"
+    },
+    "cert_body": {
+      "en": "The certificate of {address} was not issued by an authority this device knows. That is normal for a certificate you made yourself. Compare the fingerprint with your server's before you continue.",
+      "nl": "Het certificaat van {address} is niet uitgegeven door een instantie die dit apparaat kent. Dat is normaal bij een certificaat dat je zelf hebt gemaakt. Vergelijk de vingerafdruk met die van je server voordat je doorgaat.",
+      "de": "Das Zertifikat von {address} wurde nicht von einer Stelle ausgestellt, die dieses Gerät kennt. Das ist bei einem selbst erstellten Zertifikat normal. Vergleiche den Fingerabdruck mit dem deines Servers, bevor du fortfährst.",
+      "fr": "Le certificat de {address} n'a pas été émis par une autorité connue de cet appareil. C'est normal pour un certificat que vous avez créé vous-même. Comparez l'empreinte avec celle de votre serveur avant de continuer.",
+      "es": "El certificado de {address} no fue emitido por una autoridad que este dispositivo conozca. Es normal en un certificado creado por ti. Compara la huella con la de tu servidor antes de continuar."
+    },
+    "cert_changed_body": {
+      "en": "The certificate of {address} is not the one you accepted earlier. Continue only if you replaced it yourself.",
+      "nl": "Het certificaat van {address} is niet het certificaat dat je eerder hebt geaccepteerd. Ga alleen door als je het zelf hebt vervangen.",
+      "de": "Das Zertifikat von {address} ist nicht das, das du zuvor akzeptiert hast. Fahre nur fort, wenn du es selbst ersetzt hast.",
+      "fr": "Le certificat de {address} n'est pas celui que vous avez accepté auparavant. Ne continuez que si vous l'avez remplacé vous-même.",
+      "es": "El certificado de {address} no es el que aceptaste antes. Continúa solo si lo has sustituido tú."
+    },
+    "cert_fingerprint": {
+      "en": "SHA-256 fingerprint",
+      "nl": "SHA-256-vingerafdruk",
+      "de": "SHA-256-Fingerabdruck",
+      "fr": "Empreinte SHA-256",
+      "es": "Huella SHA-256"
+    },
+    "cert_valid_until": {
+      "en": "Valid until {date}",
+      "nl": "Geldig tot {date}",
+      "de": "Gültig bis {date}",
+      "fr": "Valable jusqu'au {date}",
+      "es": "Válido hasta el {date}"
+    },
+    "cert_names": {
+      "en": "Issued for {names}",
+      "nl": "Uitgegeven voor {names}",
+      "de": "Ausgestellt für {names}",
+      "fr": "Émis pour {names}",
+      "es": "Emitido para {names}"
+    },
+    "cert_trust": {
+      "en": "Trust this certificate",
+      "nl": "Dit certificaat vertrouwen",
+      "de": "Diesem Zertifikat vertrauen",
+      "fr": "Faire confiance à ce certificat",
+      "es": "Confiar en este certificado"
+    },
+    "cert_unreadable": {
+      "en": "The server's certificate was not accepted, and could not be read to show it to you.",
+      "nl": "Het certificaat van de server is niet geaccepteerd en kon niet worden gelezen om het te tonen.",
+      "de": "Das Zertifikat des Servers wurde nicht akzeptiert und konnte nicht gelesen werden, um es anzuzeigen.",
+      "fr": "Le certificat du serveur n'a pas été accepté et n'a pas pu être lu pour vous être présenté.",
+      "es": "El certificado del servidor no fue aceptado y no se pudo leer para mostrártelo."
+    },
+    "link_intro": {
+      "en": "In Kima on the web, open Settings and choose “Link a device”. Enter the code it shows.",
+      "nl": "Open in Kima op het web de instellingen en kies ‘Apparaat koppelen’. Vul de code in die daar staat.",
+      "de": "Öffne in Kima im Web die Einstellungen und wähle „Gerät verknüpfen“. Gib den Code ein, der dort steht.",
+      "fr": "Dans Kima sur le web, ouvrez les paramètres et choisissez « Associer un appareil ». Saisissez le code affiché.",
+      "es": "En Kima en la web, abre los ajustes y elige «Vincular un dispositivo». Introduce el código que aparece."
+    },
+    "link_code": {
+      "en": "Link code",
+      "nl": "Koppelcode",
+      "de": "Verknüpfungscode",
+      "fr": "Code d'association",
+      "es": "Código de vinculación"
+    },
+    "link_device_name": {
+      "en": "Device name",
+      "nl": "Apparaatnaam",
+      "de": "Gerätename",
+      "fr": "Nom de l'appareil",
+      "es": "Nombre del dispositivo"
+    },
+    "link_start": {
+      "en": "Link this device",
+      "nl": "Dit apparaat koppelen",
+      "de": "Dieses Gerät verknüpfen",
+      "fr": "Associer cet appareil",
+      "es": "Vincular este dispositivo"
+    },
+    "link_use_password": {
+      "en": "Sign in with a password instead",
+      "nl": "In plaats daarvan inloggen met wachtwoord",
+      "de": "Stattdessen mit Passwort anmelden",
+      "fr": "Se connecter plutôt avec un mot de passe",
+      "es": "Iniciar sesión con contraseña en su lugar"
+    },
+    "link_use_code": {
+      "en": "Link with a code instead",
+      "nl": "In plaats daarvan koppelen met een code",
+      "de": "Stattdessen mit einem Code verknüpfen",
+      "fr": "Associer plutôt avec un code",
+      "es": "Vincular con un código en su lugar"
+    },
+    "link_other_server": {
+      "en": "Other server",
+      "nl": "Andere server",
+      "de": "Anderer Server",
+      "fr": "Autre serveur",
+      "es": "Otro servidor"
+    },
+    "link_wrong_code": {
+      "en": "The server does not know this code. Check it and try again.",
+      "nl": "De server kent deze code niet. Controleer de code en probeer het opnieuw.",
+      "de": "Der Server kennt diesen Code nicht. Prüfe ihn und versuche es erneut.",
+      "fr": "Le serveur ne connaît pas ce code. Vérifiez-le et réessayez.",
+      "es": "El servidor no conoce este código. Compruébalo e inténtalo de nuevo."
+    },
+    "link_denied": {
+      "en": "The request was denied in Kima.",
+      "nl": "Het verzoek is in Kima geweigerd.",
+      "de": "Die Anfrage wurde in Kima abgelehnt.",
+      "fr": "La demande a été refusée dans Kima.",
+      "es": "La solicitud fue rechazada en Kima."
+    },
+    "link_code_spent": {
+      "en": "This code has expired or was already used. Create a new one in Kima.",
+      "nl": "Deze code is verlopen of al gebruikt. Maak in Kima een nieuwe aan.",
+      "de": "Dieser Code ist abgelaufen oder wurde schon verwendet. Erstelle in Kima einen neuen.",
+      "fr": "Ce code a expiré ou a déjà été utilisé. Créez-en un nouveau dans Kima.",
+      "es": "Este código ha caducado o ya se ha usado. Crea uno nuevo en Kima."
+    },
+    "link_busy": {
+      "en": "Another device is already waiting with this code. Create a new one in Kima.",
+      "nl": "Een ander apparaat wacht al met deze code. Maak in Kima een nieuwe aan.",
+      "de": "Ein anderes Gerät wartet bereits mit diesem Code. Erstelle in Kima einen neuen.",
+      "fr": "Un autre appareil attend déjà avec ce code. Créez-en un nouveau dans Kima.",
+      "es": "Otro dispositivo ya está esperando con este código. Crea uno nuevo en Kima."
+    },
+    "link_no_answer": {
+      "en": "Nobody approved the request in time. Try again.",
+      "nl": "Niemand heeft het verzoek op tijd goedgekeurd. Probeer het opnieuw.",
+      "de": "Niemand hat die Anfrage rechtzeitig bestätigt. Versuche es erneut.",
+      "fr": "Personne n'a approuvé la demande à temps. Réessayez.",
+      "es": "Nadie aprobó la solicitud a tiempo. Inténtalo de nuevo."
+    },
+    "link_store_failed": {
+      "en": "This device could not store its key safely, so it was not linked.",
+      "nl": "Dit apparaat kon zijn sleutel niet veilig opslaan en is daarom niet gekoppeld.",
+      "de": "Dieses Gerät konnte seinen Schlüssel nicht sicher speichern und wurde deshalb nicht verknüpft.",
+      "fr": "Cet appareil n'a pas pu enregistrer sa clé en lieu sûr ; il n'a donc pas été associé.",
+      "es": "Este dispositivo no pudo guardar su clave de forma segura, así que no se ha vinculado."
+    },
+    "link_revoked_notice": {
+      "en": "This device was removed from your account. Link it again to continue.",
+      "nl": "Dit apparaat is uit je account verwijderd. Koppel het opnieuw om verder te gaan.",
+      "de": "Dieses Gerät wurde aus deinem Konto entfernt. Verknüpfe es erneut, um fortzufahren.",
+      "fr": "Cet appareil a été retiré de votre compte. Associez-le de nouveau pour continuer.",
+      "es": "Este dispositivo se eliminó de tu cuenta. Vincúlalo de nuevo para continuar."
+    },
+    "password_intro": {
+      "en": "Your password is used once, to create a key for this device. It is not stored.",
+      "nl": "Je wachtwoord wordt één keer gebruikt, om een sleutel voor dit apparaat te maken. Het wordt niet opgeslagen.",
+      "de": "Dein Passwort wird einmal verwendet, um einen Schlüssel für dieses Gerät zu erstellen. Es wird nicht gespeichert.",
+      "fr": "Votre mot de passe est utilisé une seule fois, pour créer une clé pour cet appareil. Il n'est pas enregistré.",
+      "es": "Tu contraseña se usa una sola vez, para crear una clave para este dispositivo. No se guarda."
+    },
+    "password_second_factor": {
+      "en": "Verification code",
+      "nl": "Verificatiecode",
+      "de": "Bestätigungscode",
+      "fr": "Code de vérification",
+      "es": "Código de verificación"
+    },
+    "password_second_factor_hint": {
+      "en": "From your authenticator app, or one of your recovery codes.",
+      "nl": "Uit je authenticator-app, of een van je herstelcodes.",
+      "de": "Aus deiner Authenticator-App oder einer deiner Wiederherstellungscodes.",
+      "fr": "De votre application d'authentification, ou l'un de vos codes de récupération.",
+      "es": "De tu aplicación de autenticación, o uno de tus códigos de recuperación."
+    },
+    "password_wrong": {
+      "en": "The user name or password is not right.",
+      "nl": "De gebruikersnaam of het wachtwoord klopt niet.",
+      "de": "Benutzername oder Passwort stimmt nicht.",
+      "fr": "Le nom d'utilisateur ou le mot de passe est incorrect.",
+      "es": "El nombre de usuario o la contraseña no es correcto."
+    },
+    "password_wrong_factor": {
+      "en": "This verification code is not right.",
+      "nl": "Deze verificatiecode klopt niet.",
+      "de": "Dieser Bestätigungscode stimmt nicht.",
+      "fr": "Ce code de vérification est incorrect.",
+      "es": "Este código de verificación no es correcto."
+    },
+    "password_too_many": {
+      "en": "Too many attempts. Wait a few minutes and try again.",
+      "nl": "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.",
+      "de": "Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.",
+      "fr": "Trop de tentatives. Patientez quelques minutes et réessayez.",
+      "es": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
+    },
+    "scan_hint": {
+      "en": "Point the camera at the QR code on the “Link a device” page.",
+      "nl": "Richt de camera op de QR-code op de pagina ‘Apparaat koppelen’.",
+      "de": "Richte die Kamera auf den QR-Code auf der Seite „Gerät verknüpfen“.",
+      "fr": "Dirigez l'appareil photo vers le code QR de la page « Associer un appareil ».",
+      "es": "Apunta la cámara al código QR de la página «Vincular un dispositivo»."
+    },
+    "scan_permission": {
+      "en": "Kima Hub needs the camera to scan the code. Nothing is recorded.",
+      "nl": "Kima Hub heeft de camera nodig om de code te scannen. Er wordt niets opgenomen.",
+      "de": "Kima Hub braucht die Kamera, um den Code zu scannen. Es wird nichts aufgezeichnet.",
+      "fr": "Kima Hub a besoin de l'appareil photo pour scanner le code. Rien n'est enregistré.",
+      "es": "Kima Hub necesita la cámara para escanear el código. No se graba nada."
+    },
+    "scan_allow": {
+      "en": "Allow camera",
+      "nl": "Camera toestaan",
+      "de": "Kamera erlauben",
+      "fr": "Autoriser l'appareil photo",
+      "es": "Permitir cámara"
+    },
+    "scan_not_a_kima_code": {
+      "en": "This is not a Kima link code.",
+      "nl": "Dit is geen koppelcode van Kima.",
+      "de": "Das ist kein Verknüpfungscode von Kima.",
+      "fr": "Ce n'est pas un code d'association Kima.",
+      "es": "Esto no es un código de vinculación de Kima."
+    },
+    "library_empty": {
+      "en": "Nothing here yet.",
+      "nl": "Hier staat nog niets.",
+      "de": "Hier ist noch nichts.",
+      "fr": "Rien ici pour l'instant.",
+      "es": "Aún no hay nada aquí."
+    },
+    "library_offline": {
+      "en": "The server could not be reached. This is what was saved earlier.",
+      "nl": "De server is niet bereikbaar. Dit is wat eerder is bewaard.",
+      "de": "Der Server ist nicht erreichbar. Das ist der zuvor gespeicherte Stand.",
+      "fr": "Le serveur est injoignable. Voici ce qui avait été enregistré.",
+      "es": "No se pudo conectar con el servidor. Esto es lo que se guardó antes."
+    },
+    "library_load_failed": {
+      "en": "This could not be loaded.",
+      "nl": "Dit kon niet worden geladen.",
+      "de": "Das konnte nicht geladen werden.",
+      "fr": "Impossible de charger ce contenu.",
+      "es": "No se pudo cargar."
+    },
+    "track_unavailable": {
+      "en": "The file of this track is missing on the server.",
+      "nl": "Het bestand van dit nummer ontbreekt op de server.",
+      "de": "Die Datei dieses Titels fehlt auf dem Server.",
+      "fr": "Le fichier de ce titre est introuvable sur le serveur.",
+      "es": "El archivo de esta canción falta en el servidor."
+    },
+    "album_disc": {
+      "en": "Disc {number}",
+      "nl": "Schijf {number}",
+      "de": "Disc {number}",
+      "fr": "Disque {number}",
+      "es": "Disco {number}"
+    },
+    "playlist_by": {
+      "en": "By {name}",
+      "nl": "Van {name}",
+      "de": "Von {name}",
+      "fr": "Par {name}",
+      "es": "De {name}"
+    },
+    "player_failed": {
+      "en": "This track could not be played.",
+      "nl": "Dit nummer kon niet worden afgespeeld.",
+      "de": "Dieser Titel konnte nicht abgespielt werden.",
+      "fr": "Ce titre n'a pas pu être lu.",
+      "es": "No se pudo reproducir esta canción."
+    },
+    "player_open": {
+      "en": "Open player",
+      "nl": "Speler openen",
+      "de": "Player öffnen",
+      "fr": "Ouvrir le lecteur",
+      "es": "Abrir reproductor"
+    },
+    "player_position": {
+      "en": "Position in the track",
+      "nl": "Positie in het nummer",
+      "de": "Position im Titel",
+      "fr": "Position dans le titre",
+      "es": "Posición en la canción"
+    },
+    "settings_server": {
+      "en": "Server",
+      "nl": "Server",
+      "de": "Server",
+      "fr": "Serveur",
+      "es": "Servidor"
+    },
+    "settings_server_version": {
+      "en": "Server version",
+      "nl": "Serverversie",
+      "de": "Serverversion",
+      "fr": "Version du serveur",
+      "es": "Versión del servidor"
+    },
+    "settings_app_version": {
+      "en": "App version",
+      "nl": "Appversie",
+      "de": "App-Version",
+      "fr": "Version de l'application",
+      "es": "Versión de la aplicación"
+    },
+    "settings_connection_encrypted": {
+      "en": "Encrypted connection",
+      "nl": "Versleutelde verbinding",
+      "de": "Verschlüsselte Verbindung",
+      "fr": "Connexion chiffrée",
+      "es": "Conexión cifrada"
+    },
+    "settings_connection_pinned": {
+      "en": "Encrypted, with the certificate you accepted",
+      "nl": "Versleuteld, met het certificaat dat je hebt geaccepteerd",
+      "de": "Verschlüsselt, mit dem von dir akzeptierten Zertifikat",
+      "fr": "Chiffrée, avec le certificat que vous avez accepté",
+      "es": "Cifrada, con el certificado que aceptaste"
+    },
+    "settings_connection_plain": {
+      "en": "Not encrypted (http)",
+      "nl": "Niet versleuteld (http)",
+      "de": "Nicht verschlüsselt (http)",
+      "fr": "Non chiffrée (http)",
+      "es": "Sin cifrar (http)"
+    },
+    "quality_original": {
+      "en": "Original",
+      "nl": "Origineel",
+      "de": "Original",
+      "fr": "Originale",
+      "es": "Original"
+    },
+    "quality_low": {
+      "en": "Low",
+      "nl": "Laag",
+      "de": "Niedrig",
+      "fr": "Basse",
+      "es": "Baja"
+    },
+    "quality_original_hint": {
+      "en": "The file as it is on the server",
+      "nl": "Het bestand zoals het op de server staat",
+      "de": "Die Datei, wie sie auf dem Server liegt",
+      "fr": "Le fichier tel qu'il est sur le serveur",
+      "es": "El archivo tal como está en el servidor"
+    },
+    "settings_levelling_hint": {
+      "en": "Plays loud tracks more quietly, so everything sounds about as loud.",
+      "nl": "Speelt luide nummers zachter af, zodat alles ongeveer even hard klinkt.",
+      "de": "Spielt laute Titel leiser ab, damit alles etwa gleich laut klingt.",
+      "fr": "Lit les titres forts moins fort, pour que tout ait à peu près le même volume.",
+      "es": "Reproduce las canciones fuertes más bajo, para que todo suene más o menos igual de alto."
+    },
+    "settings_battery": {
+      "en": "Keep playing in the background",
+      "nl": "Blijven afspelen op de achtergrond",
+      "de": "Im Hintergrund weiterspielen",
+      "fr": "Continuer la lecture en arrière-plan",
+      "es": "Seguir reproduciendo en segundo plano"
+    },
+    "settings_battery_body": {
+      "en": "Some phones stop apps to save battery, and the music with them. If playback stops while the screen is off, allow Kima Hub to run without battery restrictions.",
+      "nl": "Sommige telefoons stoppen apps om de batterij te sparen, en daarmee ook de muziek. Stopt het afspelen als het scherm uit is, sta Kima Hub dan toe om zonder batterijbeperkingen te draaien.",
+      "de": "Manche Telefone beenden Apps, um Akku zu sparen, und damit auch die Musik. Wenn die Wiedergabe bei ausgeschaltetem Bildschirm stoppt, erlaube Kima Hub, ohne Akkubeschränkungen zu laufen.",
+      "fr": "Certains téléphones arrêtent les applications pour économiser la batterie, et la musique avec. Si la lecture s'arrête quand l'écran est éteint, autorisez Kima Hub à fonctionner sans restriction de batterie.",
+      "es": "Algunos teléfonos detienen aplicaciones para ahorrar batería, y con ellas la música. Si la reproducción se detiene con la pantalla apagada, permite que Kima Hub funcione sin restricciones de batería."
+    },
+    "settings_battery_ok": {
+      "en": "Kima Hub is not restricted on this device.",
+      "nl": "Kima Hub wordt op dit apparaat niet beperkt.",
+      "de": "Kima Hub ist auf diesem Gerät nicht eingeschränkt.",
+      "fr": "Kima Hub n'est pas restreint sur cet appareil.",
+      "es": "Kima Hub no está restringido en este dispositivo."
+    },
+    "settings_battery_open": {
+      "en": "Open battery settings",
+      "nl": "Batterij-instellingen openen",
+      "de": "Akku-Einstellungen öffnen",
+      "fr": "Ouvrir les paramètres de batterie",
+      "es": "Abrir ajustes de batería"
+    },
+    "settings_licenses": {
+      "en": "Open-source licences",
+      "nl": "Opensourcelicenties",
+      "de": "Open-Source-Lizenzen",
+      "fr": "Licences open source",
+      "es": "Licencias de código abierto"
+    },
+    "settings_sign_out": {
+      "en": "Sign out",
+      "nl": "Uitloggen",
+      "de": "Abmelden",
+      "fr": "Se déconnecter",
+      "es": "Cerrar sesión"
+    },
+    "sign_out_title": {
+      "en": "Sign out on this device?",
+      "nl": "Uitloggen op dit apparaat?",
+      "de": "Auf diesem Gerät abmelden?",
+      "fr": "Se déconnecter sur cet appareil ?",
+      "es": "¿Cerrar sesión en este dispositivo?"
+    },
+    "sign_out_body": {
+      "en": "The key of this device is removed from your account, and everything saved here is deleted.",
+      "nl": "De sleutel van dit apparaat wordt uit je account verwijderd en alles wat hier is bewaard wordt gewist.",
+      "de": "Der Schlüssel dieses Geräts wird aus deinem Konto entfernt und alles hier Gespeicherte wird gelöscht.",
+      "fr": "La clé de cet appareil est retirée de votre compte et tout ce qui est enregistré ici est supprimé.",
+      "es": "La clave de este dispositivo se elimina de tu cuenta y se borra todo lo guardado aquí."
+    },
+    "server_said": {
+      "en": "The server answered: {message}",
+      "nl": "De server antwoordde: {message}",
+      "de": "Der Server antwortete: {message}",
+      "fr": "Le serveur a répondu : {message}",
+      "es": "El servidor respondió: {message}"
+    },
+    "cert_not_trusted_here": {
+      "en": "This network shows a certificate for your server that is not trusted. The app does not connect over it.",
+      "nl": "Dit netwerk toont voor je server een certificaat dat niet wordt vertrouwd. De app maakt er geen verbinding over.",
+      "de": "Dieses Netzwerk zeigt für deinen Server ein Zertifikat, dem nicht vertraut wird. Die App verbindet sich darüber nicht.",
+      "fr": "Ce réseau présente pour votre serveur un certificat qui n'est pas approuvé. L'application ne s'y connecte pas.",
+      "es": "Esta red muestra para tu servidor un certificado que no es de confianza. La aplicación no se conecta a través de ella."
+    },
+    "cert_review": {
+      "en": "Review certificate",
+      "nl": "Certificaat bekijken",
+      "de": "Zertifikat prüfen",
+      "fr": "Examiner le certificat",
+      "es": "Revisar certificado"
+    },
+    "action_play_next": {
+      "en": "Play next",
+      "nl": "Als volgende afspelen",
+      "de": "Als Nächstes abspielen",
+      "fr": "Lire ensuite",
+      "es": "Reproducir a continuación"
+    },
+    "action_go_to_album": {
+      "en": "Go to album",
+      "nl": "Naar album",
+      "de": "Zum Album",
+      "fr": "Voir l'album",
+      "es": "Ir al álbum"
+    },
+    "action_go_to_artist": {
+      "en": "Go to artist",
+      "nl": "Naar artiest",
+      "de": "Zum Künstler",
+      "fr": "Voir l'artiste",
+      "es": "Ir al artista"
+    },
+    "action_similar_tracks": {
+      "en": "Similar tracks",
+      "nl": "Vergelijkbare nummers",
+      "de": "Ähnliche Titel",
+      "fr": "Titres similaires",
+      "es": "Canciones similares"
+    },
+    "action_flow_from_here": {
+      "en": "Start Flow from this track",
+      "nl": "Flow starten vanaf dit nummer",
+      "de": "Flow mit diesem Titel starten",
+      "fr": "Lancer Flow à partir de ce titre",
+      "es": "Iniciar Flow desde esta canción"
+    },
+    "action_artist_radio": {
+      "en": "Artist radio",
+      "nl": "Artiestenradio",
+      "de": "Künstler-Radio",
+      "fr": "Radio de l'artiste",
+      "es": "Radio del artista"
+    },
+    "action_clear": {
+      "en": "Clear",
+      "nl": "Wissen",
+      "de": "Löschen",
+      "fr": "Effacer",
+      "es": "Borrar"
+    },
+    "action_rename": {
+      "en": "Rename",
+      "nl": "Naam wijzigen",
+      "de": "Umbenennen",
+      "fr": "Renommer",
+      "es": "Cambiar nombre"
+    },
+    "search_intro": {
+      "en": "Find artists, albums and tracks in your library.",
+      "nl": "Zoek artiesten, albums en nummers in je bibliotheek.",
+      "de": "Finde Künstler, Alben und Titel in deiner Bibliothek.",
+      "fr": "Trouvez des artistes, des albums et des titres dans votre bibliothèque.",
+      "es": "Busca artistas, álbumes y canciones en tu biblioteca."
+    },
+    "search_nothing": {
+      "en": "Nothing found for “{query}”.",
+      "nl": "Niets gevonden voor ‘{query}’.",
+      "de": "Nichts gefunden für „{query}“.",
+      "fr": "Aucun résultat pour « {query} ».",
+      "es": "No se ha encontrado nada para «{query}»."
+    },
+    "similar_title": {
+      "en": "Similar to {title}",
+      "nl": "Lijkt op {title}",
+      "de": "Ähnlich wie {title}",
+      "fr": "Similaire à {title}",
+      "es": "Similar a {title}"
+    },
+    "similar_none": {
+      "en": "The server has not analysed this track yet, so it cannot say what sounds like it.",
+      "nl": "De server heeft dit nummer nog niet geanalyseerd en kan dus nog niet zeggen wat erop lijkt.",
+      "de": "Der Server hat diesen Titel noch nicht analysiert und kann daher noch nicht sagen, was ähnlich klingt.",
+      "fr": "Le serveur n'a pas encore analysé ce titre et ne peut donc pas dire ce qui lui ressemble.",
+      "es": "El servidor aún no ha analizado esta canción, así que no puede decir qué se le parece."
+    },
+    "notice_added_to_playlist": {
+      "en": "Added to {name}",
+      "nl": "Toegevoegd aan {name}",
+      "de": "Zu {name} hinzugefügt",
+      "fr": "Ajouté à {name}",
+      "es": "Añadido a {name}"
+    },
+    "notice_already_in_playlist": {
+      "en": "Already in {name}",
+      "nl": "Staat al in {name}",
+      "de": "Bereits in {name}",
+      "fr": "Déjà dans {name}",
+      "es": "Ya está en {name}"
+    },
+    "notice_plays_next": {
+      "en": "Plays next",
+      "nl": "Wordt hierna afgespeeld",
+      "de": "Wird als Nächstes abgespielt",
+      "fr": "Sera lu ensuite",
+      "es": "Se reproducirá a continuación"
+    },
+    "notice_queue_full": {
+      "en": "The queue is full.",
+      "nl": "De wachtrij is vol.",
+      "de": "Die Warteschlange ist voll.",
+      "fr": "La file d'attente est pleine.",
+      "es": "La cola está llena."
+    },
+    "notice_failed": {
+      "en": "That did not work. Try again.",
+      "nl": "Dat is niet gelukt. Probeer het opnieuw.",
+      "de": "Das hat nicht geklappt. Versuche es erneut.",
+      "fr": "Cela n'a pas fonctionné. Réessayez.",
+      "es": "No ha funcionado. Inténtalo de nuevo."
+    },
+    "notice_unreachable": {
+      "en": "The server could not be reached.",
+      "nl": "De server is niet bereikbaar.",
+      "de": "Der Server ist nicht erreichbar.",
+      "fr": "Le serveur est injoignable.",
+      "es": "No se puede acceder al servidor."
+    },
+    "station_nothing": {
+      "en": "Nothing in your library fits this station yet.",
+      "nl": "Er staat nog niets in je bibliotheek dat bij deze zender past.",
+      "de": "In deiner Bibliothek passt noch nichts zu diesem Sender.",
+      "fr": "Rien dans votre bibliothèque ne correspond encore à cette station.",
+      "es": "Aún no hay nada en tu biblioteca que encaje con esta emisora."
+    },
+    "flow_nothing": {
+      "en": "Flow has nothing to play yet.",
+      "nl": "Flow heeft nog niets om af te spelen.",
+      "de": "Flow hat noch nichts zum Abspielen.",
+      "fr": "Flow n'a encore rien à lire.",
+      "es": "Flow aún no tiene nada que reproducir."
+    },
+    "flow_on": {
+      "en": "Flow is on: tracks are added as you listen.",
+      "nl": "Flow staat aan: er komen nummers bij terwijl je luistert.",
+      "de": "Flow ist an: Beim Hören kommen Titel hinzu.",
+      "fr": "Flow est activé : des titres s'ajoutent pendant l'écoute.",
+      "es": "Flow está activado: se añaden canciones mientras escuchas."
+    },
+    "playlist_delete_body": {
+      "en": "“{name}” is deleted for good. The tracks stay in your library.",
+      "nl": "‘{name}’ wordt definitief verwijderd. De nummers blijven in je bibliotheek.",
+      "de": "„{name}“ wird endgültig gelöscht. Die Titel bleiben in deiner Bibliothek.",
+      "fr": "« {name} » sera supprimée définitivement. Les titres restent dans votre bibliothèque.",
+      "es": "«{name}» se eliminará definitivamente. Las canciones siguen en tu biblioteca."
+    },
+    "liked_empty": {
+      "en": "Tracks you like appear here.",
+      "nl": "Nummers die je een hartje geeft, komen hier te staan.",
+      "de": "Titel, die dir gefallen, erscheinen hier.",
+      "fr": "Les titres que vous aimez apparaissent ici.",
+      "es": "Las canciones que te gustan aparecen aquí."
+    },
+    "home_empty": {
+      "en": "Play something, and this page fills up by itself.",
+      "nl": "Speel iets af, dan vult deze pagina zich vanzelf.",
+      "de": "Spiel etwas ab, dann füllt sich diese Seite von selbst.",
+      "fr": "Écoutez quelque chose, et cette page se remplira d'elle-même.",
+      "es": "Reproduce algo y esta página se llenará sola."
+    },
+    "radio_decades": {
+      "en": "Decades",
+      "nl": "Decennia",
+      "de": "Jahrzehnte",
+      "fr": "Décennies",
+      "es": "Décadas"
+    },
+    "radio_decade": {
+      "en": "{decade}s",
+      "nl": "Jaren {decade}",
+      "de": "{decade}er",
+      "fr": "Années {decade}",
+      "es": "Años {decade}"
+    },
+    "radio_hint": {
+      "en": "A station plays tracks from your own library in a random order.",
+      "nl": "Een zender speelt nummers uit je eigen bibliotheek in willekeurige volgorde.",
+      "de": "Ein Sender spielt Titel aus deiner eigenen Bibliothek in zufälliger Reihenfolge.",
+      "fr": "Une station lit des titres de votre propre bibliothèque dans un ordre aléatoire.",
+      "es": "Una emisora reproduce canciones de tu propia biblioteca en orden aleatorio."
+    },
+    "sleep_end_of_track": {
+      "en": "When this track ends",
+      "nl": "Aan het eind van dit nummer",
+      "de": "Am Ende dieses Titels",
+      "fr": "À la fin de ce titre",
+      "es": "Al terminar esta canción"
+    },
+    "sleep_stops_in": {
+      "en": "The music stops in {time}.",
+      "nl": "De muziek stopt over {time}.",
+      "de": "Die Musik stoppt in {time}.",
+      "fr": "La musique s'arrête dans {time}.",
+      "es": "La música se detiene en {time}."
+    },
+    "sleep_stops_after_track": {
+      "en": "The music stops when this track ends.",
+      "nl": "De muziek stopt aan het eind van dit nummer.",
+      "de": "Die Musik stoppt am Ende dieses Titels.",
+      "fr": "La musique s'arrête à la fin de ce titre.",
+      "es": "La música se detiene al terminar esta canción."
+    },
+    "settings_quality_wifi": {
+      "en": "On Wi-Fi",
+      "nl": "Via wifi",
+      "de": "Im WLAN",
+      "fr": "En Wi-Fi",
+      "es": "Con Wi-Fi"
+    },
+    "settings_quality_mobile": {
+      "en": "On mobile data",
+      "nl": "Via mobiele data",
+      "de": "Über mobile Daten",
+      "fr": "En données mobiles",
+      "es": "Con datos móviles"
+    },
+    "quality_same_as_wifi": {
+      "en": "Same as on Wi-Fi",
+      "nl": "Hetzelfde als via wifi",
+      "de": "Wie im WLAN",
+      "fr": "Comme en Wi-Fi",
+      "es": "Igual que con Wi-Fi"
+    },
+    "settings_follow_devices": {
+      "en": "Continue on my other devices",
+      "nl": "Verdergaan op mijn andere apparaten",
+      "de": "Auf meinen anderen Geräten fortsetzen",
+      "fr": "Continuer sur mes autres appareils",
+      "es": "Continuar en mis otros dispositivos"
+    },
+    "settings_follow_devices_hint": {
+      "en": "The queue and your place in it follow your account: start on one device, go on with another.",
+      "nl": "De wachtrij en waar je bent gebleven volgen je account: begin op het ene apparaat en ga verder op het andere.",
+      "de": "Die Warteschlange und deine Position darin folgen deinem Konto: Beginne auf einem Gerät und mach auf einem anderen weiter.",
+      "fr": "La file d'attente et votre position suivent votre compte : commencez sur un appareil, continuez sur un autre.",
+      "es": "La cola y el punto en que te quedaste siguen a tu cuenta: empieza en un dispositivo y continúa en otro."
+    },
+    "settings_open_web": {
+      "en": "Open Kima in the browser",
+      "nl": "Kima openen in de browser",
+      "de": "Kima im Browser öffnen",
+      "fr": "Ouvrir Kima dans le navigateur",
+      "es": "Abrir Kima en el navegador"
+    },
+    "settings_language_device": {
+      "en": "Same as this device",
+      "nl": "Hetzelfde als dit apparaat",
+      "de": "Wie dieses Gerät",
+      "fr": "Comme cet appareil",
+      "es": "Igual que este dispositivo"
+    },
+    "settings_language_account": {
+      "en": "A language you choose here is saved to your account, so Kima on the web uses it too.",
+      "nl": "Een taal die je hier kiest, wordt bij je account bewaard: Kima op het web gebruikt die dan ook.",
+      "de": "Eine hier gewählte Sprache wird in deinem Konto gespeichert, sodass Kima im Web sie ebenfalls verwendet.",
+      "fr": "La langue choisie ici est enregistrée dans votre compte : Kima sur le web l'utilise aussi.",
+      "es": "El idioma que elijas aquí se guarda en tu cuenta, así que Kima en la web también lo usa."
+    },
+    "player_more": {
+      "en": "More for this track",
+      "nl": "Meer voor dit nummer",
+      "de": "Mehr zu diesem Titel",
+      "fr": "Plus pour ce titre",
+      "es": "Más para esta canción"
+    },
+    "track_liked": {
+      "en": "Liked",
+      "nl": "Hartje gegeven",
+      "de": "Gefällt dir",
+      "fr": "Aimé",
+      "es": "Te gusta"
+    },
+    "playlist_none_editable": {
+      "en": "You have no playlists of your own yet.",
+      "nl": "Je hebt nog geen eigen afspeellijsten.",
+      "de": "Du hast noch keine eigenen Playlists.",
+      "fr": "Vous n'avez pas encore de playlists à vous.",
+      "es": "Aún no tienes listas propias."
+    }
+  },
+  "plurals": {
+    "album_count": {
+      "en": {
+        "one": "{count} album",
+        "other": "{count} albums"
+      },
+      "nl": {
+        "one": "{count} album",
+        "other": "{count} albums"
+      },
+      "de": {
+        "one": "{count} Album",
+        "other": "{count} Alben"
+      },
+      "fr": {
+        "one": "{count} album",
+        "many": "{count} albums",
+        "other": "{count} albums"
+      },
+      "es": {
+        "one": "{count} álbum",
+        "many": "{count} álbumes",
+        "other": "{count} álbumes"
+      }
+    },
+    "track_count": {
+      "en": {
+        "one": "{count} track",
+        "other": "{count} tracks"
+      },
+      "nl": {
+        "one": "{count} nummer",
+        "other": "{count} nummers"
+      },
+      "de": {
+        "one": "{count} Titel",
+        "other": "{count} Titel"
+      },
+      "fr": {
+        "one": "{count} titre",
+        "many": "{count} titres",
+        "other": "{count} titres"
+      },
+      "es": {
+        "one": "{count} canción",
+        "many": "{count} canciones",
+        "other": "{count} canciones"
+      }
+    },
+    "sleep_minutes": {
+      "en": {
+        "one": "{count} minute",
+        "other": "{count} minutes"
+      },
+      "nl": {
+        "one": "{count} minuut",
+        "other": "{count} minuten"
+      },
+      "de": {
+        "one": "{count} Minute",
+        "other": "{count} Minuten"
+      },
+      "fr": {
+        "one": "{count} minute",
+        "many": "{count} minutes",
+        "other": "{count} minutes"
+      },
+      "es": {
+        "one": "{count} minuto",
+        "many": "{count} minutos",
+        "other": "{count} minutos"
+      }
+    }
+  }
+}

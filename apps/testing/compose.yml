@@ -1,0 +1,27 @@
+# A throwaway Kima for app tests: empty at start, generated tones as its music, reachable only from
+# this machine. Not for real use, and never with a real music folder.
+#
+#   node apps/testing/library.mjs apps/testing/.library
+#   docker compose -f apps/testing/compose.yml up -d --wait
+#   node apps/testing/seed.mjs
+#   docker compose -f apps/testing/compose.yml down -v
+#
+# KIMA_IMAGE chooses the server under test; CI passes the image built from the same commit.
+
+name: kima-app-testing
+
+services:
+    kima:
+        image: ${KIMA_IMAGE:-ghcr.io/oxygengs/kima-hub:latest}
+        environment:
+            # No model downloads or audio analysis: app tests need a library, not a vibe map.
+            DISABLE_CLAP: "true"
+        ports:
+            - "127.0.0.1:${KIMA_TEST_PORT:-3140}:3030"
+        volumes:
+            - kima-app-testing:/data
+            - ./.library:/music:ro
+        mem_limit: 6g
+
+volumes:
+    kima-app-testing:

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "product": {
+      "type": "string",
+      "const": "kima-hub"
+    },
+    "version": {
+      "type": "string"
+    },
+    "apiLevel": {
+      "type": "integer",
+      "exclusiveMinimum": 0
+    },
+    "minClientApiLevel": {
+      "type": "integer",
+      "exclusiveMinimum": 0
+    },
+    "instanceName": {
+      "type": "string"
+    },
+    "signIn": {
+      "type": "object",
+      "properties": {
+        "deviceLink": {
+          "type": "boolean"
+        },
+        "password": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "deviceLink",
+        "password"
+      ]
+    }
+  },
+  "required": [
+    "product",
+    "version",
+    "apiLevel",
+    "minClientApiLevel",
+    "instanceName",
+    "signIn"
+  ]
+}

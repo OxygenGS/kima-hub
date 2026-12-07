@@ -1906,6 +1906,25 @@ class ApiClient {
         });
     }
 
+    // Likes: the same thing a Subsonic client shows as a star.
+    async getLikedTrackIds() {
+        return this.request<{ ids: string[]; total: number }>("/library/liked/ids");
+    }
+
+    async likeTrack(trackId: string) {
+        return this.request<{ trackId: string; liked: boolean; likedAt: string | null }>(
+            `/library/tracks/${encodeURIComponent(trackId)}/like`,
+            { method: "PUT" },
+        );
+    }
+
+    async unlikeTrack(trackId: string) {
+        return this.request<{ trackId: string; liked: boolean; likedAt: string | null }>(
+            `/library/tracks/${encodeURIComponent(trackId)}/like`,
+            { method: "DELETE" },
+        );
+    }
+
     // Search
     async search(
         query: string,

@@ -1,0 +1,145 @@
+# Kima Hub for Android
+
+The Android app for a Kima Hub server you already run. It links to the server as a device, shows
+your library and plays it: in the background, on the lock screen, through a headset or Bluetooth.
+It searches, likes, edits playlists and the queue, plays stations, mixes and Flow, shows lyrics, and
+shares its queue with the account's other devices.
+The plan and the reasons behind it are in [docs/apps/ARCHITECTURE.md](../../docs/apps/ARCHITECTURE.md);
+what to try by hand before a release is in
+[docs/apps/android-hand-checklist.md](../../docs/apps/android-hand-checklist.md).
+
+- Application id `io.github.oxygengs.kimahub`, link scheme `kimahub://`.
+- Android 8.0 (API 26) and later. Phones, tablets and foldables.
+- Needs a server of contract level 2 (`apiLevel` in `GET /api/client/info`); an older one is told apart and named as too old.
+- Kotlin, Jetpack Compose, Media3. No Google Play Services, no analytics, no advertising.
+- Released as an APK on GitHub Releases, under tags that start with `android-v`.
+
+## What is where
+
+| Module | Holds |
+| --- | --- |
+| `core` | The server contract (models, API), address and certificate rules, linking and sign-in, the Keystore-sealed key, the cached library, likes, playlist changes, the server's event stream, the Kima colours |
+| `player` | The playback service (Media3), the queue, its editing and its restoring, the queue shared across devices, Flow, the sleep timer, quality choice, volume levelling, play reports |
+| `app` | The screens: first start, home, search, library, album, artist and playlist pages, stations and mixes, player with queue and lyrics, settings |
+
+Two kinds of files are generated and must not be edited by hand. Change the source, then run the tool:
+
+```sh
+# strings.xml in five languages, from apps/shared/i18n (which reuses the web app's translations)
+node apps/shared/i18n/android-strings.mjs apps/android/app/src/main/res
+# KimaTokens.kt, from apps/shared/design/tokens.json (which follows the web stylesheet)
+node apps/shared/design/compose-theme.mjs apps/android/core/src/main/kotlin/io/github/oxygengs/kimahub/core/theme/KimaTokens.kt
+```
+
+## Build and test
+
+You need JDK 21 and the Android SDK (Android Studio brings both). From `apps/android`:
+
+```sh
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+./gradlew lintDebug              # warnings count as errors; what is ignored on purpose is in lint.xml
+./gradlew testDebugUnitTest      # every unit test, and a picture of every screen
+```
+
+The screen tests draw each screen against a stand-in server and save a picture of it in
+`app/build/outputs/screenshots/`, on a phone and on an unfolded foldable, in several languages. They
+are a record to look at, not a pixel comparison.
+
+### Against a real server
+
+The tests named `RealServer…` run the app's own linking, browsing, streaming and playback code
+against a real Kima, and put two linked devices on one account to see them share a queue. They are skipped unless a server is named, and that server must be the throwaway
+one of [apps/testing](../testing/README.md): the tests sign in with its public test accounts.
+
+```sh
+node apps/testing/library.mjs apps/testing/.library
+docker compose -f apps/testing/compose.yml up -d --wait
+node apps/testing/seed.mjs
+cd apps/android && ./gradlew :core:testDebugUnitTest :player:testDebugUnitTest --tests "*RealServer*" -PkimaTestServer=http://127.0.0.1:3140
+```
+
+One of them waits for a link nobody approves, so the run takes about two minutes.
+
+### On a device or emulator
+
+```sh
+./gradlew :app:connectedDebugAndroidTest
+```
+
+This tries what only a device can: the key sealed by the real Android Keystore, and the playback
+service playing three tracks back to back while the app's screen is destroyed.
+
+## The signing key
+
+Android only installs an update over an app when both are signed with the same key. **If this key
+is lost, nobody who installed the app can ever update it; they would have to uninstall and link
+again.** If it leaks, someone else can publish an "update" that phones accept. So: make it once,
+keep it out of the repository, keep two offline copies.
+
+1. Make the key, on your own computer (`keytool` comes with the JDK). Choose a long password and
+   store it in your password manager first:
+
+   ```sh
+   keytool -genkeypair -v -keystore kimahub-release.jks -storetype PKCS12 \
+     -alias kimahub -keyalg RSA -keysize 4096 -validity 10000 \
+     -dname "CN=Kima Hub (OxygenGS)"
+   ```
+
+   With `PKCS12` the key's password is the same as the keystore's.
+
+2. Note the certificate's fingerprint; it is public and identifies your releases:
+
+   ```sh
+   keytool -list -v -keystore kimahub-release.jks -alias kimahub | grep SHA256
+   ```
+
+3. Back it up: the `.jks` file and its password, in two places that are not this computer and not
+   GitHub (for example your password manager and an encrypted USB stick).
+
+4. Give it to the release workflow. In the repository: **Settings → Secrets and variables → Actions**.
+
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `ANDROID_KEYSTORE_BASE64` | The output of `base64 -w0 kimahub-release.jks` (on macOS: `base64 -i kimahub-release.jks`) |
+   | Secret | `ANDROID_KEYSTORE_PASSWORD` | The password |
+   | Secret | `ANDROID_KEY_ALIAS` | `kimahub` |
+   | Secret | `ANDROID_KEY_PASSWORD` | The same password |
+   | Variable | `ANDROID_SIGNING_CERT_SHA256` | The fingerprint from step 2. With it set, a release signed with any other key is refused |
+
+To build a signed release on your own computer instead, put a file `keystore.properties` in
+`apps/android` (git ignores it, together with every `.jks` and `.keystore` file):
+
+```properties
+storeFile=/absolute/path/to/kimahub-release.jks
+storePassword=…
+keyAlias=kimahub
+keyPassword=…
+```
+
+and run `./gradlew :app:assembleRelease -PkimaVersionName=0.1.0`. Without that file the release
+variant still builds, unsigned: good for checking that it builds, not for installing.
+
+## Releasing
+
+1. Go through the [hand checklist](../../docs/apps/android-hand-checklist.md) with a release build.
+2. Tag the commit `android-v<version>`, for example `android-v0.1.0`, or `android-v0.2.0-beta.1`
+   for a pre-release, and push the tag.
+3. The "Android App Release" workflow checks the app again, signs it, and publishes
+   `kima-hub-android-<version>.apk` with its SHA-256 on a GitHub Release. It never marks that release
+   as the repository's latest, and it never touches the server image.
+
+The version in the tag becomes the app's version. Android compares releases by a number derived from
+the first three parts (`major × 1,000,000 + minor × 1,000 + patch`), so each release needs a higher
+version than the one before; two pre-releases of the same version count as equal.
+
+## What the app keeps and sends
+
+- **On the phone:** the server's address, a device key of its own (sealed with a key in the Android
+  Keystore that cannot be read out), your user name, a cache of the library's lists and covers, the
+  queue, and your playback choices. Never your password. Signing out removes the key from the phone
+  and from the server, and clears the caches. Android's backup is switched off for all of it.
+- **To your server:** what any client sends (requests for lists, covers and audio), which track was
+  listened to and for how long, and the device's name as you typed it.
+- **To anyone else:** nothing. The app contacts no other host than the server you linked.
+- **The camera** is used only while you scan the link code; pictures are read on the phone and kept
+  nowhere.

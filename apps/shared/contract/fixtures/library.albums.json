@@ -1,0 +1,65 @@
+{
+  "name": "library.albums",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/albums?limit=100&offset=0"
+  },
+  "status": 200,
+  "body": {
+    "albums": [
+      {
+        "id": "contract-album-1",
+        "rgMbid": "22222222-2222-4222-8222-222222222221",
+        "artistId": "contract-artist-1",
+        "title": "First Light",
+        "displayTitle": null,
+        "year": 2019,
+        "displayYear": null,
+        "originalYear": 2019,
+        "primaryType": "Album",
+        "coverArt": "native:albums/contract-album-1.png",
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        }
+      },
+      {
+        "id": "contract-album-2",
+        "rgMbid": "22222222-2222-4222-8222-222222222222",
+        "artistId": "contract-artist-1",
+        "title": "Low Tide",
+        "displayTitle": "Low Tide (EP)",
+        "year": null,
+        "displayYear": null,
+        "originalYear": null,
+        "primaryType": "EP",
+        "coverArt": null,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        }
+      },
+      {
+        "id": "contract-album-3",
+        "rgMbid": "22222222-2222-4222-8222-222222222223",
+        "artistId": "contract-artist-2",
+        "title": "Stille Nacht",
+        "displayTitle": null,
+        "year": 2024,
+        "displayYear": null,
+        "originalYear": null,
+        "primaryType": "Single",
+        "coverArt": null,
+        "artist": {
+          "id": "contract-artist-2",
+          "name": "Émile & the Quiet"
+        }
+      }
+    ],
+    "total": 3,
+    "offset": 0,
+    "limit": 100
+  }
+}

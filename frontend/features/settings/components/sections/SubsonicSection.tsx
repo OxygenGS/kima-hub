@@ -2,6 +2,7 @@
 import { useLanguage } from "@/lib/i18n/language-context";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { SettingsSection, SettingsRow, SettingsInput, settingsButtonClass, settingsCodeClass } from "../ui";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
@@ -15,6 +16,15 @@ interface ApiKey {
     name: string;
     createdAt: string;
     lastUsed: string | null;
+    /** What the app that uses the key says it is, once it has made a request. Older servers and Subsonic clients: none. */
+    clientType?: string | null;
+    clientVersion?: string | null;
+}
+
+const CLIENT_LABELS = { android: "Android app", desktop: "Desktop app" } as const;
+
+function isKnownClient(type: string): type is keyof typeof CLIENT_LABELS {
+    return Object.prototype.hasOwnProperty.call(CLIENT_LABELS, type);
 }
 
 export function SubsonicSection() {
@@ -100,6 +110,15 @@ export function SubsonicSection() {
 
     return (
         <SettingsSection id="subsonic" title={t("Native Apps")}>
+            <SettingsRow
+                label={t("Link a device")}
+                description={t("Sign an app in with a QR code or a one-time code. Your password is not stored on the device.")}
+            >
+                <Link href="/device" className={settingsButtonClass("secondary", "sm")}>
+                    {t("Link a device")}
+                </Link>
+            </SettingsRow>
+
             <SettingsRow
                 label={t("Server URL")}
                 description={t("Enter this in your Subsonic-compatible client. Admins can set a persistent URL in Storage settings.")}
@@ -202,6 +221,8 @@ export function SubsonicSection() {
                                 <div className="min-w-0">
                                     <p className="text-xs tabular-nums text-[var(--text-primary)] truncate">{key.name}</p>
                                     <p className="text-xs tabular-nums text-[var(--text-muted)]">
+                                        {key.clientType &&
+                                            `${isKnownClient(key.clientType) ? t(CLIENT_LABELS[key.clientType]) : key.clientType}${key.clientVersion ? ` ${key.clientVersion}` : ""} · `}
                                         {t("Created")} {formatDate(key.createdAt)}
                                         {key.lastUsed && ` · ${t("Last used")} ${formatDate(key.lastUsed)}`}
                                     </p>

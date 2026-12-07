@@ -1,0 +1,168 @@
+# Android app: what to try by hand
+
+Automated tests cover the app's logic, its screens and its talk with a real server. What they cannot
+cover is a real phone in real use: sound at a track change, an hour with the screen off, a call, a car
+kit. This list is for that. Go through it with a **release** build (the signed APK of a pre-release
+tag, or one built as [the README](../../apps/android/README.md#the-signing-key) describes) before a
+version is released, on the phone you use every day.
+
+Tick what works. For anything that does not: note the step, what you saw, and the Android version.
+
+## Before you start
+
+- [ ] A Kima Hub server that has the phase 0 server changes, with some music you know well.
+- [ ] The web app open on a computer, signed in.
+- [ ] The phone on the same network as the server.
+
+## Linking
+
+- [ ] Install the APK. The app opens on "Connect to your Kima server", in your phone's language.
+- [ ] In the web app: **Settings → Native Apps → Link a device**. Scan the QR code with the app.
+      The app shows a four-digit number; the web page shows the same number and the phone's name.
+- [ ] Press **Deny** in the web app. The app says the link was denied and stays on the first screen.
+- [ ] Ask for a new code and link again, this time **typing** the address and the code. Approve.
+      The library appears.
+- [ ] In the web app's device list, the phone is there under the name you gave it.
+- [ ] Type a wrong code once: the app says the server does not know the code, and nothing is linked.
+- [ ] Sign out in the app (Settings → Sign out). The phone disappears from the web app's device list.
+      Link again, this time with **"Sign in with a password instead"**. If your account uses
+      two-factor, the app asks for the code.
+
+## Addresses and certificates
+
+- [ ] The server's `http://` address on your home network: the app explains that the connection is
+      not encrypted and asks before using it.
+- [ ] If you have one: the `https://` address with a certificate of your own. The app shows the
+      certificate's fingerprint and asks before trusting it. Compare the fingerprint with your server's.
+- [ ] An address that is not a Kima server (your router, for example): the app says so.
+
+## Browsing
+
+- [ ] Albums, artists, tracks and playlists all fill, and scrolling a long list stays smooth.
+- [ ] Open an album, an artist, a playlist. Covers appear.
+- [ ] Close the app, switch to aeroplane mode, open it again: the lists you saw are still there, with
+      a note that the server could not be reached. Switch aeroplane mode off and pull down: the note
+      goes.
+- [ ] On a foldable: unfold while a list is open. The grid uses the room; nothing is cut off.
+- [ ] Turn the phone sideways on the player and on an album.
+
+## Playing
+
+- [ ] Play an album from its first track. The mini player appears; tapping it opens the player.
+- [ ] **Listen at a track change** of a live or continuous recording: no gap, no click.
+- [ ] Pause, resume, next, previous, drag the seek bar, shuffle, repeat one, repeat all.
+- [ ] The notification and the lock screen show the track with its cover, and their buttons work.
+- [ ] Headset buttons and a Bluetooth device (speaker, car, earbuds): play, pause, next, previous.
+      The track's name shows on the device if it has a display.
+- [ ] Pull the headphones out, or switch the Bluetooth device off: the music pauses instead of
+      playing through the phone's speaker.
+- [ ] Take a phone call in the middle of a track: the music stops, and comes back after the call.
+- [ ] Start a navigation app that speaks: the music ducks or pauses while it speaks, then recovers.
+- [ ] **Lock the phone and let an album play for an hour.** It must not stop. If it does, open
+      Settings → "Keep playing in the background" in the app, follow it, and try again; note the
+      phone's brand.
+- [ ] Walk out of Wi-Fi range mid-track (or switch Wi-Fi off) so the phone moves to mobile data:
+      playback carries on, at most with a short pause. (Only when your server is reachable from outside.)
+- [ ] Settings → Streaming quality → Low. Start a track: it plays. Go back to Original.
+- [ ] Settings → Level volume between songs. Play a quiet and a loud track after each other.
+- [ ] Swipe the app away from the recent-apps list while it plays, then open it again: the queue and
+      the track are still there.
+- [ ] Force-stop the app in Android's settings, open it again: the queue is back, paused, at the
+      track you were on.
+- [ ] After an evening of listening: your plays show in the web app's listening history, once each.
+
+## A daily driver (phase 2)
+
+For these the server must run this branch too: the app needs contract level 2 and says so when the
+server is older.
+
+Finding music
+
+- [ ] The app opens on Home: Flow, Liked songs and Radio at the top, then your mixes, the moods, and
+      the artists you played and added lately. The bar at the bottom has Home, Search and Library.
+- [ ] Open an album in the Library, go to Search, come back to Library: the album is still open. Tap
+      Library again: you are at its first page. "Back" from there leads to Home.
+- [ ] Search for part of an artist's name: artists, albums and tracks appear while you type. Open one
+      of each. With the keyboard up, the bars at the bottom make room.
+- [ ] Open a mix and a mood from Home and play them.
+- [ ] Radio: start "Shuffle All", a genre and a decade. From an artist's page: "Artist radio".
+
+Likes
+
+- [ ] Like a track from its menu (⋮, or press and hold the row) and from the player. A small heart
+      shows in the lists; the track is in Liked songs.
+- [ ] **Like in the app, see it in Symfonium** (starred). Star another in Symfonium: after pulling
+      Liked songs down to refresh it is there. The web app shows both hearts.
+
+Playlists
+
+- [ ] Library → Playlists → New playlist. Add tracks to it from track menus ("Add to playlist").
+      Adding the same track twice says it is already there.
+- [ ] In the playlist: Edit, move tracks up and down, remove one, Done. Open the playlist in the web
+      app: same order.
+- [ ] Rename it and delete it from its ⋮ menu.
+- [ ] **Edit one playlist on two devices**: change it in the web app while it is open on the phone,
+      then pull down on the phone. Change it on the phone, reload the web app.
+- [ ] A playlist somebody else shared with you can be played, but has no Edit.
+
+Queue
+
+- [ ] "Play next" and "Add to queue" from a track's menu, with shuffle off and with shuffle on: the
+      first plays right after the current track, the second plays last. Neither restarts the music.
+- [ ] In the player, open the queue: Edit, move a track, remove one, "Clear queue" (the playing track
+      stays).
+
+Flow, similar, lyrics, sleep
+
+- [ ] (Only when your server has analysed the library; otherwise Flow and "Similar tracks" are not
+      offered at all.) Start Flow from Home and from a track's menu. Let it play for more than twenty
+      tracks with the screen off: it keeps going. "More like this" and "less like this" in the player.
+- [ ] Change the queue by hand while Flow plays: Flow ends, the music goes on.
+- [ ] "Similar tracks" from a track's menu.
+- [ ] Lyrics button in the player, on a track with synced lyrics: the line being sung is lit, tapping
+      a line jumps there. On a track without lyrics it says so.
+- [ ] Sleep timer: 15 minutes (use a short album to wait it out), and "end of this track".
+
+From one device to the other
+
+- [ ] **Start an album on the computer, open the app: the same album and track are there, paused.**
+      Press play. The track starts at its beginning: the web app does not save the second it is at
+      ([what phase 2 delivered](ARCHITECTURE.md#73-what-phase-2-delivered), point 1).
+- [ ] **Play on the phone, pause, open the web app:** same queue, same track. The web app does not
+      read the second either.
+- [ ] With a second phone or tablet that has the app: pause on one, open the other. Same queue, same
+      track, same second.
+- [ ] While the phone plays, start other music on the computer: the phone stops and shows the
+      computer's queue, paused. One account plays in one place at a time.
+- [ ] Settings → "Continue on my other devices" off: the phone keeps its own queue and keeps playing
+      whatever the computer does.
+
+Settings
+
+- [ ] Quality "On mobile data" set to Low, Wi-Fi left on Original. Start a track on Wi-Fi, switch
+      Wi-Fi off, start the next one: it still plays (a converted stream).
+- [ ] Language: choose another one. The app changes at once; reload the web app: it changed too.
+      Choose "Same as this device".
+- [ ] "Open Kima in the browser" opens your server.
+- [ ] Change your password in the web app with "also unlink all apps and devices" ticked: the phone
+      is back at the first screen.
+
+A week
+
+- [ ] Use the app as your only player for a week. Write down every time you reached for the web app
+      or Symfonium, and what for.
+
+## Unlinking
+
+- [ ] While music plays, remove the phone in the web app's device list. Within a moment the music
+      stops and the app is back at the first screen, saying the device was removed.
+
+## Battery
+
+- [ ] Over one evening, compare battery use with the player you use now (Symfonium), in Android's
+      battery settings, for about the same listening time. Note both figures.
+
+## What to send back
+
+The ticks, and for each failure the step and what happened. If the app closed by itself, a bug
+report from Android's developer options (or just the time it happened) helps.

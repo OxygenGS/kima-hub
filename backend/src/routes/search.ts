@@ -17,7 +17,29 @@ import { failureCause } from "../utils/outcome";
 
 const router = Router();
 
-function transformSearchResults(serviceResults: SearchResults) {
+/**
+ * The search service finds tracks by text and returns only what it searched in. What a result row
+ * shows besides (its number on the album, its disc, the album's cover) is read here, in one query.
+ */
+async function trackDetails(ids: string[]) {
+    if (ids.length === 0) return new Map<string, never>();
+    const rows = await prisma.track.findMany({
+        where: { id: { in: ids } },
+        select: {
+            id: true,
+            displayTitle: true,
+            trackNo: true,
+            displayTrackNo: true,
+            discNumber: true,
+            discSubtitle: true,
+            album: { select: { displayTitle: true, coverUrl: true } },
+        },
+    });
+    return new Map(rows.map((row) => [row.id, row]));
+}
+
+async function transformSearchResults(serviceResults: SearchResults) {
+    const details = await trackDetails(serviceResults.tracks.map((track) => track.id));
     return {
         artists: serviceResults.artists,
         albums: serviceResults.albums.map((album) => ({
@@ -26,32 +48,42 @@ function transformSearchResults(serviceResults: SearchResults) {
             artistId: album.artistId,
             year: album.year,
             coverUrl: album.coverUrl,
+            // The name the library answers use for the same reference.
+            coverArt: album.coverUrl,
             artist: {
                 id: album.artistId,
                 name: album.artistName,
                 mbid: "",
             },
         })),
-        tracks: serviceResults.tracks.map((track) => ({
-            id: track.id,
-            title: track.title,
-            albumId: track.albumId,
-            duration: track.duration,
-            trackNo: 0,
-            discNumber: null,
-            discSubtitle: null,
-            album: {
-                id: track.albumId,
-                title: track.albumTitle,
-                artistId: track.artistId,
-                coverUrl: null,
-                artist: {
-                    id: track.artistId,
-                    name: track.artistName,
-                    mbid: "",
+        tracks: serviceResults.tracks.map((track) => {
+            const detail = details.get(track.id);
+            const cover = detail?.album.coverUrl ?? null;
+            return {
+                id: track.id,
+                title: track.title,
+                displayTitle: detail?.displayTitle ?? null,
+                albumId: track.albumId,
+                duration: track.duration,
+                trackNo: detail?.trackNo ?? 0,
+                displayTrackNo: detail?.displayTrackNo ?? null,
+                discNumber: detail?.discNumber ?? null,
+                discSubtitle: detail?.discSubtitle ?? null,
+                album: {
+                    id: track.albumId,
+                    title: track.albumTitle,
+                    displayTitle: detail?.album.displayTitle ?? null,
+                    artistId: track.artistId,
+                    coverUrl: cover,
+                    coverArt: cover,
+                    artist: {
+                        id: track.artistId,
+                        name: track.artistName,
+                        mbid: "",
+                    },
                 },
-            },
-        })),
+            };
+        }),
         audiobooks: serviceResults.audiobooks,
         podcasts: serviceResults.podcasts,
         episodes: serviceResults.episodes,
@@ -87,7 +119,7 @@ router.get("/", async (req, res) => {
                 genre: genre as string | undefined,
             });
 
-            return res.json(transformSearchResults(serviceResults));
+            return res.json(await transformSearchResults(serviceResults));
         }
 
         // Single-type search (service handles caching)
@@ -98,7 +130,7 @@ router.get("/", async (req, res) => {
             genre: genre as string | undefined,
         });
 
-        res.json(transformSearchResults(serviceResults));
+        res.json(await transformSearchResults(serviceResults));
     } catch (error) {
         logger.error("Search error:", error);
         res.status(500).json({ error: "Search failed" });

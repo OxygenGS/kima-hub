@@ -4,6 +4,7 @@ import { prisma, Prisma } from "../utils/db";
 import { requireAuth } from "../middleware/auth";
 import { config } from "../config";
 import { LiveQueueEntry, publicUserId, reportLive } from "../services/liveListening";
+import { announcePlaybackState } from "../services/playbackStateEvents";
 
 const router = express.Router();
 
@@ -16,7 +17,7 @@ const QUEUE_LIMIT_MAX = 100000;
 let cachedLimit: { value: number; at: number } | null = null;
 
 /** The operator's queue length limit, clamped on read in case the stored value was edited by hand. */
-async function queueLimit(): Promise<number> {
+export async function queueLimit(): Promise<number> {
     if (cachedLimit && Date.now() - cachedLimit.at < 60_000) return cachedLimit.value;
     let value = QUEUE_LIMIT_DEFAULT;
     try {
@@ -46,8 +47,14 @@ const SUMMARY_SELECT = {
     podcastId: true,
     currentIndex: true,
     isShuffle: true,
+    position: true,
+    changedBy: true,
     updatedAt: true,
 } as const;
+
+/** `position` is a 32-bit column: about 24 days in milliseconds, far beyond any track. */
+const POSITION_MAX = 2_147_483_647;
+const CHANGED_BY_MAX = 64;
 
 /** A weak validator for one user's saved state; the user id keeps a shared browser cache apart. */
 function stateTag(userId: string, updatedAt: Date): string {
@@ -123,6 +130,8 @@ router.post("/", requireAuth, async (req, res) => {
             currentIndex,
             isShuffle,
             baseUpdatedAt,
+            position,
+            changedBy,
         } = req.body;
         // `?compact=1`: answer with the small fields only, not an echo of the
         // whole queue. Clients that do not ask still get the full row.
@@ -141,6 +150,39 @@ router.post("/", requireAuth, async (req, res) => {
             logger.warn(`[PlaybackState] Invalid playbackType: ${playbackType}`);
             return res.status(400).json({ error: "Invalid playbackType" });
         }
+
+        // Optional, for resuming inside a track on another device: how far into the current item
+        // playback is (milliseconds), and a name for the client that writes.
+        const positionGiven = position !== undefined && position !== null;
+        if (positionGiven && (typeof position !== "number" || !Number.isFinite(position) || position < 0)) {
+            return res.status(400).json({ error: "Invalid position" });
+        }
+        const changedByGiven = changedBy !== undefined && changedBy !== null;
+        if (changedByGiven && typeof changedBy !== "string") {
+            return res.status(400).json({ error: "Invalid changedBy" });
+        }
+        const safePosition = positionGiven ? Math.min(Math.floor(position), POSITION_MAX) : 0;
+        const safeChangedBy = changedByGiven ? changedBy.trim().slice(0, CHANGED_BY_MAX) || null : null;
+
+        // A client that sends neither (the web app) leaves both alone, as before, with one
+        // exception: when it moves to another item, the stored position and name described the
+        // previous one, and keeping them would send another device into the new track at the old
+        // track's second. Then they are reset.
+        let itemChanged = false;
+        if (!positionGiven || !changedByGiven) {
+            const stored = await prisma.playbackState.findUnique({
+                where: { userId },
+                select: { playbackType: true, trackId: true, audiobookId: true, podcastId: true },
+            });
+            itemChanged =
+                stored !== null &&
+                (stored.playbackType !== playbackType ||
+                    (trackId !== undefined && (trackId || null) !== stored.trackId) ||
+                    (audiobookId !== undefined && (audiobookId || null) !== stored.audiobookId) ||
+                    (podcastId !== undefined && (podcastId || null) !== stored.podcastId));
+        }
+        const positionUpdate = positionGiven ? { position: safePosition } : itemChanged ? { position: 0 } : {};
+        const changedByUpdate = changedByGiven ? { changedBy: safeChangedBy } : itemChanged ? { changedBy: null } : {};
 
         let safeQueue: any[] | null = null;
         if (Array.isArray(queue) && queue.length > 0) {
@@ -208,6 +250,8 @@ router.post("/", requireAuth, async (req, res) => {
             ...(podcastId !== undefined ? { podcastId: podcastId || null } : {}),
             ...queueUpdate,
             ...(typeof isShuffle === "boolean" ? { isShuffle } : {}),
+            ...positionUpdate,
+            ...changedByUpdate,
         };
         const create = {
             userId,
@@ -218,6 +262,8 @@ router.post("/", requireAuth, async (req, res) => {
             queue: safeQueue === null ? Prisma.DbNull : safeQueue,
             currentIndex: safeCurrentIndex,
             isShuffle: isShuffle || false,
+            position: safePosition,
+            changedBy: safeChangedBy,
         };
 
         if (base) {
@@ -245,6 +291,7 @@ router.post("/", requireAuth, async (req, res) => {
             const saved = compact
                 ? await prisma.playbackState.findUnique({ where: { userId }, select: SUMMARY_SELECT })
                 : await prisma.playbackState.findUnique({ where: { userId } });
+            if (saved) announcePlaybackState(userId, saved.updatedAt, saved.changedBy);
             return res.json(saved);
         }
 
@@ -252,6 +299,7 @@ router.post("/", requireAuth, async (req, res) => {
             const saved = await prisma.playbackState.upsert({
                 where: { userId }, update, create, select: SUMMARY_SELECT,
             });
+            announcePlaybackState(userId, saved.updatedAt, saved.changedBy);
             return res.json(saved);
         }
 
@@ -261,6 +309,7 @@ router.post("/", requireAuth, async (req, res) => {
             create,
         });
 
+        announcePlaybackState(userId, playbackState.updatedAt, playbackState.changedBy);
         res.json(playbackState);
     } catch (error) {
         logger.error("Save playback state error:", error);
@@ -307,6 +356,7 @@ router.delete("/", requireAuth, async (req, res) => {
             where: { userId },
         });
 
+        if (removed.count > 0) announcePlaybackState(userId, null, null);
         res.json({ success: true, cleared: removed.count });
     } catch (error) {
         logger.error("Delete playback state error:", error);

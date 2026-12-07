@@ -1,0 +1,41 @@
+name: Apps Checks
+
+# The sources the installed apps share with the web app: design tokens, translations, and the
+# tools that turn them into app resources. The client contract itself is held by the backend
+# tests in PR Checks, which run for every pull request.
+
+on:
+    pull_request:
+        branches: [main]
+        types: [opened, synchronize, reopened]
+        paths:
+            - "apps/**"
+            - "frontend/app/globals.css"
+            - "frontend/lib/i18n/**"
+            - ".github/workflows/apps-checks.yml"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: apps-checks-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    shared-sources:
+        name: App design tokens, translations and generators
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+
+            # No dependencies to install: the tools use Node's standard library only.
+            - name: Unit tests of the shared app sources
+              run: node --test "apps/**/*.test.mjs"
+
+            - name: Design tokens match the web stylesheet
+              run: node apps/shared/design/tokens.mjs --check

@@ -1,0 +1,45 @@
+{
+  "name": "playlists.list",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/playlists"
+  },
+  "status": 200,
+  "body": [
+    {
+      "id": "contract-playlist-1",
+      "name": "Morning",
+      "isPublic": false,
+      "userId": "contract-user",
+      "user": {
+        "username": "contract-listener"
+      },
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "coverUpdatedAt": null,
+      "trackCount": 2,
+      "isOwner": true,
+      "isHidden": false,
+      "items": [
+        {
+          "id": "contract-item-1",
+          "track": {
+            "album": {
+              "coverUrl": "native:albums/contract-album-1.png"
+            }
+          }
+        },
+        {
+          "id": "contract-item-2",
+          "track": {
+            "album": {
+              "coverUrl": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

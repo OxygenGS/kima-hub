@@ -26,6 +26,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { copyText } from "@/lib/clipboard";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
+import { canOpenInApp, deviceLinkQrValue, openInAppUrl } from "@/lib/device-link";
 
 interface DeviceLinkCode {
     code: string;
@@ -54,6 +55,8 @@ export default function DeviceLinkPage() {
     const [error, setError] = useState<string | null>(null);
     const [pendingRevoke, setPendingRevoke] = useState<LinkedDevice | null>(null);
     const [askingDevice, setAskingDevice] = useState<string | null>(null);
+    // The number the asking app shows on its own screen, when it sent one.
+    const [pairingNumber, setPairingNumber] = useState<string | null>(null);
     const [answering, setAnswering] = useState(false);
 
     useEffect(() => {
@@ -85,6 +88,7 @@ export default function DeviceLinkPage() {
         setError(null);
         setCodeUsed(false);
         setAskingDevice(null);
+        setPairingNumber(null);
 
         try {
             const response = await api.request<DeviceLinkCode>("/device-link/generate", {
@@ -116,12 +120,13 @@ export default function DeviceLinkPage() {
 
         const pollInterval = setInterval(async () => {
             try {
-                const status = await api.request<{ status: string; deviceName?: string }>(
+                const status = await api.request<{ status: string; deviceName?: string; pairingNumber?: string }>(
                     `/device-link/status/${linkCode.code}`
                 );
 
                 // The name is stored untranslated; the fallback is translated when shown.
                 setAskingDevice(status.status === "waiting" ? (status.deviceName ?? "") : null);
+                setPairingNumber(status.status === "waiting" ? (status.pairingNumber ?? null) : null);
                 if (status.status === "used") {
                     setCodeUsed(true);
                     loadDevices();
@@ -141,6 +146,7 @@ export default function DeviceLinkPage() {
         try {
             await api.request(`/device-link/${answer}/${linkCode.code}`, { method: "POST" });
             setAskingDevice(null);
+            setPairingNumber(null);
             if (answer === "deny") {
                 setLinkCode(null);
                 setTimeRemaining(0);
@@ -170,12 +176,10 @@ export default function DeviceLinkPage() {
         }
     };
 
-    // Build QR code URL (contains code and server URL)
-    const getQRValue = () => {
-        if (!linkCode) return "";
-        const serverUrl = typeof window !== "undefined" ? window.location.origin : "";
-        return `kima://link?code=${linkCode.code}&server=${encodeURIComponent(serverUrl)}`;
-    };
+    // Only read once a code is on screen, which is after the page has loaded in the browser.
+    const serverUrl = typeof window !== "undefined" ? window.location.origin : "";
+    const getQRValue = () => (linkCode ? deviceLinkQrValue(serverUrl, linkCode.code) : "");
+    const offerOpenInApp = typeof navigator !== "undefined" && canOpenInApp(navigator.userAgent);
 
     if (authLoading) {
         return (
@@ -273,7 +277,15 @@ export default function DeviceLinkPage() {
                                         <div className="py-8" aria-live="polite">
                                             <Smartphone className="w-12 h-12 text-brand-fg mx-auto mb-4" />
                                             <h3 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2">{askingDevice || t("a device")} {t("wants to link")}</h3>
-                                            <p className="text-[var(--text-secondary)] mb-4">{t("Only approve if you entered this code on your device.")}</p>
+                                            {pairingNumber ? (
+                                                <>
+                                                    <p className="text-[var(--text-secondary)] mb-2">{t("Your device shows a number. It must be this one:")}</p>
+                                                    <p className="text-3xl font-mono font-bold text-[var(--text-primary)] tracking-widest mb-3">{pairingNumber}</p>
+                                                    <p className="text-[var(--text-secondary)] mb-4">{t("Only approve if the numbers match and you started this yourself.")}</p>
+                                                </>
+                                            ) : (
+                                                <p className="text-[var(--text-secondary)] mb-4">{t("Only approve if you entered this code on your device.")}</p>
+                                            )}
                                             <div className="flex items-center justify-center gap-3">
                                                 <Button variant="primary" disabled={answering} onClick={() => answerDevice("approve")}>
                                                     {answering ? t("Sending...") : t("Approve")}
@@ -326,6 +338,20 @@ export default function DeviceLinkPage() {
                                                     {t("Expires in")} {formatTime(timeRemaining)}
                                                 </span>
                                             </div>
+
+                                            {offerOpenInApp && (
+                                                <div className="mt-6">
+                                                    <a
+                                                        href={openInAppUrl(serverUrl, linkCode.code)}
+                                                        className={settingsButtonClass("secondary", "md", "rounded-pill")}
+                                                    >
+                                                        {t("Open in the app")}
+                                                    </a>
+                                                    <p className="mt-2 text-xs text-[var(--text-muted)]">
+                                                        {t("Works when the Kima Hub app is installed on this device.")}
+                                                    </p>
+                                                </div>
+                                            )}
                                         </>
                                     )}
                                 </div>

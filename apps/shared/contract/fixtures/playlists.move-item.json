@@ -1,0 +1,17 @@
+{
+  "name": "playlists.move-item",
+  "since": 2,
+  "request": {
+    "method": "PATCH",
+    "auth": "signedIn",
+    "path": "/api/playlists/contract-playlist-new/items/contract-item-new/move",
+    "body": {
+      "afterItemId": null
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "rank": "<a string that sorts before the first entry's>"
+  }
+}

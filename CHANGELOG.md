@@ -1,5 +1,35 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.43.0 — release preparation (unpublished)
+
+Kima Hub v1.43.0 adds likes to the web app and to `/api`, gives the device-link page its place in Settings, and adds the server side of the Kima Hub Android app: a versioned client contract, a saved queue that carries its position, and an event when that queue changes. Every change is additive: the web app and Subsonic clients send and receive what they did before. The Android app itself is in testing and is not published. One migration.
+
+### Added
+- Likes in `/api`: `PUT` and `DELETE /api/library/tracks/:id/like`, `GET /api/library/liked` and `GET /api/library/liked/ids`, on the rows a Subsonic client reads and writes as stars.
+- A heart for tracks in the web app: in album rows from tablet width up, in the player bar and in the full-screen player.
+- Settings → Native Apps → Link a device opens the device-link page. Approval shows the pairing number the app displays (an optional `pairingNumber` in `POST /api/device-link/verify`, not stored). On Android the page offers "Open in the app".
+- `GET /api/client/info` (public: product, version, API level, sign-in methods) and `GET /api/client/bootstrap` (signed in: user, permissions, capability flags, limits, the key in use, language).
+- `POST /api/device-link/verify` and `POST /api/api-keys` return the new key's `id`; `GET` and `DELETE /api/api-keys/current` let a client read and remove the key it is signed in with, and no other.
+- `POST /api/playback-state` accepts an optional `position` in milliseconds and `changedBy`. A client that sends neither leaves both untouched, except when it moves to another item, where they are reset.
+- Every change of the saved queue, through `/api` or Subsonic, sends a `playback-state:updated` event to the account's connected clients. The web app ignores it.
+- A key remembers the client type and version reported in `X-Kima-Client`; the device list in Settings shows them.
+- `POST /api/auth/change-password` accepts an optional `revokeApiKeys`; only a plain `true` removes the account's keys, in the same transaction as the password. The form has an unticked box "Also unlink all apps and devices".
+
+### Changed
+- A track in the search answer carries its real track number, disc and the album's cover instead of placeholders; albums and tracks also name the cover `coverArt`, as the library answers do.
+
+### Fixed
+- `POST /api/events/ticket` on the web app's port also gives a ticket to a client that signs in with an API key in `X-API-Key`. Until now only a browser session got one there, so a linked app could not open the event stream through the address people actually use.
+
+### Client contract
+- 58 answers of the API are under contract at API level 2: each has a schema, a real example in `apps/shared/contract/` and a test that calls the real route and fails when a field is dropped or retyped.
+
+### Repository
+- `apps/` holds the source of the Android app, the shared contract, design tokens and translations. It is excluded from the server image, and a check on every pull request keeps it out and keeps app release tags from publishing the image.
+
+### Upgrade
+- One migration adds two nullable columns, `clientType` and `clientVersion`, to `ApiKey`. Existing keys keep working and show no client until one reports itself. Preserve the complete `/data` volume and media mounts as usual before updating. Reverting the image does not remove the columns; follow the rollback procedure in `docs/safe-aio-updates.md`.
+
 ## OxygenGS fork v1.42.0 — released 2026-12-05
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.42.0` for native AMD64 and ARM64. Kima Hub v1.42.0 removes Kima Connect in favour of server-side casting, re-attaches moved or renamed tracks, and fixes the bugs found in a full audit of the player, pages, Subsonic API, streaming, casting and background jobs. No migrations.

@@ -1,0 +1,21 @@
+{
+  "name": "playlists.create",
+  "since": 2,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/playlists",
+    "body": {
+      "name": "Evening"
+    }
+  },
+  "status": 200,
+  "body": {
+    "id": "contract-playlist-new",
+    "userId": "contract-user",
+    "name": "Evening",
+    "isPublic": false,
+    "createdAt": "2026-01-01T12:00:00.000Z",
+    "updatedAt": "2026-01-01T12:00:00.000Z"
+  }
+}

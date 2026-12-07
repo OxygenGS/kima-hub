@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { logger } from "../utils/logger";
 import { requireAuth } from "../middleware/auth";
-import { createApiKey, listApiKeys, revokeApiKey } from "../services/users/apiKeyStore";
+import { createApiKey, getApiKey, listApiKeys, revokeApiKey } from "../services/users/apiKeyStore";
 
 const router = Router();
 
@@ -26,6 +26,8 @@ router.post("/", async (req, res) => {
         logger.debug(`API key created for user ${userId}: ${deviceName}`);
 
         res.status(201).json({
+            // The key's id, so the client that keeps the key can name it later.
+            id: apiKey.id,
             apiKey: apiKey.key,
             name: apiKey.name,
             createdAt: apiKey.createdAt,
@@ -46,6 +48,37 @@ router.get("/", async (req, res) => {
     } catch (error) {
         logger.error("List API keys error:", error);
         res.status(500).json({ error: "Failed to list API keys" });
+    }
+});
+
+const NOT_A_KEY_REQUEST = { error: "This request is not signed in with an API key", code: "NOT_AN_API_KEY" };
+
+// GET /api-keys/current - the key this request is signed in with
+router.get("/current", async (req, res) => {
+    try {
+        if (!req.apiKeyId) return res.status(404).json(NOT_A_KEY_REQUEST);
+        const key = await getApiKey(req.user!.id, req.apiKeyId);
+        if (!key) return res.status(404).json(NOT_A_KEY_REQUEST);
+        res.json(key);
+    } catch (error) {
+        logger.error("Get current API key error:", error);
+        res.status(500).json({ error: "Failed to read API key" });
+    }
+});
+
+// DELETE /api-keys/current - a device signs out by removing its own key.
+// Registered before /:id so "current" is never read as a key id.
+router.delete("/current", async (req, res) => {
+    try {
+        if (!req.apiKeyId) return res.status(404).json(NOT_A_KEY_REQUEST);
+        if (!(await revokeApiKey(req.user!.id, req.apiKeyId))) {
+            return res.status(404).json(NOT_A_KEY_REQUEST);
+        }
+        logger.debug(`API key ${req.apiKeyId} removed by its own device for user ${req.user!.id}`);
+        res.json({ success: true });
+    } catch (error) {
+        logger.error("Delete current API key error:", error);
+        res.status(500).json({ error: "Failed to revoke API key" });
     }
 });
 

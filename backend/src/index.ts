@@ -10,6 +10,7 @@ import { logger } from "./utils/logger";
 
 import authRoutes from "./routes/auth";
 import brandingRoutes from "./routes/branding";
+import clientRoutes from "./routes/client";
 import onboardingRoutes from "./routes/onboarding";
 import libraryRoutes from "./routes/library";
 import playsRoutes from "./routes/plays";
@@ -147,6 +148,8 @@ app.use("/api/auth/login", authLimiter);
 app.use("/api/auth", authRoutes);
 // Public branding reads; the router itself requires admin auth for changes.
 app.use("/api/branding", apiLimiter, brandingRoutes);
+// What installed apps read first: /info is public, /bootstrap needs a sign-in.
+app.use("/api/client", apiLimiter, clientRoutes);
 app.use("/api/onboarding/register", authLimiter);
 app.use("/api/onboarding", onboardingRoutes);
 

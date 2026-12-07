@@ -1,0 +1,13 @@
+{
+  "name": "playlists.delete",
+  "since": 2,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/playlists/contract-playlist-new"
+  },
+  "status": 200,
+  "body": {
+    "message": "Playlist deleted"
+  }
+}

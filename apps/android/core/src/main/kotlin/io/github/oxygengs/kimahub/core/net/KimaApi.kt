@@ -1,0 +1,215 @@
+package io.github.oxygengs.kimahub.core.net
+
+import io.github.oxygengs.kimahub.core.contract.AddTracksRequest
+import io.github.oxygengs.kimahub.core.contract.AlbumPageWire
+import io.github.oxygengs.kimahub.core.contract.AlbumWire
+import io.github.oxygengs.kimahub.core.contract.ApiKeyCreatedWire
+import io.github.oxygengs.kimahub.core.contract.ArtistPageWire
+import io.github.oxygengs.kimahub.core.contract.ArtistWire
+import io.github.oxygengs.kimahub.core.contract.BootstrapWire
+import io.github.oxygengs.kimahub.core.contract.CreateKeyRequest
+import io.github.oxygengs.kimahub.core.contract.CreatePlaylistRequest
+import io.github.oxygengs.kimahub.core.contract.DecadesWire
+import io.github.oxygengs.kimahub.core.contract.DeviceLinkedWire
+import io.github.oxygengs.kimahub.core.contract.EventTicketWire
+import io.github.oxygengs.kimahub.core.contract.FlowFeedbackRequest
+import io.github.oxygengs.kimahub.core.contract.FlowFeedbackWire
+import io.github.oxygengs.kimahub.core.contract.FlowRequest
+import io.github.oxygengs.kimahub.core.contract.FlowWire
+import io.github.oxygengs.kimahub.core.contract.GenresWire
+import io.github.oxygengs.kimahub.core.contract.ItemMovedWire
+import io.github.oxygengs.kimahub.core.contract.LanguageWire
+import io.github.oxygengs.kimahub.core.contract.LikeWire
+import io.github.oxygengs.kimahub.core.contract.LikedIdsWire
+import io.github.oxygengs.kimahub.core.contract.LinkRequest
+import io.github.oxygengs.kimahub.core.contract.LoginRequest
+import io.github.oxygengs.kimahub.core.contract.LoginWire
+import io.github.oxygengs.kimahub.core.contract.LoudnessWire
+import io.github.oxygengs.kimahub.core.contract.LyricsWire
+import io.github.oxygengs.kimahub.core.contract.MessageWire
+import io.github.oxygengs.kimahub.core.contract.MixWire
+import io.github.oxygengs.kimahub.core.contract.MoodWire
+import io.github.oxygengs.kimahub.core.contract.PlayReportWire
+import io.github.oxygengs.kimahub.core.contract.PlayRequest
+import io.github.oxygengs.kimahub.core.contract.PlaybackStateWire
+import io.github.oxygengs.kimahub.core.contract.PlaylistSavedWire
+import io.github.oxygengs.kimahub.core.contract.PlaylistWire
+import io.github.oxygengs.kimahub.core.contract.PrewarmWire
+import io.github.oxygengs.kimahub.core.contract.RadioWire
+import io.github.oxygengs.kimahub.core.contract.RecentlyAddedWire
+import io.github.oxygengs.kimahub.core.contract.RecentlyListenedWire
+import io.github.oxygengs.kimahub.core.contract.RemovedWire
+import io.github.oxygengs.kimahub.core.contract.SavePlaybackStateRequest
+import io.github.oxygengs.kimahub.core.contract.SearchWire
+import io.github.oxygengs.kimahub.core.contract.SimilarWire
+import io.github.oxygengs.kimahub.core.contract.TrackPageWire
+import io.github.oxygengs.kimahub.core.contract.TrackRemovedWire
+import io.github.oxygengs.kimahub.core.contract.TracksAddedWire
+import io.github.oxygengs.kimahub.core.contract.UpdatePlaylistRequest
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Headers
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/** The routes of the client contract that the app uses. Nothing else of the server is called. */
+interface KimaApi {
+    @GET("api/client/bootstrap")
+    suspend fun bootstrap(): BootstrapWire
+
+    @POST("api/auth/login")
+    suspend fun login(@Body body: LoginRequest): LoginWire
+
+    /** Answers only when the owner approved or denied, or after about 45 seconds. */
+    @Headers("$READ_TIMEOUT_HEADER: 75")
+    @POST("api/device-link/verify")
+    suspend fun verifyLink(@Body body: LinkRequest): DeviceLinkedWire
+
+    /** [bearer] is the short-lived token of a password sign-in, used once for this call. */
+    @POST("api/api-keys")
+    suspend fun createKey(@Header("Authorization") bearer: String, @Body body: CreateKeyRequest): ApiKeyCreatedWire
+
+    @DELETE("api/api-keys/current")
+    suspend fun removeCurrentKey(): RemovedWire
+
+    @GET("api/library/artists")
+    suspend fun artists(@Query("limit") limit: Int, @Query("offset") offset: Int, @Query("sortBy") sortBy: String = "name"): ArtistPageWire
+
+    @GET("api/library/artists/{id}/overview")
+    suspend fun artistOverview(@Path("id") id: String): ArtistWire
+
+    @GET("api/library/albums")
+    suspend fun albums(@Query("limit") limit: Int, @Query("offset") offset: Int, @Query("sortBy") sortBy: String = "name"): AlbumPageWire
+
+    @GET("api/library/albums/{id}")
+    suspend fun album(@Path("id") id: String): AlbumWire
+
+    @GET("api/library/tracks")
+    suspend fun tracks(@Query("limit") limit: Int, @Query("offset") offset: Int, @Query("sortBy") sortBy: String = "name"): TrackPageWire
+
+    /** [ids]: one to fifty track ids, separated by commas. */
+    @GET("api/library/tracks/loudness")
+    suspend fun loudness(@Query("ids") ids: String): LoudnessWire
+
+    @GET("api/playlists")
+    suspend fun playlists(): List<PlaylistWire>
+
+    @GET("api/playlists/{id}")
+    suspend fun playlist(@Path("id") id: String): PlaylistWire
+
+    @POST("api/plays")
+    suspend fun reportPlay(@Body body: PlayRequest): PlayReportWire
+
+    @POST("api/library/tracks/{id}/prewarm")
+    suspend fun prewarm(@Path("id") id: String, @Query("quality") quality: String): PrewarmWire
+
+    // ---- Contract level 2 ----
+
+    @GET("api/search")
+    suspend fun search(@Query("q") query: String, @Query("type") type: String = "all", @Query("limit") limit: Int = 20): SearchWire
+
+    @PUT("api/library/tracks/{id}/like")
+    suspend fun like(@Path("id") trackId: String): LikeWire
+
+    @DELETE("api/library/tracks/{id}/like")
+    suspend fun unlike(@Path("id") trackId: String): LikeWire
+
+    @GET("api/library/liked")
+    suspend fun liked(@Query("limit") limit: Int, @Query("offset") offset: Int): TrackPageWire
+
+    @GET("api/library/liked/ids")
+    suspend fun likedIds(): LikedIdsWire
+
+    @POST("api/playlists")
+    suspend fun createPlaylist(@Body body: CreatePlaylistRequest): PlaylistSavedWire
+
+    @PUT("api/playlists/{id}")
+    suspend fun updatePlaylist(@Path("id") id: String, @Body body: UpdatePlaylistRequest): PlaylistSavedWire
+
+    @DELETE("api/playlists/{id}")
+    suspend fun deletePlaylist(@Path("id") id: String): MessageWire
+
+    @POST("api/playlists/{id}/items")
+    suspend fun addToPlaylist(@Path("id") id: String, @Body body: AddTracksRequest): TracksAddedWire
+
+    /** By the track's id, not the entry's. */
+    @DELETE("api/playlists/{id}/items/{trackId}")
+    suspend fun removeFromPlaylist(@Path("id") id: String, @Path("trackId") trackId: String): TrackRemovedWire
+
+    /** [body] comes from [io.github.oxygengs.kimahub.core.contract.Bodies.moveItem]. */
+    @PATCH("api/playlists/{id}/items/{itemId}/move")
+    suspend fun movePlaylistItem(@Path("id") id: String, @Path("itemId") itemId: String, @Body body: JsonObject): ItemMovedWire
+
+    @GET("api/library/recently-listened")
+    suspend fun recentlyListened(@Query("limit") limit: Int): RecentlyListenedWire
+
+    @GET("api/library/recently-added")
+    suspend fun recentlyAdded(@Query("limit") limit: Int): RecentlyAddedWire
+
+    @GET("api/library/radio")
+    suspend fun radio(@Query("type") type: String, @Query("value") value: String?, @Query("limit") limit: Int): RadioWire
+
+    @GET("api/library/genres")
+    suspend fun genres(): GenresWire
+
+    @GET("api/library/decades")
+    suspend fun decades(): DecadesWire
+
+    @GET("api/mixes")
+    suspend fun mixes(): List<MixWire>
+
+    @GET("api/mixes/{id}")
+    suspend fun mix(@Path("id") id: String): MixWire
+
+    @GET("api/mixes/mood/buckets/presets")
+    suspend fun moods(): List<MoodWire>
+
+    @GET("api/mixes/mood/buckets/{mood}")
+    suspend fun moodMix(@Path("mood") mood: String): MixWire
+
+    @POST("api/vibe/flow")
+    suspend fun flow(@Body body: FlowRequest): FlowWire
+
+    @PUT("api/vibe/flow/feedback")
+    suspend fun flowFeedback(@Body body: FlowFeedbackRequest): FlowFeedbackWire
+
+    @DELETE("api/vibe/flow/feedback/{trackId}")
+    suspend fun removeFlowFeedback(@Path("trackId") trackId: String): FlowFeedbackWire
+
+    @GET("api/vibe/similar/{trackId}")
+    suspend fun similar(@Path("trackId") trackId: String, @Query("limit") limit: Int): SimilarWire
+
+    /** The first request for a track can take a while: the server may look the lyrics up elsewhere. */
+    @Headers("$READ_TIMEOUT_HEADER: 45")
+    @GET("api/library/tracks/{id}/lyrics")
+    suspend fun lyrics(@Path("id") trackId: String): LyricsWire
+
+    /** [body] comes from [io.github.oxygengs.kimahub.core.contract.Bodies.language]. */
+    @PUT("api/settings/language")
+    suspend fun setLanguage(@Body body: JsonObject): LanguageWire
+
+    /**
+     * The answer is `null` when nothing is saved, so it is read as plain JSON first. With [since], an
+     * unchanged state answers with `unchanged` only.
+     */
+    @GET("api/playback-state")
+    suspend fun playbackState(@Query("since") since: String? = null): JsonElement
+
+    @POST("api/playback-state?compact=1")
+    suspend fun savePlaybackState(@Body body: SavePlaybackStateRequest): PlaybackStateWire
+
+    @POST("api/events/ticket")
+    suspend fun eventTicket(): EventTicketWire
+
+    companion object {
+        /** Read by the client and removed before the request leaves: seconds to wait for this one answer. */
+        const val READ_TIMEOUT_HEADER = "Kima-App-Read-Timeout"
+    }
+}

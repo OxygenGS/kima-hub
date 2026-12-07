@@ -1,0 +1,14 @@
+{
+  "name": "playback.cover-art",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/cover-art?url=native%3Aalbums%2Fcontract-album-1.png"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/png",
+    "etag": "<changes when the picture does>"
+  }
+}

@@ -41,6 +41,7 @@ vi.mock("@/hooks/useLyricsToggle", () => ({ useLyricsToggle: () => ({ isLyricsAc
 vi.mock("next/link", () => ({ default: ({ children, prefetch, ...props }: React.ComponentProps<"a"> & { prefetch?: boolean }) => <a {...props} data-prefetch={String(prefetch)}>{children}</a> }));
 vi.mock("@/components/ui/CachedImage", () => ({ CachedImage: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} /> }));
 vi.mock("@/features/stats/PlayCountLine", () => ({ PlayCountLine: ({ trackId }: { trackId?: string | null }) => <span data-counted-track={trackId || ""} /> }));
+vi.mock("@/components/ui/LikeButton", () => ({ LikeButton: ({ trackId }: { trackId?: string | null }) => (trackId ? <span data-like-track={trackId} /> : null) }));
 vi.mock("@/components/player/VibeToggleButton", () => ({ VibeToggleButton: ({ unavailable, hideWhenUnavailable }: { unavailable: boolean; hideWhenUnavailable?: boolean }) => (
     unavailable && hideWhenUnavailable ? null : <button type="button" data-vibe disabled={unavailable}>Vibe</button>
 ) }));
@@ -149,6 +150,7 @@ describe("full-screen player", () => {
         expect(host.querySelector("h1")?.textContent).toBe(state.title);
         expect(host.querySelector('a[href="/artist/sample"]')?.textContent).toBe(state.subtitle);
         expect(host.querySelector("audio")).toBeNull(); expect(document.activeElement).toBe(button("close"));
+        expect(host.querySelector("[data-like-track]")?.getAttribute("data-like-track")).toBe("sample-track");
     });
     it("keeps transport, seek, shuffle, repeat and lyrics callbacks distinct", () => {
         render(true); click(button("Play")); click(button("Next track")); click(button("Previous track"));
@@ -169,6 +171,7 @@ describe("full-screen player", () => {
         expect(state.back).toHaveBeenCalledWith(30); expect(state.forward).toHaveBeenCalledWith(30);
         expect(button("Shuffle").disabled).toBe(true); expect(button("Repeat off").disabled).toBe(true);
         expect(button("Toggle lyrics")).toBeNull(); swipe(host.querySelector("[data-overlay-artwork]")!, -100); expect(state.next).not.toHaveBeenCalled();
+        expect(host.querySelector("[data-like-track]")).toBeNull();
     });
     it("preserves Vibe-ordered queue restrictions and active repeat/shuffle semantics", () => {
         state.operation = "vibe"; state.repeat = "one"; state.shuffled = true; render(true);

@@ -1,0 +1,174 @@
+name: Android App Integration
+
+# The Android app's own code against a real Kima, and the parts only a device can try:
+#  - "server": builds the server image from this commit, starts it empty with generated tones as its
+#    music, and runs the linking, browsing, streaming and playback tests against it;
+#  - "device": runs the Keystore and playback-service tests on an emulator.
+# Nothing is pushed, and the server is only reachable from the runner itself.
+# Besides pull requests it runs every night on the main branch, so that a change on the server's side
+# that breaks the app is noticed within a day, also when no app file was touched.
+
+on:
+    pull_request:
+        branches: [main]
+        types: [opened, synchronize, reopened]
+        paths:
+            - "apps/android/**"
+            - "apps/testing/**"
+            - ".github/workflows/apps-android-integration.yml"
+    schedule:
+        - cron: "41 2 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: apps-android-integration-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    server:
+        name: Against a real server
+        # The nightly run belongs to this repository only; a fork's copy stays quiet.
+        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        env:
+            KIMA_IMAGE: kima-hub:apps-android-integration
+        steps:
+            - uses: actions/checkout@v4
+
+            # The next step removes the runner's Android SDK to make room for the server image. The app
+            # build then fetches the two SDK packages it needs into a folder of its own, which it only
+            # does with the licences the runner already accepted in place.
+            - name: Keep the accepted Android SDK licences
+              run: |
+                  mkdir -p "$HOME/android-sdk"
+                  cp -r "${ANDROID_HOME:-/usr/local/lib/android/sdk}/licenses" "$HOME/android-sdk/licenses"
+                  echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
+                  echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> "$GITHUB_ENV"
+
+            - name: Free disk and record runner resources
+              run: bash .github/ci/prepare-runner-disk.sh
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+
+            - name: Provide Python and pip for verified FFmpeg test binary
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.11"
+
+            - name: Ensure FFmpeg is available to generate the tones
+              shell: bash
+              run: bash .github/ci/install-test-ffmpeg.sh
+
+            - name: Generate the library
+              run: node apps/testing/library.mjs apps/testing/.library
+
+            - uses: docker/setup-buildx-action@v3
+
+            - name: Build and load the server image (never push)
+              uses: docker/build-push-action@v5
+              with:
+                  context: .
+                  push: false
+                  load: true
+                  tags: ${{ env.KIMA_IMAGE }}
+                  cache-from: type=gha
+                  build-args: |
+                      NEXT_PUBLIC_BUILD_TYPE=ci-smoke
+
+            - name: Start the throwaway server and wait until it is healthy
+              run: docker compose -f apps/testing/compose.yml up -d --wait --wait-timeout 900
+
+            - name: Prepare it through its own API
+              run: node apps/testing/seed.mjs
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: "21"
+
+            - uses: gradle/actions/setup-gradle@v4
+
+            - name: Link, browse, stream and play against the server
+              working-directory: apps/android
+              run: >
+                  ./gradlew :core:testDebugUnitTest :player:testDebugUnitTest
+                  --tests "*RealServer*"
+                  -PkimaTestServer=http://127.0.0.1:3140
+                  --console=plain
+
+            - name: Server log when something failed
+              if: failure()
+              run: docker compose -f apps/testing/compose.yml logs --tail 200
+
+            - name: Keep the reports when something failed
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: android-integration-reports
+                  path: |
+                      apps/android/*/build/reports
+                      apps/android/*/build/test-results
+                  retention-days: 14
+
+            - name: Remove the server and its volume
+              if: always()
+              run: docker compose -f apps/testing/compose.yml down -v
+
+    device:
+        name: On an emulator
+        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: "21"
+
+            - uses: gradle/actions/setup-gradle@v4
+
+            - name: Let the emulator use hardware virtualisation
+              run: |
+                  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+                  sudo udevadm control --reload-rules
+                  sudo udevadm trigger --name-match=kvm
+
+            - name: Keystore and playback service on an emulator
+              uses: reactivecircus/android-emulator-runner@v2
+              with:
+                  api-level: 35
+                  arch: x86_64
+                  target: google_apis
+                  disable-animations: true
+                  emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+                  working-directory: apps/android
+                  # When a test fails, the device's own log of the last minutes is kept: the emulator is gone
+                  # by the time the next step runs.
+                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { adb logcat -d -t 4000 > app/build/device-log.txt; exit 1; }
+
+            - name: What failed on the device
+              if: failure()
+              working-directory: apps/android/app/build/outputs/androidTest-results
+              run: |
+                  # Every test that did not pass, with its reason: readable in the log, without the artifact.
+                  grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -400 || true
+                  echo "--- the device's log, as far as it is about the app and its player ---"
+                  grep -E "kimahub|ExoPlayer|AudioTrack|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
+
+            - name: Keep the reports when something failed
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: android-device-reports
+                  path: |
+                      apps/android/app/build/reports
+                      apps/android/app/build/outputs/androidTest-results
+                  retention-days: 14

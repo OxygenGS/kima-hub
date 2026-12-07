@@ -1,0 +1,49 @@
+{
+  "name": "playback-state.read",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/playback-state"
+  },
+  "status": 200,
+  "body": {
+    "playbackType": "track",
+    "trackId": "contract-track-2",
+    "currentIndex": 1,
+    "isShuffle": false,
+    "position": 83000,
+    "changedBy": "Contract phone",
+    "updatedAt": "2026-01-01T12:00:00.000Z",
+    "queue": [
+      {
+        "id": "contract-track-1",
+        "title": "Daybreak",
+        "duration": 1,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        },
+        "album": {
+          "id": "contract-album-1",
+          "title": "First Light",
+          "coverArt": "native:albums/contract-album-1.png"
+        }
+      },
+      {
+        "id": "contract-track-2",
+        "title": "Fields",
+        "duration": 245,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        },
+        "album": {
+          "id": "contract-album-1",
+          "title": "First Light",
+          "coverArt": "native:albums/contract-album-1.png"
+        }
+      }
+    ]
+  }
+}

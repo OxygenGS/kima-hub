@@ -1,0 +1,84 @@
+{
+  "name": "flow.tracks",
+  "since": 2,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/vibe/flow",
+    "body": {
+      "seedTrackId": "contract-track-2",
+      "limit": 10,
+      "excludeTrackIds": []
+    }
+  },
+  "status": 200,
+  "body": {
+    "seedTrackId": "contract-track-2",
+    "tracks": [
+      {
+        "id": "contract-track-2",
+        "title": "Fields",
+        "duration": 245,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        },
+        "album": {
+          "id": "contract-album-1",
+          "title": "First Light",
+          "coverArt": "native:albums/contract-album-1.png"
+        },
+        "reason": "seed",
+        "feedback": null
+      },
+      {
+        "id": "contract-track-1",
+        "title": "Daybreak",
+        "duration": 1,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        },
+        "album": {
+          "id": "contract-album-1",
+          "title": "First Light",
+          "coverArt": "native:albums/contract-album-1.png"
+        },
+        "reason": "energy",
+        "feedback": null
+      },
+      {
+        "id": "contract-track-4",
+        "title": "Low Tide",
+        "duration": 198,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        },
+        "album": {
+          "id": "contract-album-2",
+          "title": "Low Tide",
+          "coverArt": null
+        },
+        "reason": "energy",
+        "feedback": null
+      },
+      {
+        "id": "contract-track-5",
+        "title": "Stille Nacht",
+        "duration": 172,
+        "artist": {
+          "id": "contract-artist-2",
+          "name": "Émile & the Quiet"
+        },
+        "album": {
+          "id": "contract-album-3",
+          "title": "Stille Nacht",
+          "coverArt": null
+        },
+        "reason": "energy",
+        "feedback": null
+      }
+    ]
+  }
+}

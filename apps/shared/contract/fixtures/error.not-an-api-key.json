@@ -1,0 +1,14 @@
+{
+  "name": "error.not-an-api-key",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/api-keys/current"
+  },
+  "status": 404,
+  "body": {
+    "error": "This request is not signed in with an API key",
+    "code": "NOT_AN_API_KEY"
+  }
+}

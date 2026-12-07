@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "coverArt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastPlayedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "coverArt",
+          "lastPlayedAt"
+        ]
+      }
+    }
+  },
+  "required": [
+    "items"
+  ]
+}

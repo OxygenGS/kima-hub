@@ -22,6 +22,7 @@ import { SeekSlider } from "./SeekSlider";
 import { SleepTimer } from "./SleepTimer";
 import { AudiobookSpeedSelect } from "./AudiobookSpeedSelect";
 import { VibeToggleButton } from "./VibeToggleButton";
+import { LikeButton } from "@/components/ui/LikeButton";
 import { CastButton } from "./CastButton";
 import { PanelContent, PlayerTabs, PLAYER_PANEL_LABEL, type PlayerPanelTab } from "./PlayerStudioPanels";
 import { usePlayerStudio } from "./usePlayerStudio";
@@ -227,6 +228,8 @@ export function OverlayPlayer() {
                                 {!canSkip && repeatControl}
                                 <VibeToggleButton unavailable={!canSkip} className={styles.control}
                                     iconClassName="w-5 h-5" idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />
+                                {isTrack && <LikeButton trackId={currentTrack?.id} className={styles.control}
+                                    iconClassName="w-5 h-5" idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />}
                                 {!wide && <CastButton className={styles.control} />}
                             </div>
                             {!wide && (

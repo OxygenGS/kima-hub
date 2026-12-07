@@ -1,0 +1,92 @@
+package io.github.oxygengs.kimahub.player
+
+import java.io.Closeable
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okio.Buffer
+
+/** A stand-in server for the player: streams generated silence, records plays and prewarm requests. */
+class FakeKima : Closeable {
+    val server = MockWebServer()
+    val requests = CopyOnWriteArrayList<RecordedRequest>()
+
+    /** Track ids that answer with an error status instead of audio. */
+    val broken = ConcurrentHashMap<String, Int>()
+
+    /** What the server measured, for tracks that are asked about. */
+    val loudness = ConcurrentHashMap<String, Double>()
+    private val saved = java.util.concurrent.atomic.AtomicInteger()
+
+    /** The account's saved queue as another device left it, as the server would answer it. Null: nothing is saved. */
+    @Volatile
+    var onAnotherDevice: String? = null
+
+    /** What Flow answers, one batch of track ids per request. Nothing left: an empty batch. */
+    val flowBatches = java.util.concurrent.ConcurrentLinkedQueue<List<String>>()
+
+    init {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requests += request
+                val path = request.url.encodedPath
+                val stream = Regex("^/api/library/tracks/([^/]+)/stream$").find(path)
+                return when {
+                    stream != null -> {
+                        val id = stream.groupValues[1]
+                        broken[id]?.let { return json(it, """{"error":"Audio file not found"}""") }
+                        MockResponse.Builder().code(200).addHeader("Content-Type", "audio/wav").addHeader("Accept-Ranges", "bytes")
+                            .body(Buffer().write(silentWav(SECONDS))).build()
+                    }
+                    path == "/api/plays" -> json(200, """{"recorded":true,"playId":"p"}""")
+                    path == "/api/library/tracks/loudness" -> {
+                        val asked = request.url.queryParameter("ids").orEmpty().split(",").filter { it.isNotEmpty() }
+                        json(200, """{"tracks":[${asked.joinToString(",") { """{"id":"$it","loudness":${loudness[it]}}""" }}]}""")
+                    }
+                    path == "/api/playback-state" && request.method == "GET" -> json(200, onAnotherDevice ?: "null")
+                    path == "/api/playback-state" -> json(200, """{"playbackType":"track","updatedAt":"2026-01-01T12:00:00.${"%03d".format(saved.incrementAndGet())}Z"}""")
+                    path == "/api/vibe/flow" -> {
+                        val tracks = flowBatches.poll().orEmpty().joinToString(",") {
+                            """{"id":"$it","title":"Title $it","duration":$SECONDS,"artist":{"id":"ar","name":"Artist"},"album":{"id":"al","title":"Album","coverArt":null},"reason":"similar","feedback":null}"""
+                        }
+                        json(200, """{"seedTrackId":null,"tracks":[$tracks]}""")
+                    }
+                    path.endsWith("/prewarm") -> json(202, """{"ok":true}""")
+                    else -> json(404, """{"error":"Not found"}""")
+                }
+            }
+        }
+        server.start()
+    }
+
+    fun streams(): List<RecordedRequest> = requests.filter { it.url.encodedPath.endsWith("/stream") }
+    fun savedStates(): List<String> = requests.filter { it.url.encodedPath == "/api/playback-state" && it.method == "POST" }.map { it.body!!.utf8() }
+    fun flowRequests(): List<String> = requests.filter { it.url.encodedPath == "/api/vibe/flow" }.map { it.body!!.utf8() }
+    fun plays(): List<String> = requests.filter { it.url.encodedPath == "/api/plays" }.map { it.body!!.utf8() }
+    fun prewarms(): List<String> = requests.filter { it.url.encodedPath.endsWith("/prewarm") }.map { it.url.encodedPath + "?" + it.url.encodedQuery }
+
+    override fun close() = server.close()
+
+    companion object {
+        const val SECONDS = 4
+
+        fun json(code: Int, body: String): MockResponse =
+            MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").body(body).build()
+
+        /** Silence: 8 kHz, mono, 16 bit. */
+        fun silentWav(seconds: Int): ByteArray {
+            val sampleRate = 8000
+            val dataSize = sampleRate * 2 * seconds
+            val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+            header.put("RIFF".toByteArray()).putInt(36 + dataSize).put("WAVE".toByteArray())
+            header.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(sampleRate).putInt(sampleRate * 2).putShort(2).putShort(16)
+            header.put("data".toByteArray()).putInt(dataSize)
+            return header.array() + ByteArray(dataSize)
+        }
+    }
+}

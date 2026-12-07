@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "mbid": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "coverArt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "bio": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "canonicalGenres": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "albums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rgMbid": {
+            "type": "string"
+          },
+          "artistId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "displayTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "displayYear": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "originalYear": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "primaryType": {
+            "type": "string"
+          },
+          "coverArt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "rgMbid",
+          "artistId",
+          "title",
+          "displayTitle",
+          "year",
+          "displayYear",
+          "originalYear",
+          "primaryType",
+          "coverArt",
+          "owned"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "mbid",
+    "name",
+    "coverArt",
+    "bio",
+    "canonicalGenres",
+    "albums"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "home.recently-added",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/recently-added?limit=10"
+  },
+  "status": 200,
+  "body": {
+    "artists": [
+      {
+        "id": "contract-artist-1",
+        "name": "Aurora Fields",
+        "coverArt": null,
+        "albumCount": 2
+      },
+      {
+        "id": "contract-artist-2",
+        "name": "Émile & the Quiet",
+        "coverArt": null,
+        "albumCount": 1
+      },
+      {
+        "id": "contract-artist-3",
+        "name": "The Slow Hours",
+        "coverArt": null,
+        "albumCount": 1
+      }
+    ]
+  }
+}

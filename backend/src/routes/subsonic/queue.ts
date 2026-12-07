@@ -3,6 +3,7 @@ import { prisma, Prisma } from "../../utils/db";
 import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { wrap } from "./mappers";
 import { overrideOr } from "../../utils/metadataOverrides";
+import { announcePlaybackState } from "../../services/playbackStateEvents";
 
 export const queueRouter = Router();
 
@@ -173,7 +174,7 @@ queueRouter.all("/savePlayQueue.view", wrap(async (req, res) => {
         ? Math.max(0, queueItems.findIndex((item) => item.id === current))
         : 0;
 
-    await prisma.playbackState.upsert({
+    const saved = await prisma.playbackState.upsert({
         where: { userId },
         update: {
             playbackType: "track",
@@ -199,6 +200,7 @@ queueRouter.all("/savePlayQueue.view", wrap(async (req, res) => {
             changedBy: clientName(req),
         },
     });
+    announcePlaybackState(userId, saved.updatedAt, saved.changedBy);
 
     return subsonicOk(req, res);
 }));
@@ -261,7 +263,7 @@ queueRouter.all("/savePlayQueueByIndex.view", wrap(async (req, res) => {
     }
     const currentTrackId = queueItems[storedIndex]?.id ?? null;
 
-    await prisma.playbackState.upsert({
+    const saved = await prisma.playbackState.upsert({
         where: { userId },
         update: {
             playbackType: "track",
@@ -287,6 +289,7 @@ queueRouter.all("/savePlayQueueByIndex.view", wrap(async (req, res) => {
             changedBy: clientName(req),
         },
     });
+    announcePlaybackState(userId, saved.updatedAt, saved.changedBy);
 
     return subsonicOk(req, res);
 }));

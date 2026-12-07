@@ -1,0 +1,16 @@
+{
+  "name": "likes.ids",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/liked/ids"
+  },
+  "status": 200,
+  "body": {
+    "ids": [
+      "contract-track-2"
+    ],
+    "total": 1
+  }
+}

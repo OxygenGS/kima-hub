@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "product": {
+      "type": "string",
+      "const": "kima-hub"
+    },
+    "version": {
+      "type": "string"
+    },
+    "apiLevel": {
+      "type": "integer",
+      "exclusiveMinimum": 0
+    },
+    "minClientApiLevel": {
+      "type": "integer",
+      "exclusiveMinimum": 0
+    },
+    "user": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "user",
+            "admin"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "role"
+      ]
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "admin": {
+          "type": "boolean"
+        },
+        "requestAlbums": {
+          "type": "boolean"
+        },
+        "downloadTracks": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "admin",
+        "requestAlbums",
+        "downloadTracks"
+      ]
+    },
+    "apiKey": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "clientType": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "clientVersion": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "lastUsed": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "clientType",
+            "clientVersion",
+            "lastUsed",
+            "createdAt"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "playbackQuality": {
+          "type": "string",
+          "enum": [
+            "original",
+            "high",
+            "medium",
+            "low"
+          ]
+        }
+      },
+      "required": [
+        "language",
+        "playbackQuality"
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "audiobooks": {
+          "type": "boolean"
+        },
+        "cast": {
+          "type": "boolean"
+        },
+        "likes": {
+          "type": "boolean"
+        },
+        "lyrics": {
+          "type": "boolean"
+        },
+        "playbackPosition": {
+          "type": "boolean"
+        },
+        "podcasts": {
+          "type": "boolean"
+        },
+        "vibe": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "audiobooks",
+        "cast",
+        "lyrics",
+        "podcasts",
+        "vibe"
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxQueueLength": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "maxQueueLength"
+      ]
+    }
+  },
+  "required": [
+    "product",
+    "version",
+    "apiLevel",
+    "minClientApiLevel",
+    "user",
+    "permissions",
+    "apiKey",
+    "settings",
+    "capabilities",
+    "limits"
+  ]
+}

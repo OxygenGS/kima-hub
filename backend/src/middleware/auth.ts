@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { logger } from "../utils/logger";
 import { prisma } from "../utils/db";
 import jwt from "jsonwebtoken";
-import { hashApiKey } from "../services/users/apiKeyStore";
+import { ClientIdentity, hashApiKey, parseClientHeader } from "../services/users/apiKeyStore";
 import {
     clearVerifiedSubsonicCredentials,
     forgetVerifiedSubsonicCredentials,
@@ -28,6 +28,8 @@ declare global {
                 username: string;
                 role: string;
             };
+            /** The id of the API key that signed this request; unset for any other credential. */
+            apiKeyId?: string;
         }
     }
 }
@@ -184,12 +186,14 @@ async function loadUser(userId: string): Promise<CachedUser | null> {
 const API_KEY_TOUCH_INTERVAL_MS = 60_000;
 const apiKeyTouchedAt = new Map<string, number>();
 
-function touchApiKey(apiKeyId: string): void {
+function touchApiKey(apiKeyId: string, client: ClientIdentity | null): void {
     const last = apiKeyTouchedAt.get(apiKeyId) ?? 0;
     if (Date.now() - last < API_KEY_TOUCH_INTERVAL_MS) return;
     apiKeyTouchedAt.set(apiKeyId, Date.now());
     prisma.apiKey
-        .update({ where: { id: apiKeyId }, data: { lastUsed: new Date() } })
+        // What the client says it is rides along on the same write, for the device list. A request
+        // without the header leaves what an earlier one recorded.
+        .update({ where: { id: apiKeyId }, data: { lastUsed: new Date(), ...(client ?? {}) } })
         .catch(() => {});
 }
 
@@ -225,7 +229,8 @@ async function authenticateRequest(
             });
 
             if (apiKeyRecord && apiKeyRecord.user) {
-                touchApiKey(apiKeyRecord.id);
+                touchApiKey(apiKeyRecord.id, parseClientHeader(req.headers["x-kima-client"]));
+                req.apiKeyId = apiKeyRecord.id;
                 return apiKeyRecord.user;
             }
         } catch (error) {

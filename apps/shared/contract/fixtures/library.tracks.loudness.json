@@ -1,0 +1,22 @@
+{
+  "name": "library.tracks.loudness",
+  "since": 1,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/tracks/loudness?ids=contract-track-1,contract-track-2"
+  },
+  "status": 200,
+  "body": {
+    "tracks": [
+      {
+        "id": "contract-track-1",
+        "loudness": -14.2
+      },
+      {
+        "id": "contract-track-2",
+        "loudness": null
+      }
+    ]
+  }
+}

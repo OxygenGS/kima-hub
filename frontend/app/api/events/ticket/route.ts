@@ -4,10 +4,15 @@ import { backendUrl } from "@/lib/backend-url";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Forwards ticket requests, since the rewrites skip /api/events/* to leave room for the stream route. */
+/**
+ * Forwards ticket requests, since the rewrites skip /api/events/* to leave room for the stream route.
+ * A browser signs in with `Authorization`, a linked app with its key in `X-API-Key`: whichever came is
+ * passed on, and the backend decides what it is worth.
+ */
 export async function POST(request: NextRequest) {
     const authHeader = request.headers.get("Authorization");
-    if (!authHeader) {
+    const apiKey = request.headers.get("X-API-Key");
+    if (!authHeader && !apiKey) {
         return new Response("Unauthorized", { status: 401 });
     }
 
@@ -16,7 +21,8 @@ export async function POST(request: NextRequest) {
         backendResponse = await fetch(`${backendUrl}/api/events/ticket`, {
             method: "POST",
             headers: {
-                Authorization: authHeader,
+                ...(authHeader ? { Authorization: authHeader } : {}),
+                ...(apiKey ? { "X-API-Key": apiKey } : {}),
                 "Content-Type": "application/json",
             },
         });

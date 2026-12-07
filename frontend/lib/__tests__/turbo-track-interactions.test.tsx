@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/i18n/language-context", () => ({
     useLanguage: () => ({ locale: "en", t: (text: string) => text }),
 }));
+vi.mock("@/components/ui/LikeButton", () => ({ LikeButton: ({ trackId }: { trackId?: string | null }) => (trackId ? <span data-like-track={trackId} /> : null) }));
 
 import { TrackList } from "@/features/album/components/TrackList";
 import { PopularTracks } from "@/features/artist/components/PopularTracks";
@@ -69,6 +70,8 @@ describe("Project Turbo album-track interactions", () => {
         const first: Track = { id: "song-one", title: "Original title", duration: 170, trackNo: 1, playCount: 3 };
         renderAlbumTrack(first, queue);
         expect(host.textContent).toContain("Original title");
+        // An owned track carries its heart in the row.
+        expect(host.querySelector("[data-like-track]")?.getAttribute("data-like-track")).toBe("song-one");
 
         renderAlbumTrack({ ...first, title: "Corrected title", playCount: 7 }, queue);
         expect(host.textContent).toContain("Corrected title");

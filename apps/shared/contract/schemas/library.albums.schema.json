@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "albums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rgMbid": {
+            "type": "string"
+          },
+          "artistId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "displayTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "displayYear": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "originalYear": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "primaryType": {
+            "type": "string"
+          },
+          "coverArt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artist": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "rgMbid",
+          "artistId",
+          "title",
+          "displayTitle",
+          "year",
+          "displayYear",
+          "originalYear",
+          "primaryType",
+          "coverArt",
+          "artist"
+        ]
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "albums",
+    "total",
+    "offset",
+    "limit"
+  ]
+}

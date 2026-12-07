@@ -1,0 +1,143 @@
+name: Android App Release
+
+# Publishes the Android app as a file on a GitHub Release when a tag android-v<version> is pushed, for
+# example android-v0.1.0 or android-v0.2.0-beta.1. The app is checked first, signed with the key kept
+# in this repository's secrets, and never marked as the repository's latest release: that place belongs
+# to the server. No container image is built or touched.
+#
+# Secrets (Settings → Secrets and variables → Actions; see apps/android/README.md for making them):
+#   ANDROID_KEYSTORE_BASE64     the keystore file, base64 encoded
+#   ANDROID_KEYSTORE_PASSWORD   its password
+#   ANDROID_KEY_ALIAS           the name of the key in it
+#   ANDROID_KEY_PASSWORD        the key's password
+# Variable (optional, recommended):
+#   ANDROID_SIGNING_CERT_SHA256 the SHA-256 of the signing certificate; a release signed with any
+#                               other key is refused
+
+on:
+    push:
+        tags:
+            - "android-v*"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: apps-android-release-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    release:
+        name: Check, sign and publish the Android app
+        if: github.repository == 'OxygenGS/kima-hub'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        permissions:
+            contents: write
+        defaults:
+            run:
+                working-directory: apps/android
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Read the version from the tag
+              id: version
+              working-directory: .
+              run: |
+                  version="${GITHUB_REF_NAME#android-v}"
+                  if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$ ]]; then
+                      echo "::error::The tag must be android-v<major>.<minor>.<patch>, optionally followed by -<pre-release>. Got: $GITHUB_REF_NAME"
+                      exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: "21"
+
+            - uses: gradle/actions/setup-gradle@v4
+
+            - name: Strings and colours match the sources they are generated from
+              working-directory: .
+              run: |
+                  node apps/shared/i18n/android-strings.mjs apps/android/app/src/main/res --check
+                  node apps/shared/design/compose-theme.mjs apps/android/core/src/main/kotlin/io/github/oxygengs/kimahub/core/theme/KimaTokens.kt --check
+
+            - name: Lint and unit tests
+              run: ./gradlew lintDebug testDebugUnitTest --console=plain
+
+            - name: Put the signing key in place
+              env:
+                  KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+                  KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+                  KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+                  KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+              run: |
+                  if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+                      echo "::error::The signing secrets are not set. An unsigned app is never released."
+                      exit 1
+                  fi
+                  umask 077
+                  printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+                  {
+                      printf 'storeFile=%s\n' "$RUNNER_TEMP/release.jks"
+                      printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+                      printf 'keyAlias=%s\n' "$KEY_ALIAS"
+                      printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+                  } > keystore.properties
+
+            - name: Build the signed release
+              run: ./gradlew :app:assembleRelease -PkimaVersionName="${{ steps.version.outputs.version }}" --console=plain
+
+            - name: Check the signature and name the file
+              id: file
+              env:
+                  EXPECTED_CERT: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  apk=app/build/outputs/apk/release/app-release.apk
+                  test -f "$apk" || { echo "::error::No signed release was built"; exit 1; }
+                  apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+                  certificate="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+                  test -n "$certificate" || { echo "::error::The release is not signed"; exit 1; }
+                  echo "Signed with certificate SHA-256 $certificate"
+                  if [ -n "$EXPECTED_CERT" ] && [ "$(printf '%s' "$EXPECTED_CERT" | tr -d ':' | tr 'A-F' 'a-f')" != "$certificate" ]; then
+                      echo "::error::The release is signed with another key than ANDROID_SIGNING_CERT_SHA256 names. It is not published."
+                      exit 1
+                  fi
+                  name="kima-hub-android-$VERSION.apk"
+                  mkdir -p "$RUNNER_TEMP/release"
+                  cp "$apk" "$RUNNER_TEMP/release/$name"
+                  (cd "$RUNNER_TEMP/release" && sha256sum "$name" > "$name.sha256")
+                  echo "directory=$RUNNER_TEMP/release" >> "$GITHUB_OUTPUT"
+                  echo "certificate=$certificate" >> "$GITHUB_OUTPUT"
+
+            - name: Remove the signing key from the runner
+              if: always()
+              run: rm -f "$RUNNER_TEMP/release.jks" keystore.properties
+
+            - name: Publish on GitHub Releases (never as the latest release)
+              working-directory: .
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.version.outputs.version }}
+                  PRERELEASE: ${{ steps.version.outputs.prerelease }}
+                  DIRECTORY: ${{ steps.file.outputs.directory }}
+                  CERTIFICATE: ${{ steps.file.outputs.certificate }}
+              run: |
+                  {
+                      echo "Kima Hub for Android $VERSION."
+                      echo
+                      echo "Install: download \`kima-hub-android-$VERSION.apk\` on your phone and open it. It needs a Kima Hub server to link to."
+                      echo
+                      echo "Signing certificate SHA-256: \`$CERTIFICATE\`"
+                  } > "$RUNNER_TEMP/notes.md"
+                  flags=(--title "Kima Hub for Android $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false --verify-tag)
+                  if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+                  gh release create "$GITHUB_REF_NAME" "$DIRECTORY"/* "${flags[@]}"

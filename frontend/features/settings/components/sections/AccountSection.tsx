@@ -20,6 +20,7 @@ export function AccountSection() {
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [changingPassword, setChangingPassword] = useState(false);
+    const [unlinkApps, setUnlinkApps] = useState(false);
     const [showPasswordForm, setShowPasswordForm] = useState(false);
     const [passwordStatus, setPasswordStatus] = useState<StatusType>("idle");
     const [passwordMessage, setPasswordMessage] = useState("");
@@ -72,12 +73,18 @@ export function AccountSection() {
         try {
             const changed = await api.post<{ token: string; refreshToken: string }>(
                 "/auth/change-password",
-                { currentPassword, newPassword },
+                // Sent only when asked for: without it the request is the one older servers know.
+                unlinkApps ? { currentPassword, newPassword, revokeApiKeys: true } : { currentPassword, newPassword },
             );
             // The change signs out every other device; this one keeps going on the new tokens.
             api.setToken(changed.token, changed.refreshToken);
             setPasswordStatus("success");
-            setPasswordMessage(t("Changed. Other devices are signed out"));
+            setPasswordMessage(
+                unlinkApps
+                    ? t("Changed. Other devices are signed out and all apps are unlinked")
+                    : t("Changed. Other devices are signed out"),
+            );
+            setUnlinkApps(false);
             setCurrentPassword("");
             setNewPassword("");
             setConfirmPassword("");
@@ -168,6 +175,21 @@ export function AccountSection() {
                             onChange={setConfirmPassword}
                             placeholder={t("Confirm new password")}
                         />
+                        <label htmlFor="password-unlink-apps" className="flex cursor-pointer items-start gap-3">
+                            <input
+                                id="password-unlink-apps"
+                                type="checkbox"
+                                checked={unlinkApps}
+                                onChange={(e) => setUnlinkApps(e.target.checked)}
+                                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-brand"
+                            />
+                            <span className="min-w-0">
+                                <span className="block text-sm text-[var(--text-primary)]">{t("Also unlink all apps and devices")}</span>
+                                <span className="block text-xs text-[var(--text-muted)]">
+                                    {t("Every app and Subsonic client linked to this account will have to be linked again.")}
+                                </span>
+                            </span>
+                        </label>
                         <div className="flex flex-wrap items-center gap-3">
                             <Button
                                 variant="primary"

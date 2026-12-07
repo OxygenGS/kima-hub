@@ -1,0 +1,21 @@
+{
+  "name": "home.recently-listened",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/recently-listened?limit=10"
+  },
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "contract-artist-1",
+        "type": "artist",
+        "name": "Aurora Fields",
+        "coverArt": null,
+        "lastPlayedAt": "2026-01-01T12:00:00.000Z"
+      }
+    ]
+  }
+}

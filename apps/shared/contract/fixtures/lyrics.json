@@ -1,0 +1,15 @@
+{
+  "name": "lyrics",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/tracks/contract-track-1/lyrics"
+  },
+  "status": 200,
+  "body": {
+    "plainLyrics": "Light comes over the fields\nAnd the day begins",
+    "syncedLyrics": "[00:00.20] Light comes over the fields\n[00:00.70] And the day begins",
+    "source": "embedded"
+  }
+}

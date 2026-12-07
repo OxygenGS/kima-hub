@@ -1,0 +1,15 @@
+{
+  "name": "likes.remove",
+  "since": 2,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/library/tracks/contract-track-2/like"
+  },
+  "status": 200,
+  "body": {
+    "trackId": "contract-track-2",
+    "liked": false,
+    "likedAt": null
+  }
+}

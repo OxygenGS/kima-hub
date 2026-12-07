@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "trackIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "coverUrls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "trackCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "albumId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "displayTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackNo": {
+            "type": "integer"
+          },
+          "displayTrackNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "discNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": "integer"
+          },
+          "corrupt": {
+            "type": "boolean"
+          },
+          "missingSince": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "loudness": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "album": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "artistId": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "displayTitle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "coverUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "artist": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "artistId",
+              "title",
+              "displayTitle",
+              "coverUrl",
+              "artist"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "albumId",
+          "title",
+          "displayTitle",
+          "trackNo",
+          "displayTrackNo",
+          "discNumber",
+          "duration",
+          "corrupt",
+          "missingSince",
+          "loudness",
+          "album"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "name",
+    "description",
+    "trackIds",
+    "coverUrls",
+    "trackCount",
+    "tracks"
+  ]
+}

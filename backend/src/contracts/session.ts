@@ -1,0 +1,104 @@
+// Finding a server, signing in, and what the signed-in device learns about itself.
+
+import { z } from "zod";
+import { CLIENT_PRODUCT } from "./apiLevel";
+import { count, isoDateTime } from "./common";
+
+const role = z.enum(["user", "admin"]);
+
+const serverIdentity = {
+    product: z.literal(CLIENT_PRODUCT),
+    /** The server's release, for display and bug reports. Never compare it: use `apiLevel`. */
+    version: z.string(),
+    apiLevel: z.number().int().positive(),
+    minClientApiLevel: z.number().int().positive(),
+};
+
+export const clientInfo = z.object({
+    ...serverIdentity,
+    instanceName: z.string(),
+    signIn: z.object({
+        deviceLink: z.boolean(),
+        password: z.boolean(),
+    }),
+});
+
+const apiKeyDetails = z.object({
+    id: z.string(),
+    name: z.string(),
+    /** What the client using this key says it is ("android", "desktop") and its version; null when it never said. */
+    clientType: z.string().nullable(),
+    clientVersion: z.string().nullable(),
+    lastUsed: isoDateTime,
+    createdAt: isoDateTime,
+});
+
+export const clientBootstrap = z.object({
+    ...serverIdentity,
+    user: z.object({
+        id: z.string(),
+        username: z.string(),
+        role,
+    }),
+    permissions: z.object({
+        admin: z.boolean(),
+        requestAlbums: z.boolean(),
+        downloadTracks: z.boolean(),
+    }),
+    /** The key this request was signed with; null when it was signed in another way. */
+    apiKey: apiKeyDetails.nullable(),
+    settings: z.object({
+        language: z.string().nullable(),
+        playbackQuality: z.enum(["original", "high", "medium", "low"]),
+    }),
+    capabilities: z.object({
+        audiobooks: z.boolean(),
+        cast: z.boolean(),
+        /** Since level 2. Absent on an older server: read a missing name as false. */
+        likes: z.boolean().optional(),
+        lyrics: z.boolean(),
+        /** Since level 2: the saved queue carries `position` and `changedBy`, and its changes are sent as events. */
+        playbackPosition: z.boolean().optional(),
+        podcasts: z.boolean(),
+        vibe: z.boolean(),
+    }),
+    limits: z.object({
+        maxQueueLength: count,
+    }),
+});
+
+export const loginSucceeded = z.object({
+    token: z.string(),
+    refreshToken: z.string(),
+    user: z.object({
+        id: z.string(),
+        username: z.string(),
+        role,
+    }),
+});
+
+/** Status 200 as well: the password was right, the second factor is still owed. */
+export const loginNeedsSecondFactor = z.object({
+    requires2FA: z.literal(true),
+});
+
+export const deviceLinked = z.object({
+    success: z.literal(true),
+    apiKey: z.string(),
+    apiKeyId: z.string(),
+    userId: z.string(),
+    username: z.string(),
+});
+
+export const apiKeyCreated = z.object({
+    id: z.string(),
+    apiKey: z.string(),
+    name: z.string(),
+    createdAt: isoDateTime,
+});
+
+export const currentApiKey = apiKeyDetails;
+
+export const apiKeyRemoved = z.object({
+    success: z.literal(true),
+});

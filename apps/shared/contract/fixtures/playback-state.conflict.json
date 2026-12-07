@@ -1,0 +1,22 @@
+{
+  "name": "playback-state.conflict",
+  "since": 2,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/playback-state?compact=1",
+    "body": {
+      "playbackType": "track",
+      "trackId": "contract-track-1",
+      "currentIndex": 0,
+      "position": 0,
+      "changedBy": "Contract tablet",
+      "baseUpdatedAt": "2020-01-01T00:00:00.000Z"
+    }
+  },
+  "status": 409,
+  "body": {
+    "error": "Playback state changed on another device",
+    "updatedAt": "2026-01-01T12:00:00.000Z"
+  }
+}

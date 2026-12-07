@@ -30,12 +30,12 @@ jobs:
                 pull_number: context.issue.number,
                 per_page: 100,
               });
-              const allowed = /^(frontend\/(app|features)\/.+\.(tsx|ts)|frontend\/lib\/i18n\/.+\.ts|frontend\/lib\/__tests__\/.+\.(tsx|ts)|docs\/internationalization\.md)$/;
+              const allowed = /^(frontend\/(app|features)\/.+\.(tsx|ts)|frontend\/lib\/i18n\/.+\.ts|frontend\/lib\/__tests__\/.+\.(tsx|ts)|docs\/internationalization\.md|apps\/.+|docs\/apps\/.+\.md)$/;
               const fast = files.length > 0 && files.every(file =>
                 ['modified', 'added'].includes(file.status) && allowed.test(file.filename)
               );
               core.setOutput('fast_ui', String(fast));
-              core.info(fast ? 'Frontend-only UI: skip costly image jobs.' : 'Run full image validation.');
+              core.info(fast ? 'Only web UI or installed-app files, which cannot alter the image: skip costly image jobs.' : 'Run full image validation.');
     release-metadata:
         name: Release version and changelog consistency
         runs-on: ubuntu-24.04
@@ -52,6 +52,10 @@ jobs:
                   VERSION="v$(python3 -c 'import json; print(json.load(open("backend/package.json"))["version"])')"
                   python3 .github/ci/build-release-notes.py --tag "$VERSION" --output /tmp/ci-release-notes.md
                   test -s /tmp/ci-release-notes.md
+            - name: Keep the installed apps apart from the server image and its releases
+              run: |
+                  python3 .github/ci/check-apps-isolation.py --self-test
+                  python3 .github/ci/check-apps-isolation.py
             - name: Validate internal documentation links
               run: |
                   python3 .github/ci/check-doc-links.py --self-test

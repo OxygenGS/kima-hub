@@ -50,6 +50,37 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.43.0
+    "1.43.0": {
+        "titles": {
+            "Kima Hub 1.43.0 \u2014 Hearts and linked apps": "Kima Hub 1.43.0 \u2014 Hartjes en gekoppelde apps"
+        },
+        "summaries": {
+            "Like songs with a heart in the web app, link an app to your account with a QR code instead of your password, and see and unlink your devices more easily. The server is also ready for the Kima Hub Android app, which is still being tested.": "Like nummers met een hartje in de webapp, koppel een app aan je account met een QR-code in plaats van je wachtwoord, en bekijk en ontkoppel je apparaten makkelijker. De server is ook klaar voor de Kima Hub-app voor Android, die nog getest wordt."
+        },
+        "items": {
+            "fork.1430.hearts": {
+                "title": "Een hartje voor je nummers",
+                "summary": "Like nummers in albumlijsten en in de speler.",
+                "body": "Nummers hebben een hartje in de albumlijsten (op tablets en grotere schermen), in de spelerbalk en in de volledige speler. Tik erop om een nummer te liken, tik nog eens om dat ongedaan te maken. Het zijn dezelfde likes die een Subsonic-app zoals Symfonium als sterren toont: een ster daar is een hartje hier, en andersom."
+            },
+            "fork.1430.link": {
+                "title": "Een app koppelen zonder je wachtwoord",
+                "summary": "Instellingen, Externe apps, Apparaat koppelen: een QR-code of een eenmalige code.",
+                "body": "De pagina waarmee je een app aan je account koppelt, heeft nu een vaste plek in Instellingen onder Externe apps. Ze toont een QR-code en een eenmalige code. De app die gekoppeld wil worden toont een getal, en Kima toont hetzelfde getal voordat je goedkeurt, zodat je weet dat je je eigen apparaat goedkeurt. De app krijgt een eigen sleutel; je wachtwoord wordt er nooit op bewaard."
+            },
+            "fork.1430.devices": {
+                "title": "Je apparaten kennen en ontkoppelen",
+                "summary": "De apparatenlijst noemt de app achter elke sleutel, en bij een nieuw wachtwoord kun je alles ontkoppelen.",
+                "body": "De lijst met gekoppelde apparaten zegt welke app een sleutel gebruikt, zodra die app verbinding heeft gemaakt. Als je je wachtwoord wijzigt, kun je \u2018Ook alle apps en apparaten ontkoppelen\u2019 aanvinken: elke app en Subsonic-client moet dan opnieuw gekoppeld worden. Laat je het vakje leeg, dan verandert er voor hen niets. Gebruik het na het verliezen van een telefoon."
+            },
+            "fork.1430.android": {
+                "title": "Klaar voor de Android-app",
+                "summary": "De server heeft nu wat de Kima Hub-app voor Android nodig heeft. De app zelf is nog niet uitgebracht.",
+                "body": "Er wordt een Kima Hub-app voor Android gebouwd en getest: die koppelt met je eigen server, speelt je bibliotheek op de achtergrond af en deelt zijn wachtrij met je andere apparaten. Deze versie van de server bevat alles wat die app nodig heeft. De app is nog niet te downloaden; voor de webapp en voor Subsonic-apps verandert er niets."
+            }
+        }
+    },
     // release-candidate:1.42.0
     "1.42.0": {
         "titles": {
@@ -1509,6 +1540,37 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.43.0
+    "1.43.0": {
+        "titles": {
+            "Kima Hub 1.43.0 \u2014 Hearts and linked apps": "Kima Hub 1.43.0 \u2014 Herzen und verkn\u00fcpfte Apps"
+        },
+        "summaries": {
+            "Like songs with a heart in the web app, link an app to your account with a QR code instead of your password, and see and unlink your devices more easily. The server is also ready for the Kima Hub Android app, which is still being tested.": "Markiere Titel in der Web-App mit einem Herz, verkn\u00fcpfe eine App per QR-Code statt mit deinem Passwort mit deinem Konto, und sieh und trenne deine Ger\u00e4te leichter. Der Server ist au\u00dferdem bereit f\u00fcr die Kima-Hub-App f\u00fcr Android, die noch getestet wird."
+        },
+        "items": {
+            "fork.1430.hearts": {
+                "title": "Ein Herz f\u00fcr deine Titel",
+                "summary": "Markiere Titel in Albumlisten und im Player mit \u201eGef\u00e4llt mir\u201c.",
+                "body": "Titel haben ein Herz in den Albumlisten (auf Tablets und gr\u00f6\u00dferen Bildschirmen), in der Playerleiste und im Vollbild-Player. Tippe darauf, um einen Titel zu markieren, und noch einmal, um das r\u00fcckg\u00e4ngig zu machen. Es sind dieselben Markierungen, die eine Subsonic-App wie Symfonium als Sterne zeigt: Ein Stern dort ist ein Herz hier, und umgekehrt."
+            },
+            "fork.1430.link": {
+                "title": "Eine App ohne Passwort verkn\u00fcpfen",
+                "summary": "Einstellungen, Native Apps, Ger\u00e4t verkn\u00fcpfen: ein QR-Code oder ein Einmalcode.",
+                "body": "Die Seite, mit der du eine App mit deinem Konto verkn\u00fcpfst, hat jetzt ihren Platz in den Einstellungen unter Native Apps. Sie zeigt einen QR-Code und einen Einmalcode. Die App, die verkn\u00fcpft werden m\u00f6chte, zeigt eine Zahl, und Kima zeigt dieselbe Zahl, bevor du zustimmst. So wei\u00dft du, dass du dein eigenes Ger\u00e4t freigibst. Die App bekommt einen eigenen Schl\u00fcssel; dein Passwort wird nie auf ihr gespeichert."
+            },
+            "fork.1430.devices": {
+                "title": "Ger\u00e4te erkennen und trennen",
+                "summary": "Die Ger\u00e4teliste nennt die App hinter jedem Schl\u00fcssel, und bei einer Passwort\u00e4nderung l\u00e4sst sich alles trennen.",
+                "body": "Die Liste der verkn\u00fcpften Ger\u00e4te zeigt, welche App einen Schl\u00fcssel benutzt, sobald diese App sich verbunden hat. Wenn du dein Passwort \u00e4nderst, kannst du \u201eAuch alle Apps und Ger\u00e4te trennen\u201c ankreuzen: Jede App und jeder Subsonic-Client muss dann neu verkn\u00fcpft werden. Ohne das H\u00e4kchen \u00e4ndert sich f\u00fcr sie nichts. Nutze es, wenn ein Telefon verloren gegangen ist."
+            },
+            "fork.1430.android": {
+                "title": "Bereit f\u00fcr die Android-App",
+                "summary": "Der Server hat jetzt, was die Kima-Hub-App f\u00fcr Android braucht. Die App selbst ist noch nicht ver\u00f6ffentlicht.",
+                "body": "Eine Kima-Hub-App f\u00fcr Android wird gebaut und getestet: Sie verkn\u00fcpft sich mit deinem eigenen Server, spielt deine Bibliothek im Hintergrund ab und teilt ihre Warteschlange mit deinen anderen Ger\u00e4ten. Diese Version des Servers enth\u00e4lt alles, was die App braucht. Die App steht noch nicht zum Download bereit; f\u00fcr die Web-App und f\u00fcr Subsonic-Apps \u00e4ndert sich nichts."
+            }
+        }
+    },
     // release-candidate:1.42.0
     "1.42.0": {
         "titles": {
@@ -1749,6 +1811,37 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.43.0
+    "1.43.0": {
+        "titles": {
+            "Kima Hub 1.43.0 \u2014 Hearts and linked apps": "Kima Hub 1.43.0 \u2014 Des c\u0153urs et des applications associ\u00e9es"
+        },
+        "summaries": {
+            "Like songs with a heart in the web app, link an app to your account with a QR code instead of your password, and see and unlink your devices more easily. The server is also ready for the Kima Hub Android app, which is still being tested.": "Aimez des titres avec un c\u0153ur dans l\u2019application web, associez une application \u00e0 votre compte avec un code QR plut\u00f4t qu\u2019avec votre mot de passe, et voyez et dissociez vos appareils plus facilement. Le serveur est aussi pr\u00eat pour l\u2019application Kima Hub pour Android, encore en test."
+        },
+        "items": {
+            "fork.1430.hearts": {
+                "title": "Un c\u0153ur pour vos titres",
+                "summary": "Aimez des titres dans les listes d\u2019albums et dans le lecteur.",
+                "body": "Les titres ont un c\u0153ur dans les listes d\u2019albums (sur tablette et grand \u00e9cran), dans la barre du lecteur et dans le lecteur plein \u00e9cran. Touchez-le pour aimer un titre, touchez-le encore pour annuler. Ce sont les m\u00eames favoris qu\u2019une application Subsonic comme Symfonium affiche sous forme d\u2019\u00e9toiles : une \u00e9toile l\u00e0-bas est un c\u0153ur ici, et inversement."
+            },
+            "fork.1430.link": {
+                "title": "Associer une application sans mot de passe",
+                "summary": "Param\u00e8tres, Applications externes, Associer un appareil : un code QR ou un code \u00e0 usage unique.",
+                "body": "La page qui associe une application \u00e0 votre compte a maintenant sa place dans les Param\u00e8tres, sous Applications externes. Elle affiche un code QR et un code \u00e0 usage unique. L\u2019application qui demande \u00e0 \u00eatre associ\u00e9e affiche un nombre, et Kima affiche le m\u00eame nombre avant votre accord : vous savez ainsi que vous approuvez votre propre appareil. L\u2019application re\u00e7oit sa propre cl\u00e9 ; votre mot de passe n\u2019y est jamais enregistr\u00e9."
+            },
+            "fork.1430.devices": {
+                "title": "Reconna\u00eetre et dissocier vos appareils",
+                "summary": "La liste des appareils nomme l\u2019application derri\u00e8re chaque cl\u00e9, et un changement de mot de passe peut tout dissocier.",
+                "body": "La liste des appareils associ\u00e9s indique quelle application utilise une cl\u00e9, d\u00e8s que cette application s\u2019est connect\u00e9e. Quand vous changez votre mot de passe, vous pouvez cocher \u00ab Dissocier aussi toutes les applications et tous les appareils \u00bb : chaque application et chaque client Subsonic doit alors \u00eatre associ\u00e9 de nouveau. Sans cette case, rien ne change pour eux. Utilisez-la apr\u00e8s la perte d\u2019un t\u00e9l\u00e9phone."
+            },
+            "fork.1430.android": {
+                "title": "Pr\u00eat pour l\u2019application Android",
+                "summary": "Le serveur a d\u00e9sormais ce dont l\u2019application Kima Hub pour Android a besoin. L\u2019application elle-m\u00eame n\u2019est pas encore publi\u00e9e.",
+                "body": "Une application Kima Hub pour Android est en cours de d\u00e9veloppement et de test : elle s\u2019associe \u00e0 votre propre serveur, lit votre biblioth\u00e8que en arri\u00e8re-plan et partage sa file d\u2019attente avec vos autres appareils. Cette version du serveur contient tout ce qu\u2019il lui faut. L\u2019application n\u2019est pas encore disponible au t\u00e9l\u00e9chargement ; rien ne change pour l\u2019application web ni pour les applications Subsonic."
+            }
+        }
+    },
     // release-candidate:1.42.0
     "1.42.0": {
         "titles": {
@@ -1989,6 +2082,37 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.43.0
+    "1.43.0": {
+        "titles": {
+            "Kima Hub 1.43.0 \u2014 Hearts and linked apps": "Kima Hub 1.43.0 \u2014 Corazones y aplicaciones vinculadas"
+        },
+        "summaries": {
+            "Like songs with a heart in the web app, link an app to your account with a QR code instead of your password, and see and unlink your devices more easily. The server is also ready for the Kima Hub Android app, which is still being tested.": "Marca canciones con un coraz\u00f3n en la aplicaci\u00f3n web, vincula una aplicaci\u00f3n a tu cuenta con un c\u00f3digo QR en lugar de tu contrase\u00f1a, y consulta y desvincula tus dispositivos con m\u00e1s facilidad. El servidor tambi\u00e9n est\u00e1 listo para la aplicaci\u00f3n Kima Hub para Android, que a\u00fan est\u00e1 en pruebas."
+        },
+        "items": {
+            "fork.1430.hearts": {
+                "title": "Un coraz\u00f3n para tus canciones",
+                "summary": "Marca canciones como favoritas en las listas de \u00e1lbumes y en el reproductor.",
+                "body": "Las canciones tienen un coraz\u00f3n en las listas de \u00e1lbumes (en tabletas y pantallas grandes), en la barra del reproductor y en el reproductor a pantalla completa. T\u00f3calo para marcar una canci\u00f3n y vuelve a tocarlo para deshacerlo. Son los mismos favoritos que una aplicaci\u00f3n Subsonic como Symfonium muestra como estrellas: una estrella all\u00ed es un coraz\u00f3n aqu\u00ed, y al rev\u00e9s."
+            },
+            "fork.1430.link": {
+                "title": "Vincular una aplicaci\u00f3n sin tu contrase\u00f1a",
+                "summary": "Ajustes, Apps nativas, Vincular un dispositivo: un c\u00f3digo QR o un c\u00f3digo de un solo uso.",
+                "body": "La p\u00e1gina que vincula una aplicaci\u00f3n a tu cuenta tiene ahora su sitio en Ajustes, en Apps nativas. Muestra un c\u00f3digo QR y un c\u00f3digo de un solo uso. La aplicaci\u00f3n que pide ser vinculada muestra un n\u00famero, y Kima muestra el mismo n\u00famero antes de que lo apruebes; as\u00ed sabes que apruebas tu propio dispositivo. La aplicaci\u00f3n recibe una clave propia; tu contrase\u00f1a nunca se guarda en ella."
+            },
+            "fork.1430.devices": {
+                "title": "Reconocer y desvincular tus dispositivos",
+                "summary": "La lista de dispositivos nombra la aplicaci\u00f3n detr\u00e1s de cada clave, y un cambio de contrase\u00f1a puede desvincularlo todo.",
+                "body": "La lista de dispositivos vinculados indica qu\u00e9 aplicaci\u00f3n usa una clave, en cuanto esa aplicaci\u00f3n se ha conectado. Al cambiar tu contrase\u00f1a puedes marcar \u00abDesvincular tambi\u00e9n todas las aplicaciones y dispositivos\u00bb: cada aplicaci\u00f3n y cada cliente Subsonic tendr\u00e1 que vincularse de nuevo. Si no la marcas, nada cambia para ellos. \u00dasalo tras perder un tel\u00e9fono."
+            },
+            "fork.1430.android": {
+                "title": "Listo para la aplicaci\u00f3n de Android",
+                "summary": "El servidor ya tiene lo que necesita la aplicaci\u00f3n Kima Hub para Android. La aplicaci\u00f3n en s\u00ed a\u00fan no est\u00e1 publicada.",
+                "body": "Se est\u00e1 creando y probando una aplicaci\u00f3n Kima Hub para Android: se vincula con tu propio servidor, reproduce tu biblioteca en segundo plano y comparte su cola con tus otros dispositivos. Esta versi\u00f3n del servidor contiene todo lo que esa aplicaci\u00f3n necesita. La aplicaci\u00f3n a\u00fan no se puede descargar; nada cambia para la aplicaci\u00f3n web ni para las aplicaciones Subsonic."
+            }
+        }
+    },
     // release-candidate:1.42.0
     "1.42.0": {
         "titles": {

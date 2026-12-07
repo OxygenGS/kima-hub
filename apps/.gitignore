@@ -1,0 +1,18 @@
+# The root .gitignore drops every folder named `data`, `build` or `out`. Build output stays ignored
+# here too, but `data` is an ordinary package name in app source code and must be tracked.
+!**/data/
+
+# The generated tones of the throwaway test server.
+testing/.library/
+
+# Android and Gradle
+.gradle/
+local.properties
+*.keystore
+*.jks
+keystore.properties
+captures/
+.cxx/
+
+# Desktop
+desktop/release/
