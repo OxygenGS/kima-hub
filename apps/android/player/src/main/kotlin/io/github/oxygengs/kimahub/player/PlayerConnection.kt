@@ -2,12 +2,14 @@ package io.github.oxygengs.kimahub.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.Util
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
@@ -16,6 +18,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class Repeat { Off, All, One }
+
+/** What the app's screens ask of the playback service beyond what every player understands. */
+object PlayerCommands {
+    val PLAY_NEXT_IN_ORDER = SessionCommand("io.github.oxygengs.kimahub.PLAY_NEXT_IN_ORDER", Bundle.EMPTY)
+    const val ARG_START = "start"
+    const val ARG_COUNT = "count"
+}
 
 /** What the screens show of the player. */
 data class PlayerState(
@@ -109,6 +118,56 @@ class PlayerConnection(private val context: Context) {
         }
         val player = controller
         if (player != null) start(player) else whenConnected = start
+    }
+
+    /**
+     * Puts [tracks] right after the track that is playing, also in the order of shuffle. With nothing in
+     * the queue they simply start playing.
+     */
+    fun playNext(tracks: List<QueueTrack>) {
+        val player = controller ?: return play(tracks)
+        if (player.mediaItemCount == 0) return play(tracks)
+        val room = (MAX_QUEUE - player.mediaItemCount).coerceAtLeast(0)
+        val added = tracks.take(room)
+        if (added.isEmpty()) return
+        val at = (player.currentMediaItemIndex + 1).coerceIn(0, player.mediaItemCount)
+        player.addMediaItems(at, added.map { it.toMediaItem() })
+        if (player.shuffleModeEnabled) {
+            player.sendCustomCommand(PlayerCommands.PLAY_NEXT_IN_ORDER, Bundle().apply {
+                putInt(PlayerCommands.ARG_START, at)
+                putInt(PlayerCommands.ARG_COUNT, added.size)
+            })
+        }
+    }
+
+    /** Puts [tracks] at the end of the queue. The answer is how many fitted. */
+    fun addToQueue(tracks: List<QueueTrack>): Int {
+        val player = controller
+        if (player == null || player.mediaItemCount == 0) {
+            play(tracks)
+            return tracks.size.coerceAtMost(MAX_QUEUE)
+        }
+        val added = tracks.take((MAX_QUEUE - player.mediaItemCount).coerceAtLeast(0))
+        if (added.isNotEmpty()) player.addMediaItems(added.map { it.toMediaItem() })
+        return added.size
+    }
+
+    fun removeAt(index: Int) {
+        val player = controller ?: return
+        if (index in 0 until player.mediaItemCount) player.removeMediaItem(index)
+    }
+
+    fun move(from: Int, to: Int) {
+        val player = controller ?: return
+        val last = player.mediaItemCount - 1
+        if (from in 0..last && to in 0..last && from != to) player.moveMediaItem(from, to)
+    }
+
+    /** Takes away everything that comes after the track that is playing, in the order of the list. */
+    fun clearUpcoming() {
+        val player = controller ?: return
+        val from = player.currentMediaItemIndex + 1
+        if (from in 1 until player.mediaItemCount) player.removeMediaItems(from, player.mediaItemCount)
     }
 
     fun togglePlay() {

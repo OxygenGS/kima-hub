@@ -23,12 +23,14 @@ private data class SavedTracks(val tracks: List<QueueTrack> = emptyList())
 private data class SavedPlace(val index: Int = 0, val positionMillis: Long = 0, val shuffle: Boolean = false, val repeat: Int = 0)
 
 /**
- * Two small files in the app's private storage: the tracks (written when the queue changes) and the
- * place in it (written often). They name tracks, never the server or the key.
+ * Small files in the app's private storage: the tracks (written when the queue changes), the place in
+ * it (written often), and what was last agreed with the server about the queue. They name tracks, never
+ * the server or the key.
  */
 class QueueStore(private val directory: File) {
     private val tracksFile get() = File(directory, "queue.json")
     private val placeFile get() = File(directory, "queue-place.json")
+    private val markFile get() = File(directory, "queue-sync.json")
 
     @Synchronized
     fun read(): SavedQueue {
@@ -55,11 +57,25 @@ class QueueStore(private val directory: File) {
         writeFile(placeFile, SavedPlace.serializer(), SavedPlace(index, positionMillis, shuffle, repeat))
     }
 
+    /** Emptying the queue forgets the tracks and the place; what was agreed with the server stays. */
     @Synchronized
     fun clear() {
         tracksFile.delete()
         placeFile.delete()
     }
+
+    /** The device was unlinked: nothing of the account stays behind. */
+    @Synchronized
+    fun forget() {
+        clear()
+        markFile.delete()
+    }
+
+    @Synchronized
+    fun readMark(): SyncMark = readFile(markFile, SyncMark.serializer()) ?: SyncMark()
+
+    @Synchronized
+    fun writeMark(mark: SyncMark) = writeFile(markFile, SyncMark.serializer(), mark)
 
     private fun <T> readFile(file: File, serializer: KSerializer<T>): T? = try {
         if (file.exists()) KimaJson.decodeFromString(serializer, file.readText()) else null

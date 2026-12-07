@@ -13,7 +13,7 @@ class PlayerSignals(private val store: QueueStore) : SessionCleanup {
 
     /** The device was unlinked: nothing of the old account may keep playing or come back later. */
     override suspend fun clear() {
-        store.clear()
+        store.forget()
         stopRequests.tryEmit(Unit)
     }
 }

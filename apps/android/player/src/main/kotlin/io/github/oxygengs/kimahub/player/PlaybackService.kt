@@ -2,6 +2,9 @@ package io.github.oxygengs.kimahub.player
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.os.Build
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -15,6 +18,8 @@ import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -22,6 +27,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.core.net.EventStream
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.core.session.SessionState
 import java.util.concurrent.Executors
@@ -46,6 +52,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var settings: PlaybackSettings
     @Inject lateinit var queueStore: QueueStore
     @Inject lateinit var signals: PlayerSignals
+    @Inject lateinit var sleepTimer: SleepTimer
     @Inject lateinit var baseClient: OkHttpClient
 
     @Inject
@@ -77,6 +84,9 @@ class PlaybackService : MediaLibraryService() {
             stopRequests = signals.stop,
             scope = scope,
             reports = appScope,
+            sleep = sleepTimer,
+            events = { sessions.current?.connection?.let { EventStream(it).events() } },
+            deviceName = { sessions.current?.account?.value?.keyName ?: Build.MODEL },
         ).also { it.attach() }
         val builder = MediaLibrarySession.Builder(this, player, Callback())
             // Artwork for the notification is fetched by the app itself, with the key in a header.
@@ -117,9 +127,33 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun quality(): Quality =
-        settings.preferences.value.quality ?: Quality.fromWire(sessions.current?.account?.value?.serverQuality)
+        settings.preferences.value.qualityOn(metered()) ?: Quality.fromWire(sessions.current?.account?.value?.serverQuality)
+
+    /** Whether the connection in use is paid by use: mobile data, or a Wi-Fi network marked as such (a phone's hotspot). */
+    private fun metered(): Boolean = runCatching { getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered }.getOrNull() ?: false
 
     private inner class Callback : MediaLibrarySession.Callback {
+        /** The app's own screens may also ask where "play next" goes with shuffle on; nobody else may. */
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            val standard = super.onConnect(session, controller)
+            if (controller.packageName != packageName) return standard
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailablePlayerCommands(standard.availablePlayerCommands)
+                .setAvailableSessionCommands(standard.availableSessionCommands.buildUpon().add(PlayerCommands.PLAY_NEXT_IN_ORDER).build())
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction != PlayerCommands.PLAY_NEXT_IN_ORDER.customAction) return super.onCustomCommand(session, controller, customCommand, args)
+            engine?.playNextInOrder(args.getInt(PlayerCommands.ARG_START, -1), args.getInt(PlayerCommands.ARG_COUNT, 0))
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
         /** A controller hands over what to play by id; where it comes from is decided here. */
         override fun onAddMediaItems(
             mediaSession: MediaSession,

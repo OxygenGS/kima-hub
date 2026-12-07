@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.source.ShuffleOrder
 import io.github.oxygengs.kimahub.core.contract.PlayRequest
 import io.github.oxygengs.kimahub.core.model.Quality
 import io.github.oxygengs.kimahub.core.net.Failure
+import io.github.oxygengs.kimahub.core.net.ServerEvent
 import io.github.oxygengs.kimahub.core.net.KimaApi
 import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.core.net.attempt
@@ -21,8 +22,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -48,23 +53,71 @@ class PlaybackEngine(
     private val elapsedMillis: () -> Long = SystemClock::elapsedRealtime,
     private val retryDelaysMillis: List<Long> = listOf(2_000, 15_000, 60_000),
     private val random: Random = Random.Default,
-) : Player.Listener {
+    private val sleep: SleepTimer = SleepTimer(),
+    /** The server's events for the linked account, or null while the device is not linked. */
+    private val events: () -> Flow<ServerEvent>? = { null },
+    /** The name this device goes by on the server: other devices show who chose what plays. */
+    private val deviceName: () -> String? = { null },
+) : Player.Listener, LocalQueue {
     private val clock = ListenClock()
     private var failuresInARow = 0
     private var warmed: String? = null
     private var jobs: List<Job> = emptyList()
 
+    /** The entries of the queue as the player knows them, to tell a new queue from a changed one. */
+    private var windows: Set<Any> = emptySet()
+
+    /** Loudness the server was asked for, for tracks that came without it. A null is "asked, not measured". */
+    private val measured = HashMap<String, Double?>()
+
+    /** True while another device's queue is being put in place: that is not a change made here. */
+    private var adopting = false
+    private var ticks = 0
+
+    private val sync = QueueSync(
+        api = api,
+        local = this,
+        store = store,
+        deviceName = deviceName,
+        enabled = { preferences.value.followDevices },
+        scope = scope,
+        io = io,
+    )
+
     fun attach() {
         restore()
         player.addListener(this)
         applyLevelling()
+        windows = currentWindows()
         jobs = listOf(
-            scope.launch { preferences.collect { applyLevelling() } },
+            scope.launch {
+                preferences.collect {
+                    applyLevelling()
+                    measureAhead()
+                }
+            },
             scope.launch { stopRequests.collect { forget() } },
             scope.launch {
                 while (isActive) {
                     delay(SAVE_EVERY_MILLIS)
-                    if (player.isPlaying) savePlace()
+                    if (!player.isPlaying) continue
+                    savePlace()
+                    if (++ticks % SHARE_EVERY_SAVES == 0) sync.tick()
+                }
+            },
+            scope.launch { sleep.state.collectLatest(::carryOut) },
+            // Following the other devices: a look at the server now, and again whenever it says something changed.
+            scope.launch {
+                preferences.map { it.followDevices }.distinctUntilChanged().collectLatest { follow ->
+                    if (!follow) return@collectLatest
+                    sync.look()
+                    events()?.collect { event ->
+                        when (event.type) {
+                            // Also after a reconnection: what happened in between was not announced.
+                            ServerEvent.CONNECTED -> sync.look()
+                            ServerEvent.PLAYBACK_STATE -> sync.remoteChanged(event.text("updatedAt"))
+                        }
+                    }
                 }
             },
         )
@@ -75,6 +128,102 @@ class PlaybackEngine(
         player.removeListener(this)
         report(clock.onStopped(elapsedMillis()))
         savePlace()
+        sync.close(after = reports)
+    }
+
+    /**
+     * The tracks at [start] (there are [count]) were just added to play next. With shuffle on, the player
+     * would put them anywhere in its order; this puts them right after the track that is playing.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun playNextInOrder(start: Int, count: Int) {
+        val exoPlayer = player as? ExoPlayer ?: return
+        val total = player.mediaItemCount
+        val current = player.currentMediaItemIndex
+        if (!player.shuffleModeEnabled || count <= 0 || start < 0 || start + count > total || current !in 0 until total) return
+        val added = start until start + count
+        val order = shuffleOrder().filterNot { it in added }.toMutableList()
+        val after = order.indexOf(current)
+        if (after < 0 || order.size + count != total) return
+        order.addAll(after + 1, added.toList())
+        exoPlayer.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), random.nextLong()))
+    }
+
+    /** The order the player goes through the queue in with shuffle on. */
+    private fun shuffleOrder(): List<Int> {
+        val timeline = player.currentTimeline
+        val order = ArrayList<Int>(timeline.windowCount)
+        var index = timeline.getFirstWindowIndex(true)
+        while (index != C.INDEX_UNSET && order.size < timeline.windowCount) {
+            order += index
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+        }
+        return order
+    }
+
+    private fun currentWindows(): Set<Any> {
+        val timeline = player.currentTimeline
+        val window = Timeline.Window()
+        return (0 until timeline.windowCount).mapTo(HashSet()) { timeline.getWindow(it, window).uid }
+    }
+
+    private suspend fun carryOut(chosen: Sleep?) {
+        val exoPlayer = player as? ExoPlayer
+        exoPlayer?.pauseAtEndOfMediaItems = chosen == Sleep.EndOfTrack
+        if (chosen is Sleep.At) {
+            delay((chosen.deadlineMillis - sleep.now()).coerceAtLeast(0))
+            player.pause()
+            sleep.cancel()
+        }
+    }
+
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        // The track the sleep timer waited for has ended.
+        if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleep.state.value == Sleep.EndOfTrack) sleep.cancel()
+    }
+
+    override fun snapshot(): LocalSnapshot {
+        val tracks = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).toQueueTrack() }
+        return LocalSnapshot(
+            queue = SharedQueue(tracks, player.currentMediaItemIndex.coerceIn(0, (tracks.size - 1).coerceAtLeast(0)), player.shuffleModeEnabled),
+            positionMillis = player.currentPosition.coerceAtLeast(0),
+            playing = player.isPlaying,
+        )
+    }
+
+    override fun adopt(queue: SharedQueue, positionMillis: Long) {
+        if (queue.tracks.isEmpty()) return
+        adopting = true
+        try {
+            // Two devices of one account do not play against each other: the one that was chosen last plays.
+            player.pause()
+            player.shuffleModeEnabled = queue.shuffle
+            player.setMediaItems(queue.tracks.map { it.toMediaItem() }, queue.index.coerceIn(0, queue.tracks.lastIndex), positionMillis.coerceAtLeast(0))
+        } finally {
+            adopting = false
+        }
+    }
+
+    override fun seekTo(positionMillis: Long) {
+        adopting = true
+        try {
+            player.seekTo(positionMillis.coerceAtLeast(0))
+        } finally {
+            adopting = false
+        }
+    }
+
+    override fun setShuffle(on: Boolean) {
+        adopting = true
+        try {
+            player.shuffleModeEnabled = on
+        } finally {
+            adopting = false
+        }
+    }
+
+    private fun changedHere(soon: Boolean = false) {
+        if (!adopting) sync.localChanged(soon)
     }
 
     /** Puts the last queue back, paused where it was. Nothing is loaded until someone presses play. */
@@ -92,14 +241,19 @@ class PlaybackEngine(
         clock.onStopped(elapsedMillis())
         player.stop()
         player.clearMediaItems()
-        store.clear()
+        store.forget()
+        sync.reset()
+        sleep.cancel()
+        measured.clear()
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         report(clock.onTrackChanged(mediaItem?.mediaId, player.isPlaying, elapsedMillis()))
         applyLevelling()
+        measureAhead()
         warmNext()
         savePlace()
+        changedHere()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -107,8 +261,11 @@ class PlaybackEngine(
         if (isPlaying) {
             failuresInARow = 0
             warmNext()
+            changedHere()
         } else {
             savePlace()
+            // A pause is when another device is most likely to take over: it gets the exact second at once.
+            changedHere(soon = true)
         }
     }
 
@@ -116,15 +273,26 @@ class PlaybackEngine(
         if (playbackState == Player.STATE_ENDED) {
             report(clock.onStopped(elapsedMillis()))
             savePlace()
+            if (sleep.state.value == Sleep.EndOfTrack) sleep.cancel()
         }
+    }
+
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex == newPosition.mediaItemIndex) changedHere()
     }
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
         if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
         val tracks = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).toQueueTrack() }
         scope.launch(io) { store.writeTracks(tracks) }
-        shuffleFromHere()
+        // A new queue is shuffled from the track it starts with. A queue that only gained, lost or moved
+        // tracks keeps its order: what was heard is not played again.
+        val before = windows
+        windows = currentWindows()
+        if (windows.none { it in before }) shuffleFromHere()
+        measureAhead()
         savePlace()
+        changedHere()
     }
 
     /**
@@ -148,6 +316,7 @@ class PlaybackEngine(
         warmed = null
         warmNext()
         savePlace()
+        changedHere()
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) = savePlace()
@@ -190,7 +359,36 @@ class PlaybackEngine(
         generateSequence(error) { it.cause }.take(6).any { it is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException && it.responseCode == 401 }
 
     private fun applyLevelling() {
-        player.volume = if (preferences.value.levelling) Levelling.gain(player.currentMediaItem?.loudness) else 1f
+        val item = player.currentMediaItem
+        player.volume = if (preferences.value.levelling) Levelling.gain(item?.loudness ?: measured[item?.mediaId]) else 1f
+    }
+
+    /**
+     * Tracks from a station, from Flow or from another device come without their loudness. With levelling
+     * on, the server is asked for it: for the track that plays and the ones after it, once per track.
+     */
+    private fun measureAhead() {
+        if (!preferences.value.levelling) return
+        val from = player.currentMediaItemIndex
+        if (from !in 0 until player.mediaItemCount) return
+        val ids = (from until minOf(player.mediaItemCount, from + MEASURE_AHEAD))
+            .map { player.getMediaItemAt(it) }
+            .filter { it.loudness == null && it.mediaId !in measured }
+            .map { it.mediaId }
+            .distinct()
+        if (ids.isEmpty()) return
+        val server = api() ?: return
+        ids.forEach { measured[it] = null }
+        scope.launch {
+            when (val answer = attempt { server.loudness(ids.joinToString(",")) }) {
+                is Outcome.Ok -> {
+                    answer.value.tracks.forEach { measured[it.id] = it.loudness }
+                    applyLevelling()
+                }
+                // Asked again the next time these tracks come up.
+                is Outcome.Failed -> ids.forEach { measured.remove(it) }
+            }
+        }
     }
 
     /** With a transcode chosen, the server is asked to prepare the next track so the change is seamless. */
@@ -231,6 +429,12 @@ class PlaybackEngine(
 
     companion object {
         const val SAVE_EVERY_MILLIS = 10_000L
+
+        /** Every third save of the place also tells the server where playback is. */
+        const val SHARE_EVERY_SAVES = 3
+
+        /** The server gives the loudness of at most fifty tracks at once. */
+        const val MEASURE_AHEAD = 50
         const val MAX_FAILURES_IN_A_ROW = 3
     }
 }

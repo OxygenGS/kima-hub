@@ -19,6 +19,10 @@ class FakeKima : Closeable {
     /** Track ids that answer with an error status instead of audio. */
     val broken = ConcurrentHashMap<String, Int>()
 
+    /** What the server measured, for tracks that are asked about. */
+    val loudness = ConcurrentHashMap<String, Double>()
+    private val saved = java.util.concurrent.atomic.AtomicInteger()
+
     init {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
@@ -33,6 +37,12 @@ class FakeKima : Closeable {
                             .body(Buffer().write(silentWav(SECONDS))).build()
                     }
                     path == "/api/plays" -> json(200, """{"recorded":true,"playId":"p"}""")
+                    path == "/api/library/tracks/loudness" -> {
+                        val asked = request.url.queryParameter("ids").orEmpty().split(",").filter { it.isNotEmpty() }
+                        json(200, """{"tracks":[${asked.joinToString(",") { """{"id":"$it","loudness":${loudness[it]}}""" }}]}""")
+                    }
+                    path == "/api/playback-state" && request.method == "GET" -> json(200, "null")
+                    path == "/api/playback-state" -> json(200, """{"playbackType":"track","updatedAt":"2026-01-01T12:00:00.${"%03d".format(saved.incrementAndGet())}Z"}""")
                     path.endsWith("/prewarm") -> json(202, """{"ok":true}""")
                     else -> json(404, """{"error":"Not found"}""")
                 }
@@ -42,6 +52,7 @@ class FakeKima : Closeable {
     }
 
     fun streams(): List<RecordedRequest> = requests.filter { it.url.encodedPath.endsWith("/stream") }
+    fun savedStates(): List<String> = requests.filter { it.url.encodedPath == "/api/playback-state" && it.method == "POST" }.map { it.body!!.utf8() }
     fun plays(): List<String> = requests.filter { it.url.encodedPath == "/api/plays" }.map { it.body!!.utf8() }
     fun prewarms(): List<String> = requests.filter { it.url.encodedPath.endsWith("/prewarm") }.map { it.url.encodedPath + "?" + it.url.encodedQuery }
 

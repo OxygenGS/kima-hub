@@ -14,6 +14,7 @@ import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerSignals
 import io.github.oxygengs.kimahub.player.QueueStore
+import io.github.oxygengs.kimahub.player.SleepTimer
 import java.io.File
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,10 @@ object PlayerModule {
     @Provides
     @IntoSet
     fun playerCleanup(signals: PlayerSignals): SessionCleanup = signals
+
+    @Provides
+    @Singleton
+    fun sleepTimer() = SleepTimer()
 
     @Provides
     @Singleton

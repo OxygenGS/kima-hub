@@ -71,6 +71,8 @@ class PlaybackEngineTest {
             .also { players += it }
     }
 
+    private val sleep = SleepTimer()
+
     private fun engine(player: Player) = PlaybackEngine(
         player = player,
         store = store(),
@@ -83,7 +85,12 @@ class PlaybackEngineTest {
         io = Dispatchers.Unconfined,
         elapsedMillis = { clock.elapsedRealtime() },
         retryDelaysMillis = listOf(10, 10),
+        sleep = sleep,
+        deviceName = { "Test phone" },
     ).also { it.attach() }
+
+    /** Lets time pass on the main thread, where the engine waits for things. */
+    private fun pass(millis: Long) = org.robolectric.shadows.ShadowLooper.idleMainLooper(millis, java.util.concurrent.TimeUnit.MILLISECONDS)
 
     private fun track(id: String, loudness: Double? = null) =
         QueueTrack(id = id, title = "Title $id", artistName = "Artist", albumTitle = "Album", coverArt = "native:albums/$id.png", durationSeconds = FakeKima.SECONDS, loudness = loudness)
@@ -213,6 +220,152 @@ class PlaybackEngineTest {
         assertEquals(ids.sorted(), order().sorted())
         engine.detach()
         player.release()
+    }
+
+    @Test
+    fun `tracks added to a shuffled queue leave its order alone, and play next comes next`() {
+        val player = player()
+        val engine = engine(player)
+        val ids = (1..6).map { "t$it" }
+        fun order() = generateSequence(player.currentTimeline.getFirstWindowIndex(true)) { index ->
+            player.currentTimeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true).takeIf { it != C.INDEX_UNSET }
+        }.take(20).map { player.getMediaItemAt(it).mediaId }.toList()
+
+        player.shuffleModeEnabled = true
+        player.setMediaItems(ids.map { track(it).toMediaItem() }, 0, 0)
+        RobolectricUtil.runMainLooperUntil { player.currentTimeline.windowCount == ids.size }
+        val before = order()
+        assertEquals("t1", before.first())
+
+        // Two tracks on, in the order of shuffle: those two have been heard.
+        player.seekToNextMediaItem()
+        player.seekToNextMediaItem()
+        val playing = player.currentMediaItem!!.mediaId
+        assertEquals(before[2], playing)
+
+        val at = player.currentMediaItemIndex + 1
+        player.addMediaItems(at, listOf(track("n1"), track("n2")).map { it.toMediaItem() })
+        engine.playNextInOrder(at, 2)
+        RobolectricUtil.runMainLooperUntil { player.currentTimeline.windowCount == ids.size + 2 }
+
+        assertEquals(before.take(3) + listOf("n1", "n2") + before.drop(3), order())
+        assertEquals(playing, player.currentMediaItem!!.mediaId)
+
+        // Taking a track away, or adding one at the end, does not start the order over either.
+        player.removeMediaItem((0 until player.mediaItemCount).first { player.getMediaItemAt(it).mediaId == before[4] })
+        player.addMediaItem(track("last").toMediaItem())
+        RobolectricUtil.runMainLooperUntil { player.currentTimeline.windowCount == ids.size + 2 }
+        val after = order()
+        assertEquals(before.take(3) + listOf("n1", "n2"), after.take(5))
+        assertEquals((before - before[4] + listOf("n1", "n2", "last")).toSet(), after.toSet())
+        engine.detach()
+    }
+
+    @Test
+    fun `the sleep timer stops the music at the end of the track, and play goes on with the next`() {
+        val player = player()
+        engine(player)
+        player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() })
+        player.prepare()
+        sleep.atEndOfTrack()
+        player.play()
+
+        RobolectricUtil.runMainLooperUntil { !player.playWhenReady }
+        assertEquals("t1", player.currentMediaItem?.mediaId)
+        assertNull("The timer has done its work and is off again", sleep.state.value)
+        assertTrue(kima.streams().none { it.url.pathSegments[3] == "t2" } || player.currentMediaItemIndex == 0)
+
+        player.play()
+        TestPlayerRunHelper.runUntilPlaybackState(player, Player.STATE_ENDED)
+        assertEquals("t2", player.currentMediaItem?.mediaId)
+        await("both tracks reported") { kima.plays().size == 2 }
+    }
+
+    @Test
+    fun `the sleep timer stops the music after its time, and keeps the queue`() {
+        val player = player()
+        engine(player)
+        player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() })
+        player.prepare()
+        player.play()
+        RobolectricUtil.runMainLooperUntil { player.isPlaying }
+
+        sleep.until(sleep.now() + 300)
+        assertTrue(sleep.remainingMillis()!! in 1..300)
+        pass(400)
+        RobolectricUtil.runMainLooperUntil { !player.playWhenReady }
+
+        assertEquals(2, player.mediaItemCount)
+        assertEquals("t1", player.currentMediaItem?.mediaId)
+        assertNull(sleep.state.value)
+
+        // A timer that is switched off in time does nothing.
+        player.play()
+        sleep.until(sleep.now() + 300)
+        sleep.cancel()
+        pass(400)
+        assertTrue(player.playWhenReady)
+    }
+
+    @Test
+    fun `a track that came without its loudness is levelled once the server has been asked`() {
+        kima.loudness["t1"] = -10.0
+        preferences.value = PlaybackPreferences(levelling = true)
+        val player = player()
+        engine(player)
+        player.setMediaItems(listOf(track("t1"), track("t2"), track("t3", loudness = -12.0)).map { it.toMediaItem() })
+        player.prepare()
+        player.play()
+
+        RobolectricUtil.runMainLooperUntil { Math.round(player.volume * 10_000) == 5012 }
+        val asked = kima.requests.filter { it.url.encodedPath == "/api/library/tracks/loudness" }
+        assertEquals("One question, for the tracks that had none", listOf("t1,t2"), asked.map { it.url.queryParameter("ids") })
+
+        // A track the server has not measured plays at full volume, and is not asked about again.
+        player.seekToNextMediaItem()
+        RobolectricUtil.runMainLooperUntil { player.currentMediaItem?.mediaId == "t2" && player.volume == 1f }
+        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
+        assertEquals(1, kima.requests.count { it.url.encodedPath == "/api/library/tracks/loudness" })
+    }
+
+    @Test
+    fun `what plays here is told to the account's other devices a moment later, with this device's name`() {
+        val player = player()
+        engine(player)
+        player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() }, 1, 0)
+        pass(1_500)
+
+        await("the queue is saved") { kima.savedStates().isNotEmpty() }
+        val saved = kima.savedStates().last()
+        assertTrue(saved, saved.contains(""""trackId":"t2"""") && saved.contains(""""currentIndex":1""") && saved.contains(""""changedBy":"Test phone""""))
+        assertTrue(saved, saved.contains(""""queue":[{"id":"t1""""))
+    }
+
+    @Test
+    fun `another device's queue is taken over paused, at its second, and is not sent back as a change`() {
+        val player = player()
+        val engine = engine(player)
+        player.setMediaItems(listOf(track("t1"), track("t2")).map { it.toMediaItem() })
+        player.prepare()
+        player.play()
+        RobolectricUtil.runMainLooperUntil { player.isPlaying }
+        pass(1_500)
+        await("the first queue is saved") { kima.savedStates().isNotEmpty() }
+        val saves = kima.savedStates().size
+
+        engine.adopt(SharedQueue(listOf(track("x"), track("y"), track("z")), index = 1, shuffle = true), positionMillis = 2_500)
+        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
+
+        assertFalse("Two devices of one account do not play against each other", player.playWhenReady)
+        assertEquals(listOf("x", "y", "z"), (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
+        assertEquals("y", player.currentMediaItem?.mediaId)
+        assertEquals(2_500, player.currentPosition)
+        assertTrue(player.shuffleModeEnabled)
+        assertEquals("It is remembered like any queue", listOf("x", "y", "z"), store().read().tracks.map { it.id })
+
+        pass(1_500)
+        Thread.sleep(200)
+        assertTrue("Nothing about x, y and z was sent as this device's own choice", kima.savedStates().drop(saves).none { it.contains(""""id":"x"""") })
     }
 
     @Test
