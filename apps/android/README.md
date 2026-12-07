@@ -106,6 +106,16 @@ keep it out of the repository, keep two offline copies.
    | Secret | `ANDROID_KEY_PASSWORD` | The same password |
    | Variable | `ANDROID_SIGNING_CERT_SHA256` | The fingerprint from step 2. With it set, a release signed with any other key is refused |
 
+On Windows, in PowerShell: the JDK installs with `winget install EclipseAdoptium.Temurin.21.JDK`
+(open a new window afterwards), the `keytool` command of step 1 goes on one line without the `\`,
+step 2 ends in `| Select-String SHA256` instead of `| grep SHA256`, and the keystore is copied to
+the clipboard as base64 with its full path, because .NET does not look in the folder PowerShell
+is in:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Get-Item .\kimahub-release.jks).FullName)) | Set-Clipboard
+```
+
 To build a signed release on your own computer instead, put a file `keystore.properties` in
 `apps/android` (git ignores it, together with every `.jks` and `.keystore` file):
 
