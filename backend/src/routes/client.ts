@@ -89,7 +89,9 @@ router.get("/bootstrap", requireAuth, asyncHandler(async (req, res) => {
         capabilities: {
             audiobooks: features.audiobookshelfEnabled,
             cast: true,
+            likes: true,
             lyrics: true,
+            playbackPosition: true,
             podcasts: true,
             vibe: features.vibeEmbeddings,
         },

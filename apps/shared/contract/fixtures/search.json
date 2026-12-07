@@ -1,0 +1,68 @@
+{
+  "name": "search",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/search?q=fields&type=all&limit=20"
+  },
+  "status": 200,
+  "body": {
+    "artists": [
+      {
+        "id": "contract-artist-1",
+        "name": "Aurora Fields",
+        "mbid": "11111111-1111-4111-8111-111111111111",
+        "heroUrl": null
+      }
+    ],
+    "albums": [
+      {
+        "id": "contract-album-1",
+        "title": "First Light",
+        "artistId": "contract-artist-1",
+        "year": 2019,
+        "coverArt": "native:albums/contract-album-1.png",
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        }
+      },
+      {
+        "id": "contract-album-2",
+        "title": "Low Tide",
+        "artistId": "contract-artist-1",
+        "year": null,
+        "coverArt": null,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        }
+      }
+    ],
+    "tracks": [
+      {
+        "id": "contract-track-2",
+        "title": "Fields",
+        "displayTitle": "Fields (Morning Version)",
+        "albumId": "contract-album-1",
+        "duration": 245,
+        "trackNo": 2,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "discSubtitle": null,
+        "album": {
+          "id": "contract-album-1",
+          "title": "First Light",
+          "displayTitle": null,
+          "artistId": "contract-artist-1",
+          "coverArt": "native:albums/contract-album-1.png",
+          "artist": {
+            "id": "contract-artist-1",
+            "name": "Aurora Fields"
+          }
+        }
+      }
+    ]
+  }
+}

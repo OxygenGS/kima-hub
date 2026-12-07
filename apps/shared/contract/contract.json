@@ -1,6 +1,6 @@
 {
   "product": "kima-hub",
-  "apiLevel": 1,
+  "apiLevel": 2,
   "minClientApiLevel": 1,
   "answers": [
     {
@@ -222,6 +222,96 @@
       "since": 1,
       "fixture": "fixtures/plays.report.not-counted.json",
       "schema": "schemas/plays.report.not-counted.schema.json"
+    },
+    {
+      "name": "search",
+      "method": "GET",
+      "path": "/api/search",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/search.json",
+      "schema": "schemas/search.schema.json"
+    },
+    {
+      "name": "likes.set",
+      "method": "PUT",
+      "path": "/api/library/tracks/:id/like",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/likes.set.json",
+      "schema": "schemas/likes.set.schema.json"
+    },
+    {
+      "name": "likes.remove",
+      "method": "DELETE",
+      "path": "/api/library/tracks/:id/like",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/likes.remove.json",
+      "schema": "schemas/likes.remove.schema.json"
+    },
+    {
+      "name": "likes.list",
+      "method": "GET",
+      "path": "/api/library/liked",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/likes.list.json",
+      "schema": "schemas/likes.list.schema.json"
+    },
+    {
+      "name": "likes.ids",
+      "method": "GET",
+      "path": "/api/library/liked/ids",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/likes.ids.json",
+      "schema": "schemas/likes.ids.schema.json"
+    },
+    {
+      "name": "playback-state.read",
+      "method": "GET",
+      "path": "/api/playback-state",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playback-state.read.json",
+      "schema": "schemas/playback-state.read.schema.json"
+    },
+    {
+      "name": "playback-state.save",
+      "method": "POST",
+      "path": "/api/playback-state",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playback-state.save.json",
+      "schema": "schemas/playback-state.save.schema.json"
+    },
+    {
+      "name": "playback-state.conflict",
+      "method": "POST",
+      "path": "/api/playback-state",
+      "auth": "signedIn",
+      "status": 409,
+      "since": 2,
+      "fixture": "fixtures/playback-state.conflict.json",
+      "schema": "schemas/playback-state.conflict.schema.json"
+    },
+    {
+      "name": "events.ticket",
+      "method": "POST",
+      "path": "/api/events/ticket",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/events.ticket.json",
+      "schema": "schemas/events.ticket.schema.json"
     },
     {
       "name": "error.not-signed-in",

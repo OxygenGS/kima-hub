@@ -10,7 +10,7 @@
   "body": {
     "product": "kima-hub",
     "version": "0.0.0",
-    "apiLevel": 1,
+    "apiLevel": 2,
     "minClientApiLevel": 1,
     "instanceName": "Kima",
     "signIn": {

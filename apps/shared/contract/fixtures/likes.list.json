@@ -1,0 +1,51 @@
+{
+  "name": "likes.list",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/liked?limit=100&offset=0"
+  },
+  "status": 200,
+  "body": {
+    "tracks": [
+      {
+        "id": "contract-track-2",
+        "albumId": "contract-album-1",
+        "title": "Fields",
+        "displayTitle": "Fields (Morning Version)",
+        "trackNo": 2,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "discSubtitle": null,
+        "duration": 245,
+        "mime": "FLAC",
+        "fileSize": 1000002,
+        "fileModified": "2026-01-01T12:00:00.000Z",
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": null,
+        "album": {
+          "id": "contract-album-1",
+          "rgMbid": "22222222-2222-4222-8222-222222222221",
+          "artistId": "contract-artist-1",
+          "title": "First Light",
+          "displayTitle": null,
+          "year": 2019,
+          "displayYear": null,
+          "originalYear": 2019,
+          "primaryType": "Album",
+          "coverArt": "native:albums/contract-album-1.png",
+          "artist": {
+            "id": "contract-artist-1",
+            "name": "Aurora Fields"
+          }
+        },
+        "likedAt": "2026-01-01T12:00:00.000Z"
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 100
+  }
+}

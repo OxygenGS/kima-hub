@@ -17,9 +17,11 @@ import {
 import { albumDetail, albumList, artistList, artistOverview, trackList, trackLoudness } from "./library";
 import { playlistDetail, playlistList } from "./playlists";
 import { audioHeaders, imageHeaders, playReport, prewarmAccepted } from "./playback";
+import { eventTicket, likeState, likedTrackIds, likedTrackList, playbackState, playbackStateConflict, playbackStateSaved } from "./sync";
+import { searchResults } from "./search";
 
 export interface ContractEntry {
-    method: "GET" | "POST" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "DELETE";
     /** The route, with `:name` for the parts a client fills in. */
     path: string;
     /** `none`: no sign-in. `signedIn`: an `X-API-Key` header, or a bearer token. */
@@ -59,6 +61,18 @@ export const CLIENT_CONTRACT = {
     "playback.cover-art": { method: "GET", path: "/api/library/cover-art", auth: "signedIn", status: 200, since: 1, headers: imageHeaders },
     "plays.report": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
     "plays.report.not-counted": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
+
+    "search": { method: "GET", path: "/api/search", auth: "signedIn", status: 200, since: 2, body: searchResults },
+
+    "likes.set": { method: "PUT", path: "/api/library/tracks/:id/like", auth: "signedIn", status: 200, since: 2, body: likeState },
+    "likes.remove": { method: "DELETE", path: "/api/library/tracks/:id/like", auth: "signedIn", status: 200, since: 2, body: likeState },
+    "likes.list": { method: "GET", path: "/api/library/liked", auth: "signedIn", status: 200, since: 2, body: likedTrackList },
+    "likes.ids": { method: "GET", path: "/api/library/liked/ids", auth: "signedIn", status: 200, since: 2, body: likedTrackIds },
+
+    "playback-state.read": { method: "GET", path: "/api/playback-state", auth: "signedIn", status: 200, since: 2, body: playbackState },
+    "playback-state.save": { method: "POST", path: "/api/playback-state", auth: "signedIn", status: 200, since: 2, body: playbackStateSaved },
+    "playback-state.conflict": { method: "POST", path: "/api/playback-state", auth: "signedIn", status: 409, since: 2, body: playbackStateConflict },
+    "events.ticket": { method: "POST", path: "/api/events/ticket", auth: "signedIn", status: 200, since: 2, body: eventTicket },
 
     "error.not-signed-in": { method: "GET", path: "/api/library/albums", auth: "none", status: 401, since: 1, body: errorBody },
     "error.not-found": { method: "GET", path: "/api/library/albums/:id", auth: "signedIn", status: 404, since: 1, body: errorBody },

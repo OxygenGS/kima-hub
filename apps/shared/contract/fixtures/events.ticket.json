@@ -1,0 +1,13 @@
+{
+  "name": "events.ticket",
+  "since": 2,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/events/ticket"
+  },
+  "status": 200,
+  "body": {
+    "ticket": "<valid once, for half a minute>"
+  }
+}

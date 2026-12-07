@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "trackId": {
+      "type": "string"
+    },
+    "liked": {
+      "type": "boolean"
+    },
+    "likedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "trackId",
+    "liked",
+    "likedAt"
+  ]
+}

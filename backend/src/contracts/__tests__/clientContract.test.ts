@@ -59,6 +59,9 @@ import deviceLinkRoutes from "../../routes/deviceLink";
 import libraryRoutes from "../../routes/library";
 import playlistsRoutes from "../../routes/playlists";
 import playsRoutes from "../../routes/plays";
+import searchRoutes from "../../routes/search";
+import playbackStateRoutes from "../../routes/playbackState";
+import eventsTicketRoutes from "../../routes/eventsTicket";
 
 jest.setTimeout(60_000);
 
@@ -72,6 +75,9 @@ app.use("/api/device-link", deviceLinkRoutes);
 app.use("/api/library", libraryRoutes);
 app.use("/api/playlists", playlistsRoutes);
 app.use("/api/plays", playsRoutes);
+app.use("/api/search", searchRoutes);
+app.use("/api/playback-state", playbackStateRoutes);
+app.use("/api/events/ticket", eventsTicketRoutes);
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -263,6 +269,101 @@ describe("browsing the library", () => {
         const url = `/api/playlists/${IDS.playlist}`;
 
         holdToContract("playlists.detail", await asDevice(url), { request: { path: url } });
+    });
+});
+
+describe("searching", () => {
+    it("search: artists, albums and tracks that match, each track with its number and its album's cover", async () => {
+        const url = "/api/search?q=fields&type=all&limit=20";
+
+        const body = holdToContract("search", await asDevice(url), { request: { path: url } }) as {
+            tracks: { id: string; trackNo: number; album: { coverArt: string | null } }[];
+        };
+        expect(body.tracks[0]).toMatchObject({ id: "contract-track-2", trackNo: 2, album: { coverArt: `native:${COVER_FILE}` } });
+    });
+});
+
+describe("likes", () => {
+    const like = `/api/library/tracks/contract-track-2/like`;
+
+    it("likes.set", async () => {
+        holdToContract("likes.set", await request(app).put(like).set(device), { request: { path: like } });
+    });
+
+    it("likes.list: the liked tracks, in the shape of the track list", async () => {
+        const url = "/api/library/liked?limit=100&offset=0";
+
+        const body = holdToContract("likes.list", await asDevice(url), { request: { path: url } }) as { tracks: { id: string }[] };
+        expect(body.tracks.map((track) => track.id)).toEqual(["contract-track-2"]);
+    });
+
+    it("likes.ids", async () => {
+        holdToContract("likes.ids", await asDevice("/api/library/liked/ids"), { request: { path: "/api/library/liked/ids" } });
+    });
+
+    it("likes.remove", async () => {
+        holdToContract("likes.remove", await request(app).delete(like).set(device), { request: { path: like } });
+        expect((await asDevice("/api/library/liked/ids")).body).toEqual({ ids: [], total: 0 });
+    });
+});
+
+describe("the queue an account shares between its devices", () => {
+    const entry = (id: string, title: string, duration: number) => ({
+        id,
+        title,
+        duration,
+        artist: { id: IDS.artist, name: "Aurora Fields" },
+        album: { id: IDS.album, title: "First Light", coverArt: `native:${COVER_FILE}` },
+    });
+    const state = {
+        playbackType: "track",
+        trackId: "contract-track-2",
+        queue: [entry(IDS.track, "Daybreak", 1), entry("contract-track-2", "Fields", 245)],
+        currentIndex: 1,
+        isShuffle: false,
+        position: 83000,
+        changedBy: "Contract phone",
+    };
+    let savedAt = "";
+
+    it("answers null while nothing is saved", async () => {
+        const res = await asDevice("/api/playback-state");
+
+        expect(res.status).toBe(200);
+        expect(res.body).toBeNull();
+    });
+
+    it("playback-state.save: the queue, the place in it and how far into the track", async () => {
+        const url = "/api/playback-state?compact=1";
+
+        const res = await request(app).post(url).set(device).send(state);
+
+        holdToContract("playback-state.save", res, { request: { path: url, body: state } });
+        savedAt = res.body.updatedAt;
+    });
+
+    it("playback-state.read: what another device finds", async () => {
+        const res = await asDevice("/api/playback-state");
+
+        holdToContract("playback-state.read", res, { request: { path: "/api/playback-state" } });
+        expect(res.body.updatedAt).toBe(savedAt);
+        expect((await asDevice(`/api/playback-state?since=${encodeURIComponent(savedAt)}`)).body).toEqual({ unchanged: true, updatedAt: savedAt });
+    });
+
+    it("playback-state.conflict: a write on a state that is no longer the newest", async () => {
+        const url = "/api/playback-state?compact=1";
+        const body = { playbackType: "track", trackId: IDS.track, currentIndex: 0, position: 0, changedBy: "Contract tablet", baseUpdatedAt: "2020-01-01T00:00:00.000Z" };
+
+        const res = await request(app).post(url).set(device).send(body);
+
+        holdToContract("playback-state.conflict", res, { request: { path: url, body } });
+        expect(res.body.updatedAt).toBe(savedAt);
+    });
+
+    it("events.ticket: what opens the stream of events", async () => {
+        const res = await request(app).post("/api/events/ticket").set(device);
+
+        holdToContract("events.ticket", res, { request: { path: "/api/events/ticket" }, replace: { ticket: "<valid once, for half a minute>" } });
     });
 });
 

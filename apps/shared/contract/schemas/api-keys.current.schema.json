@@ -8,6 +8,18 @@
     "name": {
       "type": "string"
     },
+    "clientType": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "clientVersion": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "lastUsed": {
       "type": "string",
       "format": "date-time"
@@ -20,6 +32,8 @@
   "required": [
     "id",
     "name",
+    "clientType",
+    "clientVersion",
     "lastUsed",
     "createdAt"
   ]

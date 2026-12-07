@@ -10,8 +10,11 @@ export const CLIENT_PRODUCT = "kima-hub";
 /**
  * One integer for the whole contract. Raise it by one whenever the contract gains something an
  * app could depend on (a new endpoint, a new field, a new capability). Never lower it.
+ *
+ * 1: linking, browsing, playing.
+ * 2: search under contract, likes, the saved queue with position and its event, client type on keys.
  */
-export const CLIENT_API_LEVEL = 1;
+export const CLIENT_API_LEVEL = 2;
 
 /**
  * The oldest app this server still serves. An app below it is told to update. Raising this

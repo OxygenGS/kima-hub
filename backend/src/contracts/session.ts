@@ -54,7 +54,11 @@ export const clientBootstrap = z.object({
     capabilities: z.object({
         audiobooks: z.boolean(),
         cast: z.boolean(),
+        /** Since level 2. Absent on an older server: read a missing name as false. */
+        likes: z.boolean().optional(),
         lyrics: z.boolean(),
+        /** Since level 2: the saved queue carries `position` and `changedBy`, and its changes are sent as events. */
+        playbackPosition: z.boolean().optional(),
         podcasts: z.boolean(),
         vibe: z.boolean(),
     }),

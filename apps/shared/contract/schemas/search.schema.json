@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "artists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mbid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heroUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mbid",
+          "heroUrl"
+        ]
+      }
+    },
+    "albums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artistId": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "coverArt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artist": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artistId",
+          "year",
+          "coverArt",
+          "artist"
+        ]
+      }
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "displayTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "albumId": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "integer"
+          },
+          "trackNo": {
+            "type": "integer"
+          },
+          "displayTrackNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "discNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "discSubtitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "album": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "displayTitle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "artistId": {
+                "type": "string"
+              },
+              "coverArt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "artist": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "displayTitle",
+              "artistId",
+              "coverArt",
+              "artist"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "displayTitle",
+          "albumId",
+          "duration",
+          "trackNo",
+          "displayTrackNo",
+          "discNumber",
+          "discSubtitle",
+          "album"
+        ]
+      }
+    }
+  },
+  "required": [
+    "artists",
+    "albums",
+    "tracks"
+  ]
+}

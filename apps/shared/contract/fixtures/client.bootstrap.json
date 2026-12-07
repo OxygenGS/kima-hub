@@ -10,7 +10,7 @@
   "body": {
     "product": "kima-hub",
     "version": "0.0.0",
-    "apiLevel": 1,
+    "apiLevel": 2,
     "minClientApiLevel": 1,
     "user": {
       "id": "contract-user",
@@ -25,6 +25,8 @@
     "apiKey": {
       "id": "contract-key-1",
       "name": "Contract phone",
+      "clientType": null,
+      "clientVersion": null,
       "lastUsed": "2026-01-01T12:00:00.000Z",
       "createdAt": "2026-01-01T12:00:00.000Z"
     },
@@ -35,7 +37,9 @@
     "capabilities": {
       "audiobooks": false,
       "cast": true,
+      "likes": true,
       "lyrics": true,
+      "playbackPosition": true,
       "podcasts": true,
       "vibe": false
     },
