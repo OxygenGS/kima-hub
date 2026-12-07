@@ -1,11 +1,15 @@
 package io.github.oxygengs.kimahub
 
+import android.app.LocaleManager
 import android.content.ComponentName
+import android.os.Build
+import android.os.LocaleList
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.core.app.ActivityScenario
@@ -72,6 +76,10 @@ class PlayFromTheScreensOnDeviceTest {
     private var saved: JsonObject? = null
     private var version = 0
 
+    /** The language the account has, as the server tells it. */
+    @Volatile
+    private var language: String? = null
+
     @Before
     fun linkToTheStandInServer() {
         saved = Json.parseToJsonElement(
@@ -84,7 +92,10 @@ class PlayFromTheScreensOnDeviceTest {
                 requests += "${request.method} $path"
                 return when {
                     path.endsWith("/stream") -> MockResponse.Builder().code(200).addHeader("Content-Type", "audio/wav").body(Buffer().write(tone(SECONDS))).build()
-                    path == "/api/client/bootstrap" -> json("""{"product":"kima-hub","version":"0.0.0","apiLevel":2,"minClientApiLevel":1,"user":{"id":"u","username":"listener","role":"user"}}""")
+                    path == "/api/client/bootstrap" -> json(
+                        """{"product":"kima-hub","version":"0.0.0","apiLevel":2,"minClientApiLevel":1,"user":{"id":"u","username":"listener","role":"user"},""" +
+                            """"settings":{"language":${language?.let { "\"$it\"" } ?: "null"},"playbackQuality":"original"}}""",
+                    )
                     path == "/api/client/info" -> json("""{"product":"kima-hub","version":"0.0.0","apiLevel":2,"minClientApiLevel":1}""")
                     path == "/api/playback-state" && request.method == "GET" -> read(request)
                     path == "/api/playback-state" && request.method == "POST" -> save(request)
@@ -99,6 +110,7 @@ class PlayFromTheScreensOnDeviceTest {
             }
         }
         server.start()
+        followTheDevicesLanguage()
         runBlocking {
             withTimeout(15_000) { app.sessions.state.first { it != SessionState.Starting } }
             app.sessions.adopt(Credentials(server = "http://127.0.0.1:${server.port}", apiKey = "kima_device-test-key", apiKeyId = "k", userId = "u", username = "listener", deviceName = "Test device"))
@@ -112,7 +124,14 @@ class PlayFromTheScreensOnDeviceTest {
             controller?.release()
         }
         runBlocking { app.sessions.signOut() }
+        followTheDevicesLanguage()
         server.close()
+    }
+
+    /** A language taken over from an account in one test is not the app's language in the next. */
+    private fun followTheDevicesLanguage() {
+        AppLanguage.forgetAccount(app)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) app.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.getEmptyLocaleList()
     }
 
     @Test
@@ -138,6 +157,46 @@ class PlayFromTheScreensOnDeviceTest {
         await("the account to hold the album as its queue", 30) { savedIds() == listOf("t1", "t2", "t3") }
         assertNull("Nothing went wrong while playing", onMain { player.playerError })
         screen.close()
+    }
+
+    /**
+     * The same evening as it goes for someone whose account is in Dutch: right after the device is linked
+     * the app takes over that language and builds its screens again, they look at another app for a
+     * moment, and then press "Play all" and a track. Nobody else holds on to the player meanwhile.
+     */
+    @Test
+    fun anAlbumAndATrackPlayAfterTheScreensWereRebuiltAndTheAppWasAwayForAMoment() {
+        language = "nl"
+        val screen = ActivityScenario.launch(MainActivity::class.java)
+        // The bar under the pages shows what the account was playing, and the pages are in Dutch.
+        waitFor("From the web web-1")
+        waitFor("Bibliotheek")
+
+        screen.moveToState(Lifecycle.State.CREATED)
+        Thread.sleep(3_000)
+        screen.moveToState(Lifecycle.State.RESUMED)
+
+        tap("Bibliotheek")
+        tap("First Light")
+        tap("Alles afspelen")
+
+        val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
+        val player = onMain { MediaController.Builder(app, token).buildAsync() }.get(20, TimeUnit.SECONDS).also { controller = it }
+        await("the album's first track to sound", 30) { player.isPlaying && player.currentMediaItem?.mediaId == "t1" }
+
+        tap("Song 3")
+        await("the track that was tapped to sound", 30) { player.isPlaying && player.currentMediaItem?.mediaId == "t3" }
+        assertEquals("The album is still the queue", listOf("t1", "t2", "t3"), onMain { (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId } })
+        assertNull("Nothing went wrong while playing", onMain { player.playerError })
+        screen.close()
+    }
+
+    private fun waitFor(text: String) {
+        try {
+            compose.waitUntil(30_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        } catch (timeout: Throwable) {
+            throw AssertionError("Nothing on the screen says \"$text\". ${whereThingsStand()}", timeout)
+        }
     }
 
     private fun tap(text: String) {
