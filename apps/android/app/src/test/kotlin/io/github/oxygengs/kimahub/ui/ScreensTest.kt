@@ -685,6 +685,9 @@ class ScreensTest {
             server.requestsTo("/api/playlists/contract-playlist-1/items").isNotEmpty()
         }
         assertEquals("""{"trackIds":["q2"]}""", server.requestsTo("/api/playlists/contract-playlist-1/items").first().body?.utf8())
+        // After the server's answer the saved copy of the playlist is thrown away; that is over before
+        // the test's database closes.
+        model.finish()
     }
 
     @Test

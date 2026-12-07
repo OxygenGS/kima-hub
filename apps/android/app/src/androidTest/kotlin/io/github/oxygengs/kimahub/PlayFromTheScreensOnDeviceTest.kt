@@ -111,6 +111,10 @@ class PlayFromTheScreensOnDeviceTest {
         }
         server.start()
         followTheDevicesLanguage()
+        // Asked for when music starts; the system's question would cover the screen the test taps on.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.grantRuntimePermission(app.packageName, "android.permission.POST_NOTIFICATIONS")
+        }
     }
 
     /** Links the device to the stand-in server, whose account has [accountLanguage]. */
@@ -168,7 +172,8 @@ class PlayFromTheScreensOnDeviceTest {
     /**
      * The same evening as it goes for someone whose account is in Dutch: right after the device is linked
      * the app takes over that language and builds its screens again, they look at another app for a
-     * moment, and then press "Play all" and a track. Nobody else holds on to the player meanwhile.
+     * moment, fold the phone open, and then press "Play all" and a track. Nobody else holds on to the
+     * player meanwhile.
      */
     @Test
     fun anAlbumAndATrackPlayAfterTheScreensWereRebuiltAndTheAppWasAwayForAMoment() {
@@ -181,6 +186,9 @@ class PlayFromTheScreensOnDeviceTest {
         screen.moveToState(Lifecycle.State.CREATED)
         Thread.sleep(3_000)
         screen.moveToState(Lifecycle.State.RESUMED)
+        // A phone that is folded open or turned builds its screens again at once, with the player in reach.
+        waitFor("From the web web-1")
+        screen.recreate()
 
         tap("Bibliotheek")
         tap("First Light")

@@ -109,8 +109,10 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
     private fun drop() {
         controller?.removeListener(listener)
         controller = null
-        pending?.let { MediaController.releaseFuture(it) }
+        // Cleared first: letting go of a link that was still being made ends it, and that is not a failure.
+        val making = pending
         pending = null
+        making?.let { MediaController.releaseFuture(it) }
     }
 
     /**
@@ -206,9 +208,18 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
     }
 
     fun togglePlay() {
-        val player = reached() ?: return log.note("screens: play/pause pressed, but the player is not reached")
-        log.note("screens: play/pause pressed; before: ${PlaybackLog.standing(player)}")
-        Util.handlePlayPauseButtonAction(player)
+        val press: (Player) -> Unit = { player ->
+            log.note("screens: play/pause pressed; before: ${PlaybackLog.standing(player)}")
+            Util.handlePlayPauseButtonAction(player)
+        }
+        val player = reached()
+        if (player != null) {
+            press(player)
+        } else {
+            // As with a request to play: carried out as soon as the service answers.
+            log.note("screens: play/pause pressed before the player was reached; it waits for the player")
+            whenConnected = press
+        }
     }
 
     fun next() {

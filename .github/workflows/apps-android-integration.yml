@@ -182,7 +182,7 @@ jobs:
                   # Every test that did not pass, with its reason: readable in the log, without the artifact.
                   # No results at all means the build or the emulator never got as far as the tests.
                   cd app/build/outputs/androidTest-results 2>/dev/null || { echo "No test ran: see the emulator step."; exit 0; }
-                  grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -400 || true
+                  grep -rh -B2 -A90 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -600 || true
                   echo "--- the device's log, as far as it is about the app and its player ---"
                   grep -E "kimahub|ExoPlayer|AudioTrack|AudioHardening|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
 
