@@ -150,12 +150,32 @@ jobs:
 
             - uses: gradle/actions/setup-gradle@v4
 
-            # Before the emulator starts, while the machine is the build's alone: fetching the build's parts
-            # and compiling next to a running emulator has failed twice on fetching a plugin. With the full
-            # trace, should it happen again here.
+            # Before the emulator starts, so its minutes are not spent on compiling. Three times in one
+            # afternoon this job was told by the plugin repositories that a Kotlin plugin does not exist,
+            # while the other jobs of the same run fetched it. Why they answer so is not known; when it
+            # happens the answers themselves are printed, and the fetch (nothing else) is tried again.
             - name: Build the app and its device tests
               working-directory: apps/android
-              run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace
+              run: |
+                  refresh=""
+                  for attempt in 1 2 3; do
+                      if ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain $refresh > build.log 2>&1; then
+                          tail -5 build.log
+                          exit 0
+                      fi
+                      tail -60 build.log
+                      # Anything but a part that could not be fetched fails at once.
+                      grep -q "was not found in any of the following sources\|Could not resolve\|Could not GET" build.log || exit 1
+                      marker=org/jetbrains/kotlin/plugin/compose/org.jetbrains.kotlin.plugin.compose.gradle.plugin
+                      for repository in https://repo.maven.apache.org/maven2 https://plugins.gradle.org/m2; do
+                          echo "$repository answers: $(curl -s -o /dev/null -w '%{http_code}' "$repository/$marker/maven-metadata.xml")"
+                      done
+                      echo "Attempt $attempt could not fetch the build's parts."
+                      sleep $((attempt * 20))
+                      # A "does not exist" is remembered for a day; the next attempt asks again.
+                      refresh=--refresh-dependencies
+                  done
+                  exit 1
 
             - name: Let the emulator use hardware virtualisation
               run: |
