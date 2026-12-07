@@ -135,8 +135,13 @@ jobs:
                 include:
                     - android: "15"
                       api: "35"
+                      image: google_apis
                     - android: "17"
                       api: "37.0"
+                      image: google_apis
+                    - android: "17 (test image)"
+                      api: "37.0"
+                      image: aosp_atd
         steps:
             - uses: actions/checkout@v4
 
@@ -158,7 +163,10 @@ jobs:
               with:
                   api-level: ${{ matrix.api }}
                   arch: x86_64
-                  target: google_apis
+                  target: ${{ matrix.image }}
+                  cores: 4
+                  ram-size: 4096M
+                  emulator-boot-timeout: 1200
                   disable-animations: true
                   emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
                   working-directory: apps/android
@@ -181,7 +189,7 @@ jobs:
               if: failure()
               uses: actions/upload-artifact@v4
               with:
-                  name: android-device-reports-android-${{ matrix.android }}
+                  name: android-device-reports-${{ matrix.api }}-${{ matrix.image }}
                   path: |
                       apps/android/app/build/reports
                       apps/android/app/build/outputs/androidTest-results
