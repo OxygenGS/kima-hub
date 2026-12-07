@@ -226,7 +226,12 @@ class ScreensTest {
     }
 
     private fun awaitRequest(method: String) = try {
-        compose.waitUntil(15_000) { server.requests.any { it.method == method } }
+        // A request that waits for the answer to an earlier one is only sent once that answer has been handed
+        // over on the main thread, which here only moves when it is asked to.
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()
+            server.requests.any { it.method == method }
+        }
     } catch (late: ComposeTimeoutException) {
         val asked = server.requests.joinToString("\n") { "${it.method} ${it.url.encodedPath}" }
         throw AssertionError("No $method was sent. On screen:\n${compose.onRoot().printToString()}\nAsked of the server:\n$asked", late)
@@ -594,6 +599,12 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `a playlist is rearranged in its edit mode`() {
+        // The server takes its time over the move: the removal that follows has to wait for that answer, and
+        // must still be sent, and after it.
+        server.on("PATCH", "/api/playlists/long/items/item0/move") {
+            Thread.sleep(400)
+            FakeServer.json(200, """{"success":true}""")
+        }
         val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
         show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Onderweg")
@@ -610,6 +621,7 @@ class ScreensTest {
         awaitRequest("DELETE")
         // What was second is first now, and is what goes.
         assertEquals("/api/playlists/long/items/t1-1", server.requests.first { it.method == "DELETE" }.url.encodedPath)
+        assertEquals("One at a time, in the order they were made", listOf("PATCH", "DELETE"), server.requests.map { it.method }.filter { it != "GET" })
     }
 
     @Test
@@ -621,7 +633,10 @@ class ScreensTest {
         val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
         show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Onderweg")
-        compose.waitUntil(15_000) { model.playlist.state.value.value?.itemIds?.size == 9 && !model.playlist.state.value.refreshing }
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()
+            model.playlist.state.value.value?.itemIds?.size == 9 && !model.playlist.state.value.refreshing
+        }
         model.move(0, 1)
         assertEquals(listOf("item1", "item0"), model.playlist.state.value.value?.itemIds?.take(2))
         // The answer is handed over on the main thread, which only moves when it is asked to.
@@ -663,7 +678,10 @@ class ScreensTest {
         compose.onNodeWithText(string(R.string.playlist_new)).assertIsDisplayed()
         saveWindow("playlist-picker")
         compose.onNodeWithText("Morning").performClick()
-        compose.waitUntil(15_000) { server.requestsTo("/api/playlists/contract-playlist-1/items").isNotEmpty() }
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()
+            server.requestsTo("/api/playlists/contract-playlist-1/items").isNotEmpty()
+        }
         assertEquals("""{"trackIds":["q2"]}""", server.requestsTo("/api/playlists/contract-playlist-1/items").first().body?.utf8())
     }
 
