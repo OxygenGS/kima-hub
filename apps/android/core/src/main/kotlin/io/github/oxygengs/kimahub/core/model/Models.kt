@@ -67,8 +67,110 @@ data class Playlist(
     val covers: List<String> = emptyList(),
 )
 
+/**
+ * [itemIds] names each entry of [tracks], in the same order: moving an entry is asked by entry, not by
+ * track. Empty when the copy was saved before the app could edit playlists.
+ */
 @Serializable
-data class PlaylistDetail(val playlist: Playlist, val tracks: List<Track> = emptyList())
+data class PlaylistDetail(val playlist: Playlist, val tracks: List<Track> = emptyList(), val itemIds: List<String> = emptyList()) {
+    /** Whether the signed-in account may add, remove and move tracks here. */
+    val editable: Boolean get() = playlist.isOwner && !playlist.isSmart
+}
+
+@Serializable
+data class SearchResults(
+    val artists: List<Artist> = emptyList(),
+    val albums: List<Album> = emptyList(),
+    val tracks: List<Track> = emptyList(),
+) {
+    val isEmpty: Boolean get() = artists.isEmpty() && albums.isEmpty() && tracks.isEmpty()
+}
+
+/** A mix the server made for the account. [id] names it only until the mixes are made anew. */
+@Serializable
+data class Mix(
+    val id: String,
+    val name: String,
+    val description: String = "",
+    val trackCount: Int = 0,
+    val covers: List<String> = emptyList(),
+)
+
+@Serializable
+data class MixDetail(val mix: Mix, val tracks: List<Track> = emptyList())
+
+/** A mood a mix can be asked for. A mix needs at least [MIN_TRACKS] tracks. */
+@Serializable
+data class Mood(val id: String, val name: String, val trackCount: Int = 0) {
+    val available: Boolean get() = trackCount >= MIN_TRACKS
+
+    companion object {
+        const val MIN_TRACKS = 8
+    }
+}
+
+@Serializable
+data class Genre(val name: String, val trackCount: Int = 0)
+
+@Serializable
+data class Decade(val firstYear: Int, val trackCount: Int = 0)
+
+/** What a radio station plays from. */
+sealed interface Station {
+    val type: String
+    val value: String? get() = null
+
+    data object Everything : Station { override val type = "all" }
+    data object Discovery : Station { override val type = "discovery" }
+    data object Favorites : Station { override val type = "favorites" }
+    data class OfGenre(val name: String) : Station {
+        override val type = "genre"
+        override val value get() = name
+    }
+    data class OfDecade(val firstYear: Int) : Station {
+        override val type = "decade"
+        override val value get() = firstYear.toString()
+    }
+    data class OfArtist(val artistId: String) : Station {
+        override val type = "artist"
+        override val value get() = artistId
+    }
+}
+
+/** The stations a library offers besides the fixed ones. */
+@Serializable
+data class StationChoices(val genres: List<Genre> = emptyList(), val decades: List<Decade> = emptyList())
+
+/** A batch of Flow: tracks that follow one another well. [feedback] holds what the account said per track. */
+data class FlowBatch(val seedTrackId: String?, val tracks: List<Track>, val feedback: Map<String, FlowChoice> = emptyMap())
+
+enum class FlowChoice(val wire: String) {
+    More("more"),
+    Less("less");
+
+    companion object {
+        fun fromWire(value: String?): FlowChoice? = entries.firstOrNull { it.wire == value }
+    }
+}
+
+@Serializable
+data class LyricLine(val atMillis: Long, val text: String)
+
+/** [lines] is filled when the lyrics carry times; [plain] is the text without them. Both empty: no lyrics. */
+@Serializable
+data class Lyrics(val plain: String? = null, val lines: List<LyricLine> = emptyList()) {
+    val isEmpty: Boolean get() = plain.isNullOrBlank() && lines.isEmpty()
+    val synced: Boolean get() = lines.isNotEmpty()
+}
+
+/** What the home screen shows. Each part can be empty. */
+@Serializable
+data class Home(
+    val recentArtists: List<Artist> = emptyList(),
+    val newArtists: List<Artist> = emptyList(),
+    val mixes: List<Mix> = emptyList(),
+    val moods: List<Mood> = emptyList(),
+)
 
 enum class Quality(val wire: String) {
     Original("original"),

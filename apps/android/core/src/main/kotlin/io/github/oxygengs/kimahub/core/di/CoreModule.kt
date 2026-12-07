@@ -14,6 +14,8 @@ import io.github.oxygengs.kimahub.core.auth.KeystoreSecretBox
 import io.github.oxygengs.kimahub.core.auth.PasswordSignIn
 import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.LibraryCache
+import io.github.oxygengs.kimahub.core.data.Likes
+import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
 import io.github.oxygengs.kimahub.core.net.ConnectionFactory
 import io.github.oxygengs.kimahub.core.net.ServerProbe
@@ -89,4 +91,16 @@ object CoreModule {
     @Provides
     @IntoSet
     fun libraryCleanup(library: Library): SessionCleanup = library
+
+    @Provides
+    @Singleton
+    fun likes(cache: LibraryCache, sessions: Provider<SessionRepository>) = Likes(cache, { sessions.get().current?.connection?.api })
+
+    @Provides
+    @IntoSet
+    fun likesCleanup(likes: Likes): SessionCleanup = likes
+
+    @Provides
+    @Singleton
+    fun listening(cache: LibraryCache, sessions: Provider<SessionRepository>) = Listening(cache, { sessions.get().current?.connection?.api })
 }

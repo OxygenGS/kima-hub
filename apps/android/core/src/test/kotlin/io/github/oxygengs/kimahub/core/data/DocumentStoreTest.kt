@@ -16,6 +16,9 @@ class DocumentStoreTest {
         override suspend fun put(document: Document) {
             held[document.key] = document
         }
+        override suspend fun delete(key: String) {
+            held.remove(key)
+        }
     }
 
     private val documents = MemoryDocuments()

@@ -70,4 +70,7 @@ interface DocumentDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(document: Document)
+
+    @Query("DELETE FROM documents WHERE `key` = :key")
+    suspend fun delete(key: String)
 }

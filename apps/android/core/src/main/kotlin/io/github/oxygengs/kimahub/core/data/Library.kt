@@ -6,7 +6,11 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import io.github.oxygengs.kimahub.core.contract.AddTracksRequest
+import io.github.oxygengs.kimahub.core.contract.Bodies
+import io.github.oxygengs.kimahub.core.contract.CreatePlaylistRequest
 import io.github.oxygengs.kimahub.core.contract.KimaJson
+import io.github.oxygengs.kimahub.core.contract.UpdatePlaylistRequest
 import io.github.oxygengs.kimahub.core.contract.toAlbum
 import io.github.oxygengs.kimahub.core.contract.toAlbumDetail
 import io.github.oxygengs.kimahub.core.contract.toArtist
@@ -36,7 +40,8 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /**
  * The library as the screens see it: long lists that load while scrolling, and pages that show their
- * cached copy first. Everything is read-only in this phase.
+ * cached copy first. Playlists of the account's own can be changed; a change drops the cached copies it
+ * outdates, so the next look shows what the server now has.
  *
  * [api] gives the signed-in server's API, or null when the device is not linked.
  */
@@ -74,12 +79,57 @@ class Library(
         documents.load("album/$id", AlbumDetail.serializer(), PAGE_FRESH_MILLIS, force) { ask { it.album(id) }.map { it.toAlbumDetail() } }
 
     fun playlists(force: Boolean = false): Flow<Loaded<List<Playlist>>> =
-        documents.load("playlists", ListSerializer(Playlist.serializer()), PLAYLISTS_FRESH_MILLIS, force) {
+        documents.load(PLAYLISTS, ListSerializer(Playlist.serializer()), PLAYLISTS_FRESH_MILLIS, force) {
             ask { it.playlists() }.map { all -> all.filterNot { it.isHidden }.map { it.toPlaylist() } }
         }
 
     fun playlist(id: String, force: Boolean = false): Flow<Loaded<PlaylistDetail>> =
-        documents.load("playlist/$id", PlaylistDetail.serializer(), PLAYLISTS_FRESH_MILLIS, force) { ask { it.playlist(id) }.map { it.toPlaylistDetail() } }
+        documents.load(playlistKey(id), PlaylistDetail.serializer(), PLAYLISTS_FRESH_MILLIS, force) { ask { it.playlist(id) }.map { it.toPlaylistDetail() } }
+
+    /** A new, empty playlist of the account's own. The answer is its id. */
+    suspend fun createPlaylist(name: String): Outcome<String> =
+        ask { it.createPlaylist(CreatePlaylistRequest(name.trim())) }.map { it.id }.alsoForget(PLAYLISTS)
+
+    suspend fun renamePlaylist(id: String, name: String): Outcome<Unit> =
+        ask { it.updatePlaylist(id, UpdatePlaylistRequest(name = name.trim())) }.map { }.alsoForget(PLAYLISTS, playlistKey(id))
+
+    suspend fun deletePlaylist(id: String): Outcome<Unit> =
+        ask { it.deletePlaylist(id) }.map { }.alsoForget(PLAYLISTS, playlistKey(id))
+
+    /**
+     * Adds tracks at the end, in the order given, a thousand per request as the server takes them. A track
+     * that is already there is not added twice. When nothing at all could be added because everything was
+     * there already, that is an answer and not a failure.
+     */
+    suspend fun addToPlaylist(id: String, trackIds: List<String>): Outcome<PlaylistAddition> {
+        var total = PlaylistAddition()
+        for (batch in trackIds.distinct().chunked(ADD_AT_ONCE)) {
+            when (val answer = ask { it.addToPlaylist(id, AddTracksRequest(batch)) }) {
+                is Outcome.Ok -> total = total.copy(added = total.added + answer.value.added, alreadyThere = total.alreadyThere + answer.value.duplicates)
+                is Outcome.Failed -> {
+                    if (total.added > 0) documents.forget(PLAYLISTS, playlistKey(id))
+                    return answer
+                }
+            }
+        }
+        documents.forget(PLAYLISTS, playlistKey(id))
+        return Outcome.Ok(total)
+    }
+
+    suspend fun removeFromPlaylist(id: String, trackId: String): Outcome<Unit> =
+        ask { it.removeFromPlaylist(id, trackId) }.map { }.alsoForget(PLAYLISTS, playlistKey(id))
+
+    /** Puts the entry [itemId] directly after [afterItemId], or first when that is null. */
+    suspend fun movePlaylistItem(id: String, itemId: String, afterItemId: String?): Outcome<Unit> =
+        ask { it.movePlaylistItem(id, itemId, Bodies.moveItem(afterItemId)) }.map { }.alsoForget(playlistKey(id))
+
+    private suspend fun <T> Outcome<T>.alsoForget(vararg keys: String): Outcome<T> {
+        // Also after a failure: a request that timed out may still have changed the playlist.
+        if (this is Outcome.Ok || (this as Outcome.Failed).failure !is Failure.Http) documents.forget(*keys)
+        return this
+    }
+
+    private fun playlistKey(id: String) = "playlist/$id"
 
     /** Forgets everything: called when the device is unlinked. */
     override suspend fun clear() = withContext(Dispatchers.IO) { cache.clearAllTables() }
@@ -118,6 +168,8 @@ class Library(
     ).flow.map { data -> data.map { row -> KimaJson.decodeFromString(serializer, row.json) } }
 
     companion object {
+        private const val PLAYLISTS = "playlists"
+        private const val ADD_AT_ONCE = 1000
         const val ARTISTS = "artists"
         const val ALBUMS = "albums"
         const val TRACKS = "tracks"
@@ -130,3 +182,6 @@ class Library(
         const val PLAYLISTS_FRESH_MILLIS = 30_000L
     }
 }
+
+/** What adding tracks to a playlist did. */
+data class PlaylistAddition(val added: Int = 0, val alreadyThere: Int = 0)
