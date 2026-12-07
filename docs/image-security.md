@@ -2,7 +2,30 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.42.0 — current published release (5 December 2026)
+## v1.43.0 — current published release (7 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47839022917) passed on source commit `4c71aa104014302e423a8cf5bee4bec336aae46d`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47842195429) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47842231595) succeeded. Both architectures are native builds.
+
+| Native v1.43.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 90 | 3 | 0 |
+| linux/arm64 | 90 | 3 | 0 |
+
+The counts are identical to v1.42.0. The Dockerfile and the server's dependencies are unchanged; the `apps/` tree with the Android app's source is excluded from the image. The three CRITICAL findings still have no fix: `CVE-2026-6653` in libxml2 and `CVE-2026-115490` and `CVE-2026-116375` in `libmbedcrypto16`.
+
+Security-relevant application changes in this release:
+
+- **Keys for linked apps.** Linking a device shows the pairing number the app displays before approval. `GET` and `DELETE /api/api-keys/current` let a client read and remove the key it is signed in with, and no other. A key records the client type and version a client reports; the device list shows them.
+- **Password change.** `POST /api/auth/change-password` accepts an optional `revokeApiKeys`; only a plain `true` removes the account's keys, in the same transaction as the password.
+- **Client information.** `GET /api/client/info` is public and names the product, version, API level and sign-in methods; `GET /api/client/bootstrap` requires sign-in.
+- **Event ticket.** The web app's route in front of `POST /api/events/ticket` passes an API key on as well as a browser's sign-in; the backend decides what either is worth, as before.
+- **Likes and the saved queue.** The new like routes and the optional `position` and `changedBy` of the saved queue act on the signed-in user's own rows only.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47839022917) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.43.0)
+
+## Historical: v1.42.0 — published 5 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47579741707) passed on source commit `623d600315a5290fc12d45a340f11a0b7146a800`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47580906278) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47580929818) succeeded. Both architectures are native builds.
 
