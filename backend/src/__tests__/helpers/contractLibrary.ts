@@ -18,6 +18,9 @@ export const IDS = {
     single: "contract-album-3",
     track: "contract-track-1",
     playlist: "contract-playlist-1",
+    smartPlaylist: "contract-playlist-smart",
+    moodArtist: "contract-artist-3",
+    moodAlbum: "contract-album-4",
 } as const;
 
 /** The one track with a real file behind it. Paths are relative to the music root, as the scanner stores them. */
@@ -250,5 +253,100 @@ export async function seedContractLibrary(musicRoot: string, coversRoot: string)
                 ],
             },
         },
+    });
+}
+
+/**
+ * What the audio analysis leaves on a track, and lyrics: one track with words set to the music, one that
+ * was looked up and has none. Chosen values, so "sounds like" always gives the same order.
+ */
+export async function seedAnalysis() {
+    const features: Record<string, { energy: number; valence: number; bpm: number }> = {
+        [IDS.track]: { energy: 0.3, valence: 0.6, bpm: 90 },
+        "contract-track-2": { energy: 0.35, valence: 0.55, bpm: 92 },
+        "contract-track-4": { energy: 0.6, valence: 0.4, bpm: 120 },
+        "contract-track-5": { energy: 0.1, valence: 0.2, bpm: 60 },
+    };
+    for (const [id, data] of Object.entries(features)) await prisma.track.update({ where: { id }, data });
+
+    await prisma.trackLyrics.createMany({
+        data: [
+            {
+                track_id: IDS.track,
+                plain_lyrics: "Light comes over the fields\nAnd the day begins",
+                synced_lyrics: "[00:00.20] Light comes over the fields\n[00:00.70] And the day begins",
+                source: "embedded",
+                fetched_at: CONTRACT_DATE,
+            },
+            { track_id: "contract-track-2", plain_lyrics: null, synced_lyrics: null, source: "none", fetched_at: new Date() },
+        ],
+    });
+}
+
+/** A playlist the server fills by rules: its tracks cannot be changed by hand. */
+export async function seedSmartPlaylist() {
+    await prisma.playlist.create({
+        data: {
+            id: IDS.smartPlaylist,
+            userId: IDS.user,
+            name: "Quiet ones",
+            createdAt: CONTRACT_DATE,
+            updatedAt: CONTRACT_DATE,
+            smartRules: { version: 1, match: "all", conditions: [], limit: 50, sort: "random" },
+        },
+    });
+}
+
+/**
+ * Fifteen more tracks, all from 1994 and all calm: enough for a mood mix (which needs eight) and for a
+ * decade to count as a radio station (which needs fifteen).
+ */
+export async function seedMoodLibrary() {
+    await prisma.artist.create({
+        data: {
+            id: IDS.moodArtist,
+            mbid: "11111111-1111-4111-8111-111111111113",
+            name: "The Slow Hours",
+            identityKey: "contract:the slow hours",
+            sortName: "slow hours",
+            normalizedName: "the slow hours",
+            genres: ["ambient"],
+            lastSynced: CONTRACT_DATE,
+            libraryAlbumCount: 1,
+            totalTrackCount: 15,
+        },
+    });
+    await prisma.album.create({
+        data: {
+            id: IDS.moodAlbum,
+            rgMbid: "22222222-2222-4222-8222-222222222224",
+            artistId: IDS.moodArtist,
+            title: "Evenings",
+            identityKey: "evenings",
+            sortName: "evenings",
+            year: 1994,
+            originalYear: 1994,
+            primaryType: "Album",
+            lastSynced: CONTRACT_DATE,
+        },
+    });
+    const numbers = Array.from({ length: 15 }, (_, index) => index + 1);
+    await prisma.track.createMany({
+        data: numbers.map((number) => ({
+            id: `contract-mood-${String(number).padStart(2, "0")}`,
+            albumId: IDS.moodAlbum,
+            title: `Evening ${number}`,
+            trackNo: number,
+            discNumber: 1,
+            duration: 200 + number,
+            filePath: `The Slow Hours/Evenings/${String(number).padStart(2, "0")} - Evening ${number}.flac`,
+            mime: "FLAC",
+            fileSize: 2_000_000 + number,
+            fileModified: CONTRACT_DATE,
+            updatedAt: CONTRACT_DATE,
+        })),
+    });
+    await prisma.moodBucket.createMany({
+        data: numbers.map((number) => ({ trackId: `contract-mood-${String(number).padStart(2, "0")}`, mood: "chill", score: 0.9 })),
     });
 }

@@ -1,0 +1,72 @@
+{
+  "name": "mixes.detail",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/mixes/<id>"
+  },
+  "status": 200,
+  "body": {
+    "id": "<names the mix until the mixes are made anew>",
+    "type": "era",
+    "name": "Your 1990s Mix",
+    "description": "Random picks from the 1990s",
+    "trackIds": [
+      "contract-mood-01",
+      "contract-mood-02"
+    ],
+    "coverUrls": [],
+    "trackCount": 15,
+    "tracks": [
+      {
+        "id": "contract-mood-01",
+        "albumId": "contract-album-4",
+        "title": "Evening 1",
+        "displayTitle": null,
+        "trackNo": 1,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "duration": 201,
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": null,
+        "album": {
+          "id": "contract-album-4",
+          "artistId": "contract-artist-3",
+          "title": "Evenings",
+          "displayTitle": null,
+          "coverUrl": null,
+          "artist": {
+            "id": "contract-artist-3",
+            "name": "The Slow Hours"
+          }
+        }
+      },
+      {
+        "id": "contract-mood-02",
+        "albumId": "contract-album-4",
+        "title": "Evening 2",
+        "displayTitle": null,
+        "trackNo": 2,
+        "displayTrackNo": null,
+        "discNumber": 1,
+        "duration": 202,
+        "corrupt": false,
+        "missingSince": null,
+        "loudness": null,
+        "album": {
+          "id": "contract-album-4",
+          "artistId": "contract-artist-3",
+          "title": "Evenings",
+          "displayTitle": null,
+          "coverUrl": null,
+          "artist": {
+            "id": "contract-artist-3",
+            "name": "The Slow Hours"
+          }
+        }
+      }
+    ]
+  }
+}

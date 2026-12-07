@@ -1,0 +1,17 @@
+{
+  "name": "playlists.read-only",
+  "since": 2,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/playlists/contract-playlist-smart/items",
+    "body": {
+      "trackId": "contract-track-1"
+    }
+  },
+  "status": 409,
+  "body": {
+    "error": "Smart playlists are filled by their rules. Convert it to a regular playlist to edit its tracks.",
+    "code": "SMART_PLAYLIST_READ_ONLY"
+  }
+}

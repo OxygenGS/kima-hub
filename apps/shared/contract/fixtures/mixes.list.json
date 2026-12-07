@@ -1,0 +1,24 @@
+{
+  "name": "mixes.list",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/mixes"
+  },
+  "status": 200,
+  "body": [
+    {
+      "id": "<names the mix until the mixes are made anew>",
+      "type": "era",
+      "name": "Your 1990s Mix",
+      "description": "Random picks from the 1990s",
+      "trackIds": [
+        "contract-mood-01",
+        "contract-mood-02"
+      ],
+      "coverUrls": [],
+      "trackCount": 15
+    }
+  ]
+}

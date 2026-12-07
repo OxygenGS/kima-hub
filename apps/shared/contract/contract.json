@@ -314,6 +314,246 @@
       "schema": "schemas/events.ticket.schema.json"
     },
     {
+      "name": "playlists.create",
+      "method": "POST",
+      "path": "/api/playlists",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playlists.create.json",
+      "schema": "schemas/playlists.create.schema.json"
+    },
+    {
+      "name": "playlists.update",
+      "method": "PUT",
+      "path": "/api/playlists/:id",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playlists.update.json",
+      "schema": "schemas/playlists.update.schema.json"
+    },
+    {
+      "name": "playlists.add-tracks",
+      "method": "POST",
+      "path": "/api/playlists/:id/items",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playlists.add-tracks.json",
+      "schema": "schemas/playlists.add-tracks.schema.json"
+    },
+    {
+      "name": "playlists.move-item",
+      "method": "PATCH",
+      "path": "/api/playlists/:id/items/:itemId/move",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playlists.move-item.json",
+      "schema": "schemas/playlists.move-item.schema.json"
+    },
+    {
+      "name": "playlists.remove-track",
+      "method": "DELETE",
+      "path": "/api/playlists/:id/items/:trackId",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playlists.remove-track.json",
+      "schema": "schemas/playlists.remove-track.schema.json"
+    },
+    {
+      "name": "playlists.delete",
+      "method": "DELETE",
+      "path": "/api/playlists/:id",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/playlists.delete.json",
+      "schema": "schemas/playlists.delete.schema.json"
+    },
+    {
+      "name": "playlists.read-only",
+      "method": "POST",
+      "path": "/api/playlists/:id/items",
+      "auth": "signedIn",
+      "status": 409,
+      "since": 2,
+      "fixture": "fixtures/playlists.read-only.json",
+      "schema": "schemas/playlists.read-only.schema.json"
+    },
+    {
+      "name": "home.recently-listened",
+      "method": "GET",
+      "path": "/api/library/recently-listened",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/home.recently-listened.json",
+      "schema": "schemas/home.recently-listened.schema.json"
+    },
+    {
+      "name": "home.recently-added",
+      "method": "GET",
+      "path": "/api/library/recently-added",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/home.recently-added.json",
+      "schema": "schemas/home.recently-added.schema.json"
+    },
+    {
+      "name": "radio.tracks",
+      "method": "GET",
+      "path": "/api/library/radio",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/radio.tracks.json",
+      "schema": "schemas/radio.tracks.schema.json"
+    },
+    {
+      "name": "radio.genres",
+      "method": "GET",
+      "path": "/api/library/genres",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/radio.genres.json",
+      "schema": "schemas/radio.genres.schema.json"
+    },
+    {
+      "name": "radio.decades",
+      "method": "GET",
+      "path": "/api/library/decades",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/radio.decades.json",
+      "schema": "schemas/radio.decades.schema.json"
+    },
+    {
+      "name": "mixes.list",
+      "method": "GET",
+      "path": "/api/mixes",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/mixes.list.json",
+      "schema": "schemas/mixes.list.schema.json"
+    },
+    {
+      "name": "mixes.detail",
+      "method": "GET",
+      "path": "/api/mixes/:id",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/mixes.detail.json",
+      "schema": "schemas/mixes.detail.schema.json"
+    },
+    {
+      "name": "mixes.moods",
+      "method": "GET",
+      "path": "/api/mixes/mood/buckets/presets",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/mixes.moods.json",
+      "schema": "schemas/mixes.moods.schema.json"
+    },
+    {
+      "name": "mixes.mood",
+      "method": "GET",
+      "path": "/api/mixes/mood/buckets/:mood",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/mixes.mood.json",
+      "schema": "schemas/mixes.mood.schema.json"
+    },
+    {
+      "name": "flow.tracks",
+      "method": "POST",
+      "path": "/api/vibe/flow",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/flow.tracks.json",
+      "schema": "schemas/flow.tracks.schema.json"
+    },
+    {
+      "name": "flow.feedback",
+      "method": "PUT",
+      "path": "/api/vibe/flow/feedback",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/flow.feedback.json",
+      "schema": "schemas/flow.feedback.schema.json"
+    },
+    {
+      "name": "flow.feedback.remove",
+      "method": "DELETE",
+      "path": "/api/vibe/flow/feedback/:trackId",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/flow.feedback.remove.json",
+      "schema": "schemas/flow.feedback.remove.schema.json"
+    },
+    {
+      "name": "similar.tracks",
+      "method": "GET",
+      "path": "/api/vibe/similar/:trackId",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/similar.tracks.json",
+      "schema": "schemas/similar.tracks.schema.json"
+    },
+    {
+      "name": "similar.not-analysed",
+      "method": "GET",
+      "path": "/api/vibe/similar/:trackId",
+      "auth": "signedIn",
+      "status": 404,
+      "since": 2,
+      "fixture": "fixtures/similar.not-analysed.json",
+      "schema": "schemas/similar.not-analysed.schema.json"
+    },
+    {
+      "name": "lyrics",
+      "method": "GET",
+      "path": "/api/library/tracks/:id/lyrics",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/lyrics.json",
+      "schema": "schemas/lyrics.schema.json"
+    },
+    {
+      "name": "lyrics.none",
+      "method": "GET",
+      "path": "/api/library/tracks/:id/lyrics",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/lyrics.none.json",
+      "schema": "schemas/lyrics.none.schema.json"
+    },
+    {
+      "name": "settings.language",
+      "method": "PUT",
+      "path": "/api/settings/language",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 2,
+      "fixture": "fixtures/settings.language.json",
+      "schema": "schemas/settings.language.schema.json"
+    },
+    {
       "name": "error.not-signed-in",
       "method": "GET",
       "path": "/api/library/albums",

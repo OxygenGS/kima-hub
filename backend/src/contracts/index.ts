@@ -15,13 +15,37 @@ import {
     loginSucceeded,
 } from "./session";
 import { albumDetail, albumList, artistList, artistOverview, trackList, trackLoudness } from "./library";
-import { playlistDetail, playlistList } from "./playlists";
+import {
+    playlistDeleted,
+    playlistDetail,
+    playlistItemMoved,
+    playlistList,
+    playlistSaved,
+    playlistTrackRemoved,
+    playlistTracksAdded,
+} from "./playlists";
+import {
+    decadeList,
+    flowFeedback,
+    flowTracks,
+    genreList,
+    languageSaved,
+    mixDetail,
+    mixList,
+    moodMix,
+    moodPresets,
+    radioTracks,
+    recentlyAdded,
+    recentlyListened,
+    similarTracks,
+    trackLyrics,
+} from "./listening";
 import { audioHeaders, imageHeaders, playReport, prewarmAccepted } from "./playback";
 import { eventTicket, likeState, likedTrackIds, likedTrackList, playbackState, playbackStateConflict, playbackStateSaved } from "./sync";
 import { searchResults } from "./search";
 
 export interface ContractEntry {
-    method: "GET" | "POST" | "PUT" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     /** The route, with `:name` for the parts a client fills in. */
     path: string;
     /** `none`: no sign-in. `signedIn`: an `X-API-Key` header, or a bearer token. */
@@ -73,6 +97,32 @@ export const CLIENT_CONTRACT = {
     "playback-state.save": { method: "POST", path: "/api/playback-state", auth: "signedIn", status: 200, since: 2, body: playbackStateSaved },
     "playback-state.conflict": { method: "POST", path: "/api/playback-state", auth: "signedIn", status: 409, since: 2, body: playbackStateConflict },
     "events.ticket": { method: "POST", path: "/api/events/ticket", auth: "signedIn", status: 200, since: 2, body: eventTicket },
+
+    "playlists.create": { method: "POST", path: "/api/playlists", auth: "signedIn", status: 200, since: 2, body: playlistSaved },
+    "playlists.update": { method: "PUT", path: "/api/playlists/:id", auth: "signedIn", status: 200, since: 2, body: playlistSaved },
+    "playlists.add-tracks": { method: "POST", path: "/api/playlists/:id/items", auth: "signedIn", status: 200, since: 2, body: playlistTracksAdded },
+    "playlists.move-item": { method: "PATCH", path: "/api/playlists/:id/items/:itemId/move", auth: "signedIn", status: 200, since: 2, body: playlistItemMoved },
+    "playlists.remove-track": { method: "DELETE", path: "/api/playlists/:id/items/:trackId", auth: "signedIn", status: 200, since: 2, body: playlistTrackRemoved },
+    "playlists.delete": { method: "DELETE", path: "/api/playlists/:id", auth: "signedIn", status: 200, since: 2, body: playlistDeleted },
+    "playlists.read-only": { method: "POST", path: "/api/playlists/:id/items", auth: "signedIn", status: 409, since: 2, body: errorBody },
+
+    "home.recently-listened": { method: "GET", path: "/api/library/recently-listened", auth: "signedIn", status: 200, since: 2, body: recentlyListened },
+    "home.recently-added": { method: "GET", path: "/api/library/recently-added", auth: "signedIn", status: 200, since: 2, body: recentlyAdded },
+    "radio.tracks": { method: "GET", path: "/api/library/radio", auth: "signedIn", status: 200, since: 2, body: radioTracks },
+    "radio.genres": { method: "GET", path: "/api/library/genres", auth: "signedIn", status: 200, since: 2, body: genreList },
+    "radio.decades": { method: "GET", path: "/api/library/decades", auth: "signedIn", status: 200, since: 2, body: decadeList },
+    "mixes.list": { method: "GET", path: "/api/mixes", auth: "signedIn", status: 200, since: 2, body: mixList },
+    "mixes.detail": { method: "GET", path: "/api/mixes/:id", auth: "signedIn", status: 200, since: 2, body: mixDetail },
+    "mixes.moods": { method: "GET", path: "/api/mixes/mood/buckets/presets", auth: "signedIn", status: 200, since: 2, body: moodPresets },
+    "mixes.mood": { method: "GET", path: "/api/mixes/mood/buckets/:mood", auth: "signedIn", status: 200, since: 2, body: moodMix },
+    "flow.tracks": { method: "POST", path: "/api/vibe/flow", auth: "signedIn", status: 200, since: 2, body: flowTracks },
+    "flow.feedback": { method: "PUT", path: "/api/vibe/flow/feedback", auth: "signedIn", status: 200, since: 2, body: flowFeedback },
+    "flow.feedback.remove": { method: "DELETE", path: "/api/vibe/flow/feedback/:trackId", auth: "signedIn", status: 200, since: 2, body: flowFeedback },
+    "similar.tracks": { method: "GET", path: "/api/vibe/similar/:trackId", auth: "signedIn", status: 200, since: 2, body: similarTracks },
+    "similar.not-analysed": { method: "GET", path: "/api/vibe/similar/:trackId", auth: "signedIn", status: 404, since: 2, body: errorBody },
+    "lyrics": { method: "GET", path: "/api/library/tracks/:id/lyrics", auth: "signedIn", status: 200, since: 2, body: trackLyrics },
+    "lyrics.none": { method: "GET", path: "/api/library/tracks/:id/lyrics", auth: "signedIn", status: 200, since: 2, body: trackLyrics },
+    "settings.language": { method: "PUT", path: "/api/settings/language", auth: "signedIn", status: 200, since: 2, body: languageSaved },
 
     "error.not-signed-in": { method: "GET", path: "/api/library/albums", auth: "none", status: 401, since: 1, body: errorBody },
     "error.not-found": { method: "GET", path: "/api/library/albums/:id", auth: "signedIn", status: 404, since: 1, body: errorBody },

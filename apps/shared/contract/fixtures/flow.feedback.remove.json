@@ -1,0 +1,14 @@
+{
+  "name": "flow.feedback.remove",
+  "since": 2,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/vibe/flow/feedback/contract-track-5"
+  },
+  "status": 200,
+  "body": {
+    "trackId": "contract-track-5",
+    "feedback": null
+  }
+}

@@ -85,6 +85,11 @@ interface Example {
     request: { path: string; body?: Json; headers?: Record<string, string> };
     /** Values that differ from run to run (keys, tokens, generated ids), by dotted path, and what to write instead. */
     replace?: Record<string, Json>;
+    /**
+     * For answers that differ from run to run by design (a random order, a date inside an id): puts the
+     * checked answer in one fixed form before it is kept. The schema is held against the real answer.
+     */
+    settle?: (body: any) => unknown;
 }
 
 /**
@@ -108,7 +113,8 @@ export function holdToContract(name: ContractName, answer: Answer, example: Exam
         );
     }
 
-    const kept = withFixedDates(JSON.parse(JSON.stringify(parsed.data)) as Json);
+    const copy = JSON.parse(JSON.stringify(parsed.data));
+    const kept = withFixedDates((example.settle ? JSON.parse(JSON.stringify(example.settle(copy))) : copy) as Json);
     for (const [dottedPath, replacement] of Object.entries(example.replace ?? {})) setAt(kept, dottedPath, replacement);
 
     keep(

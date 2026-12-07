@@ -29,6 +29,20 @@ jest.mock("../../services/lidarr", () => ({
 jest.mock("../../services/deezer", () => ({
     deezerService: { getTrackPreview: jest.fn().mockResolvedValue(null) },
 }));
+// Whether an audio analyser is running is the outside world too. One test says there is one.
+const mockAnalyser = { running: false };
+jest.mock("../../services/featureDetection", () => {
+    const actual = jest.requireActual("../../services/featureDetection");
+    return {
+        ...actual,
+        featureDetection: {
+            getFeatures: async () => {
+                const features = await actual.featureDetection.getFeatures();
+                return mockAnalyser.running ? { ...features, musicCNN: true, vibeEmbeddings: false } : features;
+            },
+        },
+    };
+});
 jest.mock("../../utils/logger", () => ({
     logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
@@ -45,7 +59,10 @@ import {
     CONTRACT_PASSWORD,
     COVER_FILE,
     IDS,
+    seedAnalysis,
     seedContractLibrary,
+    seedMoodLibrary,
+    seedSmartPlaylist,
     silentWav,
     wipeContractLibrary,
 } from "../../__tests__/helpers/contractLibrary";
@@ -62,6 +79,10 @@ import playsRoutes from "../../routes/plays";
 import searchRoutes from "../../routes/search";
 import playbackStateRoutes from "../../routes/playbackState";
 import eventsTicketRoutes from "../../routes/eventsTicket";
+import mixesRoutes from "../../routes/mixes";
+import vibeRoutes from "../../routes/vibe";
+import settingsRoutes from "../../routes/settings";
+import { redisClient } from "../../utils/redis";
 
 jest.setTimeout(60_000);
 
@@ -78,6 +99,9 @@ app.use("/api/plays", playsRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/playback-state", playbackStateRoutes);
 app.use("/api/events/ticket", eventsTicketRoutes);
+app.use("/api/mixes", mixesRoutes);
+app.use("/api/vibe", vibeRoutes);
+app.use("/api/settings", settingsRoutes);
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -367,6 +391,242 @@ describe("the queue an account shares between its devices", () => {
     });
 });
 
+describe("changing playlists", () => {
+    let playlist = "";
+    const replace = { id: "contract-playlist-new", userId: IDS.user };
+    const shown = (url: string) => url.replace(playlist, "contract-playlist-new");
+
+    beforeAll(seedSmartPlaylist);
+
+    it("playlists.create", async () => {
+        const body = { name: "Evening" };
+
+        const res = await request(app).post("/api/playlists").set(device).send(body);
+
+        holdToContract("playlists.create", res, { request: { path: "/api/playlists", body }, replace });
+        playlist = res.body.id;
+    });
+
+    it("playlists.add-tracks: several at once, one of them twice and one that is no track", async () => {
+        const url = `/api/playlists/${playlist}/items`;
+        await request(app).post(url).set(device).send({ trackId: IDS.track });
+        const body = { trackIds: ["contract-track-4", IDS.track, "contract-track-5", "no-such-track"] };
+
+        const res = await request(app).post(url).set(device).send(body);
+
+        holdToContract("playlists.add-tracks", res, { request: { path: shown(url), body } });
+        expect(res.body).toMatchObject({ added: 2, duplicates: 1, rejected: ["no-such-track"] });
+    });
+
+    it("playlists.move-item: the last entry becomes the first, and only its rank changes", async () => {
+        const before = (await asDevice(`/api/playlists/${playlist}`)).body.items as { id: string; trackId: string; rank: string }[];
+        expect(before.map((item) => item.trackId)).toEqual([IDS.track, "contract-track-4", "contract-track-5"]);
+        const url = `/api/playlists/${playlist}/items/${before[2].id}/move`;
+        const body = { afterItemId: null };
+
+        const res = await request(app).patch(url).set(device).send(body);
+
+        holdToContract("playlists.move-item", res, {
+            request: { path: shown(url).replace(before[2].id, "contract-item-new"), body },
+            replace: { rank: "<a string that sorts before the first entry's>" },
+        });
+        const after = (await asDevice(`/api/playlists/${playlist}`)).body.items as { id: string; trackId: string; rank: string }[];
+        expect(after.map((item) => item.trackId)).toEqual(["contract-track-5", IDS.track, "contract-track-4"]);
+        expect(after[0].rank).toBe(res.body.rank);
+        expect(after.slice(1).map((item) => item.rank)).toEqual(before.slice(0, 2).map((item) => item.rank));
+        // Ranks compare as plain strings, character by character.
+        expect(after.map((item) => item.rank)).toEqual([...after.map((item) => item.rank)].sort());
+    });
+
+    it("playlists.remove-track: by the track's id", async () => {
+        const url = `/api/playlists/${playlist}/items/contract-track-4`;
+
+        holdToContract("playlists.remove-track", await request(app).delete(url).set(device), { request: { path: shown(url) } });
+        expect((await request(app).delete(url).set(device)).status).toBe(404);
+    });
+
+    it("playlists.update: a new name", async () => {
+        const url = `/api/playlists/${playlist}`;
+        const body = { name: "Late evening" };
+
+        holdToContract("playlists.update", await request(app).put(url).set(device).send(body), { request: { path: shown(url), body }, replace });
+    });
+
+    it("playlists.delete", async () => {
+        const url = `/api/playlists/${playlist}`;
+
+        holdToContract("playlists.delete", await request(app).delete(url).set(device), { request: { path: shown(url) } });
+        expect((await asDevice(url)).status).toBe(404);
+    });
+
+    it("playlists.read-only: a playlist filled by rules refuses a track, with a code", async () => {
+        const url = `/api/playlists/${IDS.smartPlaylist}/items`;
+        const body = { trackId: IDS.track };
+
+        const res = await request(app).post(url).set(device).send(body);
+
+        holdToContract("playlists.read-only", res, { request: { path: url, body } });
+        expect(res.body.code).toBe("SMART_PLAYLIST_READ_ONLY");
+    });
+});
+
+describe("what to listen to next", () => {
+    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+
+    beforeAll(seedAnalysis);
+    afterAll(() => {
+        mockAnalyser.running = false;
+    });
+
+    it("radio.tracks: every playable track, in an order that differs each time", async () => {
+        const url = "/api/library/radio?type=all&limit=100";
+
+        const body = holdToContract("radio.tracks", await asDevice(url), {
+            request: { path: url },
+            settle: (answer) => ({ tracks: [...answer.tracks].sort(byId) }),
+        }) as { tracks: { id: string }[] };
+        // The track whose file is gone is never offered.
+        expect(body.tracks.map((track) => track.id).sort()).toEqual([IDS.track, "contract-track-2", "contract-track-4", "contract-track-5"]);
+    });
+
+    it("flow.tracks: a session that starts at a chosen track", async () => {
+        const body = { seedTrackId: "contract-track-2", limit: 10, excludeTrackIds: [] };
+
+        const res = await request(app).post("/api/vibe/flow").set(device).send(body);
+
+        const flow = holdToContract("flow.tracks", res, {
+            request: { path: "/api/vibe/flow", body },
+            settle: (answer) => ({ ...answer, tracks: [answer.tracks[0], ...answer.tracks.slice(1).sort(byId)] }),
+        }) as { seedTrackId: string; tracks: { id: string; reason: string }[] };
+        expect(flow.tracks[0]).toMatchObject({ id: "contract-track-2", reason: "seed" });
+        expect(flow.tracks).toHaveLength(4);
+    });
+
+    it("flow.feedback: less of this, which keeps the track out of later sessions", async () => {
+        const body = { trackId: "contract-track-5", choice: "less" };
+
+        const res = await request(app).put("/api/vibe/flow/feedback").set(device).send(body);
+
+        holdToContract("flow.feedback", res, { request: { path: "/api/vibe/flow/feedback", body } });
+        const next = await request(app).post("/api/vibe/flow").set(device).send({ seedTrackId: "contract-track-2", limit: 10, excludeTrackIds: [] });
+        expect(next.body.tracks.map((track: { id: string }) => track.id)).not.toContain("contract-track-5");
+    });
+
+    it("flow.feedback.remove", async () => {
+        const url = "/api/vibe/flow/feedback/contract-track-5";
+
+        holdToContract("flow.feedback.remove", await request(app).delete(url).set(device), { request: { path: url } });
+    });
+
+    it("similar.not-analysed: without an analyser there is nothing to compare", async () => {
+        const url = `/api/vibe/similar/${IDS.track}?limit=10`;
+
+        holdToContract("similar.not-analysed", await asDevice(url), { request: { path: url } });
+    });
+
+    it("similar.tracks: what sounds most like a track, nearest first", async () => {
+        mockAnalyser.running = true;
+        const url = `/api/vibe/similar/${IDS.track}?limit=10`;
+
+        const body = holdToContract("similar.tracks", await asDevice(url), { request: { path: url } }) as {
+            tracks: { id: string; similarity: number }[];
+        };
+        expect(body.tracks[0].id).toBe("contract-track-2");
+        expect(body.tracks.map((track) => track.similarity)).toEqual([...body.tracks.map((track) => track.similarity)].sort((a, b) => b - a));
+    });
+
+    it("lyrics: words, and the same words set to the music", async () => {
+        const url = `/api/library/tracks/${IDS.track}/lyrics`;
+
+        holdToContract("lyrics", await asDevice(url), { request: { path: url } });
+    });
+
+    it("lyrics.none: a track without lyrics is an answer, not an error", async () => {
+        const url = "/api/library/tracks/contract-track-2/lyrics";
+
+        const body = holdToContract("lyrics.none", await asDevice(url), { request: { path: url } });
+        expect(body).toEqual({ plainLyrics: null, syncedLyrics: null, source: "none" });
+    });
+
+    it("settings.language: the language follows the account", async () => {
+        const body = { language: "nl" };
+
+        const res = await request(app).put("/api/settings/language").set(device).send(body);
+
+        holdToContract("settings.language", res, { request: { path: "/api/settings/language", body } });
+        expect((await asDevice("/api/client/bootstrap")).body.settings.language).toBe("nl");
+        await request(app).put("/api/settings/language").set(device).send({ language: null });
+    });
+});
+
+describe("mixes and stations", () => {
+    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+
+    beforeAll(async () => {
+        await seedMoodLibrary();
+        // The mixes of an account are kept for an hour; an earlier run must not answer for this one.
+        await redisClient.del(`mixes:${IDS.user}`);
+    });
+
+    it("mixes.moods: the moods a mix can be asked for", async () => {
+        const url = "/api/mixes/mood/buckets/presets";
+
+        const body = holdToContract("mixes.moods", await asDevice(url), { request: { path: url } }) as { id: string; trackCount: number }[];
+        expect(body.find((mood) => mood.id === "chill")?.trackCount).toBe(15);
+    });
+
+    it("mixes.mood: a fresh mix for one mood", async () => {
+        const url = "/api/mixes/mood/buckets/chill";
+
+        const body = holdToContract("mixes.mood", await asDevice(url), {
+            request: { path: url },
+            settle: (answer) => {
+                const tracks = [...answer.tracks].sort(byId).slice(0, 2);
+                return { ...answer, id: "mood-chill-<when it was made>", trackIds: tracks.map((track) => track.id), coverUrls: [], trackCount: tracks.length, tracks };
+            },
+        }) as { trackIds: string[]; tracks: { id: string }[] };
+        expect(body.tracks.map((track) => track.id)).toEqual(body.trackIds);
+        expect(body.tracks).toHaveLength(15);
+    });
+
+    it("mixes.list and mixes.detail: the mixes made for the account, and one of them with its tracks", async () => {
+        // Which mixes are made depends on the day; the example is the first of 1 January 2026.
+        jest.useFakeTimers({
+            now: new Date("2026-01-01T12:00:00.000Z"),
+            doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
+        });
+        const list = await asDevice("/api/mixes").then(
+            (res) => res,
+            (error) => {
+                jest.useRealTimers();
+                throw error;
+            },
+        );
+        jest.useRealTimers();
+        // The tracks inside a mix are drawn at random: the example keeps the two lowest ids.
+        const short = (mix: { trackIds: string[]; coverUrls: string[] }) => ({ ...mix, trackIds: [...mix.trackIds].sort().slice(0, 2), coverUrls: mix.coverUrls.slice(0, 1) });
+
+        const mixes = holdToContract("mixes.list", list, {
+            request: { path: "/api/mixes" },
+            settle: (answer) => answer.slice(0, 1).map((mix: any) => ({ ...short(mix), id: "<names the mix until the mixes are made anew>" })),
+        }) as { id: string; trackCount: number; trackIds: string[] }[];
+        expect(mixes.length).toBeGreaterThan(0);
+
+        const url = `/api/mixes/${encodeURIComponent(mixes[0].id)}`;
+        const detail = holdToContract("mixes.detail", await asDevice(url), {
+            request: { path: "/api/mixes/<id>" },
+            settle: (answer) => ({ ...short(answer), id: "<names the mix until the mixes are made anew>", tracks: [...answer.tracks].sort(byId).slice(0, 2) }),
+        }) as { tracks: { id: string }[] };
+        expect(detail.tracks.map((track) => track.id)).toEqual(mixes[0].trackIds.slice(0, detail.tracks.length));
+    });
+
+    it("radio.genres and radio.decades: what a station can be started from", async () => {
+        holdToContract("radio.genres", await asDevice("/api/library/genres"), { request: { path: "/api/library/genres" } });
+        const decades = holdToContract("radio.decades", await asDevice("/api/library/decades"), { request: { path: "/api/library/decades" } });
+        expect(decades).toEqual({ decades: [{ decade: 1990, count: 15 }] });
+    });
+});
+
 describe("playing", () => {
     const stream = `/api/library/tracks/${IDS.track}/stream?quality=original`;
     const size = silentWav().length;
@@ -444,6 +704,25 @@ describe("playing", () => {
 
         holdToContract("plays.report.not-counted", res, {
             request: { path: "/api/plays", body: { trackId: "contract-track-4", secondsListened: 3 } },
+        });
+    });
+});
+
+describe("the home screen", () => {
+    it("home.recently-listened: the artists of what was played last", async () => {
+        const url = "/api/library/recently-listened?limit=10";
+
+        const body = holdToContract("home.recently-listened", await asDevice(url), { request: { path: url } }) as { items: { id: string; type: string }[] };
+        expect(body.items[0]).toMatchObject({ id: IDS.artist, type: "artist" });
+    });
+
+    it("home.recently-added: the artists whose albums came in last", async () => {
+        const url = "/api/library/recently-added?limit=10";
+
+        holdToContract("home.recently-added", await asDevice(url), {
+            request: { path: url },
+            // Every album of the fixed library came in at the same moment.
+            settle: (answer) => ({ artists: [...answer.artists].sort((a, b) => a.id.localeCompare(b.id)) }),
         });
     });
 });

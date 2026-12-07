@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "trackIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "coverUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "trackCount": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "id",
+      "type",
+      "name",
+      "description",
+      "trackIds",
+      "coverUrls",
+      "trackCount"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "flow.feedback",
+  "since": 2,
+  "request": {
+    "method": "PUT",
+    "auth": "signedIn",
+    "path": "/api/vibe/flow/feedback",
+    "body": {
+      "trackId": "contract-track-5",
+      "choice": "less"
+    }
+  },
+  "status": 200,
+  "body": {
+    "trackId": "contract-track-5",
+    "feedback": "less"
+  }
+}

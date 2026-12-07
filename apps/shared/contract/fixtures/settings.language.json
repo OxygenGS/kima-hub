@@ -1,0 +1,16 @@
+{
+  "name": "settings.language",
+  "since": 2,
+  "request": {
+    "method": "PUT",
+    "auth": "signedIn",
+    "path": "/api/settings/language",
+    "body": {
+      "language": "nl"
+    }
+  },
+  "status": 200,
+  "body": {
+    "language": "nl"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "lyrics.none",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/library/tracks/contract-track-2/lyrics"
+  },
+  "status": 200,
+  "body": {
+    "plainLyrics": null,
+    "syncedLyrics": null,
+    "source": "none"
+  }
+}

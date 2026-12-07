@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "added": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "duplicated": {
+      "type": "boolean"
+    },
+    "duplicates": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rejected": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "added",
+    "duplicated",
+    "duplicates",
+    "rejected"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "playlists.update",
+  "since": 2,
+  "request": {
+    "method": "PUT",
+    "auth": "signedIn",
+    "path": "/api/playlists/contract-playlist-new",
+    "body": {
+      "name": "Late evening"
+    }
+  },
+  "status": 200,
+  "body": {
+    "id": "contract-playlist-new",
+    "userId": "contract-user",
+    "name": "Late evening",
+    "isPublic": false,
+    "createdAt": "2026-01-01T12:00:00.000Z",
+    "updatedAt": "2026-01-01T12:00:00.000Z"
+  }
+}

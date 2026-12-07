@@ -1,0 +1,60 @@
+{
+  "name": "similar.tracks",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/vibe/similar/contract-track-1?limit=10"
+  },
+  "status": 200,
+  "body": {
+    "sourceTrackId": "contract-track-1",
+    "tracks": [
+      {
+        "id": "contract-track-2",
+        "title": "Fields",
+        "duration": 245,
+        "similarity": 0.9553979238754327,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        },
+        "album": {
+          "id": "contract-album-1",
+          "title": "First Light",
+          "coverUrl": "native:albums/contract-album-1.png"
+        }
+      },
+      {
+        "id": "contract-track-4",
+        "title": "Low Tide",
+        "duration": 198,
+        "similarity": 0.6626297577854672,
+        "artist": {
+          "id": "contract-artist-1",
+          "name": "Aurora Fields"
+        },
+        "album": {
+          "id": "contract-album-2",
+          "title": "Low Tide",
+          "coverUrl": null
+        }
+      },
+      {
+        "id": "contract-track-5",
+        "title": "Stille Nacht",
+        "duration": 172,
+        "similarity": 0.6318339100346022,
+        "artist": {
+          "id": "contract-artist-2",
+          "name": "Émile & the Quiet"
+        },
+        "album": {
+          "id": "contract-album-3",
+          "title": "Stille Nacht",
+          "coverUrl": null
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "playlists.add-tracks",
+  "since": 2,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/playlists/contract-playlist-new/items",
+    "body": {
+      "trackIds": [
+        "contract-track-4",
+        "contract-track-1",
+        "contract-track-5",
+        "no-such-track"
+      ]
+    }
+  },
+  "status": 200,
+  "body": {
+    "added": 2,
+    "duplicated": true,
+    "duplicates": 1,
+    "rejected": [
+      "no-such-track"
+    ]
+  }
+}

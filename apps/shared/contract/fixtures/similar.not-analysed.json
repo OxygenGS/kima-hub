@@ -1,0 +1,13 @@
+{
+  "name": "similar.not-analysed",
+  "since": 2,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/vibe/similar/contract-track-1?limit=10"
+  },
+  "status": 404,
+  "body": {
+    "error": "No similar tracks found"
+  }
+}
