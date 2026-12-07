@@ -23,7 +23,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /** A player that only remembers what it was told, in place of the real one. */
-private class FakeLocal : LocalQueue {
+internal class FakeLocal : LocalQueue {
     var queue = SharedQueue(emptyList(), 0, false)
     var positionMillis = 0L
     var playing = false

@@ -100,7 +100,9 @@ class RealServerPlaybackTest {
         PlaybackEngine(
             player = exoPlayer,
             store = QueueStore(File(folder.root, "player")),
-            preferences = MutableStateFlow(PlaybackPreferences()),
+            // Playback alone is looked at here. The account's saved queue (and its shuffle), which other
+            // tests leave behind on the same server, is not followed.
+            preferences = MutableStateFlow(PlaybackPreferences(followDevices = false)),
             quality = { quality },
             api = { api },
             stopRequests = MutableSharedFlow(),

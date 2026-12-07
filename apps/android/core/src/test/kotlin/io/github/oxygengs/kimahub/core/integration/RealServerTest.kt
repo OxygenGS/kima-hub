@@ -7,8 +7,13 @@ import io.github.oxygengs.kimahub.core.auth.LinkResult
 import io.github.oxygengs.kimahub.core.auth.MemorySecretBox
 import io.github.oxygengs.kimahub.core.auth.PasswordResult
 import io.github.oxygengs.kimahub.core.auth.PasswordSignIn
+import io.github.oxygengs.kimahub.core.contract.AddTracksRequest
+import io.github.oxygengs.kimahub.core.contract.Bodies
+import io.github.oxygengs.kimahub.core.contract.CreatePlaylistRequest
+import io.github.oxygengs.kimahub.core.contract.FlowRequest
 import io.github.oxygengs.kimahub.core.contract.KimaJson
 import io.github.oxygengs.kimahub.core.contract.PlayRequest
+import io.github.oxygengs.kimahub.core.contract.UpdatePlaylistRequest
 import io.github.oxygengs.kimahub.core.model.Quality
 import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.Outcome
@@ -326,6 +331,113 @@ class RealServerTest {
         val (lowPartStatus, lowPart, _) = fetch(Quality.Low, "bytes=100-299")
         assertEquals(206, lowPartStatus)
         assertArrayEquals(low.copyOfRange(100, 300), lowPart)
+    }
+
+    // --- Contract level 2 ------------------------------------------------------------------------
+
+    /** A call an OpenSubsonic client such as Symfonium makes, signed in with the device's key. */
+    private fun subsonic(method: String, key: String, parameters: String = ""): JsonObject {
+        val answer = web.newCall(Request.Builder().url("$base/rest/$method.view?apiKey=$key&c=integration&v=1.16.1&f=json$parameters").build()).execute().use { it.body.string() }
+        val response = KimaJson.parseToJsonElement(answer).jsonObject.getValue("subsonic-response").jsonObject
+        assertEquals("Subsonic $method: $answer", "ok", response.getValue("status").jsonPrimitive.content)
+        return response
+    }
+
+    private fun starred(key: String): Set<String> =
+        subsonic("getStarred2", key).getValue("starred2").jsonObject["song"]?.jsonArray.orEmpty().map { it.jsonObject.getValue("id").jsonPrimitive.content }.toSet()
+
+    @Test
+    fun `a like set in the app is a star in Subsonic, and a star set there is a like here`() = runBlocking {
+        val device = linkedDevice()
+        val api = connection(device.apiKey).api
+        val (first, second) = api.tracks(limit = 2, offset = 0).tracks.map { it.id }
+        // Left over from an earlier run on the same server.
+        listOf(first, second).forEach { api.unlike(it) }
+        try {
+            assertTrue(api.like(first).liked)
+            assertTrue("Liked in the app, starred for Subsonic", first in starred(device.apiKey))
+            assertFalse(second in starred(device.apiKey))
+
+            subsonic("star", device.apiKey, "&id=$second")
+            assertTrue("Starred there, liked here", api.likedIds().ids.containsAll(listOf(first, second)))
+            assertTrue("The list of liked tracks has both", api.liked(limit = 100, offset = 0).tracks.map { it.id }.containsAll(listOf(first, second)))
+
+            subsonic("unstar", device.apiKey, "&id=$first")
+            assertFalse("Unstarred there, no longer liked here", first in api.likedIds().ids)
+            assertFalse(api.unlike(second).liked)
+            assertFalse(second in starred(device.apiKey))
+        } finally {
+            listOf(first, second).forEach { runCatching { api.unlike(it) } }
+        }
+    }
+
+    @Test
+    fun `a playlist is made, filled, rearranged, renamed and deleted from the app, and the web app sees each step`() = runBlocking {
+        val token = webSignIn()
+        val api = connection(linkedDevice(token).apiKey).api
+        val tracks = api.tracks(limit = 4, offset = 0).tracks.map { it.id }
+        val made = api.createPlaylist(CreatePlaylistRequest("From the app"))
+        try {
+            fun onTheWeb() = webCall("GET", "/api/playlists/${made.id}", token).json.jsonObject
+            fun order() = onTheWeb().getValue("items").jsonArray.map { it.jsonObject.getValue("trackId").jsonPrimitive.content }
+
+            assertEquals(3, api.addToPlaylist(made.id, AddTracksRequest(tracks.take(3))).added)
+            assertEquals(tracks.take(3), order())
+            val again = api.addToPlaylist(made.id, AddTracksRequest(listOf(tracks[0])))
+            assertEquals("A track that is in the playlist is not added twice", 0, again.added)
+
+            // The last entry is put first, then right after what was first.
+            val items = api.playlist(made.id).items
+            assertTrue(api.movePlaylistItem(made.id, items[2].id, Bodies.moveItem(null)).success)
+            assertEquals(listOf(tracks[2], tracks[0], tracks[1]), order())
+            assertTrue(api.movePlaylistItem(made.id, items[2].id, Bodies.moveItem(items[0].id)).success)
+            assertEquals(listOf(tracks[0], tracks[2], tracks[1]), order())
+
+            assertEquals(1, api.removeFromPlaylist(made.id, tracks[2]).removed)
+            assertEquals(listOf(tracks[0], tracks[1]), order())
+
+            assertEquals("Renamed in the app", api.updatePlaylist(made.id, UpdatePlaylistRequest(name = "Renamed in the app")).name)
+            assertEquals("Renamed in the app", onTheWeb().getValue("name").jsonPrimitive.content)
+        } finally {
+            api.deletePlaylist(made.id)
+        }
+        assertEquals(404, webCall("GET", "/api/playlists/${made.id}", token).status)
+    }
+
+    @Test
+    fun `search, the home screen, stations and mixes answer in the shape the app reads`() = runBlocking {
+        val api = connection(linkedDevice().apiKey).api
+        val track = api.tracks(limit = 1, offset = 0).tracks.single()
+        val artistName = track.album?.artist?.name.orEmpty()
+
+        val found = api.search(artistName.take(4))
+        assertTrue("An artist is found by the start of its name: $found", found.artists.any { it.name == artistName })
+        assertTrue("With the artist's albums", found.albums.isNotEmpty())
+        val word = track.title.substringBefore(' ')
+        assertTrue("A track is found by a word of its title", api.search(word).tracks.any { it.id == track.id })
+        assertTrue(api.search("zzzz-nothing-is-called-this").let { it.artists.isEmpty() && it.albums.isEmpty() && it.tracks.isEmpty() })
+
+        assertTrue(api.recentlyAdded(10).artists.isNotEmpty())
+        api.recentlyListened(10)
+        api.genres()
+        api.decades()
+        val station = api.radio("all", null, 50)
+        assertTrue("A station of the whole library has tracks, each with its artist", station.tracks.isNotEmpty() && station.tracks.all { it.artist != null })
+        assertTrue(api.radio("artist", track.album?.artist?.id, 50).tracks.all { it.artist?.name == artistName })
+
+        assertEquals(setOf("happy", "sad", "chill", "aggressive", "party"), api.moods().map { it.id }.toSet())
+        api.mixes().firstOrNull()?.let { first -> assertEquals(first.id, api.mix(first.id).id) }
+
+        // The account's language, for the web app and every device; null hands it back to each device.
+        assertEquals("nl", api.setLanguage(Bodies.language("nl")).language)
+        assertEquals("nl", api.bootstrap().settings.language)
+        assertEquals(null, api.setLanguage(Bodies.language(null)).language)
+
+        // What needs analysed tracks answers either with tracks or with a plain "not here": never with something unreadable.
+        listOf<suspend () -> Any>({ api.similar(track.id, 10) }, { api.flow(FlowRequest(seedTrackId = track.id, limit = 10)) }, { api.lyrics(track.id) }).forEach { call ->
+            val answer = attempt { call() }
+            assertTrue("$answer", answer is Outcome.Ok || (answer as Outcome.Failed).failure is Failure.Http)
+        }
     }
 
     // --- Rights and endings ------------------------------------------------------------------------

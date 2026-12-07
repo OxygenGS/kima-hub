@@ -71,6 +71,84 @@ Tick what works. For anything that does not: note the step, what you saw, and th
       track you were on.
 - [ ] After an evening of listening: your plays show in the web app's listening history, once each.
 
+## A daily driver (phase 2)
+
+For these the server must run this branch too: the app needs contract level 2 and says so when the
+server is older.
+
+Finding music
+
+- [ ] The app opens on Home: Flow, Liked songs and Radio at the top, then your mixes, the moods, and
+      the artists you played and added lately. The bar at the bottom has Home, Search and Library.
+- [ ] Open an album in the Library, go to Search, come back to Library: the album is still open. Tap
+      Library again: you are at its first page. "Back" from there leads to Home.
+- [ ] Search for part of an artist's name: artists, albums and tracks appear while you type. Open one
+      of each. With the keyboard up, the bars at the bottom make room.
+- [ ] Open a mix and a mood from Home and play them.
+- [ ] Radio: start "Shuffle All", a genre and a decade. From an artist's page: "Artist radio".
+
+Likes
+
+- [ ] Like a track from its menu (⋮, or press and hold the row) and from the player. A small heart
+      shows in the lists; the track is in Liked songs.
+- [ ] **Like in the app, see it in Symfonium** (starred). Star another in Symfonium: after pulling
+      Liked songs down to refresh it is there. The web app shows both hearts.
+
+Playlists
+
+- [ ] Library → Playlists → New playlist. Add tracks to it from track menus ("Add to playlist").
+      Adding the same track twice says it is already there.
+- [ ] In the playlist: Edit, move tracks up and down, remove one, Done. Open the playlist in the web
+      app: same order.
+- [ ] Rename it and delete it from its ⋮ menu.
+- [ ] **Edit one playlist on two devices**: change it in the web app while it is open on the phone,
+      then pull down on the phone. Change it on the phone, reload the web app.
+- [ ] A playlist somebody else shared with you can be played, but has no Edit.
+
+Queue
+
+- [ ] "Play next" and "Add to queue" from a track's menu, with shuffle off and with shuffle on: the
+      first plays right after the current track, the second plays last. Neither restarts the music.
+- [ ] In the player, open the queue: Edit, move a track, remove one, "Clear queue" (the playing track
+      stays).
+
+Flow, similar, lyrics, sleep
+
+- [ ] (Only when your server has analysed the library; otherwise Flow and "Similar tracks" are not
+      offered at all.) Start Flow from Home and from a track's menu. Let it play for more than twenty
+      tracks with the screen off: it keeps going. "More like this" and "less like this" in the player.
+- [ ] Change the queue by hand while Flow plays: Flow ends, the music goes on.
+- [ ] "Similar tracks" from a track's menu.
+- [ ] Lyrics button in the player, on a track with synced lyrics: the line being sung is lit, tapping
+      a line jumps there. On a track without lyrics it says so.
+- [ ] Sleep timer: 15 minutes (use a short album to wait it out), and "end of this track".
+
+From one device to the other
+
+- [ ] **Start an album on the computer, open the app: the same album and track are there, paused.**
+      Press play. (The web app does not send the second it is at yet, so the track starts from its
+      beginning unless the web app was closed or paused first; note what you see.)
+- [ ] **Play on the phone, pause, open the web app:** same queue, same track.
+- [ ] While the phone plays, start other music on the computer: the phone stops and shows the
+      computer's queue, paused. One account plays in one place at a time.
+- [ ] Settings → "Continue on my other devices" off: the phone keeps its own queue and keeps playing
+      whatever the computer does.
+
+Settings
+
+- [ ] Quality "On mobile data" set to Low, Wi-Fi left on Original. Start a track on Wi-Fi, switch
+      Wi-Fi off, start the next one: it still plays (a converted stream).
+- [ ] Language: choose another one. The app changes at once; reload the web app: it changed too.
+      Choose "Same as this device".
+- [ ] "Open Kima in the browser" opens your server.
+- [ ] Change your password in the web app with "also unlink all apps and devices" ticked: the phone
+      is back at the first screen.
+
+A week
+
+- [ ] Use the app as your only player for a week. Write down every time you reached for the web app
+      or Symfonium, and what for.
+
 ## Unlinking
 
 - [ ] While music plays, remove the phone in the web app's device list. Within a moment the music

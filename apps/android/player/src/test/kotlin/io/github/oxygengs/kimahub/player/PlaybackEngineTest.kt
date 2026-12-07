@@ -363,6 +363,11 @@ class PlaybackEngineTest {
             pass(500)
             kima.savedStates().isNotEmpty()
         }
+        // Pressing play is a change of its own, saved a moment after the queue. It is let through first:
+        // a save still waiting here would send whatever the player holds by then.
+        pass(1_500)
+        Thread.sleep(200)
+        pass(100)
         val saves = kima.savedStates().size
 
         engine.adopt(SharedQueue(listOf(track("x"), track("y"), track("z")), index = 1, shuffle = true), positionMillis = 2_500)
