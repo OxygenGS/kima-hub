@@ -1876,6 +1876,10 @@ class ApiClient {
         queue?: ApiData[];
         currentIndex?: number;
         isShuffle?: boolean;
+        /** How far into the current item playback is, in milliseconds. Left out, the server keeps what it has. */
+        position?: number;
+        /** A name for the device that writes; an empty string clears the stored one. */
+        changedBy?: string;
         /** The server's updatedAt this save is based on; a newer state answers 409. */
         baseUpdatedAt?: string;
     }) {

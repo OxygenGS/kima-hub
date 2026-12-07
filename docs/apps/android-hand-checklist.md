@@ -131,11 +131,14 @@ Flow, similar, lyrics, sleep
 
 From one device to the other
 
-- [ ] **Start an album on the computer, open the app: the same album and track are there, paused.**
-      Press play. The track starts at its beginning: the web app does not save the second it is at
-      ([what phase 2 delivered](ARCHITECTURE.md#73-what-phase-2-delivered), point 1).
-- [ ] **Play on the phone, pause, open the web app:** same queue, same track. The web app does not
-      read the second either.
+- [ ] **Start an album on the computer, pause it there, open the app: the same album and track are
+      there, paused, at the second the computer stopped.** Press play: it continues there. (Needs a
+      server newer than v1.43.0; with v1.43.0 the track starts at its beginning.)
+- [ ] **Play on the phone, pause, open or reload the web app:** same queue, same track, and the
+      seek bar is at the phone's second. Press play there: it continues from that second. A web
+      page that was already open follows within half a minute.
+- [ ] Let the computer play for a minute without pausing, then open the app: it is within half a
+      minute of where the computer is.
 - [ ] With a second phone or tablet that has the app: pause on one, open the other. Same queue, same
       track, same second.
 - [ ] While the phone plays, start other music on the computer: the phone stops and shows the
