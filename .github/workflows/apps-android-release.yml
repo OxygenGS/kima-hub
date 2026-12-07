@@ -19,6 +19,13 @@ on:
     push:
         tags:
             - "android-v*"
+    # Started by hand from main with a version: the workflow then makes the tag and the release itself.
+    workflow_dispatch:
+        inputs:
+            version:
+                description: "The app version to release, for example 0.2.0 or 0.2.0-beta.2 (without android-v)"
+                required: true
+                type: string
 
 permissions:
     contents: read
@@ -44,13 +51,29 @@ jobs:
             - name: Read the version from the tag
               id: version
               working-directory: .
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  INPUT_VERSION: ${{ inputs.version }}
               run: |
-                  version="${GITHUB_REF_NAME#android-v}"
+                  if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+                      if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+                          echo "::error::A release started by hand is made from main only. Got: $GITHUB_REF"
+                          exit 1
+                      fi
+                      version="$INPUT_VERSION"
+                      if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/android-v$version" > /dev/null 2>&1; then
+                          echo "::error::The tag android-v$version exists already. Each release needs a version of its own."
+                          exit 1
+                      fi
+                  else
+                      version="${GITHUB_REF_NAME#android-v}"
+                  fi
                   if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$ ]]; then
-                      echo "::error::The tag must be android-v<major>.<minor>.<patch>, optionally followed by -<pre-release>. Got: $GITHUB_REF_NAME"
+                      echo "::error::The tag must be android-v<major>.<minor>.<patch>, optionally followed by -<pre-release>. Got: android-v$version"
                       exit 1
                   fi
                   echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "tag=android-v$version" >> "$GITHUB_OUTPUT"
                   if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
 
             - uses: actions/setup-node@v4
@@ -131,6 +154,7 @@ jobs:
                   PRERELEASE: ${{ steps.version.outputs.prerelease }}
                   DIRECTORY: ${{ steps.file.outputs.directory }}
                   CERTIFICATE: ${{ steps.file.outputs.certificate }}
+                  TAG: ${{ steps.version.outputs.tag }}
               run: |
                   {
                       echo "Kima Hub for Android $VERSION."
@@ -139,20 +163,22 @@ jobs:
                       echo
                       echo "Signing certificate SHA-256: \`$CERTIFICATE\`"
                   } > "$RUNNER_TEMP/notes.md"
-                  if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+                  if gh release view "$TAG" > /dev/null 2>&1; then
                       # The tag was made on the website, which makes a release with it. That release
                       # gets the signed file; its own text stays and the certificate is added below it.
-                      gh release upload "$GITHUB_REF_NAME" "$DIRECTORY"/* --clobber
+                      gh release upload "$TAG" "$DIRECTORY"/* --clobber
                       {
-                          gh release view "$GITHUB_REF_NAME" --json body --jq '.body'
+                          gh release view "$TAG" --json body --jq '.body'
                           echo
                           echo "Signing certificate SHA-256: \`$CERTIFICATE\`"
                       } > "$RUNNER_TEMP/notes-existing.md"
                       flags=(--notes-file "$RUNNER_TEMP/notes-existing.md" --latest=false --draft=false)
                       if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); else flags+=(--prerelease=false); fi
-                      gh release edit "$GITHUB_REF_NAME" "${flags[@]}"
+                      gh release edit "$TAG" "${flags[@]}"
                   else
-                      flags=(--title "Kima Hub for Android $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false --verify-tag)
+                      flags=(--title "Kima Hub for Android $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false)
+                      # A tag that was pushed must exist; started by hand, the release makes it on this commit.
+                      if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then flags+=(--target "$GITHUB_SHA"); else flags+=(--verify-tag); fi
                       if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
-                      gh release create "$GITHUB_REF_NAME" "$DIRECTORY"/* "${flags[@]}"
+                      gh release create "$TAG" "$DIRECTORY"/* "${flags[@]}"
                   fi
