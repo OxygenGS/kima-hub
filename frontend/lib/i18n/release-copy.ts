@@ -50,6 +50,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.44.0
+    "1.44.0": {
+        "titles": {
+            "Kima Hub 1.44.0 \u2014 Continue at the same second": "Kima Hub 1.44.0 \u2014 Verder op dezelfde seconde"
+        },
+        "summaries": {
+            "Pause a song on one device and continue it on another at the same second: the web app now saves and reads where you are inside a track. A first test version of the Kima Hub Android app is available.": "Pauzeer een nummer op het ene apparaat en ga op een ander verder op dezelfde seconde: de webapp bewaart en leest nu waar je in een nummer bent. Er is een eerste testversie van de Kima Hub-app voor Android."
+        },
+        "items": {
+            "fork.1440.second": {
+                "title": "Verder op dezelfde seconde",
+                "summary": "De webapp onthoudt waar je in een nummer bent, op al je apparaten.",
+                "body": "De webapp bewaart nu hoe ver je in een nummer bent: als je pauzeert, elke halve minuut tijdens het afspelen, en als je het tabblad verlaat. Open Kima op een ander apparaat of herlaad de pagina, en het nummer gaat verder op die seconde in plaats van bij het begin. Een pagina die openstaat maar stil is, volgt binnen een halve minuut; een apparaat dat afspeelt houdt zijn eigen plek. De Kima Hub-app voor Android deed dit al, dus een computer en een telefoon gaan nu bij elkaar verder."
+            },
+            "fork.1440.android": {
+                "title": "De Android-app: een eerste testversie",
+                "summary": "Een ondertekende voorversie van de Kima Hub-app voor Android staat op de releasepagina van het project.",
+                "body": "De Kima Hub-app voor Android koppelt met je eigen server via een QR-code, speelt je bibliotheek op de achtergrond af en deelt zijn wachtrij met je andere apparaten. Een eerste ondertekende testversie staat als voorversie op de GitHub-releasepagina van het project. De app wordt nog getest: reken op ruwe randjes en laat weten wat je tegenkomt. Voor de webapp en voor Subsonic-apps verandert er niets."
+            }
+        }
+    },
     // release-candidate:1.43.0
     "1.43.0": {
         "titles": {
@@ -1540,6 +1561,27 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.44.0
+    "1.44.0": {
+        "titles": {
+            "Kima Hub 1.44.0 \u2014 Continue at the same second": "Kima Hub 1.44.0 \u2014 Weiter an derselben Sekunde"
+        },
+        "summaries": {
+            "Pause a song on one device and continue it on another at the same second: the web app now saves and reads where you are inside a track. A first test version of the Kima Hub Android app is available.": "Pausiere einen Titel auf einem Ger\u00e4t und h\u00f6re auf einem anderen an derselben Sekunde weiter: Die Web-App speichert und liest jetzt, wo du in einem Titel bist. Eine erste Testversion der Kima-Hub-App f\u00fcr Android ist verf\u00fcgbar."
+        },
+        "items": {
+            "fork.1440.second": {
+                "title": "Weiter an derselben Sekunde",
+                "summary": "Die Web-App merkt sich ger\u00e4te\u00fcbergreifend, wo du in einem Titel bist.",
+                "body": "Die Web-App speichert jetzt, wie weit du in einem Titel bist: wenn du pausierst, jede halbe Minute w\u00e4hrend der Wiedergabe und wenn du den Tab verl\u00e4sst. \u00d6ffne Kima auf einem anderen Ger\u00e4t oder lade die Seite neu, und der Titel l\u00e4uft an dieser Sekunde weiter statt von vorn. Eine ge\u00f6ffnete, aber stille Seite folgt innerhalb einer halben Minute; ein Ger\u00e4t, das gerade abspielt, beh\u00e4lt seine eigene Stelle. Die Kima-Hub-App f\u00fcr Android konnte das bereits, sodass Computer und Telefon nun aneinander anschlie\u00dfen."
+            },
+            "fork.1440.android": {
+                "title": "Die Android-App: eine erste Testversion",
+                "summary": "Eine signierte Vorabversion der Kima-Hub-App f\u00fcr Android steht auf der Release-Seite des Projekts.",
+                "body": "Die Kima-Hub-App f\u00fcr Android verbindet sich per QR-Code mit deinem eigenen Server, spielt deine Bibliothek im Hintergrund ab und teilt ihre Warteschlange mit deinen anderen Ger\u00e4ten. Eine erste signierte Testversion ist als Vorabversion auf der GitHub-Release-Seite des Projekts ver\u00f6ffentlicht. Sie wird noch getestet: Rechne mit Ecken und Kanten und sag uns, was dir auff\u00e4llt. F\u00fcr die Web-App und f\u00fcr Subsonic-Apps \u00e4ndert sich nichts."
+            }
+        }
+    },
     // release-candidate:1.43.0
     "1.43.0": {
         "titles": {
@@ -1811,6 +1853,27 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.44.0
+    "1.44.0": {
+        "titles": {
+            "Kima Hub 1.44.0 \u2014 Continue at the same second": "Kima Hub 1.44.0 \u2014 Reprendre \u00e0 la m\u00eame seconde"
+        },
+        "summaries": {
+            "Pause a song on one device and continue it on another at the same second: the web app now saves and reads where you are inside a track. A first test version of the Kima Hub Android app is available.": "Mettez un titre en pause sur un appareil et reprenez-le sur un autre \u00e0 la m\u00eame seconde : l\u2019application web enregistre et lit d\u00e9sormais o\u00f9 vous en \u00eates dans un titre. Une premi\u00e8re version de test de l\u2019application Kima Hub pour Android est disponible."
+        },
+        "items": {
+            "fork.1440.second": {
+                "title": "Reprendre \u00e0 la m\u00eame seconde",
+                "summary": "L\u2019application web retient o\u00f9 vous en \u00eates dans un titre, d\u2019un appareil \u00e0 l\u2019autre.",
+                "body": "L\u2019application web enregistre d\u00e9sormais o\u00f9 vous en \u00eates dans un titre : quand vous mettez en pause, toutes les trente secondes pendant la lecture, et quand vous quittez l\u2019onglet. Ouvrez Kima sur un autre appareil ou rechargez la page, et le titre reprend \u00e0 cette seconde au lieu de recommencer. Une page ouverte mais silencieuse suit en moins de trente secondes ; un appareil en cours de lecture garde sa propre position. L\u2019application Kima Hub pour Android le faisait d\u00e9j\u00e0 : un ordinateur et un t\u00e9l\u00e9phone prennent maintenant le relais l\u2019un de l\u2019autre."
+            },
+            "fork.1440.android": {
+                "title": "L\u2019application Android : une premi\u00e8re version de test",
+                "summary": "Une pr\u00e9version sign\u00e9e de l\u2019application Kima Hub pour Android se trouve sur la page des versions du projet.",
+                "body": "L\u2019application Kima Hub pour Android s\u2019associe \u00e0 votre propre serveur avec un code QR, lit votre biblioth\u00e8que en arri\u00e8re-plan et partage sa file d\u2019attente avec vos autres appareils. Une premi\u00e8re version de test sign\u00e9e est publi\u00e9e comme pr\u00e9version sur la page des versions GitHub du projet. Elle est encore en test : attendez-vous \u00e0 des imperfections et dites-nous ce que vous constatez. Rien ne change pour l\u2019application web ni pour les applications Subsonic."
+            }
+        }
+    },
     // release-candidate:1.43.0
     "1.43.0": {
         "titles": {
@@ -2082,6 +2145,27 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.44.0
+    "1.44.0": {
+        "titles": {
+            "Kima Hub 1.44.0 \u2014 Continue at the same second": "Kima Hub 1.44.0 \u2014 Contin\u00faa en el mismo segundo"
+        },
+        "summaries": {
+            "Pause a song on one device and continue it on another at the same second: the web app now saves and reads where you are inside a track. A first test version of the Kima Hub Android app is available.": "Pausa una canci\u00f3n en un dispositivo y contin\u00faa en otro en el mismo segundo: la aplicaci\u00f3n web ahora guarda y lee por d\u00f3nde vas dentro de una canci\u00f3n. Ya hay una primera versi\u00f3n de prueba de la aplicaci\u00f3n Kima Hub para Android."
+        },
+        "items": {
+            "fork.1440.second": {
+                "title": "Contin\u00faa en el mismo segundo",
+                "summary": "La aplicaci\u00f3n web recuerda por d\u00f3nde vas en una canci\u00f3n, en todos tus dispositivos.",
+                "body": "La aplicaci\u00f3n web ahora guarda por d\u00f3nde vas en una canci\u00f3n: al pausar, cada medio minuto mientras suena y al salir de la pesta\u00f1a. Abre Kima en otro dispositivo o recarga la p\u00e1gina, y la canci\u00f3n contin\u00faa en ese segundo en lugar de empezar de nuevo. Una p\u00e1gina abierta pero en silencio la sigue en menos de medio minuto; un dispositivo que est\u00e1 reproduciendo conserva su propio punto. La aplicaci\u00f3n Kima Hub para Android ya lo hac\u00eda, as\u00ed que un ordenador y un tel\u00e9fono ahora se relevan entre s\u00ed."
+            },
+            "fork.1440.android": {
+                "title": "La aplicaci\u00f3n para Android: una primera versi\u00f3n de prueba",
+                "summary": "Una versi\u00f3n preliminar firmada de la aplicaci\u00f3n Kima Hub para Android est\u00e1 en la p\u00e1gina de versiones del proyecto.",
+                "body": "La aplicaci\u00f3n Kima Hub para Android se vincula a tu propio servidor con un c\u00f3digo QR, reproduce tu biblioteca en segundo plano y comparte su cola con tus otros dispositivos. Una primera versi\u00f3n de prueba firmada est\u00e1 publicada como versi\u00f3n preliminar en la p\u00e1gina de versiones de GitHub del proyecto. Todav\u00eda est\u00e1 en pruebas: espera detalles por pulir y cu\u00e9ntanos lo que encuentres. Nada cambia para la aplicaci\u00f3n web ni para las aplicaciones Subsonic."
+            }
+        }
+    },
     // release-candidate:1.43.0
     "1.43.0": {
         "titles": {

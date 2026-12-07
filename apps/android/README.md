@@ -137,6 +137,8 @@ variant still builds, unsigned: good for checking that it builds, not for instal
    Without git: on the repository's website, **Releases → Draft a new release**, type the tag under
    "Choose a tag" and create it on `main`, tick "Set as a pre-release" for a pre-release, and
    publish. The workflow adds the signed file to that release.
+   Or start the "Android App Release" workflow by hand from `main` (Actions → Android App Release →
+   Run workflow) with the version, for example `0.2.0-beta.2`: it makes the tag and the release.
 3. The "Android App Release" workflow checks the app again, signs it, and publishes
    `kima-hub-android-<version>.apk` with its SHA-256 on a GitHub Release. It never marks that release
    as the repository's latest, and it never touches the server image.

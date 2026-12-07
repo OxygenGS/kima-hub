@@ -101,6 +101,31 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.44.0
+    {
+        "version": "1.44.0",
+        "title": "Kima Hub 1.44.0 \u2014 Continue at the same second",
+        "summary": "Pause a song on one device and continue it on another at the same second: the web app now saves and reads where you are inside a track. A first test version of the Kima Hub Android app is available.",
+        "date": "2026-12-07",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1440.second",
+                "title": "Continue at the same second",
+                "summary": "The web app remembers where you are inside a song, across devices.",
+                "body": "The web app now saves how far into a song you are: when you pause, every half minute while it plays, and when you leave the tab. Open Kima on another device, or reload the page, and the song continues at that second instead of at its beginning. A page that is open but silent follows within half a minute; a device that is playing keeps its own place. The Kima Hub Android app already did this, so a computer and a phone now continue each other.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1440.android",
+                "title": "The Android app: a first test version",
+                "summary": "A signed pre-release of the Kima Hub app for Android is on the project's releases page.",
+                "body": "The Kima Hub app for Android links to your own server with a QR code, plays your library in the background and shares its queue with your other devices. A first signed test version is published on the project's GitHub releases page as a pre-release. It is still being tested: expect rough edges, and tell us what you find. Nothing changes for the web app or for Subsonic apps.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.43.0
     {
         "version": "1.43.0",

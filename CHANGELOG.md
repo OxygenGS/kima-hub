@@ -1,5 +1,23 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.44.0 — release preparation (unpublished)
+
+Kima Hub v1.44.0 lets the web app continue a track at the second another device got to. The change is in the web player only: the server has accepted and stored the position since v1.43.0, and Subsonic clients and the Android app send and receive what they did before. No migrations.
+
+### Added
+- The web app saves how far into a track it is: when it stops, every half minute while it plays, and when its tab goes to the background. It is a small save of its own (`position`, no queue) on top of the state the page last saw; a save another device was ahead of is dropped.
+- A page that opens, and a silent page whose account moved on elsewhere, continue at the saved place. A page that plays keeps its own place. The end of a track is not saved as a place.
+
+### Changed
+- A page that takes over another device's track no longer keeps showing the previous track's time.
+
+### Android app
+- The first signed pre-release of the Kima Hub Android app, `android-v0.2.0-beta.1`, is published on GitHub Releases. It is not part of the server image.
+- The Android release workflow can be started by hand with a version, and gives a release made on the website its signed file.
+
+### Upgrade
+- No migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+
 ## OxygenGS fork v1.43.0 — released 2026-12-07
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.43.0` for native AMD64 and ARM64. Kima Hub v1.43.0 adds likes to the web app and to `/api`, gives the device-link page its place in Settings, and adds the server side of the Kima Hub Android app: a versioned client contract, a saved queue that carries its position, and an event when that queue changes. Every change is additive: the web app and Subsonic clients send and receive what they did before. The Android app itself is in testing and is not published. One migration.
