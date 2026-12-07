@@ -150,14 +150,18 @@ jobs:
                   disable-animations: true
                   emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
                   working-directory: apps/android
-                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain
+                  # When a test fails, the device's own log of the last minutes is kept: the emulator is gone
+                  # by the time the next step runs.
+                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { adb logcat -d -t 4000 > app/build/device-log.txt; exit 1; }
 
             - name: What failed on the device
               if: failure()
               working-directory: apps/android/app/build/outputs/androidTest-results
               run: |
                   # Every test that did not pass, with its reason: readable in the log, without the artifact.
-                  grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-600 | head -400 || true
+                  grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -400 || true
+                  echo "--- the device's log, as far as it is about the app and its player ---"
+                  grep -E "kimahub|ExoPlayer|AudioTrack|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
 
             - name: Keep the reports when something failed
               if: failure()

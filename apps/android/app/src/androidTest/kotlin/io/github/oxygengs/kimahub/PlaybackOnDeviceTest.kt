@@ -96,9 +96,21 @@ class PlaybackOnDeviceTest {
     private fun await(what: String, seconds: Long, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + seconds * 1000
         while (!onMain(condition)) {
-            if (System.currentTimeMillis() > deadline) throw AssertionError("Timed out waiting for $what")
+            if (System.currentTimeMillis() > deadline) throw AssertionError("Timed out waiting for $what. ${whereThingsStand()}")
             Thread.sleep(100)
         }
+    }
+
+    /** What the player and the stand-in server know, for the message of a wait that ran out. */
+    private fun whereThingsStand(): String {
+        val player = controller?.let { player ->
+            onMain {
+                val error = player.playerError?.let { "${it.errorCodeName}: ${it.message}, caused by ${it.cause}" }
+                "state ${player.playbackState}, playWhenReady ${player.playWhenReady}, playing ${player.isPlaying}, loading ${player.isLoading}, " +
+                    "item ${player.currentMediaItemIndex} of ${player.mediaItemCount}, at ${player.currentPosition} ms, error: $error"
+            }
+        }
+        return "Player: $player. Session: ${app.sessions.state.value::class.simpleName}. Asked of the server: ${requests.map { "${it.method} ${it.url.encodedPath}" }}"
     }
 
     @Test
