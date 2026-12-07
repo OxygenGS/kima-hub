@@ -13,7 +13,7 @@ vi.mock("@/lib/i18n/language-context", () => ({
     useLanguage: () => ({ t: (key: string) => key, locale: "en" }),
     useStoredLocale: () => "en",
 }));
-vi.mock("../../../hooks/useTwoFactor", () => ({
+vi.mock("../../hooks/useTwoFactor", () => ({
     useTwoFactor: () => ({ twoFactorEnabled: false, load2FAStatus: () => {}, recoveryCodes: [] }),
 }));
 vi.mock("@/components/ui/Modal", () => ({ Modal: () => null }));
@@ -21,8 +21,8 @@ vi.mock("@/components/ui/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
 vi.mock("@/components/ui/CachedImage", () => ({ CachedImage: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, ...props }: React.ComponentProps<"a">) => <a {...props}>{children}</a> }));
 
-import { AccountSection } from "../AccountSection";
-import { SubsonicSection } from "../SubsonicSection";
+import { AccountSection } from "./AccountSection";
+import { SubsonicSection } from "./SubsonicSection";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
