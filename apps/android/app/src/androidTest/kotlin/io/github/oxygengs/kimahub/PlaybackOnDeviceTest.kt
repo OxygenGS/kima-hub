@@ -106,7 +106,7 @@ class PlaybackOnDeviceTest {
         val player = controller?.let { player ->
             onMain {
                 val error = player.playerError?.let { "${it.errorCodeName}: ${it.message}, caused by ${it.cause}" }
-                "state ${player.playbackState}, playWhenReady ${player.playWhenReady}, playing ${player.isPlaying}, loading ${player.isLoading}, " +
+                "state ${player.playbackState}, playWhenReady ${player.playWhenReady}, held back by ${player.playbackSuppressionReason}, playing ${player.isPlaying}, loading ${player.isLoading}, " +
                     "item ${player.currentMediaItemIndex} of ${player.mediaItemCount}, at ${player.currentPosition} ms, error: $error"
             }
         }

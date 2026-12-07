@@ -121,10 +121,16 @@ jobs:
               run: docker compose -f apps/testing/compose.yml down -v
 
     device:
-        name: On an emulator
+        # Android 15, and the version the app is built for: what a phone on that version does differently
+        # for an app that targets it shows nowhere else.
+        name: On an emulator (Android API ${{ matrix.api }})
         if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix:
+                api: [35, 37]
         steps:
             - uses: actions/checkout@v4
 
@@ -144,7 +150,7 @@ jobs:
             - name: Keystore and playback service on an emulator
               uses: reactivecircus/android-emulator-runner@v2
               with:
-                  api-level: 35
+                  api-level: ${{ matrix.api }}
                   arch: x86_64
                   target: google_apis
                   disable-animations: true
@@ -167,7 +173,7 @@ jobs:
               if: failure()
               uses: actions/upload-artifact@v4
               with:
-                  name: android-device-reports
+                  name: android-device-reports-api-${{ matrix.api }}
                   path: |
                       apps/android/app/build/reports
                       apps/android/app/build/outputs/androidTest-results
