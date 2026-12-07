@@ -126,9 +126,12 @@ Flow, similar, lyrics, sleep
 From one device to the other
 
 - [ ] **Start an album on the computer, open the app: the same album and track are there, paused.**
-      Press play. (The web app does not send the second it is at yet, so the track starts from its
-      beginning unless the web app was closed or paused first; note what you see.)
-- [ ] **Play on the phone, pause, open the web app:** same queue, same track.
+      Press play. The track starts at its beginning: the web app does not save the second it is at
+      ([what phase 2 delivered](ARCHITECTURE.md#73-what-phase-2-delivered), point 1).
+- [ ] **Play on the phone, pause, open the web app:** same queue, same track. The web app does not
+      read the second either.
+- [ ] With a second phone or tablet that has the app: pause on one, open the other. Same queue, same
+      track, same second.
 - [ ] While the phone plays, start other music on the computer: the phone stops and shows the
       computer's queue, paused. One account plays in one place at a time.
 - [ ] Settings → "Continue on my other devices" off: the phone keeps its own queue and keeps playing

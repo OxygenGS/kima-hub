@@ -416,7 +416,7 @@ Code is not shared: the languages differ and the web app has no package boundary
 | Apps checks | Pull requests touching `apps/`, the web stylesheet or the web translations | Unit tests of the shared sources and generators; design tokens match the stylesheet |
 | Apps test server | Pull requests touching `apps/testing`, and on request | Builds the image, starts the throwaway Kima with generated tones, prepares it through its API |
 | Android checks | Pull requests touching `apps/android` or the shared sources | Generated strings and theme are current; lint with warnings as errors; unit tests; debug and release builds. The debug APK and a picture of every screen are kept as artifacts |
-| Android integration | Pull requests touching `apps/android` or `apps/testing`, plus nightly | Builds the server image, starts a disposable Kima with generated tones, and runs the app's linking, browsing, streaming and playback code against it on the JVM. A second job runs the Keystore and playback-service tests on an emulator |
+| Android integration | Pull requests touching `apps/android` or `apps/testing`, plus nightly | Builds the server image, starts a disposable Kima with generated tones, and runs the app's linking, browsing, streaming and playback code against it on the JVM, and since phase 2 two devices sharing one queue, likes against Subsonic and playlist editing. A second job runs the Keystore and playback-service tests on an emulator |
 | Desktop checks | Pull requests touching `apps/desktop` | Lint, unit tests, unsigned builds on Windows, macOS and Linux runners; a Playwright smoke test of the shell against the disposable Kima |
 | Android release | Tag `android-v*` | The checks again, then a signed APK with its checksum on a GitHub Release that is never marked as latest. No AAB: that format is for the Play Store, which is not a channel (decision 2) |
 | Desktop release | Tag `desktop-v*` | Windows installer, macOS disk image for both architectures, Linux AppImage and `.deb`, update metadata, GitHub Release |
@@ -552,6 +552,75 @@ Where this left the plan, and what is not proven yet:
 Tests: fixtures for the new endpoints; conflict handling of the queue (two clients, one loses and merges); a like set in the app visible through Subsonic's starred list and the reverse; event stream reconnects.
 By hand: start an album on the computer, continue on the phone at the same second, and back. Like in the app, see it in Symfonium. Edit one playlist on two devices. Use the app as your only player for a week and note every time you reach for something else.
 
+#### 7.3 What phase 2 delivered
+
+Built on 6 and 7 December 2026: first the server changes, then the app in `apps/android`. Nothing was released. A debug build was handed to the maintainer to try; it needs a server that runs this branch, because the app now asks for contract level 2.
+
+The server side:
+
+| Item | Delivered | How it was tested |
+| --- | --- | --- |
+| S8 | Likes in `/api` on the rows a Subsonic client reads as stars: set, remove, the liked tracks paged with the time of liking, and the ids alone | Route tests on a real database; from the app against a real server, in both directions through Subsonic's `getStarred2`, `star` and `unstar` |
+| S9 | `POST /api/playback-state` takes an optional `position` in milliseconds and `changedBy`. A client that sends neither leaves both alone, except when it moves to another item: then they are reset, because they described the previous one | Route tests; two app instances and a browser-style client against a real server |
+| S10 | Every change of the saved queue, through `/api` or Subsonic, sends `playback-state:updated` to the account's connected clients. Verified first, as the plan asked: the web app's event handler has no default branch, so it ignores the new type | Route tests; the app's event stream against a real server |
+| S11 | A track in the search answer carries its real number, its disc and the album's cover | Route test on a real database |
+| S12 | A key remembers the client type and version from `X-Kima-Client`; the device list in the web app shows them | Route tests |
+| S19 | A heart for tracks in the web app: in the album rows from tablet width up, in the player bar and in the open player | Component tests |
+| S20 | `revokeApiKeys` on the password change, removed in the same transaction as the password changes, and the unticked box in the web form | Route tests; component test |
+| Contract | Level 2. 58 answers under contract (25 after phase 0), each with a schema and a real example; the capability flags `likes` and `playbackPosition` | The contract tests call the real routes. Answers that come in a random order or depend on the day are settled before they are kept, so the examples do not change from run to run |
+
+The app:
+
+| Part | Delivered |
+| --- | --- |
+| Finding music | The app opens on Home: Flow, liked songs, radio, the mixes, the moods, the artists played and added lately. A bar with Home, Search and Library, each keeping its own pile of pages. Search answers while typing, with artists, albums and tracks |
+| Every track | A menu, also by pressing and holding the row: like, play next, add to queue, add to playlist, go to the album or the artist, similar tracks, Flow from here. A small heart in the lists |
+| Likes | Answer the finger at once and tell the server right after; a like the server refused goes back, with a message |
+| Playlists | Made, renamed, deleted, filled from track menus, rearranged and thinned out in an edit mode. A playlist somebody else shared can be played and not changed |
+| Queue | Play next, add at the end, move, remove, clear what is coming, while the music goes on. With shuffle on, "play next" really comes next and "add to queue" really comes last |
+| Stations | Shuffle all, by genre, by decade, from an artist; the daily mixes and the mood mixes |
+| Flow and similar | Flow from Home or from a track, extended by the playback service when six or fewer tracks are left, also with the screen off and after a restart; "more" and "less" in the player. It ends as in the web app: when the queue is changed by hand, shuffled, replaced or taken over by another device. Offered only when the server has analysed the library (the `vibe` flag) |
+| Lyrics and sleep | Lyrics in the player, the sung line lit and tappable when they are synced. A sleep timer: after a time, or at the end of the track |
+| Across devices | The queue, the track and the second inside it follow the account. A change here is saved a moment later on top of the state this device last saw, a pause at once. A change elsewhere is taken over here, paused: one account plays in one place at a time. When both changed, the save that comes second is refused once and merges: each part this device changed (what plays with its queue; shuffle) wins, the rest comes from the server. A queue longer than the phone holds is taken in part and the rest stays on the server untouched. A podcast or audiobook on another device is left alone. A switch in the settings turns all of this off |
+| Settings | Quality on Wi-Fi and on connections paid by use; volume levelling; following the other devices; the language, saved to the account so the web app follows; about; open the web app |
+
+How it was tested:
+
+| Kind | What | Result |
+| --- | --- | --- |
+| Unit, on the JVM | 280 tests (184 after phase 1): every level 2 example of the contract read by its model, also with fields a newer server might add; likes, playlist changes and their caches; the event stream's reconnecting; queue editing and shuffle order in a real player; the rules of following another device, case by case; Flow; the sleep timer | All pass |
+| Screens | 42 pictures (20 after phase 1), every new screen drawn against a stand-in server, on a phone and unfolded, each language at least once | Looked at one by one |
+| The whole app | 5 tests that start the real activity with everything wired as on a device, only the Keystore replaced: the three places and their back stacks, Home to a mix, a mood, a station and the settings, a liked track into a playlist, a playlist named and opened, a search | All pass |
+| Lint | All three modules, warnings as errors | Clean |
+| Against a real server | 25 tests (17 after phase 1). New: two linked devices and a browser-style client on one account, where a device takes over at the same second, the second save loses and merges, the last choice wins, browser and app follow each other, and the event stream tells the other device, also on a new connection. A like set in the app is a star in Subsonic and the reverse. A playlist made, filled, rearranged, renamed and deleted from the app, each step read back as the web app reads it. Search, Home, stations and mixes | All pass |
+| Shared sources | 20 tests of the generators and the translations | All pass |
+| On a device | The 4 tests of phase 1; none added | **Still not run**, as after phase 1 |
+| By hand | The checklist, with a new section for this phase | The maintainer's |
+
+Whole-suite results at the end of the phase: backend 347 test files with 3,021 tests, all green; frontend unit tests 154 files with 1,184 tests, all green; frontend lint without errors; both type checks clean; the repository's guard scripts pass. The web end-to-end suites and the image build are left to CI on the pull request, as after phase 0. That last whole-suite run found one mistake of this phase: a new web test had been put in a folder that an existing guard test reads as a file, which failed the guard. The test was moved next to the others.
+
+Faults found on the way, each held down by a test:
+
+- **Shuffle and a changing queue.** Left to itself the player starts its random order over whenever the queue changes, and puts an added track anywhere in that order, also among the tracks already heard, where it would never play. The engine now keeps the order, places "play next" right after the playing track and everything else that is added last.
+- **A change shown at once could be undone by an older answer.** Moving a track in a playlist right after opening its edit mode could be overwritten by the reload that was still on its way. A change now cancels the reload it outdates.
+- **Tracks without loudness.** Tracks that reach the queue from a station, from Flow or from another device come without their loudness value. They are levelled after asking the server once.
+
+Four deviations from the plan as written:
+
+1. **Edit mode instead of dragging.** Playlists and the queue are rearranged with "up", "down" and "remove" buttons in an edit mode. That works the same with a screen reader and on the narrow outer display, and it could be tested here without a device. Dragging can be added on top.
+2. **The app asks for contract level 2.** Level 1 was never part of a server release, so supporting it would mean supporting a server nobody runs.
+3. **The language is chosen in the app** and saved to the account, where phase 1 followed the phone only.
+4. **App bundles are no longer split by language.** Android would otherwise leave out the languages the phone does not use, and the switch in the app could not show them. It changes nothing for the APK, the only format released.
+
+Where this left the plan, and what is not proven yet:
+
+1. **"At the same second" holds between apps, not with the web app.** This is the one part of the phase's result that is not reached. The web app saves the queue and the track, never the second, and does not read the second another device saved. From the computer to the phone the track therefore starts at its beginning, and so it does from the phone to the computer. Between two devices with the app the second travels along; that is tested against a real server. Closing the gap is a change to the web player's own sync (save on pause and every so often, seek when taking over). It was left out of this phase on purpose: that code is the most delicate part of a web app that is stable today, and the approved plan lists no such change. It is a decision for the maintainer, in [9](#9-decisions-and-remaining-questions).
+2. **The Android workflows have still not run.** No pull request exists. The device tests, the workflow files and the release build are as unproven as after phase 1.
+3. **Flow and similar tracks were not run against real analysis.** The server used for the real-server tests runs without the analysis service, so it reports no `vibe` and the app hides both, which is tested. What the app does with the answers is tested against the contract's examples and a stand-in server.
+4. **Nothing ran on a phone.** Everything above is the JVM with an emulated Android 15. Android 17 on the Honor Magic V5, the foldable's two displays, Bluetooth, and a week of daily use are on the checklist.
+5. **Dialogs with a text field in the whole-app tests** are driven frame by frame. The test framework's own idle check keeps such a dialog busy, so the usual waiting never ends. The cause was traced to the framework, not to the app.
+6. **Smaller things.** Mood names are translated in the app; mix names arrive as the server made them. A liked track shows on another device after that list is refreshed, not by itself. An artist's page offers a station, still no "play all". The update check of decision 13 is not built: nothing is released yet that could be checked for.
+
 ### Phase 3: desktop shell (M)
 
 *Result: installers for Windows, macOS and Linux that open your server's Kima in its own window.*
@@ -657,5 +726,6 @@ Still open:
 
 - **12. Android Auto.** Is there a car or head unit with Android Auto? Without one, phase 6 is tested in the desktop head unit emulator only and Android Auto is labelled as untested in a real car.
 - **The signing key.** Decision 3 is the maintainer's to carry out: [the steps](../../apps/android/README.md#the-signing-key). No release can be made before it exists.
-- **The maintainer's check of phase 1** by hand ([android-hand-checklist.md](android-hand-checklist.md)), and with it the go-ahead for phase 2.
-- **A pull request**, when the maintainer wants one: the app workflows only run there ([7.2](#72-what-phase-1-delivered)).
+- **The maintainer's check by hand** of phase 1 and phase 2 ([android-hand-checklist.md](android-hand-checklist.md)), and with it the go-ahead for phase 3.
+- **A pull request**, when the maintainer wants one: the app workflows only run there ([7.3](#73-what-phase-2-delivered)).
+- **The second inside a track in the web app.** Should the web app save and read it, so that the computer and the phone continue each other at the same second ([7.3](#73-what-phase-2-delivered), point 1)? It is a change to the web player's sync, with its own tests and its own review.

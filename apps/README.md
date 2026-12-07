@@ -8,7 +8,7 @@ The plan, the reasons behind it and the build phases are in
 
 | Folder | What it holds | State |
 | --- | --- | --- |
-| `android/` | The Android app (Kotlin, Compose, Media3) | Phase 1 built: links, browses, plays. See [android/README.md](android/README.md) |
+| `android/` | The Android app (Kotlin, Compose, Media3) | Phases 1 and 2 built: links, browses, plays, and does what a daily player needs. See [android/README.md](android/README.md) |
 | `desktop/` | The desktop app (an Electron shell around the server's own web interface) | Starts in phase 3 |
 | `shared/contract/` | What the apps may rely on in the server's answers, with one real example per answer | In use |
 | `shared/design/` | The Kima colours and shapes, taken from the web app's stylesheet | In use |
