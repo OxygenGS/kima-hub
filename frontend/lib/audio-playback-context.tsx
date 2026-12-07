@@ -50,6 +50,13 @@ export function createPlaybackTimeStore(initial = 0): PlaybackTimeStore {
 
 const PlaybackTimeContext = createContext<PlaybackTimeStore | undefined>(undefined);
 
+/** How often a device that plays saves how far into the track it is. */
+const POSITION_SAVE_EVERY_MS = 30_000;
+/** Two places closer together than this are the same place. */
+const SAME_PLACE_S = 2;
+/** A saved place this close to the end of a track starts the track again. */
+const TRACK_END_SLACK_S = 2;
+
 interface AudioPlaybackContextType {
     isPlaying: boolean;
     duration: number;
@@ -92,6 +99,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     }, [setCurrentTime]);
 
     const state = useAudioState();
+    const controller = useAudioController();
 
     // Ref for trackOffset so the timeupdate handler always uses the latest value
     const trackOffsetRef = useRef(0);
@@ -115,8 +123,6 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
         }
     }, [progressKey, savedAudiobookTime, savedPodcastTime, setCurrentTime]);
 
-    const controller = useAudioController();
-
     // The only source of plays: the stream endpoint does not log them, so if
     // this stops firing, play history silently stops growing.
     usePlayReporting(
@@ -138,12 +144,80 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
         liveQueue,
     );
 
+    // The second inside a track, shared with the account's other devices. Saved
+    // when this device stops, every half minute while it plays, and when the tab
+    // goes to the background. `savedPlace` is what was last saved or taken over.
+    const positionTrackId = state.playbackType === "track" ? state.currentTrack?.id ?? null : null;
+    const positionTrackIdRef = useRef(positionTrackId);
+    const savePositionRef = useRef(state.savePosition);
+    const engineStatusRef = useRef<EngineSnapshot["status"] | null>(null);
+    const savedPlaceRef = useRef<{ trackId: string | null; seconds: number; at: number }>({
+        trackId: null, seconds: 0, at: 0,
+    });
+    useEffect(() => { savePositionRef.current = state.savePosition; }, [state.savePosition]);
+    useEffect(() => {
+        positionTrackIdRef.current = positionTrackId;
+        // Another track: its first save is due half a minute into it.
+        savedPlaceRef.current = { trackId: positionTrackId, seconds: 0, at: Date.now() };
+    }, [positionTrackId]);
+
+    const positionTrackDurationRef = useRef(0);
+    useEffect(() => {
+        positionTrackDurationRef.current = state.playbackType === "track" ? state.currentTrack?.duration ?? 0 : 0;
+    }, [state.playbackType, state.currentTrack?.duration]);
+
+    const saveTrackPosition = useCallback(() => {
+        const trackId = positionTrackIdRef.current;
+        if (!trackId) return;
+        const seconds = timeStore.get();
+        if (!Number.isFinite(seconds) || seconds < 0) return;
+        // The browser pauses an element just before it ends, so every track that
+        // plays out arrives here once. Its end is not a place to continue from,
+        // and the next track is saved with the queue a moment later.
+        const end = controller?.getDuration() || positionTrackDurationRef.current;
+        if (end > 0 && seconds >= end - TRACK_END_SLACK_S) return;
+        savedPlaceRef.current = { trackId, seconds, at: Date.now() };
+        void savePositionRef.current?.(trackId, seconds);
+    }, [timeStore, controller]);
+
+    // Continue where another device (or this one, before a reload) got to. Only
+    // a device that is silent moves; one that plays keeps its own place. Each
+    // arrival is looked at once, so it cannot move the playhead again later.
+    const takenOver = state.takenOverPosition;
+    const handledTakeOverRef = useRef(0);
+    const takenOverDuration = state.currentTrack?.duration ?? 0;
+    useEffect(() => {
+        if (!takenOver || takenOver.seq === handledTakeOverRef.current) return;
+        handledTakeOverRef.current = takenOver.seq;
+        if (positionTrackIdRef.current !== takenOver.trackId) return;
+        const status = engineStatusRef.current;
+        if (status !== null && status !== "idle" && status !== "paused") return;
+        // A place at the very end would only finish the track at once.
+        const seconds = takenOverDuration > 0 && takenOver.seconds >= takenOverDuration - TRACK_END_SLACK_S
+            ? 0
+            : takenOver.seconds;
+        savedPlaceRef.current = { trackId: takenOver.trackId, seconds, at: Date.now() };
+        if (Math.abs(seconds - timeStore.get()) < SAME_PLACE_S) return;
+        setCurrentTimeWithSeekMark(seconds);
+        // With the track already loaded here, the element moves too; otherwise
+        // the first Play loads it at the playhead.
+        if (controller?.getState().currentSrc) controller.seek(seconds);
+    }, [takenOver, takenOverDuration, controller, timeStore, setCurrentTimeWithSeekMark]);
+
     // Snapshot subscriber: derive isPlaying/isBuffering/audioError from engine state machine.
     useEffect(() => {
         if (!controller) return;
 
         const unsubscribe = controller.subscribe((snap: EngineSnapshot) => {
             const { status } = snap;
+            const before = engineStatusRef.current;
+            engineStatusRef.current = status;
+            if (status === "paused" && (before === "playing" || before === "buffering" || before === "recovering")) {
+                saveTrackPosition();
+            } else if (status === "playing" && (before === null || before === "idle" || before === "paused" || before === "loading")) {
+                // Playing starts (again): the next save is due half a minute from now.
+                savedPlaceRef.current = { ...savedPlaceRef.current, at: Date.now() };
+            }
 
             setIsPlaying(status === "playing");
             setIsBuffering(
@@ -162,7 +236,21 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
         return () => {
             if (typeof unsubscribe === "function") unsubscribe();
         };
-    }, [controller]);
+    }, [controller, saveTrackPosition]);
+
+    // A tab that goes to the background may not come back: save where it is,
+    // when something is loaded here and the place moved since the last save.
+    useEffect(() => {
+        if (typeof document === "undefined" || !controller) return;
+        const onVisibility = () => {
+            if (!document.hidden || !controller.getState().currentSrc) return;
+            const saved = savedPlaceRef.current;
+            if (saved.trackId === positionTrackIdRef.current && Math.abs(timeStore.get() - saved.seconds) < SAME_PLACE_S) return;
+            saveTrackPosition();
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => document.removeEventListener("visibilitychange", onVisibility);
+    }, [controller, timeStore, saveTrackPosition]);
 
     // timeupdate and canplay remain event-driven: they carry data (time, duration)
     // that the snapshot does not replace for the offset-adjusted currentTime path.
@@ -172,6 +260,14 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
         const onTimeUpdate = (data: unknown) => {
             const { time } = data as { time: number };
             setCurrentTimeFromEngine(time + trackOffsetRef.current);
+            // The half-minute save rides on the engine's own ticks: no timer runs
+            // while nothing plays.
+            if (
+                engineStatusRef.current === "playing" &&
+                Date.now() - savedPlaceRef.current.at >= POSITION_SAVE_EVERY_MS
+            ) {
+                saveTrackPosition();
+            }
         };
 
         const onCanPlay = (data: unknown) => {
@@ -186,7 +282,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
             controller.off("timeupdate", onTimeUpdate);
             controller.off("canplay", onCanPlay);
         };
-    }, [controller, setCurrentTimeFromEngine]);
+    }, [controller, setCurrentTimeFromEngine, saveTrackPosition]);
 
     // BroadcastChannel single-tab claim. Pause is "system" (another tab took over).
     // onPlay postMessage fires when status transitions INTO "playing".

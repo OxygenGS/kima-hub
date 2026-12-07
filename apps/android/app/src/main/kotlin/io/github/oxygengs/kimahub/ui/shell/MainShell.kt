@@ -109,6 +109,7 @@ import io.github.oxygengs.kimahub.ui.library.LibraryScreen
 import io.github.oxygengs.kimahub.ui.player.MiniPlayer
 import io.github.oxygengs.kimahub.ui.player.PlayerScreen
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
+import io.github.oxygengs.kimahub.ui.settings.DiagnosisScreen
 import io.github.oxygengs.kimahub.ui.settings.LicensesScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
 
@@ -262,7 +263,14 @@ fun MainShell(
                             RadioScreen(player = player, onBack = navController::popBackStack)
                         }
                         composable<SettingsRoute> {
-                            SettingsScreen(onBack = navController::popBackStack, onLicenses = { navController.navigate(LicensesRoute) })
+                            SettingsScreen(
+                                onBack = navController::popBackStack,
+                                onLicenses = { navController.navigate(LicensesRoute) },
+                                onDiagnosis = { navController.navigate(DiagnosisRoute) },
+                            )
+                        }
+                        composable<DiagnosisRoute> {
+                            DiagnosisScreen(onBack = navController::popBackStack)
                         }
                         composable<LicensesRoute> {
                             LicensesScreen(onBack = navController::popBackStack)

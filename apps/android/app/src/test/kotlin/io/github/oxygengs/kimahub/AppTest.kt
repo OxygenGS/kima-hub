@@ -124,7 +124,9 @@ class AppTest {
     private fun await(what: String, condition: () -> Boolean) = try {
         compose.waitUntil(20_000) {
             // With the clock in the test's hands (see the test that types in a dialog), time passes here.
-            if (!compose.mainClock.autoAdvance) compose.mainClock.advanceTimeBy(50)
+            // Otherwise the app's main thread is let run first: it only moves when asked to, and a request
+            // that follows the answer to an earlier one is not sent before that answer is handed over on it.
+            if (!compose.mainClock.autoAdvance) compose.mainClock.advanceTimeBy(50) else compose.waitForIdle()
             condition()
         }
     } catch (late: ComposeTimeoutException) {

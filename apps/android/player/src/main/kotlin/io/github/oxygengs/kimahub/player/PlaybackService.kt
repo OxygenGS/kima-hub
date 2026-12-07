@@ -37,6 +37,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
@@ -54,6 +55,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var queueStore: QueueStore
     @Inject lateinit var signals: PlayerSignals
     @Inject lateinit var sleepTimer: SleepTimer
+    @Inject lateinit var log: PlaybackLog
 
     @Inject
     lateinit var flowMode: FlowMode
@@ -79,6 +81,8 @@ class PlaybackService : MediaLibraryService() {
             // Keeps the processor and the network awake while a stream plays with the screen off.
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        log.note("service: started")
+        player.addAnalyticsListener(PlayerWitness(log))
         engine = PlaybackEngine(
             player = player,
             store = queueStore,
@@ -91,7 +95,10 @@ class PlaybackService : MediaLibraryService() {
             sleep = sleepTimer,
             flow = flowMode,
             events = { sessions.current?.connection?.let { EventStream(it).events() } },
+            // A device that is linked while the service runs is followed from then on, not from the next start.
+            linked = sessions.state.map { (it as? SessionState.SignedIn)?.session },
             deviceName = { sessions.current?.account?.value?.keyName ?: Build.MODEL },
+            note = log::note,
         ).also { it.attach() }
         val builder = MediaLibrarySession.Builder(this, player, Callback())
             // Artwork for the notification is fetched by the app itself, with the key in a header.
@@ -106,10 +113,12 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // The app was swiped away: music that plays goes on, an idle player does not linger.
+        log.note("service: the app was swiped away, playing $isPlaybackOngoing")
         if (!isPlaybackOngoing) pauseAllPlayersAndStopSelf()
     }
 
     override fun onDestroy() {
+        log.note("service: stopped")
         engine?.detach()
         session?.run {
             player.release()
@@ -138,8 +147,15 @@ class PlaybackService : MediaLibraryService() {
     private fun metered(): Boolean = runCatching { getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered }.getOrNull() ?: false
 
     private inner class Callback : MediaLibrarySession.Callback {
-        override fun onConnectAsync(session: MediaSession, controller: MediaSession.ControllerInfo): ListenableFuture<MediaSession.ConnectionResult> =
-            Futures.immediateFuture(connectionFor(session, controller, ownUid = Process.myUid()))
+        override fun onConnectAsync(session: MediaSession, controller: MediaSession.ControllerInfo): ListenableFuture<MediaSession.ConnectionResult> {
+            val answer = connectionFor(session, controller, ownUid = Process.myUid())
+            log.note("service: ${if (controller.uid == Process.myUid()) "the app itself" else controller.packageName} connects, gets ${answer.availablePlayerCommands.size()} commands")
+            return Futures.immediateFuture(answer)
+        }
+
+        override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            log.note("service: ${if (controller.uid == Process.myUid()) "the app itself" else controller.packageName} disconnects")
+        }
 
         override fun onCustomCommand(
             session: MediaSession,
@@ -159,6 +175,7 @@ class PlaybackService : MediaLibraryService() {
             mediaItems: List<MediaItem>,
         ): ListenableFuture<List<MediaItem>> =
             Futures.immediateFuture(mediaItems.filter { it.mediaId.isNotEmpty() }.map { it.buildUpon().setUri(KimaUris.track(it.mediaId)).build() })
+                .also { log.note("service: ${mediaItems.size} tracks handed over") }
 
         /** A headset or the system asks to continue where playback stopped, possibly after the app was killed. */
         override fun onPlaybackResumption(
@@ -167,6 +184,7 @@ class PlaybackService : MediaLibraryService() {
             isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val saved = queueStore.read()
+            log.note("service: asked to resume by ${controller.packageName}, ${saved.tracks.size} tracks kept")
             if (saved.isEmpty) return Futures.immediateFailedFuture(UnsupportedOperationException("Nothing to resume"))
             return Futures.immediateFuture(
                 MediaSession.MediaItemsWithStartPosition(saved.tracks.map { it.toMediaItem() }, saved.index, saved.positionMillis),

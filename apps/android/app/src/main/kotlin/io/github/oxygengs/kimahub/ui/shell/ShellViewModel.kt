@@ -10,6 +10,7 @@ import io.github.oxygengs.kimahub.core.net.ServerCertificate
 import io.github.oxygengs.kimahub.core.net.ServerProbe
 import io.github.oxygengs.kimahub.core.session.Session
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
 import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.connect.ConnectViewModel
 import io.github.oxygengs.kimahub.ui.connect.Message
@@ -44,6 +45,7 @@ sealed interface ShellNotice {
 class ShellViewModel @Inject constructor(
     private val sessions: SessionRepository,
     private val probe: ServerProbe,
+    private val localNetwork: LocalNetworkGate,
     notices: Notices,
 ) : ViewModel() {
     /** Short messages from wherever something was just done, for the bottom of the screen. */
@@ -62,6 +64,8 @@ class ShellViewModel @Inject constructor(
         checked = session
         checkedAt = now
         viewModelScope.launch {
+            // On Android 17 a server on the home network is out of reach until the person allows it.
+            localNetwork.open(session.connection.address.host, byRequest = false)
             val result = probe.check(session.connection.address, session.connection.pin)
             if (sessions.current !== session) return@launch
             mutableNotice.value = when (result) {

@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.43.0 — release preparation (unpublished)
+## OxygenGS fork v1.43.0 — released 2026-12-07
 
-Kima Hub v1.43.0 adds likes to the web app and to `/api`, gives the device-link page its place in Settings, and adds the server side of the Kima Hub Android app: a versioned client contract, a saved queue that carries its position, and an event when that queue changes. Every change is additive: the web app and Subsonic clients send and receive what they did before. The Android app itself is in testing and is not published. One migration.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.43.0` for native AMD64 and ARM64. Kima Hub v1.43.0 adds likes to the web app and to `/api`, gives the device-link page its place in Settings, and adds the server side of the Kima Hub Android app: a versioned client contract, a saved queue that carries its position, and an event when that queue changes. Every change is additive: the web app and Subsonic clients send and receive what they did before. The Android app itself is in testing and is not published. One migration.
 
 ### Added
 - Likes in `/api`: `PUT` and `DELETE /api/library/tracks/:id/like`, `GET /api/library/liked` and `GET /api/library/liked/ids`, on the rows a Subsonic client reads and writes as stars.
@@ -29,6 +29,7 @@ Kima Hub v1.43.0 adds likes to the web app and to `/api`, gives the device-link 
 
 ### Upgrade
 - One migration adds two nullable columns, `clientType` and `clientVersion`, to `ApiKey`. Existing keys keep working and show no client until one reports itself. Preserve the complete `/data` volume and media mounts as usual before updating. Reverting the image does not remove the columns; follow the rollback procedure in `docs/safe-aio-updates.md`.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47839022917), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47842195429) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47842231595) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.42.0; the Dockerfile and the dependencies are unchanged.
 
 ## OxygenGS fork v1.42.0 — released 2026-12-05
 

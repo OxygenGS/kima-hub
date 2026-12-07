@@ -12,7 +12,9 @@ import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.oxygengs.kimahub.core.auth.Credentials
 import io.github.oxygengs.kimahub.core.session.SessionState
+import dagger.hilt.android.EntryPointAccessors
 import io.github.oxygengs.kimahub.player.PlaybackService
+import io.github.oxygengs.kimahub.player.di.PlayerEntryPoint
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.player.toMediaItem
 import java.nio.ByteBuffer
@@ -106,11 +108,12 @@ class PlaybackOnDeviceTest {
         val player = controller?.let { player ->
             onMain {
                 val error = player.playerError?.let { "${it.errorCodeName}: ${it.message}, caused by ${it.cause}" }
-                "state ${player.playbackState}, playWhenReady ${player.playWhenReady}, playing ${player.isPlaying}, loading ${player.isLoading}, " +
+                "state ${player.playbackState}, playWhenReady ${player.playWhenReady}, held back by ${player.playbackSuppressionReason}, playing ${player.isPlaying}, loading ${player.isLoading}, " +
                     "item ${player.currentMediaItemIndex} of ${player.mediaItemCount}, at ${player.currentPosition} ms, error: $error"
             }
         }
-        return "Player: $player. Session: ${app.sessions.state.value::class.simpleName}. Asked of the server: ${requests.map { "${it.method} ${it.url.encodedPath}" }}"
+        val noted = EntryPointAccessors.fromApplication(app, PlayerEntryPoint::class.java).playbackLog().text()
+        return "Player: $player. Session: ${app.sessions.state.value::class.simpleName}. Asked of the server: ${requests.map { "${it.method} ${it.url.encodedPath}" }}\nWhat the app noted:\n$noted"
     }
 
     @Test

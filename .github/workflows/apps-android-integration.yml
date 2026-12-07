@@ -121,10 +121,25 @@ jobs:
               run: docker compose -f apps/testing/compose.yml down -v
 
     device:
-        name: On an emulator
+        # Android 15, and the version the app is built for: what a phone on that version does differently
+        # for an app that targets it shows nowhere else.
+        name: On an emulator (Android ${{ matrix.android }})
         if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix:
+                # Android 17 runs on the image made for automated tests: the full one does not finish starting
+                # on a hosted runner. The SDK names its packages for Android 17 "37.0", and a bare 37.0 would
+                # be read as the number 37, which names no package.
+                include:
+                    - android: "15"
+                      api: "35"
+                      image: google_apis
+                    - android: "17"
+                      api: "37.0"
+                      image: aosp_atd
         steps:
             - uses: actions/checkout@v4
 
@@ -135,39 +150,74 @@ jobs:
 
             - uses: gradle/actions/setup-gradle@v4
 
+            # Before the emulator starts, so its minutes are not spent on compiling. Three times in one
+            # afternoon this job was told by the plugin repositories that a Kotlin plugin does not exist,
+            # while the other jobs of the same run fetched it. Why they answer so is not known; when it
+            # happens the answers themselves are printed, and the fetch (nothing else) is tried again.
+            - name: Build the app and its device tests
+              working-directory: apps/android
+              run: |
+                  refresh=""
+                  for attempt in 1 2 3; do
+                      if ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain $refresh > build.log 2>&1; then
+                          tail -5 build.log
+                          exit 0
+                      fi
+                      tail -60 build.log
+                      # Anything but a part that could not be fetched fails at once.
+                      grep -q "was not found in any of the following sources\|Could not resolve\|Could not GET" build.log || exit 1
+                      marker=org/jetbrains/kotlin/plugin/compose/org.jetbrains.kotlin.plugin.compose.gradle.plugin
+                      for repository in https://repo.maven.apache.org/maven2 https://plugins.gradle.org/m2; do
+                          echo "$repository answers: $(curl -s -o /dev/null -w '%{http_code}' "$repository/$marker/maven-metadata.xml")"
+                      done
+                      echo "Attempt $attempt could not fetch the build's parts."
+                      sleep $((attempt * 20))
+                      # A "does not exist" is remembered for a day; the next attempt asks again.
+                      refresh=--refresh-dependencies
+                  done
+                  exit 1
+
             - name: Let the emulator use hardware virtualisation
               run: |
                   echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
                   sudo udevadm control --reload-rules
                   sudo udevadm trigger --name-match=kvm
 
-            - name: Keystore and playback service on an emulator
+            - name: Keystore, playback service and the app's own screens on an emulator
               uses: reactivecircus/android-emulator-runner@v2
               with:
-                  api-level: 35
+                  api-level: ${{ matrix.api }}
                   arch: x86_64
-                  target: google_apis
+                  target: ${{ matrix.image }}
+                  # A phone's screen. Without a profile the emulator has one of 320 by 640 points, on which
+                  # half an album page is below the fold and a tap meant for a button lands on the mini player.
+                  profile: pixel_6
+                  cores: 4
+                  ram-size: 4096M
+                  emulator-boot-timeout: 1200
                   disable-animations: true
                   emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
                   working-directory: apps/android
                   # When a test fails, the device's own log of the last minutes is kept: the emulator is gone
                   # by the time the next step runs.
-                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { adb logcat -d -t 4000 > app/build/device-log.txt; exit 1; }
+                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { mkdir -p app/build; adb logcat -d -t 6000 > app/build/device-log.txt; exit 1; }
 
             - name: What failed on the device
               if: failure()
-              working-directory: apps/android/app/build/outputs/androidTest-results
+              working-directory: apps/android
               run: |
                   # Every test that did not pass, with its reason: readable in the log, without the artifact.
-                  grep -rh -B2 -A40 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -400 || true
+                  # No results at all means the build or the emulator never got as far as the tests.
+                  cd app/build/outputs/androidTest-results 2>/dev/null || { echo "No test ran: see the emulator step."; exit 0; }
+                  grep -rh -B2 -A90 -E "<(failure|error)" --include="*.xml" . | cut -c1-2000 | head -600 || true
                   echo "--- the device's log, as far as it is about the app and its player ---"
-                  grep -E "kimahub|ExoPlayer|AudioTrack|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
+                  grep -E "kimahub|ExoPlayer|AudioTrack|AudioHardening|MediaCodec|AndroidRuntime|FATAL" ../../device-log.txt | cut -c1-400 | tail -200 || true
 
             - name: Keep the reports when something failed
               if: failure()
               uses: actions/upload-artifact@v4
               with:
-                  name: android-device-reports
+                  name: android-device-reports-${{ matrix.api }}-${{ matrix.image }}
                   path: |
                       apps/android/app/build/reports
                       apps/android/app/build/outputs/androidTest-results

@@ -28,7 +28,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -58,9 +60,13 @@ class PlaybackEngine(
     private val sleep: SleepTimer = SleepTimer(),
     /** The server's events for the linked account, or null while the device is not linked. */
     private val events: () -> Flow<ServerEvent>? = { null },
+    /** Changes whenever the device is linked, unlinked or linked to another account: [events] is asked again. */
+    private val linked: Flow<Any?> = flowOf(Unit),
     /** The name this device goes by on the server: other devices show who chose what plays. */
     private val deviceName: () -> String? = { null },
     private val flow: FlowMode = FlowMode(),
+    /** A line for the playback diagnosis. */
+    private val note: (String) -> Unit = {},
 ) : Player.Listener, LocalQueue {
     private val clock = ListenClock()
     private var failuresInARow = 0
@@ -91,6 +97,7 @@ class PlaybackEngine(
         enabled = { preferences.value.followDevices },
         scope = scope,
         io = io,
+        note = note,
     )
 
     fun attach() {
@@ -120,7 +127,7 @@ class PlaybackEngine(
             scope.launch { sleep.state.collectLatest(::carryOut) },
             // Following the other devices: a look at the server now, and again whenever it says something changed.
             scope.launch {
-                preferences.map { it.followDevices }.distinctUntilChanged().collectLatest { follow ->
+                combine(preferences.map { it.followDevices }.distinctUntilChanged(), linked.distinctUntilChanged()) { follow, _ -> follow }.collectLatest { follow ->
                     if (!follow) return@collectLatest
                     sync.look()
                     events()?.collect { event ->
@@ -203,6 +210,7 @@ class PlaybackEngine(
         exoPlayer?.pauseAtEndOfMediaItems = chosen == Sleep.EndOfTrack
         if (chosen is Sleep.At) {
             delay((chosen.deadlineMillis - sleep.now()).coerceAtLeast(0))
+            note("player: paused by the sleep timer")
             player.pause()
             sleep.cancel()
         }
@@ -224,6 +232,7 @@ class PlaybackEngine(
 
     override fun adopt(queue: SharedQueue, positionMillis: Long) {
         if (queue.tracks.isEmpty()) return
+        note("devices: taking over the account's queue, ${queue.tracks.size} tracks, paused at item ${queue.index + 1}")
         flow.stop()
         adopting = true
         try {
@@ -270,6 +279,7 @@ class PlaybackEngine(
 
     /** The device was unlinked: stop, and keep nothing. */
     private fun forget() {
+        note("service: the device was unlinked, the queue is forgotten")
         clock.onStopped(elapsedMillis())
         player.stop()
         player.clearMediaItems()
@@ -420,6 +430,7 @@ class PlaybackEngine(
         val after = indexAfter(failedIndex(error))
         if (after == C.INDEX_UNSET) return
         failuresInARow++
+        note("player: stepping over a track that cannot be played, to item ${after + 1}")
         player.seekTo(after, 0)
         player.prepare()
         player.play()

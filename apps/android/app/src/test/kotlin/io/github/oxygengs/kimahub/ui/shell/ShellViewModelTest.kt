@@ -1,6 +1,7 @@
 package io.github.oxygengs.kimahub.ui.shell
 
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
 import io.github.oxygengs.kimahub.core.auth.CredentialStore
 import io.github.oxygengs.kimahub.core.auth.Credentials
 import io.github.oxygengs.kimahub.core.auth.MemorySecretBox
@@ -73,7 +74,7 @@ class ShellViewModelTest {
         runBlocking {
             sessions.adopt(Credentials(server = server.address.display, pin = pin, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Test phone"))
         }
-        return ShellViewModel(sessions, ServerProbe(testConnections()), io.github.oxygengs.kimahub.ui.common.Notices()).also { models += it }
+        return ShellViewModel(sessions, ServerProbe(testConnections()), LocalNetworkGate(sdk = 35, granted = { true }), io.github.oxygengs.kimahub.ui.common.Notices()).also { models += it }
     }
 
     private fun ShellViewModel.awaitNotice(): ShellNotice = runBlocking {

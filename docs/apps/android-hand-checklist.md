@@ -30,6 +30,9 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 
 ## Addresses and certificates
 
+- [ ] On Android 17, with the server's address on your home network: the app asks whether it may
+      reach devices on the local network. Allow it: the library loads. (Refuse it once, on a second
+      try: the app says why it cannot reach the server, and Settings offers the question again.)
 - [ ] The server's `http://` address on your home network: the app explains that the connection is
       not encrypted and asks before using it.
 - [ ] If you have one: the `https://` address with a certificate of your own. The app shows the
@@ -48,6 +51,9 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 
 ## Playing
 
+- [ ] **When something does not play:** Settings → About → Playback diagnosis → Copy (or Share), right
+      after the press that did nothing, and keep the text with your notes. It names the phone and the
+      app, never the server, your account or a track.
 - [ ] Play an album from its first track. The mini player appears; tapping it opens the player.
 - [ ] **Listen at a track change** of a live or continuous recording: no gap, no click.
 - [ ] Pause, resume, next, previous, drag the seek bar, shuffle, repeat one, repeat all.
@@ -125,11 +131,14 @@ Flow, similar, lyrics, sleep
 
 From one device to the other
 
-- [ ] **Start an album on the computer, open the app: the same album and track are there, paused.**
-      Press play. The track starts at its beginning: the web app does not save the second it is at
-      ([what phase 2 delivered](ARCHITECTURE.md#73-what-phase-2-delivered), point 1).
-- [ ] **Play on the phone, pause, open the web app:** same queue, same track. The web app does not
-      read the second either.
+- [ ] **Start an album on the computer, pause it there, open the app: the same album and track are
+      there, paused, at the second the computer stopped.** Press play: it continues there. (Needs a
+      server newer than v1.43.0; with v1.43.0 the track starts at its beginning.)
+- [ ] **Play on the phone, pause, open or reload the web app:** same queue, same track, and the
+      seek bar is at the phone's second. Press play there: it continues from that second. A web
+      page that was already open follows within half a minute.
+- [ ] Let the computer play for a minute without pausing, then open the app: it is within half a
+      minute of where the computer is.
 - [ ] With a second phone or tablet that has the app: pause on one, open the other. Same queue, same
       track, same second.
 - [ ] While the phone plays, start other music on the computer: the phone stops and shows the

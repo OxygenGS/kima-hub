@@ -10,6 +10,7 @@
     <string name="action_clear_queue">Wachtrij wissen</string>
     <string name="action_close">Sluiten</string>
     <string name="action_continue">Doorgaan</string>
+    <string name="action_copy">Kopiëren</string>
     <string name="action_create">Aanmaken</string>
     <string name="action_delete">Verwijderen</string>
     <string name="action_done">Gereed</string>
@@ -27,11 +28,13 @@
     <string name="action_play_all">Alles afspelen</string>
     <string name="action_play_next">Als volgende afspelen</string>
     <string name="action_previous">Vorige</string>
+    <string name="action_refresh">Vernieuwen</string>
     <string name="action_remove">Verwijder</string>
     <string name="action_remove_from_playlist">Uit afspeellijst verwijderen</string>
     <string name="action_remove_from_queue">Uit wachtrij verwijderen</string>
     <string name="action_rename">Naam wijzigen</string>
     <string name="action_save">Opslaan</string>
+    <string name="action_share">Delen</string>
     <string name="action_show_more">Meer tonen</string>
     <string name="action_shuffle">Willekeurig afspelen</string>
     <string name="action_shuffle_play">Willekeurig afspelen</string>
@@ -61,6 +64,7 @@
     <string name="error_address_invalid">Dit is geen serveradres.</string>
     <string name="error_address_scheme">Het adres moet beginnen met http:// of https://.</string>
     <string name="error_app_too_old">Deze server heeft een nieuwere versie van de app nodig. Werk Kima Hub op dit apparaat bij.</string>
+    <string name="error_local_network">Android houdt deze app weg van je thuisnetwerk. Sta toegang tot apparaten op het lokale netwerk toe (de toestemming \'Apparaten in de buurt\') en probeer het opnieuw.</string>
     <string name="error_not_kima">Dit is geen Kima Hub-server.</string>
     <string name="error_server_too_old">Deze server is te oud voor de app. Kima Hub %1$s of nieuwer is nodig.</string>
     <string name="error_server_too_old_version">Deze server draait versie %1$s. De app heeft Kima Hub %2$s of nieuwer nodig.</string>
@@ -121,6 +125,7 @@
     <string name="notice_added_to_playlist">Toegevoegd aan %1$s</string>
     <string name="notice_added_to_queue">Toegevoegd aan de wachtrij</string>
     <string name="notice_already_in_playlist">Staat al in %1$s</string>
+    <string name="notice_copied">Gekopieerd</string>
     <string name="notice_failed">Dat is niet gelukt. Probeer het opnieuw.</string>
     <string name="notice_plays_next">Wordt hierna afgespeeld</string>
     <string name="notice_queue_full">De wachtrij is vol.</string>
@@ -177,6 +182,8 @@
     <string name="settings_connection_encrypted">Versleutelde verbinding</string>
     <string name="settings_connection_pinned">Versleuteld, met het certificaat dat je hebt geaccepteerd</string>
     <string name="settings_connection_plain">Niet versleuteld (http)</string>
+    <string name="settings_diagnosis">Afspeeldiagnose</string>
+    <string name="settings_diagnosis_hint">Wat de speler de laatste minuten deed, om mee te sturen als muziek niet wil spelen. Er staat geen serveradres, geen sleutel, geen account en geen titel in.</string>
     <string name="settings_follow_devices">Verdergaan op mijn andere apparaten</string>
     <string name="settings_follow_devices_hint">De wachtrij en waar je bent gebleven volgen je account: begin op het ene apparaat en ga verder op het andere.</string>
     <string name="settings_language">Taal</string>
@@ -185,6 +192,9 @@
     <string name="settings_levelling">Volume tussen nummers gelijk trekken</string>
     <string name="settings_levelling_hint">Speelt luide nummers zachter af, zodat alles ongeveer even hard klinkt.</string>
     <string name="settings_licenses">Opensourcelicenties</string>
+    <string name="settings_local_network">Thuisnetwerk</string>
+    <string name="settings_local_network_allow">Toegang toestaan</string>
+    <string name="settings_local_network_body">Je server staat op het thuisnetwerk en Android laat deze app daar nog niet bij. Tot je dat toestaat is de server thuis via wifi niet bereikbaar.</string>
     <string name="settings_open_web">Kima openen in de browser</string>
     <string name="settings_playback">Afspelen</string>
     <string name="settings_quality_mobile">Via mobiele data</string>

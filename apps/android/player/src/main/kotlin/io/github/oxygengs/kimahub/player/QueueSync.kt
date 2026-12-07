@@ -82,6 +82,8 @@ class QueueSync(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val settleMillis: Long = 1_000,
     private val maxQueue: Int = PlayerConnection.MAX_QUEUE,
+    /** A line for the playback diagnosis. */
+    private val note: (String) -> Unit = {},
 ) {
     private val gate = Mutex()
     private var mark = store.readMark()
@@ -111,6 +113,7 @@ class QueueSync(
         gate.withLock {
             // This device's own save comes back as an event too.
             if (updatedAt != null && updatedAt == mark.base) return@withLock
+            note("devices: the server says the account's queue changed")
             pull()
         }
     }
@@ -140,7 +143,8 @@ class QueueSync(
     private suspend fun pull() {
         if (!enabled()) return
         val server = api() ?: return
-        val element = attempt { server.playbackState(mark.base) }.valueOrNull() ?: return
+        val asked = attempt { server.playbackState(mark.base) }
+        val element = asked.valueOrNull() ?: return note("devices: the account's queue could not be read: ${(asked as? Outcome.Failed)?.failure?.let(::kind)}")
         if (element is JsonNull) {
             // Nothing is saved, or it was cleared on another device. That is not undone from here, unless
             // this device has a change of its own to say.
@@ -233,6 +237,7 @@ class QueueSync(
         )
         when (val answer = attempt { server.savePlaybackState(body) }) {
             is Outcome.Ok -> {
+                note("devices: saved this device's queue (${if (sameQueue) "place only" else "${queue.tracks.size} tracks"})")
                 touched = false
                 remember(
                     SyncMark(
@@ -248,6 +253,7 @@ class QueueSync(
             is Outcome.Failed -> {
                 // Another device wrote in between. Its state is fetched and merged with this one.
                 val conflict = (answer.failure as? Failure.Http)?.status == 409
+                note("devices: saving was refused: ${if (conflict) "another device wrote first" else kind(answer.failure)}")
                 if (conflict && mayMerge) merge(depth)
                 // Anything else (no connection, a server error): the next change or tick tries again.
             }
@@ -265,6 +271,14 @@ class QueueSync(
         }
         val remote = runCatching { KimaJson.decodeFromJsonElement(PlaybackStateWire.serializer(), element) }.getOrNull() ?: return
         take(remote, depth)
+    }
+
+    /** A failure by its kind, without its text: that can name the server. */
+    private fun kind(failure: Failure): String = when (failure) {
+        is Failure.Http -> "the server answered ${failure.status}"
+        is Failure.Unreachable -> "the server was not reached (${failure.cause.javaClass.simpleName})"
+        is Failure.Untrusted -> "the server's certificate was not trusted"
+        is Failure.BadAnswer -> "the answer could not be read (${failure.cause.javaClass.simpleName})"
     }
 
     private suspend fun remember(next: SyncMark) {

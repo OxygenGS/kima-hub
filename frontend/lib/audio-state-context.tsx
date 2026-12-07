@@ -109,6 +109,16 @@ export type VibeOperation =
         recentTrackIds: string[];
     };
 
+/**
+ * A place inside a track that came from the account's saved state: where this
+ * or another device got to. `seq` tells two arrivals of the same place apart.
+ */
+export interface TakenOverPosition {
+    trackId: string;
+    seconds: number;
+    seq: number;
+}
+
 interface AudioStateContextType {
     // Media state
     currentTrack: Track | null;
@@ -135,6 +145,11 @@ interface AudioStateContextType {
 
     // Internal state
     repeatOneCount: number;
+
+    /** The place in the current track to continue from, as last received from the server. */
+    takenOverPosition: TakenOverPosition | null;
+    /** Saves how far into `trackId` this device is, when the server holds that track. */
+    savePosition: (trackId: string, seconds: number) => Promise<void>;
 
     // State setters (for controls context)
     setCurrentTrack: (track: SetStateAction<Track | null>) => void;
@@ -265,6 +280,12 @@ function isConflict(err: unknown): boolean {
     return (err as { status?: number } | null)?.status === 409;
 }
 
+/** How far into its item a server state is, in milliseconds; 0 when it does not say. */
+function positionOf(state: ApiState): number {
+    const position = state?.position;
+    return typeof position === "number" && Number.isFinite(position) && position > 0 ? position : 0;
+}
+
 /** Forget a stored item that the server no longer has. */
 function forgetStorage(key: string): void {
     if (typeof window === "undefined") return;
@@ -350,6 +371,15 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
     // The latest local state to sync, set by the save effect.
     const localSyncRef = useRef<SyncState | null>(null);
     const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+    // How far into the current item the server's state is (milliseconds), as far
+    // as this device knows: what it read or wrote last.
+    const serverPositionRef = useRef<number | null>(null);
+    const [takenOverPosition, setTakenOverPosition] = useState<TakenOverPosition | null>(null);
+    const takeOverSeqRef = useRef(0);
+    const takeOverPosition = useCallback((trackId: string, positionMs: number) => {
+        takeOverSeqRef.current += 1;
+        setTakenOverPosition({ trackId, seconds: positionMs / 1000, seq: takeOverSeqRef.current });
+    }, []);
     // Applies another device's state here; set by the poll effect.
     const applyRemoteRef = useRef<((serverState: ApiState) => Promise<void>) | null>(null);
     const restoreFailedRef = useRef(false);
@@ -409,6 +439,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 const result = await api.savePlaybackState(saveBody(local, null, null));
                 rememberServer(local);
                 lastServerUpdatedAtRef.current = result?.updatedAt ?? null;
+                if (typeof result?.position === "number") serverPositionRef.current = result.position;
             } catch { /* retried on the next change */ }
             return;
         }
@@ -429,33 +460,78 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             const result = await api.savePlaybackState(saveBody(merged, remoteState, remote.updatedAt ?? null));
             rememberServer(merged);
             lastServerUpdatedAtRef.current = result?.updatedAt ?? null;
+            if (typeof result?.position === "number") serverPositionRef.current = result.position;
         } catch { /* Another write raced again: the next poll or change resolves it. */ }
     }, [rememberServer]);
 
+    /** Saves the latest local state unless the server already has it. Runs inside the save chain. */
+    const saveLatest = useCallback(async () => {
+        const local = localSyncRef.current;
+        if (!local || !local.playbackType) return;
+        if (playbackKey(local, queueLimitRef.current) === serverKnownRef.current) return;
+        try {
+            const result = await api.savePlaybackState(
+                saveBody(local, serverKnownStateRef.current, lastServerUpdatedAtRef.current),
+            );
+            rememberServer(local);
+            lastServerUpdatedAtRef.current = result?.updatedAt ?? null;
+            if (typeof result?.position === "number") serverPositionRef.current = result.position;
+        } catch (err: unknown) {
+            if (isConflict(err)) {
+                await resolveConflict(local);
+            } else if (err instanceof Error && err.message !== "Not authenticated") {
+                console.error("[AudioState] Failed to save to server:", err);
+            }
+        }
+    }, [rememberServer, resolveConflict]);
+
     /** Saves the latest local state, one save at a time, unless the server already has it. */
     const saveNow = useCallback((): Promise<void> => {
+        const next = saveChainRef.current.then(saveLatest, saveLatest);
+        saveChainRef.current = next.catch(() => undefined);
+        return next;
+    }, [saveLatest]);
+
+    /**
+     * Saves how far into a track this device is, so another device (or this one
+     * after a reload) continues there. It is a small save of its own: no queue,
+     * and only on top of the state this device last saw. A change of track or
+     * queue that is not saved yet goes first: the place belongs to that track,
+     * and the server starts a new track at its beginning.
+     * A save another device was ahead of is dropped: its state arrives with the
+     * next poll, and the place of a device that plays is saved again later.
+     */
+    const savePosition = useCallback((trackId: string, seconds: number): Promise<void> => {
         const run = async () => {
-            const local = localSyncRef.current;
-            if (!local || !local.playbackType) return;
-            if (playbackKey(local, queueLimitRef.current) === serverKnownRef.current) return;
+            if (!Number.isFinite(seconds) || seconds < 0) return;
+            const holdsTrack = () => {
+                const local = localSyncRef.current;
+                return !!local && local.playbackType === "track" && local.trackId === trackId &&
+                    playbackKey(local, queueLimitRef.current) === serverKnownRef.current;
+            };
+            if (localSyncRef.current?.trackId !== trackId) return;
+            if (!holdsTrack()) await saveLatest();
+            const base = lastServerUpdatedAtRef.current;
+            if (!holdsTrack() || !base) return;
+            const position = Math.round(seconds * 1000);
+            if (position === serverPositionRef.current) return;
             try {
-                const result = await api.savePlaybackState(
-                    saveBody(local, serverKnownStateRef.current, lastServerUpdatedAtRef.current),
-                );
-                rememberServer(local);
-                lastServerUpdatedAtRef.current = result?.updatedAt ?? null;
-            } catch (err: unknown) {
-                if (isConflict(err)) {
-                    await resolveConflict(local);
-                } else if (err instanceof Error && err.message !== "Not authenticated") {
-                    console.error("[AudioState] Failed to save to server:", err);
-                }
-            }
+                const result = await api.savePlaybackState({
+                    playbackType: "track",
+                    trackId,
+                    position,
+                    // The stored name is that of the device that wrote before; this writer has none.
+                    changedBy: "",
+                    baseUpdatedAt: base,
+                });
+                if (result?.updatedAt) lastServerUpdatedAtRef.current = result.updatedAt;
+                serverPositionRef.current = position;
+            } catch { /* Refused (409) or failed: nothing here depends on it. */ }
         };
         const next = saveChainRef.current.then(run, run);
         saveChainRef.current = next.catch(() => undefined);
         return next;
-    }, [rememberServer, resolveConflict]);
+    }, [saveLatest]);
 
     // Vibe operation state
     const [activeOperation, setActiveOperation] = useState<VibeOperation>({ type: 'idle' });
@@ -565,6 +641,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 if (!serverState) return;
                 rememberServer(serverState);
                 lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
+                serverPositionRef.current = positionOf(serverState);
                 let restoringMedia: Promise<unknown> = Promise.resolve();
 
                 if (serverState.playbackType === "track" && serverState.trackId) {
@@ -575,6 +652,9 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                             setPlaybackType("track");
                             setCurrentAudiobook(null);
                             setCurrentPodcast(null);
+                            // Continue where this or another device got to.
+                            const position = positionOf(serverState);
+                            if (position > 0) takeOverPosition(serverState.trackId, position);
                         })
                         .catch(dropIfGone);
                 } else if (serverState.playbackType === "audiobook" && serverState.audiobookId) {
@@ -624,7 +704,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 restoreFailedRef.current = true;
             })
             .finally(() => setRestoreSettled(true));
-    }, [rememberServer]);
+    }, [rememberServer, takeOverPosition]);
 
     // Save state to localStorage whenever it changes (debounced)
     useEffect(() => {
@@ -756,6 +836,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                 controller?.pause();
                 rememberServer(serverState);
                 lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
+                serverPositionRef.current = null;
                 return;
             }
 
@@ -829,6 +910,18 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             ) {
                 setCurrentIndex(index);
             }
+            // The place inside the track. With another track it always applies
+            // (also the start: the playhead still shows the old track's time).
+            // With the same track only when another device moved it, so a state
+            // this device wrote itself never pulls its own playhead back.
+            const position = positionOf(serverState);
+            if (
+                serverState.playbackType === "track" && serverState.trackId &&
+                (mediaChanged || position !== serverPositionRef.current)
+            ) {
+                takeOverPosition(serverState.trackId, position);
+            }
+            serverPositionRef.current = position;
             rememberServer(serverState);
             lastServerUpdatedAtRef.current = serverState.updatedAt ?? null;
         };
@@ -859,6 +952,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
                         controller?.pause();
                         rememberServer(null);
                         lastServerUpdatedAtRef.current = null;
+                        serverPositionRef.current = null;
                     }
                     return;
                 }
@@ -902,6 +996,7 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
         currentPodcast?.id,
         rememberServer,
         saveNow,
+        takeOverPosition,
     ]);
 
     // Memoize the context value to prevent unnecessary re-renders
@@ -923,6 +1018,8 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             isMuted,
             activeOperation,
             repeatOneCount,
+            takenOverPosition,
+            savePosition,
             setCurrentTrack,
             setCurrentAudiobook,
             setCurrentPodcast,
@@ -957,6 +1054,8 @@ export function AudioStateProvider({ children }: { children: ReactNode }) {
             isMuted,
             activeOperation,
             repeatOneCount,
+            takenOverPosition,
+            savePosition,
             setPlaybackTypeFromListener,
         ]
     );
