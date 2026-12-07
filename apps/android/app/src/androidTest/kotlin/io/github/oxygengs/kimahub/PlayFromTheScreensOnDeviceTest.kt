@@ -81,7 +81,7 @@ class PlayFromTheScreensOnDeviceTest {
     private var language: String? = null
 
     @Before
-    fun linkToTheStandInServer() {
+    fun startTheStandInServer() {
         saved = Json.parseToJsonElement(
             """{"playbackType":"track","trackId":"web-1","currentIndex":0,"isShuffle":true,"position":61000,"changedBy":"Kima on the web","updatedAt":"${stamp()}",""" +
                 """"queue":[${listOf("web-1", "web-2", "web-3").joinToString(",") { queued(it) }}]}""",
@@ -111,6 +111,11 @@ class PlayFromTheScreensOnDeviceTest {
         }
         server.start()
         followTheDevicesLanguage()
+    }
+
+    /** Links the device to the stand-in server, whose account has [accountLanguage]. */
+    private fun link(accountLanguage: String? = null) {
+        language = accountLanguage
         runBlocking {
             withTimeout(15_000) { app.sessions.state.first { it != SessionState.Starting } }
             app.sessions.adopt(Credentials(server = "http://127.0.0.1:${server.port}", apiKey = "kima_device-test-key", apiKeyId = "k", userId = "u", username = "listener", deviceName = "Test device"))
@@ -136,6 +141,7 @@ class PlayFromTheScreensOnDeviceTest {
 
     @Test
     fun anAlbumPlaysFromItsPlayAllButtonWhenTheAccountAlreadyHadAQueue() {
+        link()
         val screen = ActivityScenario.launch(MainActivity::class.java)
         val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
         val player = onMain { MediaController.Builder(app, token).buildAsync() }.get(20, TimeUnit.SECONDS).also { controller = it }
@@ -166,7 +172,7 @@ class PlayFromTheScreensOnDeviceTest {
      */
     @Test
     fun anAlbumAndATrackPlayAfterTheScreensWereRebuiltAndTheAppWasAwayForAMoment() {
-        language = "nl"
+        link(accountLanguage = "nl")
         val screen = ActivityScenario.launch(MainActivity::class.java)
         // The bar under the pages shows what the account was playing, and the pages are in Dutch.
         waitFor("From the web web-1")
