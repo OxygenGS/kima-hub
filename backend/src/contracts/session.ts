@@ -26,6 +26,9 @@ export const clientInfo = z.object({
 const apiKeyDetails = z.object({
     id: z.string(),
     name: z.string(),
+    /** What the client using this key says it is ("android", "desktop") and its version; null when it never said. */
+    clientType: z.string().nullable(),
+    clientVersion: z.string().nullable(),
     lastUsed: isoDateTime,
     createdAt: isoDateTime,
 });

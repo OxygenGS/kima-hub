@@ -113,7 +113,7 @@ describe("GET /api/client/bootstrap", () => {
 
         const text = JSON.stringify(res.body);
         expect(text).not.toContain(key.key);
-        expect(Object.keys(res.body.apiKey).sort()).toEqual(["createdAt", "id", "lastUsed", "name"]);
+        expect(Object.keys(res.body.apiKey).sort()).toEqual(["clientType", "clientVersion", "createdAt", "id", "lastUsed", "name"]);
     });
 
     it("has no key to name for a browser session signed in with a login token", async () => {

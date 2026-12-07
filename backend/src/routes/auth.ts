@@ -242,12 +242,17 @@ router.get("/me", requireAuth, async (req, res) => {
 // POST /auth/change-password
 router.post("/change-password", requireAuth, authLimiter, async (req, res) => {
     try {
-        const { currentPassword, newPassword } = req.body;
+        const { currentPassword, newPassword, revokeApiKeys } = req.body;
 
         if (!currentPassword || !newPassword) {
             return res
                 .status(400)
                 .json({ error: "Current and new password are required" });
+        }
+        // Optional: also unlink every app and device. Only a plain `true` asks for it, so a client
+        // that never heard of the field (every Subsonic client keeps its key) changes nothing.
+        if (revokeApiKeys !== undefined && typeof revokeApiKeys !== "boolean") {
+            return res.status(400).json({ error: "revokeApiKeys must be true or false" });
         }
 
         if (newPassword.length < 6) {
@@ -275,14 +280,28 @@ router.post("/change-password", requireAuth, authLimiter, async (req, res) => {
 
         // Update password and increment tokenVersion to invalidate all existing tokens
         const newPasswordHash = await bcrypt.hash(newPassword, 10);
-        const updated = await prisma.user.update({
+        const passwordChange = {
             where: { id: req.user!.id },
             data: {
                 passwordHash: newPasswordHash,
                 tokenVersion: { increment: 1 },
             },
             select: { id: true, username: true, role: true, tokenVersion: true },
-        });
+        } as const;
+        let updated;
+        let revokedApiKeys = 0;
+        if (revokeApiKeys === true) {
+            // One transaction: a password that changed with the keys still in place, after the owner
+            // asked for them to go, would leave a lost phone signed in without anyone knowing.
+            const [user, revoked] = await prisma.$transaction([
+                prisma.user.update(passwordChange),
+                prisma.apiKey.deleteMany({ where: { userId: req.user!.id } }),
+            ]);
+            updated = user;
+            revokedApiKeys = revoked.count;
+        } else {
+            updated = await prisma.user.update(passwordChange);
+        }
         // Revoke all pre-change tokens, including other devices, while keeping
         // the current device signed in with a fresh pair of versioned tokens.
         // Cache invalidation must happen AFTER the committed database update.
@@ -291,6 +310,7 @@ router.post("/change-password", requireAuth, authLimiter, async (req, res) => {
             message: "Password changed successfully",
             token: generateToken(updated),
             refreshToken: generateRefreshToken(updated),
+            ...(revokeApiKeys === true ? { revokedApiKeys } : {}),
         });
     } catch (error) {
         logger.error("Change password error:", error);

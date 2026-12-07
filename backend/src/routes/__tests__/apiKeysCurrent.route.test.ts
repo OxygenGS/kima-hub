@@ -71,7 +71,7 @@ describe("GET /api/api-keys/current", () => {
 
         expect(res.status).toBe(200);
         expect(res.body).toMatchObject({ id: key.id, name: "Pixel 8" });
-        expect(Object.keys(res.body).sort()).toEqual(["createdAt", "id", "lastUsed", "name"]);
+        expect(Object.keys(res.body).sort()).toEqual(["clientType", "clientVersion", "createdAt", "id", "lastUsed", "name"]);
     });
 
     it("answers 404 with a code for a browser session, which has no key", async () => {

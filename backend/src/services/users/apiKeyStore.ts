@@ -15,9 +15,30 @@ import { encrypt, decrypt } from "../../utils/encryption";
 const PUBLIC_FIELDS = {
     id: true,
     name: true,
+    clientType: true,
+    clientVersion: true,
     lastUsed: true,
     createdAt: true,
 } as const;
+
+/** What a client says about itself in `X-Kima-Client: <type>; <version>; <api level>`. */
+export interface ClientIdentity {
+    clientType: string;
+    clientVersion: string;
+}
+
+/**
+ * Reads that header. It is shown to the key's owner in the device list and decides nothing, so a
+ * value that does not look like a type and a version is simply not recorded.
+ */
+export function parseClientHeader(value: unknown): ClientIdentity | null {
+    if (typeof value !== "string" || value.length > 200) return null;
+    const [type, version] = value.split(";").map((part) => part.trim());
+    if (!type || !version) return null;
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(type.toLowerCase())) return null;
+    if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,31}$/.test(version)) return null;
+    return { clientType: type.toLowerCase(), clientVersion: version };
+}
 
 /** 32 bytes, hex-encoded: 64 characters, 256 bits of entropy. */
 function generateApiKeyValue(): string {
