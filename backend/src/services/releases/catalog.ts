@@ -101,6 +101,52 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.43.0
+    {
+        "version": "1.43.0",
+        "title": "Kima Hub 1.43.0 \u2014 Hearts and linked apps",
+        "summary": "Like songs with a heart in the web app, link an app to your account with a QR code instead of your password, and see and unlink your devices more easily. The server is also ready for the Kima Hub Android app, which is still being tested.",
+        "date": "2026-12-07",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1430.hearts",
+                "title": "A heart for your songs",
+                "summary": "Like songs in album lists and in the player.",
+                "body": "Songs have a heart in the album lists (on tablets and larger screens), in the player bar and in the full-screen player. Tap it to like a song, tap again to undo. These are the same likes a Subsonic app such as Symfonium shows as stars: a star set there is a heart here, and the other way round.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1430.link",
+                "title": "Link an app without your password",
+                "summary": "Settings, Native Apps, Link a device: a QR code or a one-time code.",
+                "body": "The page that links an app to your account now has its place in Settings under Native Apps. It shows a QR code and a one-time code. The app that asks to be linked shows a number, and Kima shows the same number before you approve, so you know you are approving your own device. The app gets a key of its own; your password is never stored on it.",
+                "links": [
+                    {
+                        "label": "Link a device",
+                        "href": "/device"
+                    }
+                ]
+            },
+            {
+                "kind": "note",
+                "key": "fork.1430.devices",
+                "title": "Know and unlink your devices",
+                "summary": "The device list names the app behind each key, and a password change can unlink everything.",
+                "body": "The list of linked devices says which app uses a key, once that app has connected. When you change your password you can tick \"Also unlink all apps and devices\": every app and Subsonic client then has to be linked again. Leave it unticked and nothing changes for them. Use it after losing a phone.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1430.android",
+                "title": "Ready for the Android app",
+                "summary": "The server now has what the Kima Hub Android app needs. The app itself is not published yet.",
+                "body": "A Kima Hub app for Android is being built and tested: it links to your own server, plays your library in the background and shares its queue with your other devices. This version of the server contains everything that app needs. The app is not available for download yet; nothing changes for the web app or for Subsonic apps.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.42.0
     {
         "version": "1.42.0",
