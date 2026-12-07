@@ -30,6 +30,9 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 
 ## Addresses and certificates
 
+- [ ] On Android 17, with the server's address on your home network: the app asks whether it may
+      reach devices on the local network. Allow it: the library loads. (Refuse it once, on a second
+      try: the app says why it cannot reach the server, and Settings offers the question again.)
 - [ ] The server's `http://` address on your home network: the app explains that the connection is
       not encrypted and asks before using it.
 - [ ] If you have one: the `https://` address with a certificate of your own. The app shows the
@@ -48,6 +51,9 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 
 ## Playing
 
+- [ ] **When something does not play:** Settings → About → Playback diagnosis → Copy (or Share), right
+      after the press that did nothing, and keep the text with your notes. It names the phone and the
+      app, never the server, your account or a track.
 - [ ] Play an album from its first track. The mini player appears; tapping it opens the player.
 - [ ] **Listen at a track change** of a live or continuous recording: no gap, no click.
 - [ ] Pause, resume, next, previous, drag the seek bar, shuffle, repeat one, repeat all.

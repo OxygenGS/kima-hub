@@ -150,6 +150,13 @@ jobs:
 
             - uses: gradle/actions/setup-gradle@v4
 
+            # Before the emulator starts, while the machine is the build's alone: fetching the build's parts
+            # and compiling next to a running emulator has failed twice on fetching a plugin. With the full
+            # trace, should it happen again here.
+            - name: Build the app and its device tests
+              working-directory: apps/android
+              run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace
+
             - name: Let the emulator use hardware virtualisation
               run: |
                   echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
