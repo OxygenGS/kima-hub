@@ -91,6 +91,9 @@ export function useAudioControls() { return { playTracks: (_tracks: unknown[], i
 export function getNextTrackInfo(list: typeof queue, index: number) { return list[index + 1] ? { ...list[index + 1], index: index + 1 } : null; }
 export function useQuery() { return { data: { party: state.party ? { id: "fixture-party" } : null, requests: [] } }; }
 export const partyApi = { current: async () => ({ party: null, requests: [] }) };
+// Likes: the heart in the players shows unliked (the query above names no liked ids); a tap is recorded, nothing is sent.
+export function useMutation() { return { mutate: (change: { trackId: string; like: boolean }) => { calls.push(`like:${change.trackId}:${change.like}`); } }; }
+export function useQueryClient() { return {}; }
 export const api = { getCoverArtUrl: (id: string) => id };
 
 const PRESETS: Record<string, [number, number, number]> = { flat: [0, 0, 0], bass: [4, -1, 0], voice: [-3, 3, 1], warm: [2, 0, -2] };
