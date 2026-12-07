@@ -18,6 +18,9 @@ Kima Hub v1.43.0 adds likes to the web app and to `/api`, gives the device-link 
 ### Changed
 - A track in the search answer carries its real track number, disc and the album's cover instead of placeholders; albums and tracks also name the cover `coverArt`, as the library answers do.
 
+### Fixed
+- `POST /api/events/ticket` on the web app's port also gives a ticket to a client that signs in with an API key in `X-API-Key`. Until now only a browser session got one there, so a linked app could not open the event stream through the address people actually use.
+
 ### Client contract
 - 58 answers of the API are under contract at API level 2: each has a schema, a real example in `apps/shared/contract/` and a test that calls the real route and fails when a field is dropped or retyped.
 
