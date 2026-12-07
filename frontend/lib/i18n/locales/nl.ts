@@ -2741,4 +2741,10 @@ export const dutch: Record<TranslationKey, string> = {
     "Invalid authentication token.": "Ongeldig authenticatietoken.",
     "An error occurred. Please try again.": "Er ging iets mis. Probeer het opnieuw.",
     "Login failed": "Inloggen mislukt",
+    "Like": "Hartje geven",
+    "Android app": "Android-app",
+    "Desktop app": "Desktop-app",
+    "Also unlink all apps and devices": "Ook alle apps en apparaten ontkoppelen",
+    "Every app and Subsonic client linked to this account will have to be linked again.": "Elke app en Subsonic-client die aan dit account is gekoppeld, moet opnieuw worden gekoppeld.",
+    "Changed. Other devices are signed out and all apps are unlinked": "Gewijzigd. Andere apparaten zijn afgemeld en alle apps zijn ontkoppeld",
 };

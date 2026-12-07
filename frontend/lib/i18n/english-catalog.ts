@@ -2741,4 +2741,10 @@ export const english = {
     "Invalid authentication token.": "Invalid authentication token.",
     "An error occurred. Please try again.": "An error occurred. Please try again.",
     "Login failed": "Login failed",
+    "Like": "Like",
+    "Android app": "Android app",
+    "Desktop app": "Desktop app",
+    "Also unlink all apps and devices": "Also unlink all apps and devices",
+    "Every app and Subsonic client linked to this account will have to be linked again.": "Every app and Subsonic client linked to this account will have to be linked again.",
+    "Changed. Other devices are signed out and all apps are unlinked": "Changed. Other devices are signed out and all apps are unlinked",
 } as const;

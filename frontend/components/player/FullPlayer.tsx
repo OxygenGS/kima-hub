@@ -21,6 +21,7 @@ import { KeyboardShortcutsTooltip } from "./KeyboardShortcutsTooltip";
 import { SeekSlider } from "./SeekSlider";
 import { SleepTimer } from "./SleepTimer";
 import { VibeToggleButton } from "./VibeToggleButton";
+import { LikeButton } from "@/components/ui/LikeButton";
 import { CastButton } from "./CastButton";
 import { PlayerCover } from "./PlayerCover";
 import { AudiobookSpeedSelect } from "./AudiobookSpeedSelect";
@@ -171,6 +172,9 @@ export function FullPlayer() {
                             <AudioWaveform size={12} aria-hidden="true" />{vibeMatchScore}% {t("match")}
                         </span>}
                     </div>
+                    {!preview && playbackType === "track" && <LikeButton trackId={hasMedia ? currentTrack?.id : null}
+                        className={styles.button} iconClassName="w-4 h-4"
+                        idleClassName="text-[var(--text-secondary)]" activeClassName="text-brand" />}
                     <SleepTimer />
                 </div>
 

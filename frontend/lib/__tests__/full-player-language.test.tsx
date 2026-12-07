@@ -54,6 +54,7 @@ vi.mock("@/components/player/PlayerCover", () => ({
 vi.mock("@/features/stats/PlayCountLine", () => ({
     PlayCountLine: () => null,
 }));
+vi.mock("@/components/ui/LikeButton", () => ({ LikeButton: ({ trackId }: { trackId?: string | null }) => (trackId ? <span data-like-track={trackId} /> : null) }));
 vi.mock("@/components/player/SleepTimer", () => ({
     SleepTimer: () => null,
 }));

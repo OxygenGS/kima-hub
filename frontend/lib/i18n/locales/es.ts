@@ -2736,4 +2736,10 @@ export const spanish: Record<TranslationKey, string> = {
     "Invalid authentication token.": "Token de autenticación no válido.",
     "An error occurred. Please try again.": "Se produjo un error. Inténtalo de nuevo.",
     "Login failed": "Error al iniciar sesión",
+    "Like": "Me gusta",
+    "Android app": "Aplicación de Android",
+    "Desktop app": "Aplicación de escritorio",
+    "Also unlink all apps and devices": "Desvincular también todas las aplicaciones y dispositivos",
+    "Every app and Subsonic client linked to this account will have to be linked again.": "Cada aplicación y cada cliente Subsonic vinculado a esta cuenta tendrá que vincularse de nuevo.",
+    "Changed. Other devices are signed out and all apps are unlinked": "Cambiada. Se ha cerrado la sesión en los demás dispositivos y se han desvinculado todas las aplicaciones",
 };

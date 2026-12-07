@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { Play, Pause, Volume2, ListPlus, Plus } from "lucide-react";
+import { LikeButton } from "@/components/ui/LikeButton";
 import { cn } from "@/lib/cn";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { Track, Album, AlbumSource } from "../types";
@@ -96,7 +97,7 @@ const TrackRow = memo(
                 data-track-index={index}
                 tabIndex={0}
                 className={cn(
-                    "group grid grid-cols-[40px_minmax(0,1fr)_auto_auto] md:grid-cols-[40px_minmax(0,2fr)_96px_136px_100px] gap-1 sm:gap-2 md:gap-4 px-2 sm:px-4 py-2 rounded-control hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 transition-colors cursor-pointer touch-manipulation",
+                    "group grid grid-cols-[40px_minmax(0,1fr)_auto_auto] md:grid-cols-[40px_minmax(0,2fr)_96px_152px_100px] gap-1 sm:gap-2 md:gap-4 px-2 sm:px-4 py-2 rounded-control hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 transition-colors cursor-pointer touch-manipulation",
                     isPlaying && "bg-brand-tint border-l-2",
                     isPreviewOnly && "opacity-70 hover:opacity-90",
                     "animate-rise [animation-delay:calc(var(--i)*var(--stagger))]"
@@ -190,6 +191,14 @@ const TrackRow = memo(
                 <div className="flex items-center gap-0.5 sm:gap-2 justify-end">
                     {isOwned && !isMissingTrack ? (
                         <>
+                            {/* From sm up: on a phone the row has no room for a third button, and the open player carries the heart. */}
+                            <LikeButton
+                                trackId={track.id}
+                                className="hidden sm:inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40"
+                                iconClassName="w-4 h-4"
+                                idleClassName="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                activeClassName="text-brand"
+                            />
                             <button
                                 onClick={handleAddToQueue}
                                 className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-control hover:bg-white/[0.06] transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"

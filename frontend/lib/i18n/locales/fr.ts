@@ -2736,4 +2736,10 @@ export const french: Record<TranslationKey, string> = {
     "Invalid authentication token.": "Jeton d’authentification non valide.",
     "An error occurred. Please try again.": "Une erreur s’est produite. Veuillez réessayer.",
     "Login failed": "Échec de la connexion",
+    "Like": "Aimer",
+    "Android app": "Application Android",
+    "Desktop app": "Application de bureau",
+    "Also unlink all apps and devices": "Dissocier aussi toutes les applications et tous les appareils",
+    "Every app and Subsonic client linked to this account will have to be linked again.": "Chaque application et chaque client Subsonic associé à ce compte devra être associé de nouveau.",
+    "Changed. Other devices are signed out and all apps are unlinked": "Modifié. Les autres appareils sont déconnectés et toutes les applications sont dissociées",
 };

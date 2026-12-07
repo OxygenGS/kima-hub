@@ -16,6 +16,15 @@ interface ApiKey {
     name: string;
     createdAt: string;
     lastUsed: string | null;
+    /** What the app that uses the key says it is, once it has made a request. Older servers and Subsonic clients: none. */
+    clientType?: string | null;
+    clientVersion?: string | null;
+}
+
+const CLIENT_LABELS = { android: "Android app", desktop: "Desktop app" } as const;
+
+function isKnownClient(type: string): type is keyof typeof CLIENT_LABELS {
+    return Object.prototype.hasOwnProperty.call(CLIENT_LABELS, type);
 }
 
 export function SubsonicSection() {
@@ -212,6 +221,8 @@ export function SubsonicSection() {
                                 <div className="min-w-0">
                                     <p className="text-xs tabular-nums text-[var(--text-primary)] truncate">{key.name}</p>
                                     <p className="text-xs tabular-nums text-[var(--text-muted)]">
+                                        {key.clientType &&
+                                            `${isKnownClient(key.clientType) ? t(CLIENT_LABELS[key.clientType]) : key.clientType}${key.clientVersion ? ` ${key.clientVersion}` : ""} · `}
                                         {t("Created")} {formatDate(key.createdAt)}
                                         {key.lastUsed && ` · ${t("Last used")} ${formatDate(key.lastUsed)}`}
                                     </p>

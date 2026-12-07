@@ -34,6 +34,7 @@ vi.mock("@/lib/i18n/language-context", () => ({ useLanguage: () => ({ locale: st
 vi.mock("next/link", () => ({ default: ({ children, prefetch, ...props }: React.ComponentProps<"a"> & { prefetch?: boolean }) => <a {...props} data-prefetch={String(prefetch)}>{children}</a> }));
 vi.mock("@/components/player/PlayerCover", () => ({ PlayerCover: () => null }));
 vi.mock("@/features/stats/PlayCountLine", () => ({ PlayCountLine: () => null }));
+vi.mock("@/components/ui/LikeButton", () => ({ LikeButton: ({ trackId }: { trackId?: string | null }) => (trackId ? <span data-like-track={trackId} /> : null) }));
 vi.mock("@/components/player/SleepTimer", () => ({ SleepTimer: () => <span data-sleep-timer /> }));
 vi.mock("@/components/player/KeyboardShortcutsTooltip", () => ({ KeyboardShortcutsTooltip: () => <span data-shortcuts /> }));
 vi.mock("@/components/player/VibeToggleButton", () => ({ VibeToggleButton: ({ unavailable }: { unavailable: boolean }) => <button type="button" data-vibe disabled={unavailable} /> }));
@@ -80,6 +81,7 @@ describe("desktop dock preserves playback contracts", () => {
         expect(button("Next track").disabled).toBe(true); expect(button("Previous track").disabled).toBe(true);
         expect(button("Repeat off").disabled).toBe(true); expect(button("Shuffle").disabled).toBe(true);
         expect(button("Toggle lyrics")).toBeNull(); expect(button("Rewind 30 seconds").disabled).toBe(false);
+        expect(host.querySelector("[data-like-track]")).toBeNull();
         act(() => button("Next track").click()); expect(state.next).not.toHaveBeenCalled();
     });
     it("keeps an empty dock non-playing while queue navigation stays reachable", () => {
@@ -159,6 +161,8 @@ describe("FullPlayer while a song preview plays", () => {
         expect(host.textContent).toContain("Holly Jolly Christmas");
         expect(host.textContent).toContain("Preview playing");
         expect(host.textContent).not.toContain("Original title");
+        // The heart belongs to the library track, not to the preview on top of it.
+        expect(host.querySelector("[data-like-track]")).toBeNull();
         expect(button("Play")).toBeNull();
         act(() => button("Stop preview").click());
         expect(stop).toHaveBeenCalledTimes(1);
@@ -171,6 +175,7 @@ describe("FullPlayer while a song preview plays", () => {
         expect(host.textContent).toContain("Loading preview");
         act(() => setActivePreview(null));
         expect(host.textContent).toContain("Original title");
+        expect(host.querySelector("[data-like-track]")?.getAttribute("data-like-track")).toBe("track-original");
         expect(button("Play")).not.toBeNull();
     });
 });

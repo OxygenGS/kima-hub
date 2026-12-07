@@ -15,6 +15,7 @@ vi.mock("@/hooks/useDoubleTap", () => ({
     },
 }));
 vi.mock("@/lib/i18n/language-context", () => ({ useLanguage: () => ({ locale: "en", t: (key: string) => key }) }));
+vi.mock("@/components/ui/LikeButton", () => ({ LikeButton: ({ trackId }: { trackId?: string | null }) => (trackId ? <span data-like-track={trackId} /> : null) }));
 
 import { TrackList } from "@/features/album/components/TrackList";
 import type { Album, Track } from "@/features/album/types";
