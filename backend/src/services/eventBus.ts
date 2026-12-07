@@ -17,6 +17,7 @@ type SSEEventType =
     | "preview:complete"
     | "enrichment:progress"
     | "playlist:updated"
+    | "playback-state:updated"
     | "party:request-new"
     | "party:request-accepted"
     | "party:updated";
