@@ -30,6 +30,22 @@ describe("mergeMovedTracks", () => {
             statements.findIndex((sql) => sql.includes('DELETE FROM "Track"')));
     });
 
+    it("carries the old rows' computed answers to their twins before deleting them", async () => {
+        queryRaw.mockResolvedValueOnce([{ stale: "a", live: "x" }]).mockResolvedValueOnce([]);
+        await expect(mergeMovedTracks()).resolves.toBe(1);
+        const statements = executeRaw.mock.calls.map((call) => (call[0] as TemplateStringsArray).join("?"));
+        const deleteAt = statements.findIndex((sql) => sql.includes('DELETE FROM "Track"'));
+        for (const moved of ['UPDATE "TrackStage"', "UPDATE track_embeddings", "UPDATE track_lyrics", 'UPDATE "TrackGenre"']) {
+            const at = statements.findIndex((sql) => sql.includes(moved));
+            expect(at).toBeGreaterThan(-1);
+            expect(at).toBeLessThan(deleteAt);
+        }
+        // Only answered records move, and never over a twin's record that is being computed or was decided.
+        const selection = statements.find((sql) => sql.includes("INSERT INTO carried_stages")) ?? "";
+        expect(selection).toContain("s.status = 'done'");
+        expect(selection).toContain("l.status IN ('pending', 'failed') AND l.\"decidedAt\" IS NULL");
+    });
+
     it("does nothing when there is nothing to merge", async () => {
         queryRaw.mockResolvedValueOnce([]);
         await expect(mergeMovedTracks()).resolves.toBe(0);

@@ -2603,17 +2603,17 @@ export async function executeSimilarityPhase(): Promise<number> {
         return 0;
     }
     const { feelUpdated } = await buildMatching();
-    // The one-time layout waits for everything the formula reads: artist genres, analysis and sound
-    // vectors, including answers still due a retry.
+    // The one-time layout waits for everything the formula reads that is still being asked: artist genres,
+    // analysis and sound vectors not yet tried or being computed. A track whose answer failed and waits for a
+    // retry does not hold the library's map back; when the retry succeeds it is placed among the laid-out
+    // tracks like any new track.
     const progress = await getEnrichmentProgress();
     const formulaInputsSettled =
         progress.artists.owed === 0 &&
         progress.audioAnalysis.pending === 0 &&
         progress.audioAnalysis.processing === 0 &&
-        progress.audioAnalysis.failed === 0 &&
         progress.clapEmbeddings.pending === 0 &&
-        progress.clapEmbeddings.processing === 0 &&
-        progress.clapEmbeddings.retrying === 0;
+        progress.clapEmbeddings.processing === 0;
     const { laidOut, placed } = await updateMap(formulaInputsSettled);
     if (laidOut > 0) logger.info(`[Enrichment] Vibe map laid out: ${laidOut} tracks`);
     return feelUpdated + laidOut + placed;

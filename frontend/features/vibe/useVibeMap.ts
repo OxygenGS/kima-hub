@@ -19,6 +19,7 @@ export function useVibeMap() {
         refetchInterval: (query) => (query.state.data && "computing" in query.state.data ? 4000 : false),
     });
     const computing = !!data && "computing" in data;
+    const waitProgress = data && "computing" in data ? (data.progress ?? null) : null;
     const mapData = data && !("computing" in data) ? data : undefined;
 
     const tracks = mapData?.tracks;
@@ -51,6 +52,7 @@ export function useVibeMap() {
         mapData,
         isLoading,
         computing,
+        waitProgress,
         error,
         refetch,
         trackMap,
