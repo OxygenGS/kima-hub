@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.44.0 — release preparation (unpublished)
+## OxygenGS fork v1.44.0 — released 2026-12-08
 
-Kima Hub v1.44.0 lets the web app continue a track at the second another device got to. The change is in the web player only: the server has accepted and stored the position since v1.43.0, and Subsonic clients and the Android app send and receive what they did before. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.44.0` for native AMD64 and ARM64. Kima Hub v1.44.0 lets the web app continue a track at the second another device got to. The change is in the web player only: the server has accepted and stored the position since v1.43.0, and Subsonic clients and the Android app send and receive what they did before. No migrations.
 
 ### Added
 - The web app saves how far into a track it is: when it stops, every half minute while it plays, and when its tab goes to the background. It is a small save of its own (`position`, no queue) on top of the state the page last saw; a save another device was ahead of is dropped.
@@ -17,6 +17,7 @@ Kima Hub v1.44.0 lets the web app continue a track at the second another device 
 
 ### Upgrade
 - No migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47936225671), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48041304843) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48041340974) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.43.0; the Dockerfile and the dependencies are unchanged.
 
 ## OxygenGS fork v1.43.0 — released 2026-12-07
 

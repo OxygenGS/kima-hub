@@ -2,7 +2,26 @@
 
 This document describes the **current published OxygenGS Kima Hub release**, the scanner evidence and remaining risks. Passing a release gate **does not mean the container image is vulnerability-free**.
 
-## v1.43.0 — current published release (7 December 2026)
+## v1.44.0 — current published release (8 December 2026)
+
+The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47936225671) passed on source commit `83cb357b88e8bc413e4a127f6c4a294a1ea506cd`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48041304843) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48041340974) succeeded. Both architectures are native builds.
+
+| Native v1.44.0 preflight | Trivy HIGH | Trivy CRITICAL | HIGH/CRITICAL with scanner-listed fixes |
+| :--- | ---: | ---: | ---: |
+| linux/amd64 | 90 | 3 | 0 |
+| linux/arm64 | 90 | 3 | 0 |
+
+The counts are identical to v1.43.0. The Dockerfile and the server's dependencies are unchanged. The three CRITICAL findings still have no fix: `CVE-2026-6653` in libxml2 and `CVE-2026-115490` and `CVE-2026-116375` in `libmbedcrypto16`.
+
+Security-relevant application changes in this release:
+
+- **The place inside a track.** The web app now writes the optional `position` of the saved queue, through the route that has accepted it since v1.43.0. It acts on the signed-in user's own row only. No route, permission or migration changed.
+
+These are preflight-image measurements and source reviews, not independent scans of a deployed instance.
+
+[Native preflight with scan reports](https://github.com/OxygenGS/kima-hub/actions/runs/47936225671) · [Published release](https://github.com/OxygenGS/kima-hub/releases/tag/v1.44.0)
+
+## Historical: v1.43.0 — published 7 December 2026
 
 The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/47839022917) passed on source commit `4c71aa104014302e423a8cf5bee4bec336aae46d`. The [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/47842195429) and [Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/47842231595) succeeded. Both architectures are native builds.
 
