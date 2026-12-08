@@ -4,6 +4,9 @@ The Android app for a Kima Hub server you already run. It links to the server as
 your library and plays it: in the background, on the lock screen, through a headset or Bluetooth.
 It searches, likes, edits playlists and the queue, plays stations, mixes and Flow, shows lyrics, and
 shares its queue with the account's other devices.
+It also keeps music on the device: an album, a playlist or a single track is downloaded in the
+background and plays without a connection, and what is done meanwhile (likes, plays, tracks put in
+or taken out of a playlist) is sent when the connection is back.
 The plan and the reasons behind it are in [docs/apps/ARCHITECTURE.md](../../docs/apps/ARCHITECTURE.md);
 what to try by hand before a release is in
 [docs/apps/android-hand-checklist.md](../../docs/apps/android-hand-checklist.md).
@@ -11,6 +14,10 @@ what to try by hand before a release is in
 - Application id `io.github.oxygengs.kimahub`, link scheme `kimahub://`.
 - Android 8.0 (API 26) and later. Phones, tablets and foldables.
 - Needs a server of contract level 2 (`apiLevel` in `GET /api/client/info`); an older one is told apart and named as too old.
+- Offline listening is complete with a server of contract level 3: that is where an administrator can
+  forbid an account to keep music on a device, and where a play reported late is recorded at the time
+  it was heard. With a level 2 server everything still works: downloads are allowed, and a late play
+  is recorded at the time it is sent.
 - Kotlin, Jetpack Compose, Media3. No Google Play Services, no analytics, no advertising.
 - Released as an APK on GitHub Releases, under tags that start with `android-v`.
 
@@ -18,9 +25,9 @@ what to try by hand before a release is in
 
 | Module | Holds |
 | --- | --- |
-| `core` | The server contract (models, API), address and certificate rules, linking and sign-in, the Keystore-sealed key, the cached library, likes, playlist changes, the server's event stream, the Kima colours |
-| `player` | The playback service (Media3), the queue, its editing and its restoring, the queue shared across devices, Flow, the sleep timer, quality choice, volume levelling, play reports |
-| `app` | The screens: first start, home, search, library, album, artist and playlist pages, stations and mixes, player with queue and lyrics, settings |
+| `core` | The server contract (models, API), address and certificate rules, linking and sign-in, the Keystore-sealed key, the cached library, likes, playlist changes, the server's event stream, the Kima colours; for offline listening: what is saved and its files and covers, the downloader, the outbox of what waits to be sent, the comparison with the server, and whether there is a connection |
+| `player` | The playback service (Media3), the queue, its editing and its restoring, the queue shared across devices, Flow, the sleep timer, quality choice, volume levelling, play reports; plays a downloaded track from its file, goes on with what is downloaded when the connection is gone, and keeps a play report it could not send |
+| `app` | The screens: first start, home, search, library, album, artist and playlist pages, stations and mixes, player with queue and lyrics, settings, downloads; the background work (WorkManager) that downloads and sends what waits |
 
 Two kinds of files are generated and must not be edited by hand. Change the source, then run the tool:
 

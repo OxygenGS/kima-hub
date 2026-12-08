@@ -41,6 +41,7 @@ class OfflineWork @Inject constructor(@ApplicationContext private val context: C
     private val downloadWaiting = AtomicBoolean(false)
     private val syncWaiting = AtomicBoolean(false)
     private val mutableLastResult = MutableStateFlow<QueueResult?>(null)
+    private val lock = Any()
 
     /** How the last run of the downloads ended, for the page that says why something waits. Null until one ended. */
     val lastResult: StateFlow<QueueResult?> = mutableLastResult.asStateFlow()
@@ -51,14 +52,14 @@ class OfflineWork @Inject constructor(@ApplicationContext private val context: C
      */
     fun downloads(restart: Boolean = false) {
         val network = if (settings.wifiOnly.value) NetworkType.UNMETERED else NetworkType.CONNECTED
-        ask<DownloadWorker>(DOWNLOADS, network, downloadWaiting, restart)
+        ask(DownloadWorker::class.java, DOWNLOADS, network, downloadWaiting, restart)
     }
 
     /** There is something to send, or the server may have news about what is saved. */
-    fun sync(restart: Boolean = false) = ask<SyncWorker>(SYNC, NetworkType.CONNECTED, syncWaiting, restart)
+    fun sync(restart: Boolean = false) = ask(SyncWorker::class.java, SYNC, NetworkType.CONNECTED, syncWaiting, restart)
 
     /** The device was unlinked: nothing is left to fetch or to send. */
-    fun cancelAll() {
+    fun cancelAll() = synchronized(lock) {
         manager()?.run {
             cancelUniqueWork(DOWNLOADS)
             cancelUniqueWork(SYNC)
@@ -72,14 +73,18 @@ class OfflineWork @Inject constructor(@ApplicationContext private val context: C
 
     internal fun syncStarted() = syncWaiting.set(false)
 
-    internal fun downloadEnded(result: QueueResult) {
+    fun downloadEnded(result: QueueResult) {
         mutableLastResult.value = result
     }
 
-    private inline fun <reified W : ListenableWorker> ask(name: String, network: NetworkType, waiting: AtomicBoolean, restart: Boolean) {
+    /**
+     * Asking and cancelling take turns: a request that slips in between the two halves of [cancelAll]
+     * would otherwise be cancelled and still be remembered as waiting.
+     */
+    private fun ask(worker: Class<out ListenableWorker>, name: String, network: NetworkType, waiting: AtomicBoolean, restart: Boolean) = synchronized(lock) {
         if (!restart && !waiting.compareAndSet(false, true)) return
         waiting.set(true)
-        val request = OneTimeWorkRequest.Builder(W::class.java)
+        val request = OneTimeWorkRequest.Builder(worker)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_PAUSE_SECONDS, TimeUnit.SECONDS)
             .build()

@@ -2,7 +2,7 @@ Kima Hub for Android is built with the work of others. Thank you.
 
 Under the Apache License, Version 2.0 (the full text follows below):
 
-  AndroidX and Jetpack Compose (Activity, Lifecycle, Navigation, Room, Paging, DataStore, CameraX,
+  AndroidX and Jetpack Compose (Activity, Lifecycle, Navigation, Room, Paging, DataStore, WorkManager, CameraX,
     Media3), The Android Open Source Project
   Material icons, Google
   Kotlin, kotlinx.coroutines and kotlinx.serialization, JetBrains
