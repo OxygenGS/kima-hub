@@ -1,0 +1,195 @@
+name: Desktop App Release
+
+# Publishes the desktop shell as files on a GitHub Release when a tag desktop-v<version> is pushed,
+# for example desktop-v0.1.0 or desktop-v0.1.0-beta.1. The tag may also be made on the website
+# (Releases → Draft a new release → type the tag → Publish): the release that makes is then given
+# the files. The shell is checked first on each system. The builds are not signed, and the release
+# says so. It is never marked as the repository's latest release: that place belongs to the server.
+# No container image is built or touched.
+
+on:
+    push:
+        tags:
+            - "desktop-v*"
+    # Started by hand from main with a version: the workflow then makes the tag and the release itself.
+    workflow_dispatch:
+        inputs:
+            version:
+                description: "The app version to release, for example 0.1.0 or 0.1.0-beta.1 (without desktop-v)"
+                required: true
+                type: string
+
+permissions:
+    contents: read
+
+concurrency:
+    group: apps-desktop-release-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    version:
+        name: Read the version
+        if: github.repository == 'OxygenGS/kima-hub'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            tag: ${{ steps.version.outputs.tag }}
+            prerelease: ${{ steps.version.outputs.prerelease }}
+        steps:
+            - name: Read the version from the tag
+              id: version
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  INPUT_VERSION: ${{ inputs.version }}
+              run: |
+                  if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+                      if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+                          echo "::error::A release started by hand is made from main only. Got: $GITHUB_REF"
+                          exit 1
+                      fi
+                      version="$INPUT_VERSION"
+                      if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/desktop-v$version" > /dev/null 2>&1; then
+                          echo "::error::The tag desktop-v$version exists already. Each release needs a version of its own."
+                          exit 1
+                      fi
+                  else
+                      version="${GITHUB_REF_NAME#desktop-v}"
+                  fi
+                  if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$ ]]; then
+                      echo "::error::The tag must be desktop-v<major>.<minor>.<patch>, optionally followed by -<pre-release>. Got: desktop-v$version"
+                      exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "tag=desktop-v$version" >> "$GITHUB_OUTPUT"
+                  if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+    build:
+        name: Check and package (${{ matrix.name }})
+        needs: version
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 40
+        strategy:
+            fail-fast: true
+            matrix:
+                include:
+                    - name: Linux
+                      os: ubuntu-24.04
+                      target: --linux AppImage
+                      executable: release/linux-unpacked/kima-hub
+                      run: xvfb-run -a
+                    - name: Windows
+                      os: windows-2025
+                      target: --win nsis
+                      executable: release/win-unpacked/Kima Hub.exe
+                      run: ""
+                    - name: macOS
+                      os: macos-15
+                      target: --mac dmg
+                      executable: release/mac-arm64/Kima Hub.app/Contents/MacOS/Kima Hub
+                      run: ""
+        defaults:
+            run:
+                working-directory: apps/desktop
+                shell: bash
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+
+            - name: Install exactly what the lock file names
+              run: npm ci
+
+            - name: Give the build its version
+              env:
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+
+            # Once is enough: the answer does not depend on the system, and a Windows checkout
+            # changes line endings, which the comparison would take for a difference.
+            - name: Strings match the sources they are generated from
+              if: runner.os == 'Linux'
+              run: npm run strings:check
+
+            - name: Types and unit tests
+              run: |
+                  npm run typecheck
+                  npm test
+
+            - name: Build and package (unsigned)
+              run: |
+                  npm run build
+                  npx electron-builder ${{ matrix.target }} --publish never
+
+            - name: The packaged shell, with a stand-in server
+              env:
+                  KIMAHUB_EXECUTABLE: ${{ github.workspace }}/apps/desktop/${{ matrix.executable }}
+              run: ${{ matrix.run }} npx playwright test e2e/smoke.spec.ts --trace off
+
+            # The installers, and the small files a running shell reads to find and check an update.
+            - name: Hand the files to the publishing job
+              uses: actions/upload-artifact@v4
+              with:
+                  name: desktop-release-${{ matrix.name }}
+                  path: |
+                      apps/desktop/release/*.AppImage
+                      apps/desktop/release/*.exe
+                      apps/desktop/release/*.exe.blockmap
+                      apps/desktop/release/*.dmg
+                      apps/desktop/release/latest.yml
+                      apps/desktop/release/latest-linux.yml
+                  if-no-files-found: error
+                  retention-days: 7
+
+    publish:
+        name: Publish on GitHub Releases
+        needs: [version, build]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: desktop-release-*
+                  merge-multiple: true
+                  path: ${{ runner.temp }}/release
+
+            - name: Publish (never as the latest release)
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ needs.version.outputs.version }}
+                  PRERELEASE: ${{ needs.version.outputs.prerelease }}
+                  TAG: ${{ needs.version.outputs.tag }}
+                  DIRECTORY: ${{ runner.temp }}/release
+              run: |
+                  (cd "$DIRECTORY" && sha256sum *.AppImage *.exe *.dmg > SHA256SUMS.txt && cat SHA256SUMS.txt)
+                  {
+                      echo "Kima Hub for desktop $VERSION. It shows the Kima Hub server you already run in its own window; the server is not inside it."
+                      echo
+                      echo "- Windows: \`kima-hub-desktop-$VERSION-windows-x64.exe\`"
+                      echo "- Linux: \`kima-hub-desktop-$VERSION-linux-x86_64.AppImage\` (make it executable, then start it)"
+                      echo "- macOS: the \`.dmg\` for your processor (arm64 for Apple silicon, x64 for Intel)"
+                      echo
+                      echo "These builds are not signed. Windows shows a SmartScreen warning (More info → Run anyway); macOS refuses the first start until you allow it under System Settings → Privacy & Security. The macOS and Linux builds are previews: only Windows was tried by hand."
+                      echo
+                      echo "Checksums are in \`SHA256SUMS.txt\`."
+                  } > "$RUNNER_TEMP/notes.md"
+                  if gh release view "$TAG" > /dev/null 2>&1; then
+                      # The tag was made on the website, which makes a release with it. That release
+                      # gets the files; its own text stays.
+                      gh release upload "$TAG" "$DIRECTORY"/* --clobber
+                      flags=(--latest=false --draft=false)
+                      if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); else flags+=(--prerelease=false); fi
+                      gh release edit "$TAG" "${flags[@]}"
+                  else
+                      flags=(--title "Kima Hub for desktop $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false)
+                      # A tag that was pushed must exist; started by hand, the release makes it on this commit.
+                      if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then flags+=(--target "$GITHUB_SHA"); else flags+=(--verify-tag); fi
+                      if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+                      gh release create "$TAG" "$DIRECTORY"/* "${flags[@]}"
+                  fi

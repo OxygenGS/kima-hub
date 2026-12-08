@@ -1,0 +1,107 @@
+{
+  "shared": [
+    "connect_title", "connect_server_address", "connect_checking",
+    "error_address_empty", "error_address_invalid", "error_address_scheme", "error_address_credentials",
+    "error_unreachable", "error_not_kima", "error_server_too_old", "error_server_too_old_version",
+    "error_app_too_old", "error_unexpected_answer",
+    "http_title", "http_home_body", "http_internet_body", "http_continue",
+    "cert_title", "cert_body", "cert_changed_body", "cert_fingerprint", "cert_valid_until", "cert_names",
+    "cert_trust", "cert_unreadable", "link_other_server", "notice_unreachable"
+  ],
+  "web": {
+    "action_back": "Back",
+    "action_cancel": "Cancel",
+    "action_remove": "Remove",
+    "action_play": "Play",
+    "action_pause": "Pause",
+    "action_next": "Next",
+    "action_previous": "Previous",
+    "action_retry": "Try again"
+  },
+  "strings": {
+    "desktop_connect_intro": {
+      "en": "Enter the address of your Kima Hub server. After that you sign in as you do in a browser.",
+      "nl": "Vul het adres van je Kima Hub-server in. Daarna log je in zoals in een browser.",
+      "de": "Gib die Adresse deines Kima-Hub-Servers ein. Danach meldest du dich an wie im Browser.",
+      "fr": "Saisissez l'adresse de votre serveur Kima Hub. Vous vous connectez ensuite comme dans un navigateur.",
+      "es": "Introduce la dirección de tu servidor Kima Hub. Después inicias sesión como en un navegador."
+    },
+    "desktop_connect": {
+      "en": "Connect",
+      "nl": "Verbinden",
+      "de": "Verbinden",
+      "fr": "Se connecter",
+      "es": "Conectar"
+    },
+    "desktop_your_servers": {
+      "en": "Your servers",
+      "nl": "Je servers",
+      "de": "Deine Server",
+      "fr": "Vos serveurs",
+      "es": "Tus servidores"
+    },
+    "desktop_unreachable_body": {
+      "en": "{address} does not answer. Check that the server is running and that this computer is on the right network.",
+      "nl": "{address} geeft geen antwoord. Controleer of de server draait en of deze computer op het juiste netwerk zit.",
+      "de": "{address} antwortet nicht. Prüfe, ob der Server läuft und dieser Computer im richtigen Netzwerk ist.",
+      "fr": "{address} ne répond pas. Vérifiez que le serveur fonctionne et que cet ordinateur est sur le bon réseau.",
+      "es": "{address} no responde. Comprueba que el servidor está en marcha y que este ordenador está en la red correcta."
+    },
+    "desktop_show": {
+      "en": "Show Kima Hub",
+      "nl": "Kima Hub tonen",
+      "de": "Kima Hub anzeigen",
+      "fr": "Afficher Kima Hub",
+      "es": "Mostrar Kima Hub"
+    },
+    "desktop_quit": {
+      "en": "Quit",
+      "nl": "Afsluiten",
+      "de": "Beenden",
+      "fr": "Quitter",
+      "es": "Salir"
+    },
+    "desktop_start_at_login": {
+      "en": "Start when this computer starts",
+      "nl": "Starten wanneer deze computer start",
+      "de": "Beim Start dieses Computers starten",
+      "fr": "Lancer au démarrage de cet ordinateur",
+      "es": "Iniciar al arrancar este ordenador"
+    },
+    "desktop_close_to_tray": {
+      "en": "Keep playing when the window is closed",
+      "nl": "Blijven afspelen als het venster gesloten is",
+      "de": "Weiterspielen, wenn das Fenster geschlossen ist",
+      "fr": "Continuer la lecture quand la fenêtre est fermée",
+      "es": "Seguir reproduciendo con la ventana cerrada"
+    },
+    "desktop_check_updates": {
+      "en": "Look for updates automatically",
+      "nl": "Automatisch naar updates zoeken",
+      "de": "Automatisch nach Updates suchen",
+      "fr": "Rechercher les mises à jour automatiquement",
+      "es": "Buscar actualizaciones automáticamente"
+    },
+    "desktop_update_ready": {
+      "en": "Restart to update to {version}",
+      "nl": "Herstarten om bij te werken naar {version}",
+      "de": "Neu starten, um auf {version} zu aktualisieren",
+      "fr": "Redémarrer pour passer à la version {version}",
+      "es": "Reiniciar para actualizar a {version}"
+    },
+    "desktop_still_running": {
+      "en": "Kima Hub keeps running here. Use Quit to stop it.",
+      "nl": "Kima Hub blijft hier actief. Kies Afsluiten om te stoppen.",
+      "de": "Kima Hub läuft hier weiter. Wähle Beenden, um es zu stoppen.",
+      "fr": "Kima Hub reste actif ici. Choisissez Quitter pour l'arrêter.",
+      "es": "Kima Hub sigue activo aquí. Elige Salir para detenerlo."
+    },
+    "desktop_version": {
+      "en": "Version {version}",
+      "nl": "Versie {version}",
+      "de": "Version {version}",
+      "fr": "Version {version}",
+      "es": "Versión {version}"
+    }
+  }
+}
