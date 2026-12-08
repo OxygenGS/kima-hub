@@ -1,6 +1,7 @@
 package io.github.oxygengs.kimahub.core.di
 
 import android.content.Context
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import dagger.Module
 import dagger.Provides
@@ -18,8 +19,17 @@ import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
 import io.github.oxygengs.kimahub.core.net.ConnectionFactory
 import io.github.oxygengs.kimahub.core.net.ServerProbe
+import io.github.oxygengs.kimahub.core.offline.DownloadKicks
+import io.github.oxygengs.kimahub.core.offline.Downloader
+import io.github.oxygengs.kimahub.core.offline.Offline
+import io.github.oxygengs.kimahub.core.offline.OfflineDb
+import io.github.oxygengs.kimahub.core.offline.OfflineFiles
+import io.github.oxygengs.kimahub.core.offline.OfflineSettings
+import io.github.oxygengs.kimahub.core.offline.OfflineSync
+import io.github.oxygengs.kimahub.core.offline.Outbox
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import java.io.File
 import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -32,6 +42,8 @@ import okhttp3.OkHttpClient
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class AppScope
+
+private val Context.offlinePreferences by preferencesDataStore(name = "offline")
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -86,7 +98,8 @@ object CoreModule {
 
     @Provides
     @Singleton
-    fun likes(cache: LibraryCache, sessions: Provider<SessionRepository>) = Likes(cache, { sessions.get().current?.connection?.api })
+    fun likes(cache: LibraryCache, sessions: Provider<SessionRepository>, outbox: Outbox) =
+        Likes(cache, { sessions.get().current?.connection?.api }, later = outbox)
 
     @Provides
     @IntoSet
@@ -95,4 +108,51 @@ object CoreModule {
     @Provides
     @Singleton
     fun listening(cache: LibraryCache, sessions: Provider<SessionRepository>) = Listening(cache, { sessions.get().current?.connection?.api })
+
+    @Provides
+    @Singleton
+    fun offlineDb(@ApplicationContext context: Context): OfflineDb =
+        // Not a cache: downloads and the outbox are kept through every update, so there is no starting empty here.
+        Room.databaseBuilder(context, OfflineDb::class.java, OfflineDb.FILE_NAME).build()
+
+    @Provides
+    @Singleton
+    fun offlineFiles(@ApplicationContext context: Context) = OfflineFiles(File(context.filesDir, "offline"))
+
+    @Provides
+    @Singleton
+    fun offlineSettings(@ApplicationContext context: Context, @AppScope scope: CoroutineScope) = OfflineSettings(context.offlinePreferences, scope)
+
+    @Provides
+    @Singleton
+    fun downloadKicks() = DownloadKicks()
+
+    @Provides
+    @Singleton
+    fun outbox(db: OfflineDb, sessions: Provider<SessionRepository>) = Outbox(db, { sessions.get().current?.connection?.api })
+
+    @Provides
+    @Singleton
+    fun offline(
+        db: OfflineDb,
+        files: OfflineFiles,
+        settings: OfflineSettings,
+        sessions: Provider<SessionRepository>,
+        kicks: DownloadKicks,
+        @AppScope scope: CoroutineScope,
+    ) = Offline(db, files, settings, { sessions.get().current?.account?.value }, scope, kick = kicks::kick)
+
+    @Provides
+    @IntoSet
+    fun offlineCleanup(offline: Offline): SessionCleanup = offline
+
+    @Provides
+    @Singleton
+    fun downloader(db: OfflineDb, files: OfflineFiles, settings: OfflineSettings, sessions: Provider<SessionRepository>) =
+        Downloader(db, files, settings, { sessions.get().current?.connection })
+
+    @Provides
+    @Singleton
+    fun offlineSync(db: OfflineDb, offline: Offline, sessions: Provider<SessionRepository>) =
+        OfflineSync(db, offline, { sessions.get().current?.connection?.api })
 }

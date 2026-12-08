@@ -22,12 +22,17 @@ import kotlinx.serialization.builtins.serializer
  * The tracks the account likes. They are the same likes a Subsonic client shows as "starred", and the
  * web app as a filled heart.
  *
- * A heart answers the finger at once; the server is told right after. When the server cannot be told,
- * the heart goes back to what it was.
+ * A heart answers the finger at once; the server is told right after. When the server refuses, the heart
+ * goes back to what it was.
+ *
+ * When the server cannot be reached at all, what happens depends on [later]. Without one the heart goes
+ * back as well. With one the heart stays as the person set it and the change is handed over, to be sent
+ * when there is a connection again; until then it is laid over whatever the server says.
  */
 class Likes(
     cache: LibraryCache,
     private val api: () -> KimaApi?,
+    private val later: LikesLater? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : SessionCleanup {
     private val documents = DocumentStore(cache.documents(), now)
@@ -46,17 +51,24 @@ class Likes(
     suspend fun load(force: Boolean = false): Outcome<Unit> {
         if (mutableIds.value == null) {
             val cached = documents.peek(IDS, SetSerializer(String.serializer()))
-            if (cached != null) state.withLock { if (mutableIds.value == null) mutableIds.value = cached.withWanted() }
+            if (cached != null) {
+                val waiting = later?.queued().orEmpty()
+                state.withLock { if (mutableIds.value == null) mutableIds.value = cached.with(waiting).withWanted() }
+            }
         }
         if (!force && mutableIds.value != null && now() - refreshedAt in 0 until FRESH_MILLIS) return Outcome.Ok(Unit)
         val signedIn = api() ?: return Outcome.Failed(Failure.Http(401))
+        // Looked at before and after asking. A change that is sent while the server answers is then still
+        // laid over an answer that may not know it yet, and one that is queued meanwhile is not missed.
+        val waitingBefore = later?.queued().orEmpty()
         return when (val answer = attempt { signedIn.likedIds() }) {
             is Outcome.Ok -> {
                 val fromServer = answer.value.ids.toSet()
                 documents.put(IDS, SetSerializer(String.serializer()), fromServer)
+                val waiting = waitingBefore + later?.queued().orEmpty()
                 state.withLock {
                     refreshedAt = now()
-                    mutableIds.value = fromServer.withWanted()
+                    mutableIds.value = fromServer.with(waiting).withWanted()
                 }
                 Outcome.Ok(Unit)
             }
@@ -64,7 +76,10 @@ class Likes(
         }
     }
 
-    /** Likes a track or takes the like away. The answer is how the track now stands on the server. */
+    /**
+     * Likes a track or takes the like away. The answer is how the track now stands: on the server, or,
+     * when the change could only be kept for later, as the person set it.
+     */
     suspend fun set(trackId: String, liked: Boolean): Outcome<Boolean> {
         state.withLock {
             wanted[trackId] = liked
@@ -81,13 +96,22 @@ class Likes(
                 when (answer) {
                     is Outcome.Ok -> {
                         if (stillWanted) mutableIds.update { (it ?: emptySet()).with(trackId, answer.value.liked) }
+                        // An older change of this track that still waits would undo this one when it is sent.
+                        later?.settled(trackId)
                         documents.forget(TRACKS)
                         mutableIds.value?.let { documents.put(IDS, SetSerializer(String.serializer()), it) }
                         Outcome.Ok(answer.value.liked)
                     }
                     is Outcome.Failed -> {
-                        if (stillWanted) mutableIds.update { (it ?: emptySet()).with(trackId, !want) }
-                        answer
+                        val unreached = answer.failure is Failure.Unreachable || answer.failure is Failure.Untrusted
+                        if (later != null && unreached) {
+                            // Not refused, only not delivered: the heart stays and the change is sent later.
+                            later.later(trackId, want)
+                            Outcome.Ok(want)
+                        } else {
+                            if (stillWanted) mutableIds.update { (it ?: emptySet()).with(trackId, !want) }
+                            answer
+                        }
                     }
                 }
             }
@@ -122,6 +146,8 @@ class Likes(
     /** What the server says, with what the person asked for in the meantime on top. Called under [state]. */
     private fun Set<String>.withWanted(): Set<String> = wanted.entries.fold(this) { ids, (id, liked) -> ids.with(id, liked) }
 
+    private fun Set<String>.with(changes: Map<String, Boolean>): Set<String> = changes.entries.fold(this) { ids, (id, liked) -> ids.with(id, liked) }
+
     private fun Set<String>.with(id: String, liked: Boolean): Set<String> = if (liked) this + id else this - id
 
     companion object {
@@ -133,4 +159,19 @@ class Likes(
         const val MAX_LISTED = 2_000
         const val FRESH_MILLIS = 30_000L
     }
+}
+
+/**
+ * Where a like goes that could not be sent. Whoever takes it sends it when the server can be reached
+ * again; see [io.github.oxygengs.kimahub.core.offline.Outbox].
+ */
+interface LikesLater {
+    /** Keeps the change, in place of an earlier one of the same track that still waits. */
+    suspend fun later(trackId: String, liked: Boolean)
+
+    /** What still waits: per track, whether it is to be liked. */
+    suspend fun queued(): Map<String, Boolean>
+
+    /** The server has just been told how [trackId] stands: nothing older about it needs sending. */
+    suspend fun settled(trackId: String)
 }

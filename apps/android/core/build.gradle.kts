@@ -35,6 +35,12 @@ android {
     }
 }
 
+// The layout of the offline database is written down per version (core/schemas), so that a later change
+// can be converted and the conversion tested. The library cache is not: it simply starts empty.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // The Android models are held to the same example answers the server's own tests write.
 val contractFixtures = rootProject.file("../shared/contract/fixtures")
 tasks.withType<Test>().configureEach {
