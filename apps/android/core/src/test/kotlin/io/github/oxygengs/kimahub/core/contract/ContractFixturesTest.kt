@@ -45,6 +45,7 @@ class ContractFixturesTest {
         "playback.prewarm" to PrewarmWire.serializer(),
         "plays.report" to PlayReportWire.serializer(),
         "plays.report.not-counted" to PlayReportWire.serializer(),
+        "plays.report.later" to PlayReportWire.serializer(),
         "search" to SearchWire.serializer(),
         "likes.set" to LikeWire.serializer(),
         "likes.remove" to LikeWire.serializer(),
@@ -131,7 +132,7 @@ class ContractFixturesTest {
     fun `server info`() {
         val info = read<ClientInfoWire>("client.info")
         assertEquals("kima-hub", info.product)
-        assertEquals(2, info.apiLevel)
+        assertEquals(3, info.apiLevel)
         assertEquals(1, info.minClientApiLevel)
         assertEquals("Kima", info.instanceName)
         assertTrue(info.signIn.deviceLink && info.signIn.password)
@@ -451,10 +452,11 @@ class ContractFixturesTest {
     @Test
     fun `a play reported later says when it happened, and one reported at once does not`() {
         assertEquals("""{"trackId":"t","secondsListened":240}""", KimaJson.encodeToString(PlayRequest.serializer(), PlayRequest("t", 240)))
-        assertEquals(
-            """{"trackId":"t","secondsListened":240,"playedAt":"2026-01-01T12:00:00Z"}""",
-            KimaJson.encodeToString(PlayRequest.serializer(), PlayRequest("t", 240, "2026-01-01T12:00:00Z")),
-        )
+        // What the server's own example of a late report sends is what this app sends.
+        val example = Fixtures.file("plays.report.later").getValue("request").jsonObject.getValue("body")
+        val sent = KimaJson.encodeToJsonElement(PlayRequest.serializer(), PlayRequest("contract-track-2", 240, "2026-01-01T12:00:00.000Z"))
+        assertEquals(example, sent)
+        assertTrue(read<PlayReportWire>("plays.report.later").recorded)
     }
 
     @Test

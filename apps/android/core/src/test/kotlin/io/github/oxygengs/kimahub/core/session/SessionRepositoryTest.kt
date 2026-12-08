@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -112,6 +113,8 @@ class SessionRepositoryTest {
         assertEquals(SessionState.Reason.Revoked, sessions.awaitSignedOut().why)
         assertNull(store().read().credentials)
         assertTrue("A revoked key needs no revoking", store().read().pendingRevocations.isEmpty())
+        // The account's data is let go of right after the state says "signed out", not before.
+        withTimeout(5_000) { while (cleared.get() == 0) delay(10) }
         assertEquals(1, cleared.get())
     }
 

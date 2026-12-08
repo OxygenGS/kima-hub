@@ -11,11 +11,12 @@ import java.nio.file.StandardCopyOption
  * a complete `.part`, so a file without that ending is always whole.
  *
  * [root] is a directory in the app's private storage. Everything here touches the disk: call it from a
- * background thread. [free] says how many bytes the volume of a directory can still take.
+ * background thread. [free] says how many bytes the volume of an existing directory can still take; on a
+ * device that is the system's own count, which this class does not know how to ask for.
  */
 class OfflineFiles(
     private val root: File,
-    private val free: (File) -> Long = { it.usableSpace },
+    private val free: (File) -> Long,
 ) {
     private val tracks = File(root, "tracks")
 

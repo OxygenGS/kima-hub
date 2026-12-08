@@ -1,6 +1,8 @@
 package io.github.oxygengs.kimahub.core.di
 
 import android.content.Context
+import android.os.StatFs
+import android.os.storage.StorageManager
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import dagger.Module
@@ -30,6 +32,7 @@ import io.github.oxygengs.kimahub.core.offline.Outbox
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import java.io.File
+import java.io.IOException
 import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -117,7 +120,18 @@ object CoreModule {
 
     @Provides
     @Singleton
-    fun offlineFiles(@ApplicationContext context: Context) = OfflineFiles(File(context.filesDir, "offline"))
+    fun offlineFiles(@ApplicationContext context: Context): OfflineFiles {
+        val storage = context.getSystemService(StorageManager::class.java)
+        return OfflineFiles(File(context.filesDir, "offline")) { folder ->
+            try {
+                // Counts what the system would clear of other apps' caches to make room, as it asks apps to.
+                storage.getAllocatableBytes(storage.getUuidForPath(folder))
+            } catch (_: IOException) {
+                // The system cannot say which volume this is: what the file system itself reports free.
+                StatFs(folder.path).availableBytes
+            }
+        }
+    }
 
     @Provides
     @Singleton
