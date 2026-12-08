@@ -39,6 +39,7 @@ class ContractFixturesTest {
         "library.album" to AlbumWire.serializer(),
         "library.tracks" to TrackPageWire.serializer(),
         "library.tracks.loudness" to LoudnessWire.serializer(),
+        "library.revision" to LibraryRevisionWire.serializer(),
         "playlists.list" to ListSerializer(PlaylistWire.serializer()),
         "playlists.detail" to PlaylistWire.serializer(),
         "playback.prewarm" to PrewarmWire.serializer(),
@@ -445,6 +446,30 @@ class ContractFixturesTest {
         val refused = read<PlayReportWire>("plays.report.not-counted")
         assertFalse(refused.recorded)
         assertEquals("not-enough-listened", refused.reason)
+    }
+
+    @Test
+    fun `a play reported later says when it happened, and one reported at once does not`() {
+        assertEquals("""{"trackId":"t","secondsListened":240}""", KimaJson.encodeToString(PlayRequest.serializer(), PlayRequest("t", 240)))
+        assertEquals(
+            """{"trackId":"t","secondsListened":240,"playedAt":"2026-01-01T12:00:00Z"}""",
+            KimaJson.encodeToString(PlayRequest.serializer(), PlayRequest("t", 240, "2026-01-01T12:00:00Z")),
+        )
+    }
+
+    @Test
+    fun `the library revision is a token, and a server that says nothing gives none`() {
+        assertEquals("4f1c2a9d0b7e6358", read<LibraryRevisionWire>("library.revision").revision)
+        assertEquals("", KimaJson.decodeFromString(LibraryRevisionWire.serializer(), "{}").revision)
+    }
+
+    @Test
+    fun `keeping music offline is allowed unless the server says otherwise`() {
+        assertTrue(read<BootstrapWire>("client.bootstrap").toAccount().canKeepOffline)
+        val older = """{"user":{"id":"u"},"permissions":{"admin":false}}"""
+        assertTrue(KimaJson.decodeFromString(BootstrapWire.serializer(), older).toAccount().canKeepOffline)
+        val refused = """{"user":{"id":"u"},"permissions":{"keepOffline":false}}"""
+        assertFalse(KimaJson.decodeFromString(BootstrapWire.serializer(), refused).toAccount().canKeepOffline)
     }
 
     @Test

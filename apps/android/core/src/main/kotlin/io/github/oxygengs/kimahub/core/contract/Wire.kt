@@ -56,6 +56,8 @@ data class PermissionsWire(
     val admin: Boolean = false,
     val requestAlbums: Boolean = false,
     val downloadTracks: Boolean = false,
+    /** Absent on a server from before the permission existed, where keeping music was simply allowed. */
+    val keepOffline: Boolean = true,
 )
 
 @Serializable
@@ -215,8 +217,13 @@ data class PlaylistAlbumWire(
     val artist: ArtistRefWire? = null,
 )
 
+/** [playedAt] is an ISO-8601 instant, sent only for a play that is reported later than it happened. */
 @Serializable
-data class PlayRequest(val trackId: String, val secondsListened: Int)
+data class PlayRequest(val trackId: String, val secondsListened: Int, val playedAt: String? = null)
+
+/** An opaque token: the same one as last time means the library's lists have not changed. */
+@Serializable
+data class LibraryRevisionWire(val revision: String = "")
 
 @Serializable
 data class PlayReportWire(val recorded: Boolean = false, val playId: String? = null, val reason: String? = null)

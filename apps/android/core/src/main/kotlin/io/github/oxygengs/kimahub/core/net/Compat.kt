@@ -5,7 +5,7 @@ import io.github.oxygengs.kimahub.core.contract.ClientInfoWire
 /** The contract level this app was built for, and the oldest it can still work with. */
 object AppContract {
     const val PRODUCT = "kima-hub"
-    const val API_LEVEL = 2
+    const val API_LEVEL = 3
     /** Level 1 was never part of a server release; the first server with a contract has level 2. */
     const val MIN_SERVER_API_LEVEL = 2
 

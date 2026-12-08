@@ -191,6 +191,8 @@ data class Account(
     val isAdmin: Boolean = false,
     val canRequestAlbums: Boolean = false,
     val canDownloadTracks: Boolean = false,
+    /** May keep music on the device. A rule the app follows; a server from before the permission allows it. */
+    val canKeepOffline: Boolean = true,
     val language: String? = null,
     val serverQuality: String = Quality.Original.wire,
     val capabilities: Set<String> = emptySet(),
