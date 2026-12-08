@@ -23,6 +23,10 @@ class FakeKima : Closeable {
     val loudness = ConcurrentHashMap<String, Double>()
     private val saved = java.util.concurrent.atomic.AtomicInteger()
 
+    /** A status the server answers a play report with instead of recording it. Null: it records. */
+    @Volatile
+    var refusePlays: Int? = null
+
     /** The account's saved queue as another device left it, as the server would answer it. Null: nothing is saved. */
     @Volatile
     var onAnotherDevice: String? = null
@@ -43,7 +47,7 @@ class FakeKima : Closeable {
                         MockResponse.Builder().code(200).addHeader("Content-Type", "audio/wav").addHeader("Accept-Ranges", "bytes")
                             .body(Buffer().write(silentWav(SECONDS))).build()
                     }
-                    path == "/api/plays" -> json(200, """{"recorded":true,"playId":"p"}""")
+                    path == "/api/plays" -> refusePlays?.let { json(it, """{"error":"Not a play"}""") } ?: json(200, """{"recorded":true,"playId":"p"}""")
                     path == "/api/library/tracks/loudness" -> {
                         val asked = request.url.queryParameter("ids").orEmpty().split(",").filter { it.isNotEmpty() }
                         json(200, """{"tracks":[${asked.joinToString(",") { """{"id":"$it","loudness":${loudness[it]}}""" }}]}""")

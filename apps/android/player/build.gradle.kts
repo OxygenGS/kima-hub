@@ -61,4 +61,6 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.media3.test.utils)
     testImplementation(libs.media3.test.utils.robolectric)
+    // The offline store as the app puts it together, for the tests that play from the device.
+    testImplementation(libs.room.runtime)
 }

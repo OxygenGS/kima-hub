@@ -28,7 +28,12 @@ import com.google.common.util.concurrent.MoreExecutors
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.core.net.Connectivity
 import io.github.oxygengs.kimahub.core.net.EventStream
+import io.github.oxygengs.kimahub.core.offline.Offline
+import io.github.oxygengs.kimahub.core.offline.OfflineCovers
+import io.github.oxygengs.kimahub.core.offline.Outbox
+import io.github.oxygengs.kimahub.core.offline.SavedState
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.core.session.SessionState
 import java.util.concurrent.Executors
@@ -60,6 +65,10 @@ class PlaybackService : MediaLibraryService() {
     @Inject
     lateinit var flowMode: FlowMode
     @Inject lateinit var baseClient: OkHttpClient
+    @Inject lateinit var offline: Offline
+    @Inject lateinit var offlineCovers: OfflineCovers
+    @Inject lateinit var outbox: Outbox
+    @Inject lateinit var connectivity: Connectivity
 
     @Inject
     @AppScope
@@ -68,13 +77,22 @@ class PlaybackService : MediaLibraryService() {
     private val scope = MainScope()
     private val artworkLoader = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private var session: MediaLibrarySession? = null
+
+    /** Also read by the thread that loads the audio, to know whether waiting for a connection is any use. */
+    @Volatile
     private var engine: PlaybackEngine? = null
 
     override fun onCreate() {
         super.onCreate()
-        val source = KimaDataSource(connection = { connection() }, quality = ::quality, fallbackClient = baseClient)
+        val source = KimaDataSource(
+            connection = { connection() },
+            quality = ::quality,
+            fallbackClient = baseClient,
+            localTrack = offline::localFile,
+            localCover = offlineCovers::file,
+        )
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(source.factory()).setLoadErrorHandlingPolicy(PatientLoadPolicy()))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(source.factory()).setLoadErrorHandlingPolicy(PatientLoadPolicy(moveOn = { engine?.shouldMoveOn() == true })))
             // Music: ducks or pauses for other sound, and pauses when headphones are pulled out.
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
@@ -99,6 +117,10 @@ class PlaybackService : MediaLibraryService() {
             linked = sessions.state.map { (it as? SessionState.SignedIn)?.session },
             deviceName = { sessions.current?.account?.value?.keyName ?: Build.MODEL },
             note = log::note,
+            // From what is known in memory: this is asked on the thread the player lives on.
+            onDevice = { offline.trackStates.value[it] == SavedState.DONE },
+            offline = { connectivity.offline.value },
+            playLater = outbox::playLater,
         ).also { it.attach() }
         val builder = MediaLibrarySession.Builder(this, player, Callback())
             // Artwork for the notification is fetched by the app itself, with the key in a header.

@@ -20,10 +20,12 @@ import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
 import io.github.oxygengs.kimahub.core.net.ConnectionFactory
+import io.github.oxygengs.kimahub.core.net.Connectivity
 import io.github.oxygengs.kimahub.core.net.ServerProbe
 import io.github.oxygengs.kimahub.core.offline.DownloadKicks
 import io.github.oxygengs.kimahub.core.offline.Downloader
 import io.github.oxygengs.kimahub.core.offline.Offline
+import io.github.oxygengs.kimahub.core.offline.OfflineCovers
 import io.github.oxygengs.kimahub.core.offline.OfflineDb
 import io.github.oxygengs.kimahub.core.offline.OfflineFiles
 import io.github.oxygengs.kimahub.core.offline.OfflineSettings
@@ -56,9 +58,15 @@ object CoreModule {
     @AppScope
     fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** The sessions are asked for only when a request is made: they are themselves built on the client below. */
     @Provides
     @Singleton
-    fun baseClient(): OkHttpClient = ConnectionFactory.baseClient()
+    fun connectivity(sessions: Provider<SessionRepository>) = Connectivity(linkedHost = { sessions.get().current?.connection?.address?.host })
+
+    /** Every request of the app passes [connectivity], which notes whether the linked server answered. */
+    @Provides
+    @Singleton
+    fun baseClient(connectivity: Connectivity): OkHttpClient = ConnectionFactory.baseClient().newBuilder().addInterceptor(connectivity).build()
 
     @Provides
     @Singleton
@@ -122,7 +130,7 @@ object CoreModule {
     @Singleton
     fun offlineFiles(@ApplicationContext context: Context): OfflineFiles {
         val storage = context.getSystemService(StorageManager::class.java)
-        return OfflineFiles(File(context.filesDir, "offline")) { folder ->
+        return OfflineFiles(File(context.filesDir, OFFLINE_FOLDER)) { folder ->
             try {
                 // Counts what the system would clear of other apps' caches to make room, as it asks apps to.
                 storage.getAllocatableBytes(storage.getUuidForPath(folder))
@@ -165,8 +173,20 @@ object CoreModule {
     fun downloader(db: OfflineDb, files: OfflineFiles, settings: OfflineSettings, sessions: Provider<SessionRepository>) =
         Downloader(db, files, settings, { sessions.get().current?.connection })
 
+    /** Inside the folder of the downloads, so that whatever removes all downloads removes the pictures with them. */
+    @Provides
+    @Singleton
+    fun offlineCovers(@ApplicationContext context: Context, db: OfflineDb, sessions: Provider<SessionRepository>, @AppScope scope: CoroutineScope) =
+        OfflineCovers(db, File(File(context.filesDir, OFFLINE_FOLDER), "covers"), { sessions.get().current?.connection }, scope)
+
+    @Provides
+    @IntoSet
+    fun offlineCoversCleanup(covers: OfflineCovers): SessionCleanup = covers
+
     @Provides
     @Singleton
     fun offlineSync(db: OfflineDb, offline: Offline, sessions: Provider<SessionRepository>) =
         OfflineSync(db, offline, { sessions.get().current?.connection?.api })
+
+    private const val OFFLINE_FOLDER = "offline"
 }

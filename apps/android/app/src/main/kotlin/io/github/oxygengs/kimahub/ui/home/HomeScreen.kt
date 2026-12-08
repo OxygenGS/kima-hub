@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub.ui.home
 
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +84,7 @@ fun HomeScreen(
 ) {
     val loaded by viewModel.home.state.collectAsStateWithLifecycle()
     val capabilities = LocalCapabilities.current
+    val offline = LocalOffline.current
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(loaded.refreshing) { if (!loaded.refreshing) pulled = false }
 
@@ -100,7 +102,7 @@ fun HomeScreen(
         ) {
             val home = loaded.value
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
-                if (home != null && loaded.failure != null) item { NoticeBar(stringResource(R.string.library_offline)) }
+                if (home != null && loaded.failure != null && !offline) item { NoticeBar(stringResource(R.string.library_offline)) }
                 item {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (capabilities.vibe) Shortcut(KimaIcons.Flow, stringResource(R.string.flow_title), onClick = { player.startFlow() }, modifier = Modifier.weight(1f))

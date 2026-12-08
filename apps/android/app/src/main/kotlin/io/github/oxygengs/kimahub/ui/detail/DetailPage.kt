@@ -1,5 +1,10 @@
 package io.github.oxygengs.kimahub.ui.detail
 
+import androidx.compose.runtime.ReadOnlyComposable
+import io.github.oxygengs.kimahub.core.model.Track
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
+import io.github.oxygengs.kimahub.ui.common.LocalSavedTracks
+import io.github.oxygengs.kimahub.ui.common.playsNow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,7 +74,8 @@ fun <T> DetailPage(
             val value = loaded.value
             when {
                 value != null -> Column(Modifier.fillMaxSize()) {
-                    if (loaded.failure != null) NoticeBar(stringResource(R.string.library_offline))
+                    // Without a connection the bar at the top of the app already says so, for every page.
+                    if (loaded.failure != null && !LocalOffline.current) NoticeBar(stringResource(R.string.library_offline))
                     content(value)
                 }
                 loaded.failure != null -> MessageBox(failureText(loaded.failure), onRetry = onRefresh)
@@ -121,6 +127,15 @@ fun PageHeader(
             text(true)
         }
     }
+}
+
+/** Whether anything of [tracks] can be played right now; without a connection, only what is downloaded can. */
+@Composable
+@ReadOnlyComposable
+fun anyPlaysNow(tracks: List<Track>): Boolean {
+    val offline = LocalOffline.current
+    val saved = LocalSavedTracks.current
+    return tracks.any { it.playsNow(offline, saved) }
 }
 
 /** "Play all" and "Shuffle play", next to each other. */

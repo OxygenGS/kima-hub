@@ -1,5 +1,8 @@
 package io.github.oxygengs.kimahub.ui.detail
 
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
+import io.github.oxygengs.kimahub.ui.offline.DownloadControl
+import io.github.oxygengs.kimahub.ui.offline.downloadState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +55,8 @@ fun PlaylistScreen(player: PlayerViewModel, onBack: () -> Unit, viewModel: Playl
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val removeLabel = stringResource(R.string.action_remove_from_playlist)
+    val saved by viewModel.download.collectAsStateWithLifecycle()
+    val download = downloadState(LocalCapabilities.current.keepOffline, saved)
 
     DetailPage(
         title = detail?.playlist?.name.orEmpty(),
@@ -126,9 +131,10 @@ fun PlaylistScreen(player: PlayerViewModel, onBack: () -> Unit, viewModel: Playl
                     PlayButtons(
                         onPlay = { player.play(tracks, shuffle = false) },
                         onShuffle = { player.shuffle(tracks) },
-                        enabled = tracks.any { it.playable },
+                        enabled = anyPlaysNow(tracks),
                     )
                 }
+                item { DownloadControl(download, name = playlist.name, onDownload = viewModel::download, onRemove = viewModel::removeDownload) }
                 // By place, not by track: a playlist made elsewhere may hold the same track twice.
                 itemsIndexed(tracks) { index, track ->
                     LibraryTrackRow(

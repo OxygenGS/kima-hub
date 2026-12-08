@@ -47,7 +47,11 @@ import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.model.Playlist
 import io.github.oxygengs.kimahub.core.model.Track
+import io.github.oxygengs.kimahub.core.net.Connectivity
+import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.Outcome
+import io.github.oxygengs.kimahub.core.offline.Outbox
+import io.github.oxygengs.kimahub.ui.offline.with
 import io.github.oxygengs.kimahub.ui.common.Cover
 import io.github.oxygengs.kimahub.ui.common.LoadedSource
 import io.github.oxygengs.kimahub.ui.common.Notices
@@ -56,9 +60,17 @@ import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
-/** Making a playlist and putting tracks in one, from wherever a track is shown. */
+/**
+ * Making a playlist and putting tracks in one, from wherever a track is shown. Without a connection a
+ * track can still be put in a playlist that exists: that is written down and sent later (see [Outbox]).
+ */
 @HiltViewModel
-class PlaylistActionsViewModel @Inject constructor(private val library: Library, private val notices: Notices) : ViewModel() {
+class PlaylistActionsViewModel @Inject constructor(
+    private val library: Library,
+    private val notices: Notices,
+    private val outbox: Outbox,
+    private val connectivity: Connectivity,
+) : ViewModel() {
     val playlists = LoadedSource<List<Playlist>>(viewModelScope) { force -> library.playlists(force) }
 
     fun add(playlist: Playlist, tracks: List<Track>) {
@@ -89,9 +101,17 @@ class PlaylistActionsViewModel @Inject constructor(private val library: Library,
     }
 
     private suspend fun addTo(id: String, name: String, tracks: List<Track>) {
-        when (val answer = library.addToPlaylist(id, tracks.map { it.id })) {
-            is Outcome.Ok -> notices.tell(if (answer.value.added > 0) R.string.notice_added_to_playlist else R.string.notice_already_in_playlist, name)
-            is Outcome.Failed -> notices.failed(answer.failure)
+        // Null: not asked at all, because there is no connection to ask over.
+        val answer = if (connectivity.offline.value) null else library.addToPlaylist(id, tracks.map { it.id })
+        val failure = (answer as? Outcome.Failed)?.failure
+        when {
+            answer is Outcome.Ok -> notices.tell(if (answer.value.added > 0) R.string.notice_added_to_playlist else R.string.notice_already_in_playlist, name)
+            answer == null || failure is Failure.Unreachable -> {
+                outbox.playlistAddLater(id, tracks.map { it.id })
+                library.amendPlaylist(id) { it.with(tracks) }
+                notices.tell(R.string.offline_pending_changes)
+            }
+            failure != null -> notices.failed(failure)
         }
         playlists.load()
     }

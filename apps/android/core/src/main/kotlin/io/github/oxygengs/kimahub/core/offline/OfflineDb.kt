@@ -237,6 +237,10 @@ interface SavedTrackDao {
     @Query("SELECT trackId FROM saved_tracks WHERE state = 'GONE'")
     suspend fun goneIds(): List<String>
 
+    /** Every saved track as it was described, for what has to be known of all of them (their covers). */
+    @Query("SELECT json FROM saved_tracks")
+    suspend fun descriptions(): List<String>
+
     @Query("SELECT trackId FROM saved_tracks WHERE trackId NOT IN (SELECT trackId FROM group_tracks)")
     suspend fun unneeded(): List<String>
 
@@ -270,6 +274,13 @@ interface SavedGroupDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM saved_groups WHERE `key` = :key)")
     fun exists(key: String): Flow<Boolean>
+
+    /** Which groups are saved, told again whenever one is added or removed. */
+    @Query("SELECT `key` FROM saved_groups ORDER BY `key`")
+    fun keys(): Flow<List<String>>
+
+    @Query("SELECT coverArt FROM saved_groups WHERE coverArt IS NOT NULL")
+    suspend fun covers(): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(group: SavedGroup)

@@ -1,5 +1,8 @@
 package io.github.oxygengs.kimahub.ui.detail
 
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
+import io.github.oxygengs.kimahub.ui.offline.DownloadControl
+import io.github.oxygengs.kimahub.ui.offline.downloadState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -32,16 +35,22 @@ import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
 fun AlbumScreen(player: PlayerViewModel, onBack: () -> Unit, onArtist: (String) -> Unit, viewModel: AlbumViewModel = hiltViewModel()) {
     val loaded by viewModel.album.state.collectAsStateWithLifecycle()
     val playerState by player.state.collectAsStateWithLifecycle()
+    val saved by viewModel.download.collectAsStateWithLifecycle()
+    val download = downloadState(LocalCapabilities.current.keepOffline, saved)
     DetailPage(
         title = loaded.value?.album?.title.orEmpty(),
         loaded = loaded,
         onBack = onBack,
         onRefresh = { viewModel.album.load(force = true) },
-    ) { detail -> AlbumContent(detail, playerState.current?.id, player, onArtist) }
+    ) { detail ->
+        AlbumContent(detail, playerState.current?.id, player, onArtist) {
+            DownloadControl(download, name = detail.album.title, onDownload = viewModel::download, onRemove = viewModel::removeDownload)
+        }
+    }
 }
 
 @Composable
-private fun AlbumContent(detail: AlbumDetail, currentId: String?, player: PlayerViewModel, onArtist: (String) -> Unit) {
+private fun AlbumContent(detail: AlbumDetail, currentId: String?, player: PlayerViewModel, onArtist: (String) -> Unit, download: @Composable () -> Unit) {
     val album = detail.album
     val tracks = detail.tracks
     // Disc titles are shown only when the album has more than one disc.
@@ -71,9 +80,10 @@ private fun AlbumContent(detail: AlbumDetail, currentId: String?, player: Player
             PlayButtons(
                 onPlay = { player.play(tracks, shuffle = false) },
                 onShuffle = { player.shuffle(tracks) },
-                enabled = tracks.any { it.playable },
+                enabled = anyPlaysNow(tracks),
             )
         }
+        item { download() }
         discs.forEach { (number, discTracks) ->
             if (discs.size > 1) {
                 item {

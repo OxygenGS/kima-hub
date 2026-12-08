@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub.ui.library
 
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -82,8 +83,14 @@ private enum class LibraryTab(val label: Int) {
 
 /** The words for a failure, when there is nothing to show instead. */
 @Composable
-fun failureText(failure: Failure?): String =
-    stringResource(if (failure is Failure.Unreachable) R.string.error_unreachable else R.string.library_load_failed)
+fun failureText(failure: Failure?): String = stringResource(
+    when {
+        failure !is Failure.Unreachable -> R.string.library_load_failed
+        // Without a connection there is nothing to check: the page says what it needs.
+        LocalOffline.current -> R.string.offline_needs_connection
+        else -> R.string.error_unreachable
+    },
+)
 
 @Composable
 fun LibraryScreen(
@@ -94,6 +101,7 @@ fun LibraryScreen(
     onSettings: () -> Unit,
     onLiked: () -> Unit = {},
     onNewPlaylist: () -> Unit = {},
+    onDownloads: () -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -146,7 +154,7 @@ fun LibraryScreen(
                     }
                 }
             }
-            LibraryTab.Playlists -> PlaylistsPage(playlists, playlistList, onPlaylist, onLiked, onNewPlaylist, onRefresh = { viewModel.playlists.load(force = true) })
+            LibraryTab.Playlists -> PlaylistsPage(playlists, playlistList, onPlaylist, onLiked, onNewPlaylist, onDownloads, onRefresh = { viewModel.playlists.load(force = true) })
         }
     }
 }
@@ -197,7 +205,7 @@ private fun <T : Any> PagedPage(items: LazyPagingItems<T>, content: @Composable 
         val failure = ((refresh as? LoadState.Error)?.error as? LoadFailed)?.failure
         when {
             items.itemCount > 0 -> Column(Modifier.fillMaxSize()) {
-                if (refresh is LoadState.Error) NoticeBar(stringResource(R.string.library_offline))
+                if (refresh is LoadState.Error && !LocalOffline.current) NoticeBar(stringResource(R.string.library_offline))
                 content()
             }
             refresh is LoadState.Loading -> LoadingBox()
@@ -235,11 +243,13 @@ private fun PlaylistsPage(
     onPlaylist: (String) -> Unit,
     onLiked: () -> Unit,
     onNewPlaylist: () -> Unit,
+    onDownloads: () -> Unit,
     onRefresh: () -> Unit,
 ) {
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(loaded.refreshing) { if (!loaded.refreshing) pulled = false }
     val likes = LocalCapabilities.current.likes
+    val downloads = LocalCapabilities.current.keepOffline
     PullToRefreshBox(
         isRefreshing = pulled && loaded.refreshing,
         onRefresh = {
@@ -250,11 +260,12 @@ private fun PlaylistsPage(
     ) {
         val playlists = loaded.value
         Column(Modifier.fillMaxSize()) {
-            if (playlists != null && loaded.failure != null) NoticeBar(stringResource(R.string.library_offline))
+            if (playlists != null && loaded.failure != null && !LocalOffline.current) NoticeBar(stringResource(R.string.library_offline))
             LazyColumn(state = state, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
                 // Always there, whatever the server says: the two lists every account has a use for.
                 item { FixedRow(KimaIcons.Add, stringResource(R.string.playlist_new), onNewPlaylist) }
                 if (likes) item { FixedRow(KimaIcons.Heart, stringResource(R.string.liked_title), onLiked) }
+                if (downloads) item { FixedRow(KimaIcons.Download, stringResource(R.string.offline_downloads), onDownloads) }
                 when {
                     playlists == null && loaded.failure != null -> item { MessageBox(failureText(loaded.failure), Modifier.fillParentMaxHeight(0.6f), onRetry = onRefresh) }
                     playlists == null -> item { LoadingBox(Modifier.fillParentMaxHeight(0.6f)) }

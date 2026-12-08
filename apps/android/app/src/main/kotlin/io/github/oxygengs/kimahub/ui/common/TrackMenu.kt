@@ -58,6 +58,21 @@ class TrackMenuState {
 
 val LocalTrackMenu = staticCompositionLocalOf { TrackMenuState() }
 
+/** What the menu of a track offers about keeping that track on the device. */
+enum class TrackDownload {
+    /** Nothing: the account may not keep music. */
+    Hidden,
+
+    /** The track can be downloaded. */
+    Offer,
+
+    /** The track was downloaded by itself and can be removed. */
+    Remove,
+
+    /** The track is on the device because an album or playlist it is in was downloaded. */
+    WithOthers,
+}
+
 /** What the menu of a track can do. Each closes the menu first. */
 class TrackMenuActions(
     val liked: (Track) -> Boolean,
@@ -69,6 +84,9 @@ class TrackMenuActions(
     val onArtist: (String) -> Unit,
     val onSimilar: (Track) -> Unit,
     val onFlow: (Track) -> Unit,
+    val download: (Track) -> TrackDownload = { TrackDownload.Hidden },
+    val onDownload: (Track) -> Unit = {},
+    val onRemoveDownload: (Track) -> Unit = {},
 )
 
 /** The sheet that comes up from the bottom with everything that can be done with one track. */
@@ -115,6 +133,12 @@ fun TrackMenuSheet(state: TrackMenuState, actions: TrackMenuActions) {
             MenuRow(KimaIcons.PlayNext, stringResource(R.string.action_play_next), then { actions.onPlayNext(track) }, enabled = track.playable)
             MenuRow(KimaIcons.Queue, stringResource(R.string.action_add_to_queue), then { actions.onAddToQueue(track) }, enabled = track.playable)
             MenuRow(KimaIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist), then { actions.onAddToPlaylist(track) })
+            when (actions.download(track)) {
+                TrackDownload.Hidden -> Unit
+                TrackDownload.Offer -> MenuRow(KimaIcons.Download, stringResource(R.string.offline_download), then { actions.onDownload(track) }, enabled = track.playable)
+                TrackDownload.Remove -> MenuRow(KimaIcons.Delete, stringResource(R.string.offline_remove_download), then { actions.onRemoveDownload(track) })
+                TrackDownload.WithOthers -> MenuRow(KimaIcons.Downloaded, stringResource(R.string.offline_downloaded), onClick = {}, enabled = false)
+            }
             track.albumId?.let { id -> MenuRow(KimaIcons.Album, stringResource(R.string.action_go_to_album), then { actions.onAlbum(id) }) }
             track.artistId?.let { id -> MenuRow(KimaIcons.Person, stringResource(R.string.action_go_to_artist), then { actions.onArtist(id) }) }
             if (capabilities.vibe) {

@@ -8,8 +8,9 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// The version of a release comes from its tag (the release workflow passes it); a local build is 0.1.0.
-val appVersionName = providers.gradleProperty("kimaVersionName").orNull?.takeIf { it.isNotBlank() } ?: "0.1.0"
+// The version of a release comes from its tag (the release workflow passes it); a local build is the
+// version that is being worked on.
+val appVersionName = providers.gradleProperty("kimaVersionName").orNull?.takeIf { it.isNotBlank() } ?: "0.3.0-beta.1"
 val appVersionCode = Regex("""^(\d+)\.(\d+)\.(\d+)""").find(appVersionName)?.destructured
     ?.let { (major, minor, patch) -> major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt() }
     ?: error("The app version must begin with three numbers, as in 1.2.3: $appVersionName")
@@ -111,6 +112,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    // Downloads and what waits to be sent go on while the app is closed.
+    implementation(libs.androidx.work)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
@@ -142,6 +145,7 @@ dependencies {
     testImplementation(libs.room.runtime)
     testImplementation(libs.paging.runtime)
     testImplementation(libs.androidx.datastore)
+    testImplementation(libs.androidx.work.testing)
     // The whole app, put together as on a device, with only the Keystore stood in for.
     testImplementation(libs.hilt.testing)
     kspTest(libs.hilt.compiler)
