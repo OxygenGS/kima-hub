@@ -807,6 +807,14 @@ model DowntifyNativeImport {
   @@index([status, updatedAt])
 }
 
+/// One row. `edits` goes up whenever a scan or an edit changed what the library's lists show;
+/// GET /api/library/revision turns it into the token an installed app compares.
+model LibraryRevision {
+  id        String   @id @default("default")
+  edits     Int      @default(0)
+  changedAt DateTime @default(now())
+}
+
 model SystemSettings {
   id                          String   @id @default("default")
   lidarrEnabled               Boolean  @default(true)

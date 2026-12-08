@@ -115,3 +115,11 @@ export const trackLoudness = z.object({
 });
 
 export { trackWithAlbum };
+
+/**
+ * An opaque token for the whole library. While it stays the same, no artist, album or track was added,
+ * removed, rescanned or edited, and cached lists still hold. It says that something changed, not what.
+ */
+export const libraryRevision = z.object({
+    revision: z.string().min(1),
+});

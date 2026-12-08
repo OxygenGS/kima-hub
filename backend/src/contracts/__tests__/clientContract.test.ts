@@ -285,6 +285,16 @@ describe("browsing the library", () => {
         holdToContract("library.tracks.loudness", await asDevice(url), { request: { path: url } });
     });
 
+    it("library.revision", async () => {
+        const res = await asDevice("/api/library/revision");
+
+        holdToContract("library.revision", res, {
+            request: { path: "/api/library/revision" },
+            replace: { revision: "4f1c2a9d0b7e6358" },
+        });
+        expect(res.headers["cache-control"]).toBe("private, no-store");
+    });
+
     it("playlists.list", async () => {
         holdToContract("playlists.list", await asDevice("/api/playlists"), { request: { path: "/api/playlists" } });
     });
