@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
  * - The permission to keep music comes first: without it everything saved is removed.
  * - Every saved playlist is read again, every time. Playlists are small and change from other devices.
  *   New tracks are queued, tracks it no longer has are released, and a playlist that was deleted on the
- *   server is no longer kept here.
+ *   server, or is no longer shared with this account, is no longer kept here.
  * - Saved albums are read again only when the server's library revision is not the one remembered from
  *   the last complete comparison, or the server is too old to give one. Besides that, an album is read
  *   when it was never compared since it was saved, or when it needs a track the server turned out not
@@ -77,8 +77,9 @@ class OfflineSync(
             take(answer.value)
             null
         }
-        is Outcome.Failed -> if (answer.failure.isNotFound()) {
-            // Deleted on the server: there is nothing left to follow, and nothing to keep it for.
+        is Outcome.Failed -> if (answer.failure.isNotFound() || answer.failure.isForbidden()) {
+            // Deleted on the server, or (a playlist of somebody else's) no longer shared with this
+            // account: there is nothing left to follow, and nothing to keep it for.
             offline.remove(key)
             null
         } else {
@@ -87,6 +88,8 @@ class OfflineSync(
     }
 
     private fun Failure.isNotFound(): Boolean = this is Failure.Http && status == 404
+
+    private fun Failure.isForbidden(): Boolean = this is Failure.Http && status == 403
 
     private companion object {
         const val REVISION = "library-revision"

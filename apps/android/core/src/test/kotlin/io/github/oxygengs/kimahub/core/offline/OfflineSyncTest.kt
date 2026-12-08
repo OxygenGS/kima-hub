@@ -3,6 +3,7 @@ package io.github.oxygengs.kimahub.core.offline
 import io.github.oxygengs.kimahub.core.model.Account
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.json
 import io.github.oxygengs.kimahub.core.net.Failure
+import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.core.offline.OfflineBench.Companion.albumOf
 import io.github.oxygengs.kimahub.core.offline.OfflineBench.Companion.playlistOf
@@ -76,6 +77,24 @@ class OfflineSyncTest {
         assertNull(bench.files.finished("a"))
         assertNotNull(bench.files.finished("b"))
         assertNotNull(bench.files.finished("c"))
+    }
+
+    @Test
+    fun `a playlist of somebody else's that is no longer shared is no longer kept, and does not hold up the rest`() = runBlocking {
+        serve("a", "b")
+        bench.revision("r1")
+        bench.album("al", "b")
+        offline.savePlaylist(playlistOf("p", "a"))
+        offline.saveAlbum(albumOf("al", "b"))
+        bench.downloader.runQueue()
+        bench.kima.on("GET", "/api/playlists/p") { FakeServer.json(403, """{"error":"Access denied"}""") }
+
+        assertEquals(Outcome.Ok(Unit), sync.run())
+
+        assertEquals(listOf("album/al"), offline.groups.first().map { it.key })
+        assertNull(bench.files.finished("a"))
+        assertNotNull(bench.files.finished("b"))
+        assertEquals("the albums were still compared", 1, asked("/api/library/revision"))
     }
 
     @Test
