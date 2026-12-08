@@ -1,0 +1,105 @@
+name: Desktop App Integration
+
+# The desktop shell against a real Kima: builds the server image from this commit, starts it empty
+# with generated tones as its music, and lets the real application choose it, sign in, play, try to
+# leave the server, and meet a home-made certificate. Nothing is pushed, and the server is only
+# reachable from the runner itself. Besides pull requests it runs every night on the main branch, so
+# that a change in the web interface that breaks the shell is noticed within a day.
+
+on:
+    pull_request:
+        branches: [main]
+        types: [opened, synchronize, reopened]
+        paths:
+            - "apps/desktop/**"
+            - "apps/testing/**"
+            - ".github/workflows/apps-desktop-integration.yml"
+    schedule:
+        - cron: "23 3 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: apps-desktop-integration-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    server:
+        name: Against a real server
+        # The nightly run belongs to this repository only; a fork's copy stays quiet.
+        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        env:
+            KIMA_IMAGE: kima-hub:apps-desktop-integration
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Free disk and record runner resources
+              run: bash .github/ci/prepare-runner-disk.sh
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+
+            - name: Provide Python and pip for verified FFmpeg test binary
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.11"
+
+            - name: Ensure FFmpeg is available to generate the tones
+              shell: bash
+              run: bash .github/ci/install-test-ffmpeg.sh
+
+            - name: Generate the library
+              run: node apps/testing/library.mjs apps/testing/.library
+
+            - uses: docker/setup-buildx-action@v3
+
+            - name: Build and load the server image (never push)
+              uses: docker/build-push-action@v5
+              with:
+                  context: .
+                  push: false
+                  load: true
+                  tags: ${{ env.KIMA_IMAGE }}
+                  cache-from: type=gha
+                  build-args: |
+                      NEXT_PUBLIC_BUILD_TYPE=ci-smoke
+
+            - name: Start the throwaway server and wait until it is healthy
+              run: docker compose -f apps/testing/compose.yml up -d --wait --wait-timeout 900
+
+            - name: Prepare it through its own API
+              run: node apps/testing/seed.mjs
+
+            - name: Install the shell's parts and build it
+              working-directory: apps/desktop
+              run: |
+                  npm ci
+                  npm run build
+
+            - name: Choose the server, sign in, play, try to leave, meet a home-made certificate
+              working-directory: apps/desktop
+              env:
+                  KIMA_URL: http://127.0.0.1:3140
+              run: xvfb-run -a npx playwright test --trace off
+
+            - name: Server log when something failed
+              if: failure()
+              run: docker compose -f apps/testing/compose.yml logs --tail 200
+
+            - name: Keep what the tests saw when something failed
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: desktop-integration-results
+                  path: apps/desktop/test-results
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+            - name: Remove the server and its volume
+              if: always()
+              run: docker compose -f apps/testing/compose.yml down -v

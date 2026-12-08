@@ -1,0 +1,112 @@
+name: Desktop App Checks
+
+# The desktop shell on every change to it or to what it is generated from: its strings are up to
+# date, types and unit tests pass, and on each of the three systems the packaged application starts,
+# finds a stand-in server, shows it in a locked window and remembers it. Nothing is signed and
+# nothing is released here. The tests against a real Kima are in Desktop App Integration.
+
+on:
+    pull_request:
+        branches: [main]
+        types: [opened, synchronize, reopened]
+        paths:
+            - "apps/desktop/**"
+            - "apps/shared/**"
+            - "frontend/app/globals.css"
+            - "frontend/lib/i18n/**"
+            - "frontend/public/fonts/**"
+            - ".github/workflows/apps-desktop-checks.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: apps-desktop-checks-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    shell:
+        name: Types, unit tests and the packaged shell (${{ matrix.name }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: Linux
+                      os: ubuntu-24.04
+                      target: --linux AppImage
+                      executable: release/linux-unpacked/kima-hub
+                      run: xvfb-run -a
+                    - name: Windows
+                      os: windows-2025
+                      target: --win nsis
+                      executable: release/win-unpacked/Kima Hub.exe
+                      run: ""
+                    - name: macOS
+                      os: macos-15
+                      target: --mac dmg --arm64
+                      executable: release/mac-arm64/Kima Hub.app/Contents/MacOS/Kima Hub
+                      run: ""
+        defaults:
+            run:
+                working-directory: apps/desktop
+                shell: bash
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "24"
+                  cache: npm
+                  cache-dependency-path: apps/desktop/package-lock.json
+
+            - name: Install exactly what the lock file names
+              run: npm ci
+
+            # Once is enough: the answer does not depend on the system, and a Windows checkout
+            # changes line endings, which the comparison would take for a difference.
+            - name: Strings match the sources they are generated from
+              if: runner.os == 'Linux'
+              run: npm run strings:check
+
+            - name: Types
+              run: npm run typecheck
+
+            - name: Unit tests
+              run: npm test
+
+            - name: Build
+              run: npm run build
+
+            - name: The shell from its sources, with a stand-in server
+              run: ${{ matrix.run }} npx playwright test e2e/smoke.spec.ts --trace off
+
+            - name: Package (unsigned)
+              run: npx electron-builder ${{ matrix.target }} --publish never
+
+            - name: The packaged shell, with a stand-in server
+              env:
+                  KIMAHUB_EXECUTABLE: ${{ github.workspace }}/apps/desktop/${{ matrix.executable }}
+              run: ${{ matrix.run }} npx playwright test e2e/smoke.spec.ts --trace off
+
+            - name: Keep the build for trying out
+              uses: actions/upload-artifact@v4
+              with:
+                  name: kima-hub-desktop-${{ matrix.name }}-unsigned
+                  path: |
+                      apps/desktop/release/*.AppImage
+                      apps/desktop/release/*.exe
+                      apps/desktop/release/*.dmg
+                  if-no-files-found: error
+                  retention-days: 14
+
+            - name: Keep what the tests saw when something failed
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: desktop-test-results-${{ matrix.name }}
+                  path: apps/desktop/test-results
+                  if-no-files-found: ignore
+                  retention-days: 14

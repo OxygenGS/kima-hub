@@ -76,3 +76,19 @@ test("refuses a translation whose placeholders differ from the English sentence"
 
     assert.throws(() => androidStrings({ greeting: "Hi {name}" }, {}, tables), /greeting \(de\): .*\{nam\}/);
 });
+
+test("the desktop shell's strings exist in five languages, with the same placeholders", async () => {
+    const { desktopStrings, fromSources: desktopFromSources } = await import("./desktop-strings.mjs");
+    const strings = desktopFromSources();
+
+    assert.deepEqual(Object.keys(strings), ["en", "nl", "de", "fr", "es"]);
+    assert.equal(strings.nl.action_retry, "Opnieuw proberen");
+    assert.equal(strings.nl.cert_trust, "Dit certificaat vertrouwen");
+    for (const table of Object.values(strings)) assert.deepEqual(Object.keys(table), Object.keys(strings.en));
+
+    const five = (text) => ({ en: text, nl: text, de: text, fr: text, es: text });
+    assert.throws(() => desktopStrings({ shared: ["missing"] }, { strings: {} }, catalogs({ en: {} })), /missing: not in app-strings/);
+    assert.throws(() => desktopStrings({ web: { a: "Nope" } }, { strings: {} }, catalogs({ en: {} })), /a: no en text/);
+    assert.throws(() => desktopStrings({ strings: { a: { ...five("{x} y"), nl: "y" } } }, { strings: {} }, catalogs({ en: {} })), /nl text does not have the placeholders/);
+    assert.throws(() => desktopStrings({ shared: ["a"], strings: { a: five("b") } }, { strings: { a: five("c") } }, catalogs({ en: {} })), /defined twice/);
+});

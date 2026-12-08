@@ -1,0 +1,111 @@
+{
+  "name": "kima-hub-desktop",
+  "productName": "Kima Hub",
+  "version": "0.1.0",
+  "description": "Kima Hub for desktop: your own Kima server in its own window",
+  "license": "GPL-3.0",
+  "private": true,
+  "author": "OxygenGS",
+  "homepage": "https://github.com/OxygenGS/kima-hub",
+  "main": "dist/main.js",
+  "scripts": {
+    "strings": "node ../shared/i18n/desktop-strings.mjs src/shared/strings.generated.json",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "npm run build && electron .",
+    "e2e": "npm run build && playwright test",
+    "pack": "npm run build && electron-builder --dir --publish never",
+    "dist": "npm run build && electron-builder --publish never",
+    "strings:check": "node ../shared/i18n/desktop-strings.mjs src/shared/strings.generated.json --check"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.0.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12",
+    "electron-updater": "^6.6.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
+  },
+  "build": {
+    "appId": "io.github.oxygengs.kimahub.desktop",
+    "productName": "Kima Hub",
+    "copyright": "GPL-3.0",
+    "directories": {
+      "output": "release",
+      "buildResources": "resources"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "detectUpdateChannel": false,
+    "protocols": [
+      {
+        "name": "Kima Hub",
+        "schemes": [
+          "kimahub"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/OxygenGS/kima-hub/releases"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "kima-hub-desktop-${version}-windows-${arch}.${ext}",
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "AudioVideo",
+      "executableName": "kima-hub",
+      "artifactName": "kima-hub-desktop-${version}-linux-${arch}.${ext}",
+      "synopsis": "Your own Kima server in its own window",
+      "icon": "resources/icon.png",
+      "syncDesktopName": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "identity": "-",
+      "artifactName": "kima-hub-desktop-${version}-macos-${arch}.${ext}",
+      "icon": "resources/icon.png"
+    }
+  },
+  "desktopName": "kima-hub.desktop"
+}

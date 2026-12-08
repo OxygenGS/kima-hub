@@ -9,7 +9,7 @@ The plan, the reasons behind it and the build phases are in
 | Folder | What it holds | State |
 | --- | --- | --- |
 | `android/` | The Android app (Kotlin, Compose, Media3) | Phases 1 and 2 built: links, browses, plays, and does what a daily player needs. See [android/README.md](android/README.md) |
-| `desktop/` | The desktop app (an Electron shell around the server's own web interface) | Starts in phase 3 |
+| `desktop/` | The desktop app (an Electron shell around the server's own web interface) | Phase 3 built: chooses a server, shows it in a locked window, tray, updates. See [desktop/README.md](desktop/README.md) |
 | `shared/contract/` | What the apps may rely on in the server's answers, with one real example per answer | In use |
 | `shared/design/` | The Kima colours and shapes, taken from the web app's stylesheet | In use |
 | `shared/i18n/` | The apps' texts in five languages, reusing the web app's translations | In use |
@@ -32,6 +32,7 @@ Nothing in this folder is part of the server's Docker image, and the apps are re
 node --test "apps/**/*.test.mjs"            # the shared sources and their tools
 node apps/shared/design/tokens.mjs --check  # design tokens match the web stylesheet
 cd apps/android && ./gradlew lintDebug testDebugUnitTest   # the Android app
+cd apps/desktop && npm ci && npm run typecheck && npm test   # the desktop app
 ```
 
 The client contract is checked by the backend tests: see [shared/contract](shared/contract/README.md).
