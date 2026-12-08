@@ -44,6 +44,7 @@ export const clientBootstrap = z.object({
         admin: z.boolean(),
         requestAlbums: z.boolean(),
         downloadTracks: z.boolean(),
+        keepOffline: z.boolean(),
     }),
     /** The key this request was signed with; null when it was signed in another way. */
     apiKey: apiKeyDetails.nullable(),

@@ -20,7 +20,8 @@
     "permissions": {
       "admin": false,
       "requestAlbums": false,
-      "downloadTracks": true
+      "downloadTracks": true,
+      "keepOffline": true
     },
     "apiKey": {
       "id": "contract-key-1",

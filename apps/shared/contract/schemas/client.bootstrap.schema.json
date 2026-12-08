@@ -51,12 +51,16 @@
         },
         "downloadTracks": {
           "type": "boolean"
+        },
+        "keepOffline": {
+          "type": "boolean"
         }
       },
       "required": [
         "admin",
         "requestAlbums",
-        "downloadTracks"
+        "downloadTracks",
+        "keepOffline"
       ]
     },
     "apiKey": {

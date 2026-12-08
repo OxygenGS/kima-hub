@@ -2747,4 +2747,6 @@ export const english = {
     "Also unlink all apps and devices": "Also unlink all apps and devices",
     "Every app and Subsonic client linked to this account will have to be linked again.": "Every app and Subsonic client linked to this account will have to be linked again.",
     "Changed. Other devices are signed out and all apps are unlinked": "Changed. Other devices are signed out and all apps are unlinked",
+    "Allow {user} to keep music offline in the apps": "Allow {user} to keep music offline in the apps",
+    "Keep music offline": "Keep music offline",
 } as const;

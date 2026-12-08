@@ -222,6 +222,7 @@ router.get("/me", requireAuth, async (req, res) => {
                 role: true,
                 canRequestAlbums: true,
                 canDownloadTracks: true,
+                canKeepOffline: true,
                 onboardingComplete: true,
                 enrichmentSettings: true,
                 createdAt: true,
@@ -328,6 +329,7 @@ router.get("/users", requireAuth, requireAdmin, async (_req, res) => {
                 role: true,
                 canRequestAlbums: true,
                 canDownloadTracks: true,
+                canKeepOffline: true,
                 onboardingComplete: true,
                 createdAt: true,
             },
@@ -399,6 +401,7 @@ router.post("/create-user", requireAuth, requireAdmin, async (req, res) => {
             role: user.role,
             canRequestAlbums: user.canRequestAlbums,
             canDownloadTracks: user.canDownloadTracks,
+            canKeepOffline: user.canKeepOffline,
             createdAt: user.createdAt,
         });
     } catch (error) {
@@ -412,6 +415,7 @@ router.patch("/users/:id/permissions", requireAuth, requireAdmin, async (req, re
     const schema = z.object({
         canRequestAlbums: z.boolean().optional(),
         canDownloadTracks: z.boolean().optional(),
+        canKeepOffline: z.boolean().optional(),
     }).strict().refine(data => Object.keys(data).length > 0);
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid permissions" });
@@ -419,7 +423,7 @@ router.patch("/users/:id/permissions", requireAuth, requireAdmin, async (req, re
         const user = await prisma.user.update({
             where: { id: req.params.id },
             data: parsed.data,
-            select: { id: true, username: true, role: true, canRequestAlbums: true, canDownloadTracks: true },
+            select: { id: true, username: true, role: true, canRequestAlbums: true, canDownloadTracks: true, canKeepOffline: true },
         });
         return res.json(user);
     } catch (error) {

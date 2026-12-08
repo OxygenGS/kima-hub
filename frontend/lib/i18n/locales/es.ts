@@ -2742,4 +2742,6 @@ export const spanish: Record<TranslationKey, string> = {
     "Also unlink all apps and devices": "Desvincular también todas las aplicaciones y dispositivos",
     "Every app and Subsonic client linked to this account will have to be linked again.": "Cada aplicación y cada cliente Subsonic vinculado a esta cuenta tendrá que vincularse de nuevo.",
     "Changed. Other devices are signed out and all apps are unlinked": "Cambiada. Se ha cerrado la sesión en los demás dispositivos y se han desvinculado todas las aplicaciones",
+    "Allow {user} to keep music offline in the apps": "Permitir que {user} guarde música sin conexión en las aplicaciones",
+    "Keep music offline": "Guardar música sin conexión",
 };

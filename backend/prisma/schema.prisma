@@ -1056,6 +1056,9 @@ model User {
   // OxygenGS fail-closed music acquisition permissions.
   canRequestAlbums  Boolean @default(false)
   canDownloadTracks Boolean @default(false)
+  /// May an installed app keep music on the device for listening without a connection.
+  /// On by default, and a rule the apps follow: whoever may stream can keep the bytes.
+  canKeepOffline    Boolean @default(true)
   onboardingComplete     Boolean                  @default(false)
   enrichmentSettings     Json?
   twoFactorEnabled       Boolean                  @default(false)

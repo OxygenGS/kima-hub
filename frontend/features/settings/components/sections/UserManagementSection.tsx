@@ -17,6 +17,7 @@ interface User {
     role: "user" | "admin";
     canRequestAlbums: boolean;
     canDownloadTracks: boolean;
+    canKeepOffline: boolean;
     createdAt: string;
 }
 
@@ -84,7 +85,7 @@ export function UserManagementSection() {
 
     const updatePermission = async (
         target: User,
-        permission: "canRequestAlbums" | "canDownloadTracks",
+        permission: "canRequestAlbums" | "canDownloadTracks" | "canKeepOffline",
         enabled: boolean
     ) => {
         if (updatingUserId !== null || target.role !== "user") return;
@@ -232,6 +233,15 @@ export function UserManagementSection() {
                                                         onChange={(enabled) => void updatePermission(user, "canDownloadTracks", enabled)}
                                                     />
                                                     <span className="text-xs text-[var(--text-secondary)]">{t("Download tracks")}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <SettingsToggle
+                                                        label={fill(t("Allow {user} to keep music offline in the apps"), { user: user.username })}
+                                                        checked={user.canKeepOffline !== false}
+                                                        disabled={updatingUserId !== null}
+                                                        onChange={(enabled) => void updatePermission(user, "canKeepOffline", enabled)}
+                                                    />
+                                                    <span className="text-xs text-[var(--text-secondary)]">{t("Keep music offline")}</span>
                                                 </div>
                                                 {permissionError[user.id] && (
                                                     <p role="alert" className="w-full text-xs text-danger-light">
