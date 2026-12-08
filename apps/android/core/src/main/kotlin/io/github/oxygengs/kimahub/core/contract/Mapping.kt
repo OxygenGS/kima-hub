@@ -114,6 +114,7 @@ fun BootstrapWire.toAccount() = Account(
     isAdmin = permissions.admin,
     canRequestAlbums = permissions.requestAlbums,
     canDownloadTracks = permissions.downloadTracks,
+    canKeepOffline = permissions.keepOffline,
     language = settings.language,
     serverQuality = settings.playbackQuality,
     capabilities = capabilities.filterValues { it is JsonPrimitive && !it.isString && it.content == "true" }.keys,

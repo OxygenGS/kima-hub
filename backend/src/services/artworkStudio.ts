@@ -21,6 +21,7 @@
  *
  * Music files are only ever read, never modified.
  */
+import { raiseLibraryRevision } from "./libraryRevision";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -263,6 +264,8 @@ async function loadEntityArtwork(kind: ArtworkKind, id: string): Promise<EntityA
 /** Drop cached artwork answers for an entity so the next read sees the change. */
 export async function invalidateArtworkCaches(kind: ArtworkKind, id: string): Promise<void> {
     const keys = kind === "artist" ? [`hero:${id}`] : [`album-cover:${id}`];
+    // A picture changed: an installed app's cached lists show the old one.
+    await raiseLibraryRevision(`${kind} artwork changed`);
     try {
         await redisClient.del(...keys);
     } catch (error) {

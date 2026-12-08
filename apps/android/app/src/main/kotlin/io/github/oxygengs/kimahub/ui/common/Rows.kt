@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.model.Track
+import io.github.oxygengs.kimahub.core.offline.SavedState
+import io.github.oxygengs.kimahub.core.theme.KimaTokens
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 
 /** What a row shows in front of the title. */
@@ -51,6 +53,9 @@ sealed interface Leading {
  * so when tapped; the one that is playing has its title in the brand colour. [onMenu] is what the three
  * dots and a long press open; [trailing] takes the place of the duration and the dots (the buttons of a
  * list that is being rearranged).
+ *
+ * [saved] draws the small mark of a track that is on the device or on its way there. [unavailable] is
+ * what a screen reader says of a row that is not [playable], when it is not the file that is missing.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -64,16 +69,19 @@ fun TrackRow(
     playable: Boolean = true,
     current: Boolean = false,
     liked: Boolean = false,
+    saved: SavedState? = null,
+    unavailable: String = stringResource(R.string.track_unavailable),
     onMenu: (() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val unavailable = stringResource(R.string.track_unavailable)
     val menuLabel = stringResource(R.string.action_menu)
+    val savedLabel = saved?.let { savedLabel(it) }
+    val state = joined(unavailable.takeIf { !playable }, savedLabel)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(role = Role.Button, onLongClickLabel = menuLabel.takeIf { onMenu != null }, onLongClick = onMenu, onClick = onClick)
-            .semantics { if (!playable) stateDescription = unavailable }
+            .semantics { if (state.isNotEmpty()) stateDescription = state }
             .heightIn(min = 60.dp)
             .padding(start = 16.dp, end = if (onMenu != null || trailing != null) 4.dp else 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -112,6 +120,10 @@ fun TrackRow(
                 Spacer(Modifier.width(8.dp))
                 Icon(KimaIcons.Heart, contentDescription = stringResource(R.string.track_liked), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
             }
+            if (saved != null) {
+                Spacer(Modifier.width(8.dp))
+                SavedMark(saved)
+            }
             if (trailing == null && durationSeconds > 0) {
                 Spacer(Modifier.width(10.dp))
                 Text(duration(durationSeconds), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -125,9 +137,34 @@ fun TrackRow(
     }
 }
 
+/** What a screen reader says about a track's download; the mark itself is only for the eye. */
+@Composable
+private fun savedLabel(state: SavedState): String = stringResource(
+    when (state) {
+        SavedState.DONE -> R.string.offline_downloaded
+        SavedState.QUEUED, SavedState.RUNNING -> R.string.offline_waiting
+        SavedState.FAILED -> R.string.offline_failed
+        SavedState.GONE -> R.string.offline_gone
+    },
+)
+
+/** On the device, on its way there, or not arrived: one small sign, in the colour that fits. */
+@Composable
+private fun SavedMark(state: SavedState) {
+    val (icon, tint) = when (state) {
+        SavedState.DONE -> KimaIcons.Downloaded to MaterialTheme.colorScheme.primary
+        SavedState.QUEUED, SavedState.RUNNING -> KimaIcons.Download to MaterialTheme.colorScheme.outline
+        SavedState.FAILED, SavedState.GONE -> KimaIcons.Warning to KimaTokens.Warning
+    }
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+}
+
 /**
- * A track of the library in a list: its heart when it is liked, and the menu every track has. [extras]
- * are what this page adds to that menu.
+ * A track of the library in a list: its heart when it is liked, its mark when it is downloaded, and the
+ * menu every track has. [extras] are what this page adds to that menu.
+ *
+ * Without a connection a track that is not on the device is dimmed like one whose file is missing;
+ * tapping it says why (the player does that, where every tap ends up).
  */
 @Composable
 fun LibraryTrackRow(
@@ -141,6 +178,8 @@ fun LibraryTrackRow(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val menu = LocalTrackMenu.current
+    val saved = LocalSavedTracks.current
+    val offline = LocalOffline.current
     TrackRow(
         title = track.title,
         subtitle = subtitle,
@@ -148,9 +187,11 @@ fun LibraryTrackRow(
         onClick = onClick,
         modifier = modifier,
         leading = leading,
-        playable = track.playable,
+        playable = track.playsNow(offline, saved),
         current = current,
         liked = track.id in LocalLikedIds.current,
+        saved = saved[track.id],
+        unavailable = stringResource(if (track.playable) R.string.offline_not_downloaded else R.string.track_unavailable),
         onMenu = { menu.open(track, extras) },
         trailing = trailing,
     )

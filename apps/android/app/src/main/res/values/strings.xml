@@ -130,6 +130,42 @@
     <string name="notice_plays_next">Plays next</string>
     <string name="notice_queue_full">The queue is full.</string>
     <string name="notice_unreachable">The server could not be reached.</string>
+    <string name="offline_device_full">This device is almost full</string>
+    <string name="offline_download">Download</string>
+    <string name="offline_downloaded">Downloaded</string>
+    <string name="offline_downloads">Downloads</string>
+    <string name="offline_empty_detail">Download an album, a playlist or a track to listen without a connection.</string>
+    <string name="offline_empty_title">Nothing downloaded yet</string>
+    <string name="offline_failed">Could not be downloaded</string>
+    <string name="offline_gone">No longer on the server</string>
+    <string name="offline_limit">Storage limit</string>
+    <string name="offline_needs_connection">This needs a connection.</string>
+    <string name="offline_no_connection">No connection. You can play what you downloaded.</string>
+    <string name="offline_no_limit">No limit</string>
+    <string name="offline_not_allowed">The administrator of this server does not allow keeping music offline.</string>
+    <string name="offline_not_downloaded">Not downloaded. It plays again when there is a connection.</string>
+    <string name="offline_notification_channel">Downloads</string>
+    <string name="offline_notification_title">Downloading music</string>
+    <string name="offline_pending_changes">Will be sent when there is a connection</string>
+    <string name="offline_progress">Downloading %1$s of %2$s</string>
+    <string name="offline_quality">Download quality</string>
+    <string name="offline_quality_detail">Applies to new downloads.</string>
+    <string name="offline_remove_all">Remove all downloads</string>
+    <string name="offline_remove_all_question">Remove all downloads from this device?</string>
+    <string name="offline_remove_download">Remove download</string>
+    <string name="offline_remove_download_detail">The music stays on your server.</string>
+    <string name="offline_remove_download_question">Remove “%1$s” from this device?</string>
+    <string name="offline_removed_by_permission">Your downloads were removed: keeping music offline is no longer allowed on this server.</string>
+    <string name="offline_settings_title">Offline</string>
+    <string name="offline_show_downloads">Show downloads</string>
+    <string name="offline_storage_full">The storage limit for downloads is reached</string>
+    <string name="offline_try_again">Try again</string>
+    <string name="offline_used">%1$s used</string>
+    <string name="offline_used_of">%1$s of %2$s used</string>
+    <string name="offline_waiting">Waiting to download</string>
+    <string name="offline_waiting_connection">Waiting for a connection</string>
+    <string name="offline_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="offline_wifi_only">Download on Wi-Fi only</string>
     <string name="password_intro">Your password is used once, to create a key for this device. It is not stored.</string>
     <string name="password_second_factor">Verification code</string>
     <string name="password_second_factor_hint">From your authenticator app, or one of your recovery codes.</string>
@@ -229,6 +265,14 @@
     <plurals name="album_count">
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="offline_pending_count">
+        <item quantity="one">%1$d change waits for a connection</item>
+        <item quantity="other">%1$d changes wait for a connection</item>
+    </plurals>
+    <plurals name="offline_tracks_downloaded">
+        <item quantity="one">%1$s of %2$d track downloaded</item>
+        <item quantity="other">%1$s of %2$d tracks downloaded</item>
     </plurals>
     <plurals name="sleep_minutes">
         <item quantity="one">%1$d minute</item>

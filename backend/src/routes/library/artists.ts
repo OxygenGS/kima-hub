@@ -4,6 +4,7 @@ import path from "path";
 import { normalizeArtistName } from "../../services/artistIdentity";
 import { requireAdmin } from "../../middleware/auth";
 import { prisma, Prisma } from "../../utils/db";
+import { raisesLibraryRevision } from "../../services/libraryRevision";
 import { redisClient } from "../../utils/redis";
 import { logger } from "../../utils/logger";
 import { getSimilarArtists } from "../../services/artistSimilarity";
@@ -953,7 +954,7 @@ router.get("/artists/:id", async (req, res) => {
   }
 });
 
-router.delete("/artists/:id", requireAdmin, async (req, res) => {
+router.delete("/artists/:id", requireAdmin, raisesLibraryRevision("artist deleted"), async (req, res) => {
   try {
     const artist = await prisma.artist.findUnique({
       where: { id: req.params.id },

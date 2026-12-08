@@ -1,5 +1,7 @@
 package io.github.oxygengs.kimahub.ui.settings
 
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
+import io.github.oxygengs.kimahub.ui.offline.OfflineSettingsViewModel
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -74,7 +76,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onLicenses: () -> Unit, onDiagnosis: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onLicenses: () -> Unit,
+    onDiagnosis: () -> Unit,
+    onDownloads: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel(),
+    offline: OfflineSettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.session.collectAsStateWithLifecycle()
     val session = (state as? SessionState.SignedIn)?.session
     Column(Modifier.fillMaxSize()) {
@@ -88,6 +97,7 @@ fun SettingsScreen(onBack: () -> Unit, onLicenses: () -> Unit, onDiagnosis: () -
                     AccountSection(session)
                     HomeNetworkSection(viewModel)
                     PlaybackSection(session, viewModel)
+                    OfflineSection(offline, mayKeep = LocalCapabilities.current.keepOffline, onDownloads = onDownloads)
                     BackgroundSection()
                     LanguageSection(session, viewModel)
                     AboutSection(session, onLicenses, onDiagnosis)
@@ -99,7 +109,7 @@ fun SettingsScreen(onBack: () -> Unit, onLicenses: () -> Unit, onDiagnosis: () -
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             title,
@@ -123,7 +133,7 @@ private fun Fact(label: String, value: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Explanation(text: String) {
+internal fun Explanation(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 }
 
@@ -190,7 +200,7 @@ private fun HomeNetworkSection(viewModel: SettingsViewModel) {
 }
 
 @Composable
-private fun qualityName(quality: Quality): String = stringResource(
+internal fun qualityName(quality: Quality): String = stringResource(
     when (quality) {
         Quality.Original -> R.string.quality_original
         Quality.High -> R.string.quality_high
@@ -200,7 +210,7 @@ private fun qualityName(quality: Quality): String = stringResource(
 )
 
 @Composable
-private fun qualityHint(quality: Quality): String = when (quality) {
+internal fun qualityHint(quality: Quality): String = when (quality) {
     Quality.Original -> stringResource(R.string.quality_original_hint)
     Quality.High -> "MP3 · 320 kbps"
     Quality.Medium -> "MP3 · 192 kbps"
@@ -209,7 +219,7 @@ private fun qualityHint(quality: Quality): String = when (quality) {
 
 /** A setting with one value out of a few: the row shows the value, a tap opens the choices. */
 @Composable
-private fun ChoiceRow(label: String, value: String, onClick: () -> Unit) {
+internal fun ChoiceRow(label: String, value: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -222,10 +232,10 @@ private fun ChoiceRow(label: String, value: String, onClick: () -> Unit) {
     }
 }
 
-private data class Choice<T>(val value: T, val name: String, val hint: String? = null)
+internal data class Choice<T>(val value: T, val name: String, val hint: String? = null)
 
 @Composable
-private fun <T> ChoiceDialog(title: String, choices: List<Choice<T>>, selected: T, onChoose: (T) -> Unit, onDismiss: () -> Unit) {
+internal fun <T> ChoiceDialog(title: String, choices: List<Choice<T>>, selected: T, onChoose: (T) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -257,14 +267,14 @@ private fun <T> ChoiceDialog(title: String, choices: List<Choice<T>>, selected: 
 }
 
 @Composable
-private fun SwitchRow(label: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
         Switch(checked = checked, onCheckedChange = null)

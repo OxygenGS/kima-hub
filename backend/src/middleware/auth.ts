@@ -2,7 +2,10 @@ import { Request, Response, NextFunction } from "express";
 import { logger } from "../utils/logger";
 import { prisma } from "../utils/db";
 import jwt from "jsonwebtoken";
-import { ClientIdentity, hashApiKey, parseClientHeader } from "../services/users/apiKeyStore";
+import { ApiKeyScope, asApiKeyScope, ClientIdentity, hashApiKey, parseClientHeader } from "../services/users/apiKeyStore";
+import { APP_KEY_NOT_ADMIN, isAdminRequest } from "./adminRequest";
+
+export { APP_KEY_NOT_ADMIN, isAdminRequest };
 import {
     clearVerifiedSubsonicCredentials,
     forgetVerifiedSubsonicCredentials,
@@ -30,6 +33,8 @@ declare global {
             };
             /** The id of the API key that signed this request; unset for any other credential. */
             apiKeyId?: string;
+            /** What that key may do. Set together with `apiKeyId`, and by the Subsonic sign-in. */
+            apiKeyScope?: ApiKeyScope;
         }
     }
 }
@@ -231,6 +236,7 @@ async function authenticateRequest(
             if (apiKeyRecord && apiKeyRecord.user) {
                 touchApiKey(apiKeyRecord.id, parseClientHeader(req.headers["x-kima-client"]));
                 req.apiKeyId = apiKeyRecord.id;
+                req.apiKeyScope = asApiKeyScope(apiKeyRecord.scope);
                 return apiKeyRecord.user;
             }
         } catch (error) {
@@ -351,8 +357,9 @@ export async function requireAdmin(
         return res.status(401).json({ error: "Not authenticated" });
     }
     req.user = user;
-    if (user.role !== "admin") {
-        return res.status(403).json({ error: "Admin access required" });
+    if (!isAdminRequest(req)) {
+        const body = user.role === "admin" ? APP_KEY_NOT_ADMIN : { error: "Admin access required" };
+        return res.status(403).json(body);
     }
     next();
 }

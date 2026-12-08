@@ -916,6 +916,258 @@
       "de": "Zugriff erlauben",
       "fr": "Autoriser l'accès",
       "es": "Permitir acceso"
+    },
+    "offline_downloads": {
+      "en": "Downloads",
+      "nl": "Downloads",
+      "de": "Downloads",
+      "fr": "Téléchargements",
+      "es": "Descargas"
+    },
+    "offline_download": {
+      "en": "Download",
+      "nl": "Downloaden",
+      "de": "Herunterladen",
+      "fr": "Télécharger",
+      "es": "Descargar"
+    },
+    "offline_downloaded": {
+      "en": "Downloaded",
+      "nl": "Gedownload",
+      "de": "Heruntergeladen",
+      "fr": "Téléchargé",
+      "es": "Descargado"
+    },
+    "offline_remove_download": {
+      "en": "Remove download",
+      "nl": "Download verwijderen",
+      "de": "Download entfernen",
+      "fr": "Supprimer le téléchargement",
+      "es": "Quitar descarga"
+    },
+    "offline_remove_download_question": {
+      "en": "Remove “{name}” from this device?",
+      "nl": "“{name}” van dit apparaat verwijderen?",
+      "de": "„{name}“ von diesem Gerät entfernen?",
+      "fr": "Supprimer « {name} » de cet appareil ?",
+      "es": "¿Quitar «{name}» de este dispositivo?"
+    },
+    "offline_remove_download_detail": {
+      "en": "The music stays on your server.",
+      "nl": "De muziek blijft op je server staan.",
+      "de": "Die Musik bleibt auf deinem Server.",
+      "fr": "La musique reste sur votre serveur.",
+      "es": "La música sigue en tu servidor."
+    },
+    "offline_remove_all": {
+      "en": "Remove all downloads",
+      "nl": "Alle downloads verwijderen",
+      "de": "Alle Downloads entfernen",
+      "fr": "Supprimer tous les téléchargements",
+      "es": "Quitar todas las descargas"
+    },
+    "offline_remove_all_question": {
+      "en": "Remove all downloads from this device?",
+      "nl": "Alle downloads van dit apparaat verwijderen?",
+      "de": "Alle Downloads von diesem Gerät entfernen?",
+      "fr": "Supprimer tous les téléchargements de cet appareil ?",
+      "es": "¿Quitar todas las descargas de este dispositivo?"
+    },
+    "offline_progress": {
+      "en": "Downloading {done} of {total}",
+      "nl": "Downloaden: {done} van {total}",
+      "de": "Lade herunter: {done} von {total}",
+      "fr": "Téléchargement {done} sur {total}",
+      "es": "Descargando {done} de {total}"
+    },
+    "offline_waiting": {
+      "en": "Waiting to download",
+      "nl": "Wacht op downloaden",
+      "de": "Wartet auf Download",
+      "fr": "En attente de téléchargement",
+      "es": "Esperando para descargar"
+    },
+    "offline_waiting_wifi": {
+      "en": "Waiting for Wi-Fi",
+      "nl": "Wacht op wifi",
+      "de": "Wartet auf WLAN",
+      "fr": "En attente du Wi-Fi",
+      "es": "Esperando Wi-Fi"
+    },
+    "offline_waiting_connection": {
+      "en": "Waiting for a connection",
+      "nl": "Wacht op verbinding",
+      "de": "Wartet auf Verbindung",
+      "fr": "En attente d’une connexion",
+      "es": "Esperando conexión"
+    },
+    "offline_storage_full": {
+      "en": "The storage limit for downloads is reached",
+      "nl": "De opslaglimiet voor downloads is bereikt",
+      "de": "Das Speicherlimit für Downloads ist erreicht",
+      "fr": "La limite de stockage des téléchargements est atteinte",
+      "es": "Se alcanzó el límite de almacenamiento para descargas"
+    },
+    "offline_device_full": {
+      "en": "This device is almost full",
+      "nl": "Dit apparaat is bijna vol",
+      "de": "Dieses Gerät ist fast voll",
+      "fr": "Cet appareil est presque plein",
+      "es": "Este dispositivo está casi lleno"
+    },
+    "offline_failed": {
+      "en": "Could not be downloaded",
+      "nl": "Kon niet worden gedownload",
+      "de": "Konnte nicht heruntergeladen werden",
+      "fr": "Téléchargement impossible",
+      "es": "No se pudo descargar"
+    },
+    "offline_gone": {
+      "en": "No longer on the server",
+      "nl": "Staat niet meer op de server",
+      "de": "Nicht mehr auf dem Server",
+      "fr": "N’est plus sur le serveur",
+      "es": "Ya no está en el servidor"
+    },
+    "offline_try_again": {
+      "en": "Try again",
+      "nl": "Opnieuw proberen",
+      "de": "Erneut versuchen",
+      "fr": "Réessayer",
+      "es": "Reintentar"
+    },
+    "offline_empty_title": {
+      "en": "Nothing downloaded yet",
+      "nl": "Nog niets gedownload",
+      "de": "Noch nichts heruntergeladen",
+      "fr": "Rien de téléchargé pour l’instant",
+      "es": "Aún no hay descargas"
+    },
+    "offline_empty_detail": {
+      "en": "Download an album, a playlist or a track to listen without a connection.",
+      "nl": "Download een album, afspeellijst of nummer om zonder verbinding te luisteren.",
+      "de": "Lade ein Album, eine Playlist oder einen Titel herunter, um ohne Verbindung zu hören.",
+      "fr": "Téléchargez un album, une playlist ou un titre pour écouter sans connexion.",
+      "es": "Descarga un álbum, una lista o una canción para escuchar sin conexión."
+    },
+    "offline_used": {
+      "en": "{used} used",
+      "nl": "{used} gebruikt",
+      "de": "{used} belegt",
+      "fr": "{used} utilisés",
+      "es": "{used} usados"
+    },
+    "offline_used_of": {
+      "en": "{used} of {limit} used",
+      "nl": "{used} van {limit} gebruikt",
+      "de": "{used} von {limit} belegt",
+      "fr": "{used} sur {limit} utilisés",
+      "es": "{used} de {limit} usados"
+    },
+    "offline_no_connection": {
+      "en": "No connection. You can play what you downloaded.",
+      "nl": "Geen verbinding. Je kunt afspelen wat je hebt gedownload.",
+      "de": "Keine Verbindung. Du kannst hören, was du heruntergeladen hast.",
+      "fr": "Pas de connexion. Vous pouvez écouter ce que vous avez téléchargé.",
+      "es": "Sin conexión. Puedes reproducir lo que descargaste."
+    },
+    "offline_show_downloads": {
+      "en": "Show downloads",
+      "nl": "Downloads tonen",
+      "de": "Downloads anzeigen",
+      "fr": "Voir les téléchargements",
+      "es": "Ver descargas"
+    },
+    "offline_not_downloaded": {
+      "en": "Not downloaded. It plays again when there is a connection.",
+      "nl": "Niet gedownload. Speelt weer zodra er verbinding is.",
+      "de": "Nicht heruntergeladen. Spielt wieder, sobald eine Verbindung besteht.",
+      "fr": "Non téléchargé. La lecture reprendra dès qu’il y aura une connexion.",
+      "es": "No descargado. Se reproducirá cuando haya conexión."
+    },
+    "offline_not_allowed": {
+      "en": "The administrator of this server does not allow keeping music offline.",
+      "nl": "De beheerder van deze server staat offline bewaren van muziek niet toe.",
+      "de": "Der Administrator dieses Servers erlaubt es nicht, Musik offline zu speichern.",
+      "fr": "L’administrateur de ce serveur n’autorise pas la conservation de musique hors ligne.",
+      "es": "El administrador de este servidor no permite guardar música sin conexión."
+    },
+    "offline_removed_by_permission": {
+      "en": "Your downloads were removed: keeping music offline is no longer allowed on this server.",
+      "nl": "Je downloads zijn verwijderd: muziek offline bewaren is op deze server niet meer toegestaan.",
+      "de": "Deine Downloads wurden entfernt: Musik offline zu speichern ist auf diesem Server nicht mehr erlaubt.",
+      "fr": "Vos téléchargements ont été supprimés : conserver de la musique hors ligne n’est plus autorisé sur ce serveur.",
+      "es": "Se quitaron tus descargas: ya no se permite guardar música sin conexión en este servidor."
+    },
+    "offline_pending_changes": {
+      "en": "Will be sent when there is a connection",
+      "nl": "Wordt verstuurd zodra er verbinding is",
+      "de": "Wird gesendet, sobald eine Verbindung besteht",
+      "fr": "Sera envoyé dès qu’il y aura une connexion",
+      "es": "Se enviará cuando haya conexión"
+    },
+    "offline_settings_title": {
+      "en": "Offline",
+      "nl": "Offline",
+      "de": "Offline",
+      "fr": "Hors ligne",
+      "es": "Sin conexión"
+    },
+    "offline_wifi_only": {
+      "en": "Download on Wi-Fi only",
+      "nl": "Alleen via wifi downloaden",
+      "de": "Nur über WLAN herunterladen",
+      "fr": "Télécharger uniquement en Wi-Fi",
+      "es": "Descargar solo con Wi-Fi"
+    },
+    "offline_quality": {
+      "en": "Download quality",
+      "nl": "Downloadkwaliteit",
+      "de": "Download-Qualität",
+      "fr": "Qualité des téléchargements",
+      "es": "Calidad de descarga"
+    },
+    "offline_quality_detail": {
+      "en": "Applies to new downloads.",
+      "nl": "Geldt voor nieuwe downloads.",
+      "de": "Gilt für neue Downloads.",
+      "fr": "S’applique aux nouveaux téléchargements.",
+      "es": "Se aplica a las descargas nuevas."
+    },
+    "offline_limit": {
+      "en": "Storage limit",
+      "nl": "Opslaglimiet",
+      "de": "Speicherlimit",
+      "fr": "Limite de stockage",
+      "es": "Límite de almacenamiento"
+    },
+    "offline_no_limit": {
+      "en": "No limit",
+      "nl": "Geen limiet",
+      "de": "Kein Limit",
+      "fr": "Aucune limite",
+      "es": "Sin límite"
+    },
+    "offline_notification_channel": {
+      "en": "Downloads",
+      "nl": "Downloads",
+      "de": "Downloads",
+      "fr": "Téléchargements",
+      "es": "Descargas"
+    },
+    "offline_notification_title": {
+      "en": "Downloading music",
+      "nl": "Muziek downloaden",
+      "de": "Musik wird heruntergeladen",
+      "fr": "Téléchargement de musique",
+      "es": "Descargando música"
+    },
+    "offline_needs_connection": {
+      "en": "This needs a connection.",
+      "nl": "Hiervoor is een verbinding nodig.",
+      "de": "Dafür wird eine Verbindung benötigt.",
+      "fr": "Une connexion est nécessaire.",
+      "es": "Esto necesita conexión."
     }
   },
   "plurals": {
@@ -989,6 +1241,54 @@
         "one": "{count} minuto",
         "many": "{count} minutos",
         "other": "{count} minutos"
+      }
+    },
+    "offline_tracks_downloaded": {
+      "en": {
+        "one": "{done} of {count} track downloaded",
+        "other": "{done} of {count} tracks downloaded"
+      },
+      "nl": {
+        "one": "{done} van {count} nummer gedownload",
+        "other": "{done} van {count} nummers gedownload"
+      },
+      "de": {
+        "one": "{done} von {count} Titel heruntergeladen",
+        "other": "{done} von {count} Titeln heruntergeladen"
+      },
+      "fr": {
+        "one": "{done} titre sur {count} téléchargé",
+        "many": "{done} titres sur {count} téléchargés",
+        "other": "{done} titres sur {count} téléchargés"
+      },
+      "es": {
+        "one": "{done} de {count} canción descargada",
+        "many": "{done} de {count} canciones descargadas",
+        "other": "{done} de {count} canciones descargadas"
+      }
+    },
+    "offline_pending_count": {
+      "en": {
+        "one": "{count} change waits for a connection",
+        "other": "{count} changes wait for a connection"
+      },
+      "nl": {
+        "one": "{count} wijziging wacht op verbinding",
+        "other": "{count} wijzigingen wachten op verbinding"
+      },
+      "de": {
+        "one": "{count} Änderung wartet auf eine Verbindung",
+        "other": "{count} Änderungen warten auf eine Verbindung"
+      },
+      "fr": {
+        "one": "{count} modification attend une connexion",
+        "many": "{count} modifications attendent une connexion",
+        "other": "{count} modifications attendent une connexion"
+      },
+      "es": {
+        "one": "{count} cambio espera conexión",
+        "many": "{count} cambios esperan conexión",
+        "other": "{count} cambios esperan conexión"
       }
     }
   }

@@ -58,6 +58,10 @@ model ApiKey {
   /// its version, for the device list. Null for clients that never say.
   clientType    String?
   clientVersion String?
+  /// "full": a key made by hand in Settings, with the rights of its account.
+  /// "app": a key an installed app obtained for itself; it never has administrator
+  /// rights, whoever it belongs to (services/users/apiKeyStore.ts).
+  scope         String   @default("full")
   lastUsed  DateTime @default(now())
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -807,6 +811,14 @@ model DowntifyNativeImport {
   @@index([status, updatedAt])
 }
 
+/// One row. `edits` goes up whenever a scan or an edit changed what the library's lists show;
+/// GET /api/library/revision turns it into the token an installed app compares.
+model LibraryRevision {
+  id        String   @id @default("default")
+  edits     Int      @default(0)
+  changedAt DateTime @default(now())
+}
+
 model SystemSettings {
   id                          String   @id @default("default")
   lidarrEnabled               Boolean  @default(true)
@@ -1056,6 +1068,9 @@ model User {
   // OxygenGS fail-closed music acquisition permissions.
   canRequestAlbums  Boolean @default(false)
   canDownloadTracks Boolean @default(false)
+  /// May an installed app keep music on the device for listening without a connection.
+  /// On by default, and a rule the apps follow: whoever may stream can keep the bytes.
+  canKeepOffline    Boolean @default(true)
   onboardingComplete     Boolean                  @default(false)
   enrichmentSettings     Json?
   twoFactorEnabled       Boolean                  @default(false)

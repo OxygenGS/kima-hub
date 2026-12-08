@@ -2751,4 +2751,7 @@ export const dutch: Record<TranslationKey, string> = {
     "Also unlink all apps and devices": "Ook alle apps en apparaten ontkoppelen",
     "Every app and Subsonic client linked to this account will have to be linked again.": "Elke app en Subsonic-client die aan dit account is gekoppeld, moet opnieuw worden gekoppeld.",
     "Changed. Other devices are signed out and all apps are unlinked": "Gewijzigd. Andere apparaten zijn afgemeld en alle apps zijn ontkoppeld",
+    "Allow {user} to keep music offline in the apps": "{user} mag muziek offline bewaren in de apps",
+    "Keep music offline": "Muziek offline bewaren",
+    "No administrator rights": "Geen beheerdersrechten",
 };

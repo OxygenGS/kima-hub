@@ -17,6 +17,7 @@ const PUBLIC_FIELDS = {
     name: true,
     clientType: true,
     clientVersion: true,
+    scope: true,
     lastUsed: true,
     createdAt: true,
 } as const;
@@ -38,6 +39,18 @@ export function parseClientHeader(value: unknown): ClientIdentity | null {
     if (!/^[a-z][a-z0-9-]{0,31}$/.test(type.toLowerCase())) return null;
     if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,31}$/.test(version)) return null;
     return { clientType: type.toLowerCase(), clientVersion: version };
+}
+
+/**
+ * What a key may do with its account's rights. "full": everything the account may. "app": the same,
+ * except that it never counts as an administrator. An installed app gets an "app" key, so a phone
+ * that is lost or taken over cannot administer the server, whoever it belongs to.
+ */
+export type ApiKeyScope = "full" | "app";
+
+/** A scope as stored. Anything that is not exactly "full" is held to the narrow one. */
+export function asApiKeyScope(stored: string | null | undefined): ApiKeyScope {
+    return stored === "full" ? "full" : "app";
 }
 
 /** 32 bytes, hex-encoded: 64 characters, 256 bits of entropy. */
@@ -65,12 +78,13 @@ export interface CreatedApiKey {
 }
 
 /** Mint an independently revocable key; use the existing at-rest AEAD cipher for token-based clients. */
-export async function createApiKey(userId: string, name: string): Promise<CreatedApiKey> {
+export async function createApiKey(userId: string, name: string, scope: ApiKeyScope = "full"): Promise<CreatedApiKey> {
     const key = generateApiKeyValue();
     const row = await prisma.apiKey.create({
         data: {
             userId,
             name,
+            scope,
             keyHash: hashApiKey(key),
             tokenSecretEncrypted: encrypt(key),
         },
@@ -111,17 +125,21 @@ function touchApiKey(apiKeyId: string): void {
         .catch(() => {});
 }
 
+/** The account a key belongs to, and what the key may do with it. */
+export interface ApiKeyUser {
+    user: { id: string; username: string; role: string };
+    scope: ApiKeyScope;
+}
+
 /** The user a plaintext key belongs to, or null; a hit records the key as used. */
-export async function findApiKeyUser(
-    key: string,
-): Promise<{ id: string; username: string; role: string } | null> {
+export async function findApiKeyUser(key: string): Promise<ApiKeyUser | null> {
     const row = await prisma.apiKey.findUnique({
         where: { keyHash: hashApiKey(key) },
-        select: { id: true, user: { select: { id: true, username: true, role: true } } },
+        select: { id: true, scope: true, user: { select: { id: true, username: true, role: true } } },
     });
     if (!row) return null;
     touchApiKey(row.id);
-    return row.user;
+    return { user: row.user, scope: asApiKeyScope(row.scope) };
 }
 
 /**
@@ -138,10 +156,10 @@ export async function findApiKeyUserBySaltedToken(
     username: string,
     token: string,
     salt: string,
-): Promise<{ id: string; username: string; role: string } | null> {
+): Promise<ApiKeyUser | null> {
     const rows = await prisma.apiKey.findMany({
         where: { user: { username }, tokenSecretEncrypted: { not: null } },
-        select: { id: true, tokenSecretEncrypted: true, user: { select: { id: true, username: true, role: true } } },
+        select: { id: true, scope: true, tokenSecretEncrypted: true, user: { select: { id: true, username: true, role: true } } },
         take: 128,
     });
     const supplied = Buffer.from(token, "hex");
@@ -154,5 +172,5 @@ export async function findApiKeyUserBySaltedToken(
     }
     if (!matched) return null;
     touchApiKey(matched.id);
-    return matched.user;
+    return { user: matched.user, scope: asApiKeyScope(matched.scope) };
 }

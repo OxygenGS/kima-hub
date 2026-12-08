@@ -2746,4 +2746,7 @@ export const german: Record<TranslationKey, string> = {
     "Also unlink all apps and devices": "Auch alle Apps und Geräte trennen",
     "Every app and Subsonic client linked to this account will have to be linked again.": "Jede App und jeder Subsonic-Client, der mit diesem Konto verknüpft ist, muss neu verknüpft werden.",
     "Changed. Other devices are signed out and all apps are unlinked": "Geändert. Andere Geräte wurden abgemeldet und alle Apps getrennt",
+    "Allow {user} to keep music offline in the apps": "{user} darf Musik in den Apps offline speichern",
+    "Keep music offline": "Musik offline speichern",
+    "No administrator rights": "Keine Administratorrechte",
 };

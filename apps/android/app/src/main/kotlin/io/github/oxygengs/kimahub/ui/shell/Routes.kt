@@ -35,6 +35,10 @@ data class ArtistRoute(val id: String)
 @Serializable
 data class PlaylistRoute(val id: String)
 
+/** What is kept on the device. */
+@Serializable
+data object DownloadsRoute
+
 @Serializable
 data object SettingsRoute
 

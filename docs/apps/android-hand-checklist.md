@@ -161,6 +161,50 @@ A week
 - [ ] Use the app as your only player for a week. Write down every time you reached for the web app
       or Symfonium, and what for.
 
+## Offline (phase 4)
+
+Needs a server of v1.45.0 or later. Use a playlist of twenty tracks or more and an album.
+
+Downloading:
+
+- [ ] Open an album and tap Download. A notification shows the progress; the tracks get a small mark
+      as they finish. Downloads lists the album with its size.
+- [ ] Download a playlist and a single track (from its menu).
+- [ ] **Interrupt it:** while a large download runs, switch Wi-Fi off, wait, switch it on again. It
+      goes on where it was and does not start again. Do the same by swiping the app away.
+- [ ] Settings → Offline → "Download on Wi-Fi only" on: on mobile data the download waits and says
+      so. Switch the setting off: it goes on over mobile data.
+- [ ] Set the storage limit to the smallest value and download more than fits: it stops, says the
+      limit is reached, and what was downloaded still plays. Raise the limit: it goes on.
+- [ ] Choose a lower download quality, download another album, and compare its size.
+- [ ] Remove one download, then "Remove all downloads". Android's own storage screen shows the
+      space come back.
+
+Without a connection:
+
+- [ ] **Aeroplane mode for a day.** The app opens, says there is no connection, and plays everything
+      downloaded: from Downloads, from the album's own page, from the playlist. Track changes have
+      no gap. Tracks that are not downloaded are greyed and say why when tapped.
+- [ ] While offline: like two tracks, take a like away, play a few tracks to the end, skip others
+      after a few seconds, add a downloaded track to a playlist of your own.
+- [ ] Reconnect. Within a minute the web app shows the likes, the listening history has the plays
+      **once each and at the time you heard them**, and the playlist has the track.
+- [ ] Lock the phone offline and let a downloaded album play for an hour.
+
+Following the server:
+
+- [ ] With the playlist downloaded: add a track to it in the web app and remove another. Open the
+      app with a connection: the new track downloads, the removed one is gone from the phone.
+- [ ] Delete a downloaded track's file on the server and rescan. The app says the track is no longer
+      on the server and drops it.
+- [ ] **Remove the permission:** in the web app, Settings → User Management, switch "Keep music
+      offline" off for the test user. Open the app: the downloads are removed, the download buttons
+      are gone, and it says why. Switch it on again: downloading works again.
+- [ ] **Unlink the device** in the web app while it holds downloads: the app returns to the first
+      screen and Android's storage screen shows the space come back.
+- [ ] As an administrator, link the phone and look at Settings → Native Apps in the web app: the
+      phone's key says "No administrator rights".
+
 ## Unlinking
 
 - [ ] While music plays, remove the phone in the web app's device list. Within a moment the music

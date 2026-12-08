@@ -34,6 +34,7 @@ import {
 import artworkStudioRoutes from "./artworkStudio";
 import { isOwnUserArtwork, releaseUserArtworkFile } from "../services/artworkStudio";
 
+import { raisesLibraryRevision } from "../services/libraryRevision";
 const router = Router();
 
 // Artwork Studio: upload or choose album and artist images (admin only).
@@ -545,7 +546,7 @@ router.post("/retry", requireAuth, requireAdmin, async (req, res) => {
  * Update artist metadata manually (non-destructive overrides)
  * User edits are stored as overrides; canonical data preserved for API lookups
  */
-router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) => {
+router.put("/artists/:id/metadata", requireAuth, requireAdmin, raisesLibraryRevision("artist edited"), async (req, res) => {
     try {
       const { name, bio, genres, heroUrl, mbid } = req.body;
       const badField = invalidOverrideField({ name, bio }, genres);
@@ -661,7 +662,7 @@ router.put("/artists/:id/metadata", requireAuth, requireAdmin, async (req, res) 
  * Update album metadata manually (non-destructive overrides)
  * User edits are stored as overrides; canonical data preserved for API lookups
  */
-router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) => {
+router.put("/albums/:id/metadata", requireAuth, requireAdmin, raisesLibraryRevision("album edited"), async (req, res) => {
     try {
       const { title, year, genres, coverUrl, rgMbid } = req.body;
       const badField = invalidOverrideField({ title }, genres);
@@ -787,7 +788,7 @@ router.put("/albums/:id/metadata", requireAuth, requireAdmin, async (req, res) =
  * Update track metadata manually (non-destructive overrides)
  * User edits are stored as overrides; canonical data preserved
  */
-router.put("/tracks/:id/metadata", requireAuth, requireAdmin, async (req, res) => {
+router.put("/tracks/:id/metadata", requireAuth, requireAdmin, raisesLibraryRevision("track edited"), async (req, res) => {
   try {
     const { title, trackNo } = req.body;
     const badField = invalidOverrideField({ title }, undefined);
@@ -850,7 +851,7 @@ router.put("/tracks/:id/metadata", requireAuth, requireAdmin, async (req, res) =
  * POST /enrichment/artists/:id/reset
  * Reset artist metadata to canonical values (clear all user overrides)
  */
-router.post("/artists/:id/reset", requireAuth, requireAdmin, async (req, res) => {
+router.post("/artists/:id/reset", requireAuth, requireAdmin, raisesLibraryRevision("artist edit reset"), async (req, res) => {
   try {
     // Check if artist exists first
     const existingArtist = await prisma.artist.findUnique({
@@ -913,7 +914,7 @@ router.post("/artists/:id/reset", requireAuth, requireAdmin, async (req, res) =>
  * POST /enrichment/albums/:id/reset
  * Reset album metadata to canonical values (clear all user overrides)
  */
-router.post("/albums/:id/reset", requireAuth, requireAdmin, async (req, res) => {
+router.post("/albums/:id/reset", requireAuth, requireAdmin, raisesLibraryRevision("album edit reset"), async (req, res) => {
   try {
     // Check if album exists first
     const existingAlbum = await prisma.album.findUnique({
@@ -981,7 +982,7 @@ router.post("/albums/:id/reset", requireAuth, requireAdmin, async (req, res) => 
  * POST /enrichment/tracks/:id/reset
  * Reset track metadata to canonical values (clear all user overrides)
  */
-router.post("/tracks/:id/reset", requireAuth, requireAdmin, async (req, res) => {
+router.post("/tracks/:id/reset", requireAuth, requireAdmin, raisesLibraryRevision("track edit reset"), async (req, res) => {
   try {
     // Check if track exists first
     const existingTrack = await prisma.track.findUnique({

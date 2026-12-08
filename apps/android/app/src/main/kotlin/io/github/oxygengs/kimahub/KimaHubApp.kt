@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.work.OfflineKeeper
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 class KimaHubApp : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var sessions: SessionRepository
     @Inject lateinit var imageLoader: Provider<ImageLoader>
+    @Inject lateinit var offlineKeeper: OfflineKeeper
 
     @Inject
     @AppScope
@@ -25,6 +27,8 @@ class KimaHubApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         // Whether this device is linked is read once, here, for the screens and the playback service alike.
         scope.launch { sessions.start() }
+        // Downloads, and what was done without a connection, are looked after from here on.
+        offlineKeeper.start(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader.get()

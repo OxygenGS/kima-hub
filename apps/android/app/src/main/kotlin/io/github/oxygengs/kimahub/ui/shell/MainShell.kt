@@ -1,5 +1,18 @@
 package io.github.oxygengs.kimahub.ui.shell
 
+import android.net.Uri
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
+import io.github.oxygengs.kimahub.ui.common.LocalSavedTracks
+import io.github.oxygengs.kimahub.ui.offline.DownloadsScreen
+import io.github.oxygengs.kimahub.ui.offline.OfflineViewModel
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -133,6 +146,7 @@ fun MainShell(
     player: PlayerViewModel = hiltViewModel(),
     shell: ShellViewModel = hiltViewModel(),
     playlists: PlaylistActionsViewModel = hiltViewModel(),
+    offline: OfflineViewModel = hiltViewModel(),
 ) {
     val playerState by player.state.collectAsStateWithLifecycle()
     val notice by shell.notice.collectAsStateWithLifecycle()
@@ -142,8 +156,16 @@ fun MainShell(
     val navController = rememberNavController()
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    val covers = remember(session) { CoverUrls { reference, pixels -> session.connection.coverUrl(reference, pixels).toString() } }
-    val capabilities = remember(account.capabilities) { Capabilities.of(account) }
+    val savedTracks by offline.saved.collectAsStateWithLifecycle()
+    val noConnection by offline.noConnection.collectAsStateWithLifecycle()
+    val savedCovers by offline.savedCovers.collectAsStateWithLifecycle()
+    val downloading by offline.downloading.collectAsStateWithLifecycle()
+    // A picture that is on the device is shown from there, so it is also there without a connection.
+    // Made anew when a picture was saved or removed, so that every cover on screen looks again.
+    val covers = remember(session, savedCovers) {
+        CoverUrls { reference, pixels -> offline.cover(reference)?.let { Uri.fromFile(it).toString() } ?: session.connection.coverUrl(reference, pixels).toString() }
+    }
+    val capabilities = remember(account.capabilities, account.canKeepOffline) { Capabilities.of(account) }
     val trackMenu = remember { TrackMenuState() }
     var addToPlaylist by remember { mutableStateOf<List<Track>?>(null) }
     var namingPlaylist by rememberSaveable { mutableStateOf(false) }
@@ -165,7 +187,8 @@ fun MainShell(
         }
     }
     LaunchedEffect(account.language) { AppLanguage.followAccount(context, account.language) }
-    AskForNotifications(playing = playerState.isPlaying)
+    // Also when a download waits: its progress is a notification too.
+    AskForNotifications(wanted = playerState.isPlaying || downloading)
 
     val hasTrack = playerState.current != null
     BackHandler(enabled = playerOpen && hasTrack) { playerOpen = false }
@@ -206,11 +229,14 @@ fun MainShell(
             LocalCapabilities provides capabilities,
             LocalLikedIds provides liked,
             LocalTrackMenu provides trackMenu,
+            LocalSavedTracks provides savedTracks,
+            LocalOffline provides noConnection,
         ) {
             // With the keyboard up, the page gets the room: the bars at the bottom wait under it.
             val typing = WindowInsets.isImeVisible
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).imePadding()) {
                 ShellNoticeBar(notice, address = session.connection.address.display, onTrust = shell::trust)
+                if (noConnection) NoConnectionBar(onShowDownloads = ({ open(DownloadsRoute) }).takeIf { capabilities.keepOffline })
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     NavHost(navController = navController, startDestination = HomeRoute, modifier = Modifier.fillMaxSize()) {
                         composable<HomeRoute> {
@@ -239,6 +265,15 @@ fun MainShell(
                                 onSettings = { navController.navigate(SettingsRoute) },
                                 onLiked = { navController.navigate(LikedRoute) },
                                 onNewPlaylist = { namingPlaylist = true },
+                                onDownloads = { navController.navigate(DownloadsRoute) },
+                            )
+                        }
+                        composable<DownloadsRoute> {
+                            DownloadsScreen(
+                                player = player,
+                                onBack = navController::popBackStack,
+                                onAlbum = { navController.navigate(AlbumRoute(it)) },
+                                onPlaylist = { navController.navigate(PlaylistRoute(it)) },
                             )
                         }
                         composable<AlbumRoute> {
@@ -267,6 +302,7 @@ fun MainShell(
                                 onBack = navController::popBackStack,
                                 onLicenses = { navController.navigate(LicensesRoute) },
                                 onDiagnosis = { navController.navigate(DiagnosisRoute) },
+                                onDownloads = { navController.navigate(DownloadsRoute) { launchSingleTop = true } },
                             )
                         }
                         composable<DiagnosisRoute> {
@@ -297,7 +333,7 @@ fun MainShell(
 
             TrackMenuSheet(
                 trackMenu,
-                remember(player, navController) {
+                remember(player, navController, offline, capabilities) {
                     TrackMenuActions(
                         liked = { it.id in player.liked.value },
                         onLike = { player.toggleLike(it.id) },
@@ -308,6 +344,9 @@ fun MainShell(
                         onArtist = { open(ArtistRoute(it)) },
                         onSimilar = { open(SimilarRoute(it.id, it.title)) },
                         onFlow = { player.startFlow(it) },
+                        download = { offline.download(it, capabilities.keepOffline) },
+                        onDownload = offline::save,
+                        onRemoveDownload = offline::remove,
                     )
                 },
             )
@@ -391,16 +430,48 @@ private fun ShellNoticeBar(notice: ShellNotice?, address: String, onTrust: (Serv
 }
 
 /**
- * Android 13 and later ask before an app may show notifications, the one with the playback controls
- * included. The question comes once, the first time music plays; playback does not depend on the answer.
+ * No connection: said once, at the top, for every page under it, with the way to what does play. The
+ * bar leaves by itself when the server answers again. [onShowDownloads] is null for an account that
+ * may not keep music, which has no downloads to show.
  */
 @Composable
-private fun AskForNotifications(playing: Boolean) {
+fun NoConnectionBar(onShowDownloads: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(KimaIcons.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            stringResource(R.string.offline_no_connection),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+        )
+        if (onShowDownloads != null) {
+            TextButton(onClick = onShowDownloads, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                Text(stringResource(R.string.offline_show_downloads), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
+            }
+        }
+    }
+}
+
+/**
+ * Android 13 and later ask before an app may show notifications, the one with the playback controls
+ * and the one of a running download included. The question comes once, the first time one of them is
+ * [wanted]; neither playback nor downloading depends on the answer.
+ */
+@Composable
+private fun AskForNotifications(wanted: Boolean) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    LaunchedEffect(playing) {
-        if (!playing) return@LaunchedEffect
+    LaunchedEffect(wanted) {
+        if (!wanted) return@LaunchedEffect
         val preferences = context.getSharedPreferences("asked", Context.MODE_PRIVATE)
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (granted || preferences.getBoolean("notifications", false)) return@LaunchedEffect

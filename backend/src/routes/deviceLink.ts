@@ -156,7 +156,8 @@ router.post("/verify", async (req, res) => {
         // Generate an API key for this device. The plaintext value goes back to
         // the device in the response below and is never stored -- the row keeps
         // only a SHA-256 digest.
-        const createdApiKey = await createApiKey(linkCode.userId, deviceName);
+        // A device that links itself is an installed app: its key never has administrator rights.
+        const createdApiKey = await createApiKey(linkCode.userId, deviceName, "app");
         const apiKey = createdApiKey.key;
 
         await prisma.deviceLinkCode.update({

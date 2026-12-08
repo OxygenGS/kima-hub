@@ -130,6 +130,42 @@
     <string name="notice_plays_next">Wordt hierna afgespeeld</string>
     <string name="notice_queue_full">De wachtrij is vol.</string>
     <string name="notice_unreachable">De server is niet bereikbaar.</string>
+    <string name="offline_device_full">Dit apparaat is bijna vol</string>
+    <string name="offline_download">Downloaden</string>
+    <string name="offline_downloaded">Gedownload</string>
+    <string name="offline_downloads">Downloads</string>
+    <string name="offline_empty_detail">Download een album, afspeellijst of nummer om zonder verbinding te luisteren.</string>
+    <string name="offline_empty_title">Nog niets gedownload</string>
+    <string name="offline_failed">Kon niet worden gedownload</string>
+    <string name="offline_gone">Staat niet meer op de server</string>
+    <string name="offline_limit">Opslaglimiet</string>
+    <string name="offline_needs_connection">Hiervoor is een verbinding nodig.</string>
+    <string name="offline_no_connection">Geen verbinding. Je kunt afspelen wat je hebt gedownload.</string>
+    <string name="offline_no_limit">Geen limiet</string>
+    <string name="offline_not_allowed">De beheerder van deze server staat offline bewaren van muziek niet toe.</string>
+    <string name="offline_not_downloaded">Niet gedownload. Speelt weer zodra er verbinding is.</string>
+    <string name="offline_notification_channel">Downloads</string>
+    <string name="offline_notification_title">Muziek downloaden</string>
+    <string name="offline_pending_changes">Wordt verstuurd zodra er verbinding is</string>
+    <string name="offline_progress">Downloaden: %1$s van %2$s</string>
+    <string name="offline_quality">Downloadkwaliteit</string>
+    <string name="offline_quality_detail">Geldt voor nieuwe downloads.</string>
+    <string name="offline_remove_all">Alle downloads verwijderen</string>
+    <string name="offline_remove_all_question">Alle downloads van dit apparaat verwijderen?</string>
+    <string name="offline_remove_download">Download verwijderen</string>
+    <string name="offline_remove_download_detail">De muziek blijft op je server staan.</string>
+    <string name="offline_remove_download_question">“%1$s” van dit apparaat verwijderen?</string>
+    <string name="offline_removed_by_permission">Je downloads zijn verwijderd: muziek offline bewaren is op deze server niet meer toegestaan.</string>
+    <string name="offline_settings_title">Offline</string>
+    <string name="offline_show_downloads">Downloads tonen</string>
+    <string name="offline_storage_full">De opslaglimiet voor downloads is bereikt</string>
+    <string name="offline_try_again">Opnieuw proberen</string>
+    <string name="offline_used">%1$s gebruikt</string>
+    <string name="offline_used_of">%1$s van %2$s gebruikt</string>
+    <string name="offline_waiting">Wacht op downloaden</string>
+    <string name="offline_waiting_connection">Wacht op verbinding</string>
+    <string name="offline_waiting_wifi">Wacht op wifi</string>
+    <string name="offline_wifi_only">Alleen via wifi downloaden</string>
     <string name="password_intro">Je wachtwoord wordt één keer gebruikt, om een sleutel voor dit apparaat te maken. Het wordt niet opgeslagen.</string>
     <string name="password_second_factor">Verificatiecode</string>
     <string name="password_second_factor_hint">Uit je authenticator-app, of een van je herstelcodes.</string>
@@ -229,6 +265,14 @@
     <plurals name="album_count">
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="offline_pending_count">
+        <item quantity="one">%1$d wijziging wacht op verbinding</item>
+        <item quantity="other">%1$d wijzigingen wachten op verbinding</item>
+    </plurals>
+    <plurals name="offline_tracks_downloaded">
+        <item quantity="one">%1$s van %2$d nummer gedownload</item>
+        <item quantity="other">%1$s van %2$d nummers gedownload</item>
     </plurals>
     <plurals name="sleep_minutes">
         <item quantity="one">%1$d minuut</item>

@@ -13,6 +13,7 @@ import coverArtRouter from "./coverArt";
 import backfillRouter from "./backfill";
 import waveformRouter from "./waveform";
 import doctorRouter from "./doctor";
+import revisionRouter from "./revision";
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.use((req, res, next) => {
   return apiLimiter(req, res, next);
 });
 
+router.use(revisionRouter);
 router.use(scanRouter);
 router.use(artistOverviewRouter);
 router.use(artistsRouter);

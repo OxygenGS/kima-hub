@@ -113,7 +113,7 @@ describe("GET /api/client/bootstrap", () => {
 
         const text = JSON.stringify(res.body);
         expect(text).not.toContain(key.key);
-        expect(Object.keys(res.body.apiKey).sort()).toEqual(["clientType", "clientVersion", "createdAt", "id", "lastUsed", "name"]);
+        expect(Object.keys(res.body.apiKey).sort()).toEqual(["clientType", "clientVersion", "createdAt", "id", "lastUsed", "name", "scope"]);
     });
 
     it("has no key to name for a browser session signed in with a login token", async () => {
@@ -133,7 +133,7 @@ describe("GET /api/client/bootstrap", () => {
 
         const res = await request(app).get("/api/client/bootstrap").set("X-API-Key", key.key);
 
-        expect(res.body.permissions).toEqual({ admin: false, requestAlbums: true, downloadTracks: false });
+        expect(res.body.permissions).toEqual({ admin: false, requestAlbums: true, downloadTracks: false, keepOffline: true });
     });
 
     it("reports every permission for an administrator, whose own flags are off", async () => {
@@ -142,7 +142,25 @@ describe("GET /api/client/bootstrap", () => {
 
         const res = await request(app).get("/api/client/bootstrap").set("X-API-Key", key.key);
 
-        expect(res.body.permissions).toEqual({ admin: true, requestAlbums: true, downloadTracks: true });
+        expect(res.body.permissions).toEqual({ admin: true, requestAlbums: true, downloadTracks: true, keepOffline: true });
+    });
+
+    it("tells the app when the administrator took away keeping music offline", async () => {
+        const owner = await user({ canKeepOffline: false });
+        const key = await createApiKey(owner.id, "Phone");
+
+        const res = await request(app).get("/api/client/bootstrap").set("X-API-Key", key.key);
+
+        expect(res.body.permissions.keepOffline).toBe(false);
+    });
+
+    it("lets an administrator keep music offline whatever their own flag says", async () => {
+        const owner = await user({ role: "admin", canKeepOffline: false });
+        const key = await createApiKey(owner.id, "Phone");
+
+        const res = await request(app).get("/api/client/bootstrap").set("X-API-Key", key.key);
+
+        expect(res.body.permissions.keepOffline).toBe(true);
     });
 
     it("carries the account's saved language and quality", async () => {
@@ -172,5 +190,64 @@ describe("GET /api/client/bootstrap", () => {
         const res = await request(app).get("/api/client/bootstrap").set("X-API-Key", key.key);
 
         expect(res.status).toBe(401);
+    });
+});
+
+describe("the permission to keep music offline", () => {
+    it("is on for a new account and shown by /auth/me", async () => {
+        const owner = await user();
+        const key = await createApiKey(owner.id, "Phone");
+
+        const res = await request(app).get("/api/auth/me").set("X-API-Key", key.key);
+
+        expect(res.status).toBe(200);
+        expect(res.body.canKeepOffline).toBe(true);
+    });
+
+    it("is taken away and given back by an administrator, leaving the other permissions alone", async () => {
+        const admin = await user({ role: "admin" });
+        const adminKey = await createApiKey(admin.id, "Admin script");
+        const listener = await user({ canRequestAlbums: true });
+
+        const off = await request(app)
+            .patch(`/api/auth/users/${listener.id}/permissions`)
+            .set("X-API-Key", adminKey.key)
+            .send({ canKeepOffline: false });
+
+        expect(off.status).toBe(200);
+        expect(off.body).toMatchObject({ canKeepOffline: false, canRequestAlbums: true, canDownloadTracks: false });
+
+        const on = await request(app)
+            .patch(`/api/auth/users/${listener.id}/permissions`)
+            .set("X-API-Key", adminKey.key)
+            .send({ canKeepOffline: true });
+
+        expect(on.body.canKeepOffline).toBe(true);
+    });
+
+    it("cannot be changed by a standard user", async () => {
+        const listener = await user();
+        const key = await createApiKey(listener.id, "Phone");
+
+        const res = await request(app)
+            .patch(`/api/auth/users/${listener.id}/permissions`)
+            .set("X-API-Key", key.key)
+            .send({ canKeepOffline: false });
+
+        expect(res.status).toBe(403);
+        expect((await prisma.user.findUniqueOrThrow({ where: { id: listener.id } })).canKeepOffline).toBe(true);
+    });
+
+    it("refuses a value that is not yes or no", async () => {
+        const admin = await user({ role: "admin" });
+        const adminKey = await createApiKey(admin.id, "Admin script");
+        const listener = await user();
+
+        const res = await request(app)
+            .patch(`/api/auth/users/${listener.id}/permissions`)
+            .set("X-API-Key", adminKey.key)
+            .send({ canKeepOffline: "no" });
+
+        expect(res.status).toBe(400);
     });
 });

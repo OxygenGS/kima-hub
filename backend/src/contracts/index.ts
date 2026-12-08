@@ -14,7 +14,7 @@ import {
     loginNeedsSecondFactor,
     loginSucceeded,
 } from "./session";
-import { albumDetail, albumList, artistList, artistOverview, trackList, trackLoudness } from "./library";
+import { albumDetail, albumList, artistList, artistOverview, libraryRevision, trackList, trackLoudness } from "./library";
 import {
     playlistDeleted,
     playlistDetail,
@@ -75,6 +75,7 @@ export const CLIENT_CONTRACT = {
     "library.album": { method: "GET", path: "/api/library/albums/:id", auth: "signedIn", status: 200, since: 1, body: albumDetail },
     "library.tracks": { method: "GET", path: "/api/library/tracks", auth: "signedIn", status: 200, since: 1, body: trackList },
     "library.tracks.loudness": { method: "GET", path: "/api/library/tracks/loudness", auth: "signedIn", status: 200, since: 1, body: trackLoudness },
+    "library.revision": { method: "GET", path: "/api/library/revision", auth: "signedIn", status: 200, since: 3, body: libraryRevision },
 
     "playlists.list": { method: "GET", path: "/api/playlists", auth: "signedIn", status: 200, since: 1, body: playlistList },
     "playlists.detail": { method: "GET", path: "/api/playlists/:id", auth: "signedIn", status: 200, since: 1, body: playlistDetail },
@@ -85,6 +86,7 @@ export const CLIENT_CONTRACT = {
     "playback.cover-art": { method: "GET", path: "/api/library/cover-art", auth: "signedIn", status: 200, since: 1, headers: imageHeaders },
     "plays.report": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
     "plays.report.not-counted": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
+    "plays.report.later": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 3, body: playReport },
 
     "search": { method: "GET", path: "/api/search", auth: "signedIn", status: 200, since: 2, body: searchResults },
 

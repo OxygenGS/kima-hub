@@ -1,5 +1,20 @@
 package io.github.oxygengs.kimahub.ui
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.performScrollTo
+import io.github.oxygengs.kimahub.core.model.Track
+import io.github.oxygengs.kimahub.core.offline.GroupKind
+import io.github.oxygengs.kimahub.core.offline.SavedGroupView
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
+import io.github.oxygengs.kimahub.ui.common.LocalSavedTracks
+import io.github.oxygengs.kimahub.ui.common.TrackDownload
+import io.github.oxygengs.kimahub.ui.offline.DownloadsContent
+import io.github.oxygengs.kimahub.ui.offline.DownloadsState
+import io.github.oxygengs.kimahub.ui.offline.WaitingReason
+import io.github.oxygengs.kimahub.ui.shell.NoConnectionBar
+import org.junit.Assert.assertTrue
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -81,6 +96,7 @@ import io.github.oxygengs.kimahub.ui.home.HomeScreen
 import io.github.oxygengs.kimahub.ui.home.HomeViewModel
 import io.github.oxygengs.kimahub.ui.library.LibraryScreen
 import io.github.oxygengs.kimahub.ui.library.LibraryViewModel
+import io.github.oxygengs.kimahub.ui.offline.OfflineSettingsViewModel
 import io.github.oxygengs.kimahub.ui.listen.LikedScreen
 import io.github.oxygengs.kimahub.ui.listen.LikedViewModel
 import io.github.oxygengs.kimahub.ui.listen.MixScreen
@@ -143,7 +159,8 @@ class ScreensTest {
     private val listening = Listening(cache, { connection.api })
     private val likes = Likes(cache, { connection.api })
     private val notices = Notices()
-    private val player by lazy { PlayerViewModel(PlayerConnection(context), library, listening, likes, SleepTimer(), FlowMode(), notices) }
+    private val stack by lazy { OfflineStack(context, folder.root, scope) { connection } }
+    private val player by lazy { PlayerViewModel(PlayerConnection(context), library, listening, likes, SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity) }
     private val sessions by lazy {
         SessionRepository(CredentialStore(File(folder.root, "link.bin"), MemorySecretBox()), testConnections(), { emptySet() }, scope).also { runBlocking { it.start() } }
     }
@@ -176,7 +193,9 @@ class ScreensTest {
         // Pictures still being read belong to this test's Android; they must not outlive it.
         SingletonImageLoader.get(context).shutdown()
         SingletonImageLoader.reset()
-        scope.cancel()
+        // Waited for: what still writes to the downloads must be done before they are closed.
+        scope.finish()
+        stack.close()
         cache.close()
         servers.forEach { it.close() }
     }
@@ -189,7 +208,12 @@ class ScreensTest {
     /** What the menu of a track was asked to do, for the tests that open it. */
     private val chosen = mutableListOf<String>()
 
-    private fun show(capabilities: Capabilities = everything, liked: Set<String> = setOf("t0-1", "t3-2", "t1-0"), content: @Composable () -> Unit) = compose.setContent {
+    private fun show(
+        capabilities: Capabilities = everything,
+        liked: Set<String> = setOf("t0-1", "t3-2", "t1-0"),
+        offline: Boolean = false,
+        content: @Composable () -> Unit,
+    ) = compose.setContent {
         KimaTheme {
             BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 val covers = CoverUrls { reference, pixels -> connection.coverUrl(reference, pixels).toString() }
@@ -199,6 +223,8 @@ class ScreensTest {
                     LocalCapabilities provides capabilities,
                     LocalLikedIds provides liked,
                     LocalTrackMenu provides trackMenu,
+                    LocalSavedTracks provides stack.offline.trackStates.collectAsState().value,
+                    LocalOffline provides offline,
                 ) {
                     content()
                     TrackMenuSheet(
@@ -213,6 +239,8 @@ class ScreensTest {
                             onArtist = { chosen += "artist $it" },
                             onSimilar = { chosen += "similar ${it.id}" },
                             onFlow = { chosen += "flow ${it.id}" },
+                            download = { if (capabilities.keepOffline) TrackDownload.Offer else TrackDownload.Hidden },
+                            onDownload = { chosen += "download ${it.id}" },
                         ),
                     )
                 }
@@ -412,7 +440,7 @@ class ScreensTest {
     }
 
     private fun showAlbum() {
-        val model = AlbumViewModel(library, SavedStateHandle(mapOf("id" to "al3")))
+        val model = AlbumViewModel(library, stack.offline, notices, SavedStateHandle(mapOf("id" to "al3")))
         show { AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = model) }
     }
 
@@ -447,7 +475,7 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `a playlist`() {
-        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "contract-playlist-1")))
+        val model = PlaylistViewModel(library, notices, stack.offline, stack.outbox, stack.connectivity, SavedStateHandle(mapOf("id" to "contract-playlist-1")))
         show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Morning")
         compose.onNodeWithText(string(R.string.action_shuffle_play)).assertIsDisplayed()
@@ -607,7 +635,7 @@ class ScreensTest {
             Thread.sleep(400)
             FakeServer.json(200, """{"success":true}""")
         }
-        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
+        val model = PlaylistViewModel(library, notices, stack.offline, stack.outbox, stack.connectivity, SavedStateHandle(mapOf("id" to "long")))
         show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Onderweg")
         compose.onNodeWithContentDescription(string(R.string.action_edit)).performClick()
@@ -632,7 +660,7 @@ class ScreensTest {
         server.on("PATCH", "/api/playlists/long/items/item0/move") { FakeServer.json(403, """{"error":"Not yours"}""") }
         val told = mutableListOf<Int>()
         val listener = scope.launch(Dispatchers.Unconfined) { notices.messages.collect { told += it.text } }
-        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
+        val model = PlaylistViewModel(library, notices, stack.offline, stack.outbox, stack.connectivity, SavedStateHandle(mapOf("id" to "long")))
         show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Onderweg")
         compose.waitUntil(15_000) {
@@ -657,7 +685,7 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `a playlist is renamed and deleted from its menu`() {
-        val model = PlaylistViewModel(library, notices, SavedStateHandle(mapOf("id" to "long")))
+        val model = PlaylistViewModel(library, notices, stack.offline, stack.outbox, stack.connectivity, SavedStateHandle(mapOf("id" to "long")))
         show { PlaylistScreen(player, onBack = {}, viewModel = model) }
         awaitText("Onderweg")
         // The first "menu" on the page is the playlist's own, in the bar at the top; the others are the tracks'.
@@ -672,7 +700,7 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `a track is added to a playlist of the account's own, or to a new one`() {
-        val model = PlaylistActionsViewModel(library, notices)
+        val model = PlaylistActionsViewModel(library, notices, stack.outbox, stack.connectivity)
         val track = playing.queue[2].toTrack()
         var done = false
         show { if (!done) PlaylistPicker(listOf(track), model, onDone = { done = true }) }
@@ -721,13 +749,14 @@ class ScreensTest {
         save("player-queue-edit")
     }
 
-    private fun showSettings() {
+    private fun showSettings(capabilities: Capabilities = everything) {
         runBlocking {
             sessions.adopt(Credentials(server = server.address.display, apiKey = "the-key", apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Honor Magic V5"))
         }
         val settings = PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "playback.preferences_pb") }, scope)
         val model = SettingsViewModel(sessions, settings, listening, PlayerConnection(context), PlaybackLog(), notices, LocalNetworkGate(sdk = 35, granted = { true }), scope)
-        show { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model) }
+        val offline = OfflineSettingsViewModel(stack.settings, stack.offline, scope)
+        show(capabilities) { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline) }
     }
 
     @Test
@@ -748,6 +777,206 @@ class ScreensTest {
         showSettings()
         awaitText("contract-listener")
         save("settings-es")
+    }
+
+    private fun group(key: String, kind: GroupKind, title: String, subtitle: String, album: Int, tracks: Int, done: Int, failed: Int = 0, gone: Int = 0) =
+        SavedGroupView(key, kind, key, title, subtitle, "native:albums/al$album.png", tracks = tracks, done = done, failed = failed, gone = gone, bytes = done * 31_400_000L)
+
+    private val savedGroups = listOf(
+        group("a", GroupKind.ALBUM, "Nocturnes for an Empty Room", "The Paper Kites", album = 3, tracks = 10, done = 10),
+        group("b", GroupKind.PLAYLIST, "Onderweg", "contract-listener", album = 1, tracks = 42, done = 17),
+        group("c", GroupKind.TRACK, "Noorderlicht", "Noordzee", album = 2, tracks = 1, done = 0),
+    )
+
+    private fun showDownloads(state: DownloadsState) = show { DownloadsContent(state, onBack = {}, onOpen = {}, onRemove = { chosen += "remove ${it.key}" }, onTryAgain = { chosen += "again" }) }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the downloads page with nothing on it says how to download`() {
+        showDownloads(DownloadsState(groups = emptyList()))
+        compose.onNodeWithText(string(R.string.offline_empty_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.offline_empty_detail)).assertIsDisplayed()
+        save("downloads-empty")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the downloads page while a download runs`() {
+        showDownloads(DownloadsState(groups = savedGroups, usedBytes = 847_000_000, limitBytes = 10L * 1024 * 1024 * 1024, running = true, fraction = 0.4f, pending = 3))
+        compose.onNodeWithText(string(R.string.offline_notification_title)).assertIsDisplayed()
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.offline_tracks_downloaded, 42, "17", 42), substring = true).assertIsDisplayed()
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.offline_pending_count, 3, 3)).assertIsDisplayed()
+        compose.onNodeWithText("10 GB", substring = true).assertIsDisplayed()
+        save("downloads-running")
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$PHONE")
+    fun `the downloads page in Dutch, waiting for Wi-Fi`() {
+        showDownloads(DownloadsState(groups = savedGroups, usedBytes = 847_000_000, limitBytes = null, reason = WaitingReason.Wifi))
+        compose.onNodeWithText("Wacht op wifi").assertIsDisplayed()
+        save("downloads-waiting-nl")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the downloads page says in words what went wrong, and offers to try again and to remove`() {
+        val troubled = listOf(
+            group("a", GroupKind.ALBUM, "Nocturnes for an Empty Room", "The Paper Kites", album = 3, tracks = 10, done = 7, failed = 2, gone = 1),
+            savedGroups[1],
+        )
+        showDownloads(DownloadsState(groups = troubled, usedBytes = 9_900_000_000, limitBytes = 10L * 1024 * 1024 * 1024, reason = WaitingReason.StorageLimit))
+        compose.onNodeWithText(string(R.string.offline_failed)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.offline_gone)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.offline_storage_full)).assertIsDisplayed()
+        save("downloads-failure")
+        compose.onNodeWithText(string(R.string.offline_try_again)).performClick()
+        compose.onAllNodesWithContentDescription(string(R.string.offline_remove_download))[0].performClick()
+        compose.onNodeWithText(string(R.string.offline_remove_download_question, "Nocturnes for an Empty Room")).assertIsDisplayed()
+        saveWindow("downloads-remove-question")
+        compose.onNodeWithText(string(R.string.offline_remove_download)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("again", "remove a"), chosen)
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$UNFOLDED")
+    fun `the downloads page on an unfolded phone, in Dutch`() {
+        showDownloads(DownloadsState(groups = savedGroups, usedBytes = 847_000_000, limitBytes = 10L * 1024 * 1024 * 1024, running = true, fraction = null))
+        compose.onNodeWithText("Muziek downloaden").assertIsDisplayed()
+        save("downloads-unfolded-nl")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the download of an album, from offered to downloaded`() {
+        val model = AlbumViewModel(library, stack.offline, notices, SavedStateHandle(mapOf("id" to "al3")))
+        show { AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = model) }
+        awaitText("Paper Boats")
+        compose.onNodeWithText(string(R.string.offline_download)).assertIsDisplayed()
+        save("album-download-offered")
+
+        compose.onNodeWithText(string(R.string.offline_download)).performClick()
+        awaitText(context.resources.getQuantityString(R.plurals.offline_tracks_downloaded, 9, "0", 9))
+        save("album-download-progress")
+
+        runBlocking { stack.downloader.runQueue() }
+        awaitText(string(R.string.offline_downloaded))
+        save("album-downloaded")
+
+        compose.onNodeWithText(string(R.string.offline_downloaded)).performClick()
+        compose.onNodeWithText(string(R.string.offline_remove_download_detail)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.offline_remove_download)).performClick()
+        awaitText(string(R.string.offline_download))
+        compose.waitUntil(5_000) { stack.files.ids().isEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$UNFOLDED")
+    fun `a downloaded album on an unfolded phone, in Dutch`() {
+        val model = AlbumViewModel(library, stack.offline, notices, SavedStateHandle(mapOf("id" to "al3")))
+        show { AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = model) }
+        awaitText("Paper Boats")
+        compose.onNodeWithText("Downloaden").performClick()
+        awaitText("0 van 9 nummers gedownload")
+        runBlocking { stack.downloader.runQueue() }
+        awaitText("Gedownload")
+        save("album-downloaded-unfolded-nl")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `an account that may not keep music sees nothing about downloads on an album`() {
+        val model = AlbumViewModel(library, stack.offline, notices, SavedStateHandle(mapOf("id" to "al3")))
+        show(capabilities = everything.copy(keepOffline = false)) { AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = model) }
+        awaitText("Paper Boats")
+        assertEquals(0, compose.onAllNodesWithText(string(R.string.offline_download)).fetchSemanticsNodes().size)
+        compose.onAllNodesWithContentDescription(string(R.string.action_menu))[1].performClick()
+        awaitText(string(R.string.action_play_next))
+        assertEquals(0, compose.onAllNodesWithText(string(R.string.offline_download)).fetchSemanticsNodes().size)
+    }
+
+    /** An album of which the first three tracks are on the device, looked at with no connection. */
+    private fun showAlbumOffline() {
+        runBlocking {
+            listOf("t3-0", "t3-1", "t3-2").forEach { stack.offline.saveTrack(Track(id = it, title = it)) }
+            stack.downloader.runQueue()
+            library.album("al3").collect {}
+        }
+        stack.goOffline()
+        val model = AlbumViewModel(library, stack.offline, notices, SavedStateHandle(mapOf("id" to "al3")))
+        show(offline = true) {
+            Column(Modifier.fillMaxSize()) {
+                NoConnectionBar(onShowDownloads = { chosen += "downloads" })
+                AlbumScreen(player, onBack = {}, onArtist = {}, viewModel = model)
+            }
+        }
+        awaitText("Daybreak")
+    }
+
+    @Test
+    @Config(qualifiers = TALL_PHONE)
+    fun `without a connection a bar says so, and tracks that are not downloaded are dimmed`() {
+        showAlbumOffline()
+        compose.onNodeWithText(string(R.string.offline_no_connection)).assertIsDisplayed()
+        save("no-connection")
+        compose.onNodeWithText(string(R.string.offline_show_downloads)).performClick()
+        assertEquals(listOf("downloads"), chosen)
+        val notDownloaded = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(R.string.offline_not_downloaded))
+        val downloaded = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(R.string.offline_downloaded))
+        assertEquals(3, compose.onAllNodes(downloaded).fetchSemanticsNodes().size)
+        assertTrue(compose.onAllNodes(notDownloaded).fetchSemanticsNodes().size >= 3)
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$UNFOLDED")
+    fun `without a connection, on an unfolded phone, in Dutch`() {
+        showAlbumOffline()
+        compose.onNodeWithText("Geen verbinding", substring = true).assertIsDisplayed()
+        save("no-connection-unfolded-nl")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the offline settings`() {
+        showSettings()
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.offline_wifi_only)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.offline_quality_detail)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.offline_remove_all)).performScrollTo().assertIsDisplayed()
+        save("settings-offline")
+        compose.onNodeWithText(string(R.string.offline_limit)).performClick()
+        listOf("1 GB", "5 GB", "25 GB", "50 GB", string(R.string.offline_no_limit)).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        assertEquals("The limit in use is on the row and among the choices", 2, compose.onAllNodesWithText("10 GB").fetchSemanticsNodes().size)
+        saveWindow("settings-offline-limit")
+        compose.onNodeWithText("25 GB").performClick()
+        // Written by the settings' own thread, which the screen's clock knows nothing of: real time is waited.
+        val deadline = System.currentTimeMillis() + 5_000
+        while (stack.settings.limitBytes.value != 25L * 1024 * 1024 * 1024 && System.currentTimeMillis() < deadline) {
+            compose.waitForIdle()
+            Thread.sleep(50)
+        }
+        assertEquals(25L * 1024 * 1024 * 1024, stack.settings.limitBytes.value)
+        compose.onNodeWithText("25 GB").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$UNFOLDED")
+    fun `the offline settings on an unfolded phone, in Dutch`() {
+        showSettings()
+        awaitText("contract-listener")
+        compose.onNodeWithText("Alleen via wifi downloaden").performScrollTo().assertIsDisplayed()
+        save("settings-offline-unfolded-nl")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the settings of an account that may not keep music say so in one line`() {
+        showSettings(everything.copy(keepOffline = false))
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.offline_not_allowed)).performScrollTo().assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithText(string(R.string.offline_wifi_only)).fetchSemanticsNodes().size)
+        save("settings-offline-not-allowed")
     }
 
     private companion object {

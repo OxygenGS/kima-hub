@@ -1,6 +1,6 @@
 {
   "product": "kima-hub",
-  "apiLevel": 2,
+  "apiLevel": 3,
   "minClientApiLevel": 1,
   "answers": [
     {
@@ -144,6 +144,16 @@
       "schema": "schemas/library.tracks.loudness.schema.json"
     },
     {
+      "name": "library.revision",
+      "method": "GET",
+      "path": "/api/library/revision",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 3,
+      "fixture": "fixtures/library.revision.json",
+      "schema": "schemas/library.revision.schema.json"
+    },
+    {
       "name": "playlists.list",
       "method": "GET",
       "path": "/api/playlists",
@@ -222,6 +232,16 @@
       "since": 1,
       "fixture": "fixtures/plays.report.not-counted.json",
       "schema": "schemas/plays.report.not-counted.schema.json"
+    },
+    {
+      "name": "plays.report.later",
+      "method": "POST",
+      "path": "/api/plays",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 3,
+      "fixture": "fixtures/plays.report.later.json",
+      "schema": "schemas/plays.report.later.schema.json"
     },
     {
       "name": "search",

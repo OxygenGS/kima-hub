@@ -1,4 +1,5 @@
 import type { Job } from "bullmq";
+import { raiseLibraryRevision } from "../../services/libraryRevision";
 import { logger } from "../../utils/logger";
 import { MusicScannerService } from "../../services/musicScanner";
 import { config } from "../../config";
@@ -104,6 +105,11 @@ export async function processScan(
 
         // The home page's genre shelf counts library tracks; drop its cache.
         await invalidateLibraryGenres();
+
+        // Installed apps compare this before trusting their cached lists.
+        if (result.tracksAdded + result.tracksUpdated + result.tracksMissing > 0) {
+            await raiseLibraryRevision(`scan ${job.id}`);
+        }
 
         // The library changed: rebuild smart playlists once the scan burst settles
         // (debounced, sequential, never blocking this job).

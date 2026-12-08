@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAdmin } from "../../middleware/auth";
 import { prisma, Prisma } from "../../utils/db";
+import { raisesLibraryRevision } from "../../services/libraryRevision";
 import { logger } from "../../utils/logger";
 import { lrclibService } from "../../services/lrclib";
 import { rateLimiter } from "../../services/rateLimiter";
@@ -605,7 +606,7 @@ router.get("/tracks/:id", async (req, res) => {
   }
 });
 
-router.delete("/tracks/:id", requireAdmin, async (req, res) => {
+router.delete("/tracks/:id", requireAdmin, raisesLibraryRevision("track deleted"), async (req, res) => {
   try {
     const track = await prisma.track.findUnique({
       where: { id: req.params.id },

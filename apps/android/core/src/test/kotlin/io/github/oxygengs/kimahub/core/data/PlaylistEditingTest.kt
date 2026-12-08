@@ -135,4 +135,32 @@ class PlaylistEditingTest {
         library.playlist("contract-playlist-1").last()
         assertEquals(1, reads("/api/playlists/contract-playlist-1"))
     }
+
+    @Test
+    fun `a change that waits to be sent shows in the saved copy, until the server is read again`() = runBlocking {
+        serveReads()
+        val before = library.playlist("contract-playlist-1").last().value!!
+        kima.close()
+
+        library.amendPlaylist("contract-playlist-1") { it.copy(tracks = it.tracks.drop(1), itemIds = it.itemIds.drop(1)) }
+        // No saved copy: nothing to change, and nothing is made up.
+        library.amendPlaylist("never-opened") { it.copy(tracks = emptyList()) }
+
+        val shown = library.playlist("contract-playlist-1", force = true).last()
+        assertEquals(before.tracks.drop(1), shown.value!!.tracks)
+        assertTrue("The server could not be asked, and that is said", shown.failure is Failure.Unreachable)
+        assertEquals(null, library.playlist("never-opened").last().value)
+    }
+
+    @Test
+    fun `a removal that got no answer drops the saved copy, and the change is kept on the copy the page had`() = runBlocking {
+        serveReads()
+        val before = library.playlist("contract-playlist-1").last().value!!
+        kima.close()
+        assertTrue(library.removeFromPlaylist("contract-playlist-1", before.tracks.first().id) is Outcome.Failed)
+
+        library.amendPlaylist("contract-playlist-1", otherwise = before) { it.copy(tracks = it.tracks.drop(1), itemIds = it.itemIds.drop(1)) }
+
+        assertEquals(before.tracks.drop(1), library.playlist("contract-playlist-1").last().value!!.tracks)
+    }
 }

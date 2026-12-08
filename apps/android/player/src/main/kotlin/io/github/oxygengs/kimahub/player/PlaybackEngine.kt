@@ -41,6 +41,10 @@ import kotlin.random.Random
  * track on the server, tell the server what was listened to, and step over a track that cannot be played.
  * It only listens to the player; the service owns the player and the media session.
  *
+ * Without a connection it does two more things. A listen that cannot be reported is handed to
+ * [playLater], with the moment it ended, to be told when the server is in reach again. And a track that
+ * cannot be loaded is stepped over when a downloaded one comes later in the queue.
+ *
  * [scope] runs on the player's thread and ends with the service. [reports] outlives it, so the last
  * listen is still told after the service is gone.
  */
@@ -67,9 +71,20 @@ class PlaybackEngine(
     private val flow: FlowMode = FlowMode(),
     /** A line for the playback diagnosis. */
     private val note: (String) -> Unit = {},
+    /** Whether a track is downloaded. Asked on the player's thread, so it must not go and look on disk. */
+    private val onDevice: (trackId: String) -> Boolean = { false },
+    /** Whether the app takes itself to be without a connection. */
+    private val offline: () -> Boolean = { false },
+    /** Keeps a listen that could not be reported: the track, the seconds heard and when it ended. Null: it is dropped. */
+    private val playLater: (suspend (trackId: String, seconds: Int, atMillis: Long) -> Unit)? = null,
+    private val wallClockMillis: () -> Long = System::currentTimeMillis,
 ) : Player.Listener, LocalQueue {
     private val clock = ListenClock()
     private var failuresInARow = 0
+
+    /** A downloaded track comes later in the queue. Read by the thread that loads, see [shouldMoveOn]. */
+    @Volatile
+    private var deviceAhead = false
     private var warmed: String? = null
     private var jobs: List<Job> = emptyList()
 
@@ -106,6 +121,7 @@ class PlaybackEngine(
         applyLevelling()
         windows = currentWindows()
         checkFlow()
+        lookAhead()
         jobs = listOf(
             scope.launch {
                 preferences.collect {
@@ -121,6 +137,8 @@ class PlaybackEngine(
                     savePlace()
                     // Also here, so that a request the server could not answer is made again.
                     extendFlow()
+                    // And a download that finished meanwhile is known about.
+                    lookAhead()
                     if (++ticks % SHARE_EVERY_SAVES == 0) sync.tick()
                 }
             },
@@ -349,12 +367,14 @@ class PlaybackEngine(
         savePlace()
         changedHere()
         extendFlow()
+        lookAhead()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         clock.onPlayingChanged(isPlaying, player.currentMediaItem?.mediaId, elapsedMillis())
         if (isPlaying) {
             failuresInARow = 0
+            lookAhead()
             warmNext()
             changedHere()
             extendFlow()
@@ -391,6 +411,7 @@ class PlaybackEngine(
         savePlace()
         changedHere()
         extendFlow()
+        lookAhead()
     }
 
     /**
@@ -416,16 +437,29 @@ class PlaybackEngine(
         warmNext()
         savePlace()
         changedHere()
+        lookAhead()
     }
 
-    override fun onRepeatModeChanged(repeatMode: Int) = savePlace()
+    override fun onRepeatModeChanged(repeatMode: Int) {
+        savePlace()
+        lookAhead()
+    }
 
     /**
      * A track the server cannot deliver (its file is gone or damaged) is stepped over, so one bad track
      * does not end an evening. After three in a row the player stops: then it is not the tracks.
+     *
+     * A track that could not be loaded for want of a connection is another matter: nothing is wrong
+     * with it, and stepping through a queue of such tracks would only empty it. Playback goes on only
+     * when a downloaded track comes later, and then with that one; otherwise it stops where it is, on
+     * the track that will play again when there is a connection.
      */
     override fun onPlayerError(error: PlaybackException) {
-        if (!PatientLoadPolicy.isFinal(error) || isRefusedKey(error)) return
+        if (isRefusedKey(error)) return
+        if (!PatientLoadPolicy.isFinal(error)) {
+            if (isNoConnection(error)) goOnWithDownloaded(failedIndex(error))
+            return
+        }
         if (failuresInARow >= MAX_FAILURES_IN_A_ROW) return
         val after = indexAfter(failedIndex(error))
         if (after == C.INDEX_UNSET) return
@@ -435,6 +469,39 @@ class PlaybackEngine(
         player.prepare()
         player.play()
     }
+
+    private fun goOnWithDownloaded(failed: Int) {
+        val next = nextOnDevice(failed)
+        if (next == C.INDEX_UNSET) return
+        note("player: no connection, going on with a downloaded track, item ${next + 1}")
+        player.seekTo(next, 0)
+        player.prepare()
+        player.play()
+    }
+
+    /** The first downloaded track after [index] in the order the player is in, or none. Each entry is looked at once. */
+    private fun nextOnDevice(index: Int): Int {
+        var candidate = indexAfter(index)
+        repeat(player.mediaItemCount) {
+            if (candidate == C.INDEX_UNSET || candidate == index) return C.INDEX_UNSET
+            if (onDevice(player.getMediaItemAt(candidate).mediaId)) return candidate
+            candidate = indexAfter(candidate)
+        }
+        return C.INDEX_UNSET
+    }
+
+    private fun lookAhead() {
+        deviceAhead = nextOnDevice(player.currentMediaItemIndex) != C.INDEX_UNSET
+    }
+
+    /**
+     * True when loading a track should give up at once instead of waiting for the connection to come
+     * back: there is none, and a downloaded track is waiting further on. May be asked from any thread.
+     */
+    fun shouldMoveOn(): Boolean = deviceAhead && offline()
+
+    private fun isNoConnection(error: PlaybackException): Boolean =
+        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
 
     /**
      * The queue entry that failed. The player loads the next track ahead of time, so the one that failed
@@ -498,6 +565,8 @@ class PlaybackEngine(
         val index = player.nextMediaItemIndex
         if (index == C.INDEX_UNSET) return
         val id = player.getMediaItemAt(index).mediaId
+        // Played from the device: the server has nothing to prepare.
+        if (onDevice(id)) return
         val key = "$id/${chosen.wire}"
         if (key == warmed) return
         warmed = key
@@ -514,16 +583,27 @@ class PlaybackEngine(
         scope.launch(io) { store.writePlace(index, position, shuffle, repeat) }
     }
 
+    /**
+     * Tells the server what was heard. A server that could not be reached is tried a few more times; when
+     * that does not help, or there is no connection to begin with, the listen is kept for later with the
+     * moment it ended, which is what the server then records. An answer of any kind settles it, so a
+     * listen the server knows is never kept as well.
+     */
     private fun report(listened: Listened?) {
         listened ?: return
-        val server = api() ?: return
+        val endedAt = wallClockMillis()
         reports.launch {
-            for (wait in listOf(0L) + retryDelaysMillis) {
+            // Unlinked: there is nobody to tell, now or later.
+            if (api() == null) return@launch
+            val waits = if (offline()) emptyList() else listOf(0L) + retryDelaysMillis
+            for (wait in waits) {
                 delay(wait)
+                val server = api() ?: return@launch
                 val answer = attempt { server.reportPlay(PlayRequest(listened.trackId, listened.seconds)) }
                 // An answer, also a refusal, settles it. Only a server that could not be reached is tried again.
-                if (answer is Outcome.Ok || (answer as Outcome.Failed).failure !is Failure.Unreachable) break
+                if (answer is Outcome.Ok || (answer as Outcome.Failed).failure !is Failure.Unreachable) return@launch
             }
+            playLater?.invoke(listened.trackId, listened.seconds, endedAt)
         }
     }
 

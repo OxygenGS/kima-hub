@@ -12,6 +12,7 @@
  */
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
+import { isAdminRequest } from "../middleware/adminRequest";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { prisma } from "../utils/db";
 import { APP_VERSION } from "../config";
@@ -49,7 +50,7 @@ router.get("/bootstrap", requireAuth, asyncHandler(async (req, res) => {
     const [user, settings, features, maxQueueLength, apiKey] = await Promise.all([
         prisma.user.findUnique({
             where: { id: userId },
-            select: { id: true, username: true, role: true, canRequestAlbums: true, canDownloadTracks: true },
+            select: { id: true, username: true, role: true, canRequestAlbums: true, canDownloadTracks: true, canKeepOffline: true },
         }),
         prisma.userSettings.findUnique({
             where: { userId },
@@ -73,9 +74,13 @@ router.get("/bootstrap", requireAuth, asyncHandler(async (req, res) => {
         // requireMusicPermission): an administrator may do everything. Read from the database on
         // every call, so a change by an administrator shows at the app's next start.
         permissions: {
-            admin,
+            // False for an administrator's own app key: the server refuses it administrator routes.
+            admin: admin && isAdminRequest(req),
             requestAlbums: admin || user.canRequestAlbums,
             downloadTracks: admin || user.canDownloadTracks,
+            // Keeping music on the device for listening without a connection. A rule the app
+            // follows, not one the server can enforce: whoever may stream can keep the bytes.
+            keepOffline: admin || user.canKeepOffline,
         },
         // The key this request is signed in with; null for any other credential.
         apiKey,

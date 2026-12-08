@@ -1,6 +1,9 @@
 package io.github.oxygengs.kimahub.core.di
 
 import android.content.Context
+import android.os.StatFs
+import android.os.storage.StorageManager
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import dagger.Module
 import dagger.Provides
@@ -17,9 +20,21 @@ import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
 import io.github.oxygengs.kimahub.core.net.ConnectionFactory
+import io.github.oxygengs.kimahub.core.net.Connectivity
 import io.github.oxygengs.kimahub.core.net.ServerProbe
+import io.github.oxygengs.kimahub.core.offline.DownloadKicks
+import io.github.oxygengs.kimahub.core.offline.Downloader
+import io.github.oxygengs.kimahub.core.offline.Offline
+import io.github.oxygengs.kimahub.core.offline.OfflineCovers
+import io.github.oxygengs.kimahub.core.offline.OfflineDb
+import io.github.oxygengs.kimahub.core.offline.OfflineFiles
+import io.github.oxygengs.kimahub.core.offline.OfflineSettings
+import io.github.oxygengs.kimahub.core.offline.OfflineSync
+import io.github.oxygengs.kimahub.core.offline.Outbox
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import java.io.File
+import java.io.IOException
 import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -33,6 +48,8 @@ import okhttp3.OkHttpClient
 @Retention(AnnotationRetention.BINARY)
 annotation class AppScope
 
+private val Context.offlinePreferences by preferencesDataStore(name = "offline")
+
 @Module
 @InstallIn(SingletonComponent::class)
 object CoreModule {
@@ -41,9 +58,15 @@ object CoreModule {
     @AppScope
     fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** The sessions are asked for only when a request is made: they are themselves built on the client below. */
     @Provides
     @Singleton
-    fun baseClient(): OkHttpClient = ConnectionFactory.baseClient()
+    fun connectivity(sessions: Provider<SessionRepository>) = Connectivity(linkedHost = { sessions.get().current?.connection?.address?.host })
+
+    /** Every request of the app passes [connectivity], which notes whether the linked server answered. */
+    @Provides
+    @Singleton
+    fun baseClient(connectivity: Connectivity): OkHttpClient = ConnectionFactory.baseClient().newBuilder().addInterceptor(connectivity).build()
 
     @Provides
     @Singleton
@@ -86,7 +109,8 @@ object CoreModule {
 
     @Provides
     @Singleton
-    fun likes(cache: LibraryCache, sessions: Provider<SessionRepository>) = Likes(cache, { sessions.get().current?.connection?.api })
+    fun likes(cache: LibraryCache, sessions: Provider<SessionRepository>, outbox: Outbox) =
+        Likes(cache, { sessions.get().current?.connection?.api }, later = outbox)
 
     @Provides
     @IntoSet
@@ -95,4 +119,74 @@ object CoreModule {
     @Provides
     @Singleton
     fun listening(cache: LibraryCache, sessions: Provider<SessionRepository>) = Listening(cache, { sessions.get().current?.connection?.api })
+
+    @Provides
+    @Singleton
+    fun offlineDb(@ApplicationContext context: Context): OfflineDb =
+        // Not a cache: downloads and the outbox are kept through every update, so there is no starting empty here.
+        Room.databaseBuilder(context, OfflineDb::class.java, OfflineDb.FILE_NAME).build()
+
+    @Provides
+    @Singleton
+    fun offlineFiles(@ApplicationContext context: Context): OfflineFiles {
+        val storage = context.getSystemService(StorageManager::class.java)
+        return OfflineFiles(File(context.filesDir, OFFLINE_FOLDER)) { folder ->
+            try {
+                // Counts what the system would clear of other apps' caches to make room, as it asks apps to.
+                storage.getAllocatableBytes(storage.getUuidForPath(folder))
+            } catch (_: IOException) {
+                // The system cannot say which volume this is: what the file system itself reports free.
+                StatFs(folder.path).availableBytes
+            }
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun offlineSettings(@ApplicationContext context: Context, @AppScope scope: CoroutineScope) = OfflineSettings(context.offlinePreferences, scope)
+
+    @Provides
+    @Singleton
+    fun downloadKicks() = DownloadKicks()
+
+    @Provides
+    @Singleton
+    fun outbox(db: OfflineDb, sessions: Provider<SessionRepository>) = Outbox(db, { sessions.get().current?.connection?.api })
+
+    @Provides
+    @Singleton
+    fun offline(
+        db: OfflineDb,
+        files: OfflineFiles,
+        settings: OfflineSettings,
+        sessions: Provider<SessionRepository>,
+        kicks: DownloadKicks,
+        @AppScope scope: CoroutineScope,
+    ) = Offline(db, files, settings, { sessions.get().current?.account?.value }, scope, kick = kicks::kick)
+
+    @Provides
+    @IntoSet
+    fun offlineCleanup(offline: Offline): SessionCleanup = offline
+
+    @Provides
+    @Singleton
+    fun downloader(db: OfflineDb, files: OfflineFiles, settings: OfflineSettings, sessions: Provider<SessionRepository>) =
+        Downloader(db, files, settings, { sessions.get().current?.connection })
+
+    /** Inside the folder of the downloads, so that whatever removes all downloads removes the pictures with them. */
+    @Provides
+    @Singleton
+    fun offlineCovers(@ApplicationContext context: Context, db: OfflineDb, sessions: Provider<SessionRepository>, @AppScope scope: CoroutineScope) =
+        OfflineCovers(db, File(File(context.filesDir, OFFLINE_FOLDER), "covers"), { sessions.get().current?.connection }, scope)
+
+    @Provides
+    @IntoSet
+    fun offlineCoversCleanup(covers: OfflineCovers): SessionCleanup = covers
+
+    @Provides
+    @Singleton
+    fun offlineSync(db: OfflineDb, offline: Offline, sessions: Provider<SessionRepository>) =
+        OfflineSync(db, offline, { sessions.get().current?.connection?.api })
+
+    private const val OFFLINE_FOLDER = "offline"
 }

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAdmin } from "../../middleware/auth";
 import { prisma, Prisma } from "../../utils/db";
+import { raisesLibraryRevision } from "../../services/libraryRevision";
 import { logger } from "../../utils/logger";
 import { deezerService } from "../../services/deezer";
 import { lidarrService } from "../../services/lidarr";
@@ -211,7 +212,7 @@ router.get("/albums/:id", async (req, res) => {
   }
 });
 
-router.delete("/albums/:id", requireAdmin, async (req, res) => {
+router.delete("/albums/:id", requireAdmin, raisesLibraryRevision("album deleted"), async (req, res) => {
   try {
     const album = await prisma.album.findUnique({
       where: { id: req.params.id },

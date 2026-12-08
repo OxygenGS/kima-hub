@@ -12,6 +12,10 @@
          the server's address is one there; a server on the internet or behind a VPN needs nothing. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+    <!-- Downloads go on while the app is not on screen, with a notification that says so. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <application
         android:name=".KimaHubApp"
         android:allowBackup="false"
@@ -44,5 +48,12 @@
                     android:scheme="kimahub" />
             </intent-filter>
         </activity>
+
+        <!-- The service the background work library runs a long download in. It is the library's own;
+             only the kind of work is added here, which Android 14 and later want to be told. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
     </application>
 </manifest>

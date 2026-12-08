@@ -12,7 +12,10 @@ import io.github.oxygengs.kimahub.core.model.FlowChoice
 import io.github.oxygengs.kimahub.core.model.Lyrics
 import io.github.oxygengs.kimahub.core.model.Station
 import io.github.oxygengs.kimahub.core.model.Track
+import io.github.oxygengs.kimahub.core.net.Connectivity
 import io.github.oxygengs.kimahub.core.net.Outcome
+import io.github.oxygengs.kimahub.core.offline.Offline
+import io.github.oxygengs.kimahub.ui.common.playsNow
 import io.github.oxygengs.kimahub.player.FlowMode
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
@@ -53,6 +56,8 @@ class PlayerViewModel @Inject constructor(
     private val sleepTimer: SleepTimer,
     private val flowMode: FlowMode,
     private val notices: Notices,
+    private val offline: Offline,
+    private val connectivity: Connectivity,
 ) : ViewModel() {
     val state: StateFlow<PlayerState> = connection.state
 
@@ -84,13 +89,31 @@ class PlayerViewModel @Inject constructor(
     fun disconnect() = connection.disconnect()
 
     /**
+     * What of [tracks] can be played now: those whose file exists on the server and, while there is no
+     * connection, is also on this device. Null, after saying why, when that leaves nothing, or when
+     * [start] (the track that was tapped) is not among them: another track is not played in its place.
+     */
+    private fun playableNow(tracks: List<Track>, start: Track? = null): List<Track>? {
+        val noConnection = connectivity.offline.value
+        val saved = offline.trackStates.value
+        val nothing = { text: Int ->
+            notices.tell(text)
+            null
+        }
+        if (start != null && !start.playable) return nothing(R.string.track_unavailable)
+        if (start != null && !start.playsNow(noConnection, saved)) return nothing(R.string.offline_not_downloaded)
+        val playable = tracks.filter { it.playsNow(noConnection, saved) }
+        if (playable.isEmpty()) return nothing(if (noConnection && tracks.any { it.playable }) R.string.offline_not_downloaded else R.string.track_unavailable)
+        return playable
+    }
+
+    /**
      * Plays [tracks] in their order, beginning at [start] (or at the first). Tracks whose file is missing
      * on the server are left out of the queue; tapping one of those says so instead of playing another.
+     * The same goes, while there is no connection, for tracks that are not downloaded.
      */
     fun play(tracks: List<Track>, start: Track? = null, shuffle: Boolean? = null) {
-        if (start != null && !start.playable) return notices.tell(R.string.track_unavailable)
-        val playable = tracks.filter { it.playable }
-        if (playable.isEmpty()) return notices.tell(R.string.track_unavailable)
+        val playable = playableNow(tracks, start) ?: return
         val index = start?.let { wanted -> playable.indexOfFirst { it.id == wanted.id } }?.coerceAtLeast(0) ?: 0
         chosenByHand()
         connection.play(playable.map { it.toQueueTrack() }, index, shuffle)
@@ -98,8 +121,7 @@ class PlayerViewModel @Inject constructor(
 
     /** Everything in [tracks], once, in a random order. */
     fun shuffle(tracks: List<Track>) {
-        val playable = tracks.filter { it.playable }
-        if (playable.isEmpty()) return notices.tell(R.string.track_unavailable)
+        val playable = playableNow(tracks) ?: return
         chosenByHand()
         connection.play(playable.map { it.toQueueTrack() }, Random.nextInt(playable.size), shuffle = true)
     }
@@ -120,8 +142,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun playNext(tracks: List<Track>) {
-        val playable = tracks.filter { it.playable }
-        if (playable.isEmpty()) return notices.tell(R.string.track_unavailable)
+        val playable = playableNow(tracks) ?: return
         val queued = state.value.queue.size
         if (queued >= PlayerConnection.MAX_QUEUE) return notices.tell(R.string.notice_queue_full)
         connection.playNext(playable.map { it.toQueueTrack() })
@@ -129,8 +150,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun addToQueue(tracks: List<Track>) {
-        val playable = tracks.filter { it.playable }
-        if (playable.isEmpty()) return notices.tell(R.string.track_unavailable)
+        val playable = playableNow(tracks) ?: return
         val added = connection.addToQueue(playable.map { it.toQueueTrack() })
         notices.tell(if (added > 0) R.string.notice_added_to_queue else R.string.notice_queue_full)
     }
@@ -186,7 +206,9 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /** A station and Flow are drawn by the server, track by track: without a connection that is said at once. */
     private fun start(what: suspend () -> Unit) {
+        if (connectivity.offline.value) return notices.tell(R.string.offline_needs_connection)
         startJob?.cancel()
         startJob = viewModelScope.launch {
             mutableStarting.value = true

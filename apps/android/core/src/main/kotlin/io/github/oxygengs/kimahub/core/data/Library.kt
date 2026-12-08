@@ -119,6 +119,19 @@ class Library(
     suspend fun removeFromPlaylist(id: String, trackId: String): Outcome<Unit> =
         ask { it.removeFromPlaylist(id, trackId) }.map { }.alsoForget(PLAYLISTS, playlistKey(id))
 
+    /**
+     * Shows in the saved copy of a playlist a change that could not be sent yet and waits in the outbox,
+     * so that the page has it when it is opened again without a connection. The server's own version
+     * takes its place the next time it is read.
+     *
+     * [otherwise] is the playlist as the caller last saw it, for when the saved copy is gone: a request
+     * that got no answer drops the copy, because nobody knows what it did. Without either, nothing happens.
+     */
+    suspend fun amendPlaylist(id: String, otherwise: PlaylistDetail? = null, change: (PlaylistDetail) -> PlaylistDetail) {
+        val copy = documents.peek(playlistKey(id), PlaylistDetail.serializer()) ?: otherwise ?: return
+        documents.put(playlistKey(id), PlaylistDetail.serializer(), change(copy))
+    }
+
     /** Puts the entry [itemId] directly after [afterItemId], or first when that is null. */
     suspend fun movePlaylistItem(id: String, itemId: String, afterItemId: String?): Outcome<Unit> =
         ask { it.movePlaylistItem(id, itemId, Bodies.moveItem(afterItemId)) }.map { }.alsoForget(playlistKey(id))

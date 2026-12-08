@@ -19,6 +19,7 @@ import io.github.oxygengs.kimahub.core.contract.FlowWire
 import io.github.oxygengs.kimahub.core.contract.GenresWire
 import io.github.oxygengs.kimahub.core.contract.ItemMovedWire
 import io.github.oxygengs.kimahub.core.contract.LanguageWire
+import io.github.oxygengs.kimahub.core.contract.LibraryRevisionWire
 import io.github.oxygengs.kimahub.core.contract.LikeWire
 import io.github.oxygengs.kimahub.core.contract.LikedIdsWire
 import io.github.oxygengs.kimahub.core.contract.LinkRequest
@@ -207,6 +208,12 @@ interface KimaApi {
 
     @POST("api/events/ticket")
     suspend fun eventTicket(): EventTicketWire
+
+    // ---- Contract level 3 ----
+
+    /** A server below level 3 answers `404`: the library is then taken as changed. */
+    @GET("api/library/revision")
+    suspend fun libraryRevision(): LibraryRevisionWire
 
     companion object {
         /** Read by the client and removed before the request leaves: seconds to wait for this one answer. */

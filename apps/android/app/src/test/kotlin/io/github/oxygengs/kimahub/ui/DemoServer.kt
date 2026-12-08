@@ -15,6 +15,9 @@ import okio.Buffer
  * of the server's own (see the contract fixtures), with more in them. Every cover is a coloured square.
  */
 object DemoServer {
+    /** How large every track of this server is. */
+    const val STREAM_BYTES = 48 * 1024
+
     private val artists = listOf("Aurora Fields", "Émile & the Quiet", "Noordzee", "The Paper Kites", "Marta Solís", "Unterwegs", "Low Roar", "Søren Juul", "Hania")
     private val albums = listOf(
         "First Light", "Low Tide", "Stille Nacht", "Nocturnes for an Empty Room", "Zeewind", "Vuelta", "Im Regen", "Harbour", "Still", "A Very Long Album Title That Does Not Fit On One Line",
@@ -165,6 +168,12 @@ object DemoServer {
             json(200, album(3).dropLast(1) + ""","owned":true,"tracks":[${tracks.joinToString(",")}]}""")
         }
         server.fixture("GET", "/api/library/artists/contract-artist-1/overview", "library.artist-overview")
+        // Enough of a file to download: the bytes are never played in these tests.
+        server.otherwise { request ->
+            if (!request.url.encodedPath.endsWith("/stream")) return@otherwise null
+            MockResponse.Builder().code(200).addHeader("Content-Type", "audio/flac").addHeader("ETag", "\"demo\"").body(Buffer().write(ByteArray(STREAM_BYTES))).build()
+        }
+        server.fixture("GET", "/api/library/revision", "library.revision")
         server.fixture("GET", "/api/playlists", "playlists.list")
         server.fixture("GET", "/api/playlists/contract-playlist-1", "playlists.detail")
         server.on("GET", "/api/library/cover-art") { request ->

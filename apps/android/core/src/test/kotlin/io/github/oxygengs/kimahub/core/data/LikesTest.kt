@@ -10,6 +10,7 @@ import io.github.oxygengs.kimahub.core.net.testConnections
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.last
@@ -121,7 +122,9 @@ class LikesTest {
     fun `a quick like and unlike ends as the last of the two, on the screen and on the server`() = runBlocking {
         serve("a")
         likes.load()
-        val first = async(Dispatchers.IO) { likes.set("a", true) }
+        // The first runs here up to its request to the server, so that it is the first for certain;
+        // two coroutines merely started one after the other may run in either order.
+        val first = async(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) { likes.set("a", true) }
         val second = async(Dispatchers.IO) { likes.set("a", false) }
         first.await()
         second.await()
