@@ -172,7 +172,12 @@ test("a home-made certificate is shown and asked about, remembered, and asked ab
         // The next start goes straight there, with the accepted certificate.
         await app.close();
         app = await launch(profile);
-        await shows(await windowAt(app, proxy.url));
+        const second = await windowAt(app, proxy.url);
+        await shows(second);
+        // The web app would install a service worker that answers "offline" when the server cannot
+        // be reached. Given the time one needs, none is there: the shell's own pages must show instead.
+        await second.waitForTimeout(6000);
+        expect(await second.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
         await app.close();
 
         // The same address now presents another certificate: nothing loads until the person has seen it.

@@ -101,6 +101,15 @@ function lockDown(pages: Session): void {
         const document = details.resourceType === "mainFrame" || details.resourceType === "subFrame";
         callback({ cancel: document && !mine(details.url) });
     });
+    // The web app's service worker has one job: a page that says "offline" when the server does not
+    // answer. Here that page would hide what the shell has to show instead: its own page with
+    // "Try again", and the question about a certificate that changed. So no service worker is
+    // installed, and one left by an earlier version is removed at the start.
+    pages.webRequest.onBeforeSendHeaders((details, callback) => {
+        const header = Object.entries(details.requestHeaders).find(([name]) => name.toLowerCase() === "service-worker");
+        callback({ cancel: header?.[1] === "script" });
+    });
+    void pages.clearStorageData({ storages: ["serviceworkers"] }).catch(() => undefined);
 }
 
 function leave(target: string): void {
@@ -121,6 +130,8 @@ function guard(contents: WebContents): void {
         // A link in the page opens in the browser; a frame inside the page never opens anything.
         if (event.isMainFrame) leave(event.url);
     };
+    // A page cannot keep the window open: closing and quitting always work.
+    contents.on("will-prevent-unload", (event) => event.preventDefault());
     contents.on("will-frame-navigate", stay);
     contents.on("will-redirect", stay);
     contents.on("before-input-event", (event, input) => {

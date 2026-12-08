@@ -687,6 +687,8 @@ Where the work left the plan:
 6. **The integration test is a workflow of its own** (as for Android), so the checks on three systems stay fast and the image is built once.
 7. **The dependency bot is not set up.** The plan lets a bot propose each Electron release. The repository has no such bot today, and adding one changes how the whole repository receives pull requests, so it is left as a question in [section 9](#9-decisions-and-remaining-questions).
 
+8. **The web app's service worker is not installed in the shell.** Its one job is a page that says "offline" when the server does not answer. In the shell that page hid what has to show instead: the shell's own page with "Try again", and the question about a certificate that changed. The first run of the integration workflow found this; on a developer's machine the tests were over before the worker had installed. The shell refuses the worker's script and removes one left behind.
+
 Not yet seen on a real computer: everything on [the hand checklist](desktop-hand-checklist.md), on Windows. The macOS and Windows builds have not been made at all before their first CI run.
 
 ### Phase 4: Android — offline (L)

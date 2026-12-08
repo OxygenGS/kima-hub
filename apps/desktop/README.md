@@ -55,6 +55,8 @@ the file's checksum with `SHA256SUMS.txt` on the release if you want to be sure 
 
 Known limits of this first version:
 
+- The web app's "offline" page (its service worker) is not used here: when the server does not
+  answer, the app shows its own page with *Try again* instead.
 - A server that sits behind a separate sign-in portal (Authelia, Authentik and the like) is not
   recognised: the portal answers instead of Kima. The Android app has the same limit.
 - On Linux the tray icon needs a desktop that shows such icons. Without one, turn *Keep playing when

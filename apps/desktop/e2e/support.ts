@@ -26,6 +26,8 @@ export function seedSettings(profile: string, settings: unknown): void {
     fs.writeFileSync(path.join(profile, "settings.json"), JSON.stringify(settings));
 }
 
+const told = new WeakMap<ElectronApplication, string[]>();
+
 export async function launch(profile: string, language = "en-US"): Promise<ElectronApplication> {
     // KIMAHUB_EXECUTABLE runs the tests against a packaged build instead of the sources.
     const packaged = process.env.KIMAHUB_EXECUTABLE;
@@ -35,6 +37,11 @@ export async function launch(profile: string, language = "en-US"): Promise<Elect
         args: [...(packaged ? [] : [ROOT]), "--no-sandbox", `--user-data-dir=${profile}`, `--lang=${language}`],
         env: { ...process.env, LANGUAGE: language.replace("-", "_") },
     });
+    // What the application said and whether it still runs, for the message of a test that finds no window.
+    const said: string[] = [];
+    app.process().stderr?.on("data", (chunk) => said.push(String(chunk)));
+    app.process().on("exit", (code, signal) => said.push(`[exited: code ${code}, signal ${signal}]`));
+    told.set(app, said);
     // Links that leave the server go to the system's browser; here they are written down instead.
     await app.evaluate(({ shell }) => {
         const opened: string[] = [];
@@ -55,7 +62,8 @@ export async function windowAt(app: ElectronApplication, start: string): Promise
         for (const page of app.windows()) if (page.url().startsWith(start)) return page;
         await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    throw new Error(`No window at ${start}; open: ${app.windows().map((page) => page.url()).join(", ")}`);
+    const open = app.windows().map((page) => page.url()).join(", ") || "none";
+    throw new Error(`No window at ${start}; open: ${open}; the application said: ${(told.get(app) ?? []).join("").slice(-1500) || "nothing"}`);
 }
 
 export const chooser = (app: ElectronApplication) => windowAt(app, "file://");
