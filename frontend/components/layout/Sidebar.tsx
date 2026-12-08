@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import { ListMusic, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Sparkles } from "lucide-react";
+import { ChevronRight, ListMusic, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -220,17 +220,19 @@ export function Sidebar() {
                 </Link>
             ) : (
                 <section ref={createPopoverRef} aria-labelledby="sidebar-playlists" className="flex min-h-28 flex-1 flex-col overflow-hidden">
-                    <div className="mb-1 flex items-center gap-1 pl-2">
-                        <h2 id="sidebar-playlists" className="flex-1 text-xs font-bold text-[var(--text-muted)]">
-                            {t("Playlists")}
+                    <div className="mb-1 flex items-center gap-1">
+                        {/* The heading itself opens the playlists page, so no separate "All playlists" link is needed. */}
+                        <h2 id="sidebar-playlists" className="min-w-0 flex-1">
+                            <Link
+                                href="/playlists"
+                                prefetch={false}
+                                title={t("All playlists")}
+                                className="group inline-flex min-h-9 max-w-full items-center gap-0.5 rounded-md px-2 text-xs font-bold text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-brand"
+                            >
+                                <span className="truncate">{t("Playlists")}</span>
+                                <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            </Link>
                         </h2>
-                        <Link
-                            href="/playlists"
-                            prefetch={false}
-                            className="inline-flex min-h-9 items-center rounded-md px-2 text-xs font-semibold text-brand-fg underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
-                        >
-                            {t("All playlists")}
-                        </Link>
                         <IconButton
                             label={t("Create playlist")}
                             aria-expanded={showCreatePlaylist}
