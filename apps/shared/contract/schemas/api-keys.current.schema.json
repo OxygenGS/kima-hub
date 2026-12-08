@@ -20,6 +20,13 @@
         "null"
       ]
     },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "full",
+        "app"
+      ]
+    },
     "lastUsed": {
       "type": "string",
       "format": "date-time"
@@ -34,6 +41,7 @@
     "name",
     "clientType",
     "clientVersion",
+    "scope",
     "lastUsed",
     "createdAt"
   ]

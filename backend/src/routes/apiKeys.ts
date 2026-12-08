@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { logger } from "../utils/logger";
 import { requireAuth } from "../middleware/auth";
-import { createApiKey, getApiKey, listApiKeys, revokeApiKey } from "../services/users/apiKeyStore";
+import { createApiKey, getApiKey, listApiKeys, parseClientHeader, revokeApiKey } from "../services/users/apiKeyStore";
 
 const router = Router();
 
@@ -21,7 +21,14 @@ router.post("/", async (req, res) => {
         // never returned again -- the row keeps a SHA-256 digest and an
         // authenticated-encrypted copy for standard salted-token clients.
         // createApiKey owns both so no endpoint handles raw storage.
-        const apiKey = await createApiKey(userId, deviceName.trim());
+        // A key made by hand in Settings has the rights of its account. A key an installed app asks
+        // for itself (it says what it is, or asks for the narrow scope) never has administrator
+        // rights; neither does a key made with such a key, or it could make itself a stronger one.
+        const forAnApp =
+            req.body.scope === "app" ||
+            req.apiKeyScope === "app" ||
+            parseClientHeader(req.headers["x-kima-client"]) !== null;
+        const apiKey = await createApiKey(userId, deviceName.trim(), forAnApp ? "app" : "full");
 
         logger.debug(`API key created for user ${userId}: ${deviceName}`);
 

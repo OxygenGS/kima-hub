@@ -2749,4 +2749,5 @@ export const english = {
     "Changed. Other devices are signed out and all apps are unlinked": "Changed. Other devices are signed out and all apps are unlinked",
     "Allow {user} to keep music offline in the apps": "Allow {user} to keep music offline in the apps",
     "Keep music offline": "Keep music offline",
+    "No administrator rights": "No administrator rights",
 } as const;

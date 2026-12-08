@@ -8,6 +8,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { config } from "../config";
 import { requireAuth } from "../middleware/auth";
+import { isAdminRequest } from "../middleware/adminRequest";
 import { logger } from "../utils/logger";
 import { hourDetail, listeningStats, regionDetail, safeZone, trackPlayCount } from "../services/stats/listening";
 import { shelfStats } from "../services/stats/shelf";
@@ -85,7 +86,7 @@ async function playSections(userId: string, timezone: string | undefined, period
 router.get("/", async (req, res) => {
     try {
         const userId = req.user!.id;
-        const isAdmin = req.user!.role === "admin";
+        const isAdmin = isAdminRequest(req);
         const tz = typeof req.query.tz === "string" ? req.query.tz : undefined;
         const period = asPeriod(req.query.period);
 

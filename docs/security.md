@@ -28,6 +28,8 @@ Credentials saved in Settings are encrypted with XChaCha20-Poly1305. API keys yo
 
 Scripts and other programs can sign in with an API key sent in an `X-API-Key` header. Create and revoke keys in Settings under Native Apps. Subsonic clients can use one as well; see [subsonic.md](subsonic.md).
 
+A key made by hand in Settings has the rights of its account, an administrator's rights included. A key that an installed Kima Hub app obtained for itself, by linking with a code or after a password sign-in, never has administrator rights, also when it belongs to an administrator: a lost phone can play and edit that account's music, and cannot manage users, settings or the library. Keys linked before this rule existed keep their rights, except those of the Android app. Removing a key under Native Apps ends its access at once.
+
 Audio streams that a player has to open by address use a short-lived ticket that works only for streaming, so the main login token does not have to appear in the address.
 
 ## Webhooks

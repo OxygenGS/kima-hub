@@ -234,6 +234,16 @@
       "schema": "schemas/plays.report.not-counted.schema.json"
     },
     {
+      "name": "plays.report.later",
+      "method": "POST",
+      "path": "/api/plays",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 3,
+      "fixture": "fixtures/plays.report.later.json",
+      "schema": "schemas/plays.report.later.schema.json"
+    },
+    {
       "name": "search",
       "method": "GET",
       "path": "/api/search",

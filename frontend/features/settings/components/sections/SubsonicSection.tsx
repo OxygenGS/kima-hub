@@ -19,6 +19,8 @@ interface ApiKey {
     /** What the app that uses the key says it is, once it has made a request. Older servers and Subsonic clients: none. */
     clientType?: string | null;
     clientVersion?: string | null;
+    /** "app": a key an installed app obtained for itself; it never has administrator rights. Older servers: none. */
+    scope?: "full" | "app";
 }
 
 const CLIENT_LABELS = { android: "Android app", desktop: "Desktop app" } as const;
@@ -225,6 +227,8 @@ export function SubsonicSection() {
                                             `${isKnownClient(key.clientType) ? t(CLIENT_LABELS[key.clientType]) : key.clientType}${key.clientVersion ? ` ${key.clientVersion}` : ""} · `}
                                         {t("Created")} {formatDate(key.createdAt)}
                                         {key.lastUsed && ` · ${t("Last used")} ${formatDate(key.lastUsed)}`}
+                                        {/* Only worth saying to someone who would expect otherwise. */}
+                                        {user?.role === "admin" && key.scope === "app" && ` · ${t("No administrator rights")}`}
                                     </p>
                                 </div>
                                 <button

@@ -2749,4 +2749,5 @@ export const dutch: Record<TranslationKey, string> = {
     "Changed. Other devices are signed out and all apps are unlinked": "Gewijzigd. Andere apparaten zijn afgemeld en alle apps zijn ontkoppeld",
     "Allow {user} to keep music offline in the apps": "{user} mag muziek offline bewaren in de apps",
     "Keep music offline": "Muziek offline bewaren",
+    "No administrator rights": "Geen beheerdersrechten",
 };

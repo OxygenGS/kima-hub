@@ -709,6 +709,19 @@ describe("playing", () => {
         });
     });
 
+    it("plays.report.later: heard without a connection and reported afterwards, at the time it was heard", async () => {
+        const heard = new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString();
+        const res = await request(app).post("/api/plays").set(device).send({ trackId: "contract-track-2", secondsListened: 240, playedAt: heard });
+
+        holdToContract("plays.report.later", res, {
+            request: { path: "/api/plays", body: { trackId: "contract-track-2", secondsListened: 240, playedAt: "2026-01-01T12:00:00.000Z" } },
+            replace: { playId: "contract-play-2" },
+        });
+        // The same report again, as after a lost answer: not counted twice.
+        const again = await request(app).post("/api/plays").set(device).send({ trackId: "contract-track-2", secondsListened: 240, playedAt: heard });
+        expect(again.body).toEqual({ recorded: false, reason: "duplicate" });
+    });
+
     it("plays.report.not-counted: too little was heard, which is an answer and not an error", async () => {
         const res = await request(app).post("/api/plays").set(device).send({ trackId: "contract-track-4", secondsListened: 3 });
 

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { subsonicError, SubsonicError } from "../../utils/subsonicResponse";
 import { prisma } from "../../utils/db";
 import { logger } from "../../utils/logger";
+import { isAdminRequest } from "../../middleware/adminRequest";
 
 /**
  * True, writing nothing, when the caller is an admin; otherwise writes the
@@ -10,7 +11,7 @@ import { logger } from "../../utils/logger";
  * middleware does not fit `wrap()`, which takes two arguments.
  */
 export function requireSubsonicAdmin(req: Request, res: Response): boolean {
-    if (req.user!.role !== "admin") {
+    if (!isAdminRequest(req)) {
         subsonicError(req, res, SubsonicError.NOT_AUTHORIZED, "Admin privileges required");
         return false;
     }

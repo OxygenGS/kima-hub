@@ -86,6 +86,7 @@ export const CLIENT_CONTRACT = {
     "playback.cover-art": { method: "GET", path: "/api/library/cover-art", auth: "signedIn", status: 200, since: 1, headers: imageHeaders },
     "plays.report": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
     "plays.report.not-counted": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 1, body: playReport },
+    "plays.report.later": { method: "POST", path: "/api/plays", auth: "signedIn", status: 200, since: 3, body: playReport },
 
     "search": { method: "GET", path: "/api/search", auth: "signedIn", status: 200, since: 2, body: searchResults },
 

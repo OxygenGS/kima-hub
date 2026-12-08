@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn(), setToken: vi.fn() }));
 vi.mock("@/lib/api", () => ({ api: mocks }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { username: "listener", role: "user" } }) }));
+const signedIn = vi.hoisted(() => ({ role: "user" }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { username: "listener", role: signedIn.role } }) }));
 vi.mock("@/lib/i18n/language-context", () => ({
     useLanguage: () => ({ t: (key: string) => key, locale: "en" }),
     useStoredLocale: () => "en",
@@ -82,6 +83,35 @@ describe("the list of linked devices", () => {
         // A kind of app this page does not know yet is shown as the app named itself.
         expect(line("Later")).toMatch(/^watch 1 · Created /);
         expect(line("Old server")).toMatch(/^Created /);
+    });
+});
+
+describe("a key an app obtained for itself", () => {
+    const keys = { apiKeys: [
+        { id: "1", name: "Pixel", createdAt: "2026-01-01T12:00:00.000Z", lastUsed: null, clientType: "android", clientVersion: "0.3.0", scope: "app" },
+        { id: "2", name: "Script", createdAt: "2026-01-01T12:00:00.000Z", lastUsed: null, clientType: null, clientVersion: null, scope: "full" },
+    ] };
+    const line = (name: string) =>
+        [...host.querySelectorAll("p")].find((p) => p.textContent === name)!.nextElementSibling!.textContent!;
+
+    it("is marked for an administrator, who would otherwise expect it to administer", async () => {
+        signedIn.role = "admin";
+        mocks.get.mockImplementation(async (path: string) => (path === "/api-keys" ? keys : { publicUrl: "https://kima.example" }));
+        try {
+            await render(<SubsonicSection />);
+
+            expect(line("Pixel")).toMatch(/ · No administrator rights$/);
+            expect(line("Script")).not.toMatch(/administrator/);
+        } finally {
+            signedIn.role = "user";
+        }
+    });
+
+    it("is not marked for a standard user, for whom no key administers", async () => {
+        mocks.get.mockImplementation(async (path: string) => (path === "/api-keys" ? keys : { publicUrl: "https://kima.example" }));
+        await render(<SubsonicSection />);
+
+        expect(line("Pixel")).not.toMatch(/administrator/);
     });
 });
 

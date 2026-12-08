@@ -73,7 +73,7 @@ subsonicRouter.all("/tokenInfo.view", wrap(async (req: Request, res: Response) =
         return subsonicError(req, res, SubsonicError.INVALID_API_KEY, "Invalid API key");
     }
 
-    return subsonicOk(req, res, { tokenInfo: { username: keyUser.username } });
+    return subsonicOk(req, res, { tokenInfo: { username: keyUser.user.username } });
 }));
 
 // All routes require Subsonic auth (applied after rate limit)

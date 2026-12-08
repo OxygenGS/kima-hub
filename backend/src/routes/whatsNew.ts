@@ -7,6 +7,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth";
+import { isAdminRequest } from "../middleware/adminRequest";
 import { logger } from "../utils/logger";
 import {
     UnknownChoiceError,
@@ -122,7 +123,7 @@ router.post("/:version/choice", async (req, res) => {
         // through the Settings toggle's service. Apply before recording, so a failed
         // apply leaves nothing on record and the client can retry.
         if (key === GPU_CHOICE_KEY) {
-            if (req.user!.role !== "admin") {
+            if (!isAdminRequest(req)) {
                 return res.status(403).json({ error: "Only admins can change GPU acceleration" });
             }
             if (enabled && !gpuSupported()) {

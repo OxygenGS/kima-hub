@@ -1,0 +1,19 @@
+{
+  "name": "plays.report.later",
+  "since": 3,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/plays",
+    "body": {
+      "trackId": "contract-track-2",
+      "secondsListened": 240,
+      "playedAt": "2026-01-01T12:00:00.000Z"
+    }
+  },
+  "status": 200,
+  "body": {
+    "recorded": true,
+    "playId": "contract-play-2"
+  }
+}

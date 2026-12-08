@@ -2744,4 +2744,5 @@ export const french: Record<TranslationKey, string> = {
     "Changed. Other devices are signed out and all apps are unlinked": "Modifié. Les autres appareils sont déconnectés et toutes les applications sont dissociées",
     "Allow {user} to keep music offline in the apps": "Autoriser {user} à garder de la musique hors ligne dans les applications",
     "Keep music offline": "Garder la musique hors ligne",
+    "No administrator rights": "Sans droits d’administrateur",
 };

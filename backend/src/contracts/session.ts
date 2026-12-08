@@ -29,6 +29,8 @@ const apiKeyDetails = z.object({
     /** What the client using this key says it is ("android", "desktop") and its version; null when it never said. */
     clientType: z.string().nullable(),
     clientVersion: z.string().nullable(),
+    /** "app": a key an installed app obtained for itself, which never has administrator rights. "full": made by hand. */
+    scope: z.enum(["full", "app"]),
     lastUsed: isoDateTime,
     createdAt: isoDateTime,
 });

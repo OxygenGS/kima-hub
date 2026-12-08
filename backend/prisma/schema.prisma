@@ -58,6 +58,10 @@ model ApiKey {
   /// its version, for the device list. Null for clients that never say.
   clientType    String?
   clientVersion String?
+  /// "full": a key made by hand in Settings, with the rights of its account.
+  /// "app": a key an installed app obtained for itself; it never has administrator
+  /// rights, whoever it belongs to (services/users/apiKeyStore.ts).
+  scope         String   @default("full")
   lastUsed  DateTime @default(now())
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

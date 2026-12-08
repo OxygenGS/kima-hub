@@ -84,11 +84,12 @@ export async function subsonicAuth(
         }
         try {
             const keyUser = await findApiKeyUser(apiKey);
-            if (!keyUser || (username !== undefined && keyUser.username !== username)) {
+            if (!keyUser || (username !== undefined && keyUser.user.username !== username)) {
                 subsonicError(req, res, SubsonicError.INVALID_API_KEY, "Invalid API key");
                 return;
             }
-            req.user = keyUser;
+            req.user = keyUser.user;
+            req.apiKeyScope = keyUser.scope;
             req.subsonicAuthMethod = "apiKey";
             next();
         } catch (_err) {
@@ -123,7 +124,8 @@ export async function subsonicAuth(
                     "Invalid token. Use a newly generated Kima Native Apps key for token authentication.");
                 return;
             }
-            req.user = keyUser;
+            req.user = keyUser.user;
+            req.apiKeyScope = keyUser.scope;
             req.subsonicAuthMethod = "apiKey";
             next();
             return;
@@ -141,8 +143,9 @@ export async function subsonicAuth(
             // adds no enumeration timing gap. Scoped to the claimed user. A key skips the
             // 2FA check below: it was minted from a 2FA-verified session.
             const keyUser = await findApiKeyUser(plainPassword);
-            if (keyUser && keyUser.username === username) {
-                req.user = keyUser;
+            if (keyUser && keyUser.user.username === username) {
+                req.user = keyUser.user;
+            req.apiKeyScope = keyUser.scope;
                 req.subsonicAuthMethod = "apiKey";
                 next();
                 return;
