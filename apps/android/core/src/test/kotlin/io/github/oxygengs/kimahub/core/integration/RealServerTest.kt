@@ -495,7 +495,7 @@ class RealServerTest {
         assertEquals(401, ((after as Outcome.Failed).failure as Failure.Http).status)
     }
 
-    private companion object {
+    internal companion object {
         // The public test accounts of apps/testing/seed.mjs. They exist on throwaway servers only.
         const val ADMIN = "test-admin"
         const val ADMIN_PASSWORD = "kima-test-admin-only"
