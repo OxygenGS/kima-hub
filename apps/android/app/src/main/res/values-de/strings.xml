@@ -130,6 +130,42 @@
     <string name="notice_plays_next">Wird als Nächstes abgespielt</string>
     <string name="notice_queue_full">Die Warteschlange ist voll.</string>
     <string name="notice_unreachable">Der Server ist nicht erreichbar.</string>
+    <string name="offline_device_full">Dieses Gerät ist fast voll</string>
+    <string name="offline_download">Herunterladen</string>
+    <string name="offline_downloaded">Heruntergeladen</string>
+    <string name="offline_downloads">Downloads</string>
+    <string name="offline_empty_detail">Lade ein Album, eine Playlist oder einen Titel herunter, um ohne Verbindung zu hören.</string>
+    <string name="offline_empty_title">Noch nichts heruntergeladen</string>
+    <string name="offline_failed">Konnte nicht heruntergeladen werden</string>
+    <string name="offline_gone">Nicht mehr auf dem Server</string>
+    <string name="offline_limit">Speicherlimit</string>
+    <string name="offline_needs_connection">Dafür wird eine Verbindung benötigt.</string>
+    <string name="offline_no_connection">Keine Verbindung. Du kannst hören, was du heruntergeladen hast.</string>
+    <string name="offline_no_limit">Kein Limit</string>
+    <string name="offline_not_allowed">Der Administrator dieses Servers erlaubt es nicht, Musik offline zu speichern.</string>
+    <string name="offline_not_downloaded">Nicht heruntergeladen. Spielt wieder, sobald eine Verbindung besteht.</string>
+    <string name="offline_notification_channel">Downloads</string>
+    <string name="offline_notification_title">Musik wird heruntergeladen</string>
+    <string name="offline_pending_changes">Wird gesendet, sobald eine Verbindung besteht</string>
+    <string name="offline_progress">Lade herunter: %1$s von %2$s</string>
+    <string name="offline_quality">Download-Qualität</string>
+    <string name="offline_quality_detail">Gilt für neue Downloads.</string>
+    <string name="offline_remove_all">Alle Downloads entfernen</string>
+    <string name="offline_remove_all_question">Alle Downloads von diesem Gerät entfernen?</string>
+    <string name="offline_remove_download">Download entfernen</string>
+    <string name="offline_remove_download_detail">Die Musik bleibt auf deinem Server.</string>
+    <string name="offline_remove_download_question">„%1$s“ von diesem Gerät entfernen?</string>
+    <string name="offline_removed_by_permission">Deine Downloads wurden entfernt: Musik offline zu speichern ist auf diesem Server nicht mehr erlaubt.</string>
+    <string name="offline_settings_title">Offline</string>
+    <string name="offline_show_downloads">Downloads anzeigen</string>
+    <string name="offline_storage_full">Das Speicherlimit für Downloads ist erreicht</string>
+    <string name="offline_try_again">Erneut versuchen</string>
+    <string name="offline_used">%1$s belegt</string>
+    <string name="offline_used_of">%1$s von %2$s belegt</string>
+    <string name="offline_waiting">Wartet auf Download</string>
+    <string name="offline_waiting_connection">Wartet auf Verbindung</string>
+    <string name="offline_waiting_wifi">Wartet auf WLAN</string>
+    <string name="offline_wifi_only">Nur über WLAN herunterladen</string>
     <string name="password_intro">Dein Passwort wird einmal verwendet, um einen Schlüssel für dieses Gerät zu erstellen. Es wird nicht gespeichert.</string>
     <string name="password_second_factor">Bestätigungscode</string>
     <string name="password_second_factor_hint">Aus deiner Authenticator-App oder einer deiner Wiederherstellungscodes.</string>
@@ -229,6 +265,14 @@
     <plurals name="album_count">
         <item quantity="one">%1$d Album</item>
         <item quantity="other">%1$d Alben</item>
+    </plurals>
+    <plurals name="offline_pending_count">
+        <item quantity="one">%1$d Änderung wartet auf eine Verbindung</item>
+        <item quantity="other">%1$d Änderungen warten auf eine Verbindung</item>
+    </plurals>
+    <plurals name="offline_tracks_downloaded">
+        <item quantity="one">%1$s von %2$d Titel heruntergeladen</item>
+        <item quantity="other">%1$s von %2$d Titeln heruntergeladen</item>
     </plurals>
     <plurals name="sleep_minutes">
         <item quantity="one">%1$d Minute</item>
