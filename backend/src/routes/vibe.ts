@@ -60,6 +60,25 @@ async function sendMapJson(req: Request, res: Response, mapData: MapResponse) {
 }
 
 /**
+ * What the first layout still waits for, for the "charting" note: present tracks whose analysis and sound vector are
+ * settled (answered or closed for good) out of all present tracks, and artists still owed their genres. The layout
+ * runs once every track and artist is settled. Null when the progress cannot be read; the page then shows no count.
+ */
+async function mapWaitProgress(): Promise<{ settled: number; total: number; artistsOwed: number } | null> {
+    try {
+        // Loaded on first use: the worker module opens its queues at import, which this router has no other use for.
+        const { getEnrichmentProgress } = await import("../workers/unifiedEnrichment");
+        const { audioAnalysis: a, clapEmbeddings: e, artists } = await getEnrichmentProgress();
+        const total = Math.max(0, a.total - a.waitingMissing);
+        const owed = Math.max(a.pending + a.processing + a.failed, e.pending + e.processing + e.retrying);
+        return { settled: Math.max(0, total - owed), total, artistsOwed: artists.owed };
+    } catch (error) {
+        logger.warn("Vibe map: enrichment progress unavailable:", error);
+        return null;
+    }
+}
+
+/**
  * GET /api/vibe/map: every track's position and colour from the similarity
  * step; 202 while the first layout is pending.
  */
@@ -67,7 +86,7 @@ router.get("/map", requireAuth, async (req, res) => {
     try {
         const state = await getVibeMap();
         if (state.status === "computing") {
-            res.status(202).json({ computing: true });
+            res.status(202).json({ computing: true, progress: await mapWaitProgress() });
             return;
         }
         await sendMapJson(req, res, state.data);
