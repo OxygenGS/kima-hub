@@ -85,7 +85,7 @@ jobs:
                       run: ""
                     - name: macOS
                       os: macos-15
-                      target: --mac dmg
+                      target: --mac dmg --arm64 --x64
                       executable: release/mac-arm64/Kima Hub.app/Contents/MacOS/Kima Hub
                       run: ""
         defaults:
