@@ -47,8 +47,8 @@ let running: Promise<MapUpdate> | null = null;
 
 /**
  * One run of the map part of the similarity step; concurrent callers share it. `inputsSettled` says the library's
- * artist genres, analysis and sound vectors are all settled: a library is laid out only then, since its layout is
- * permanent and every later track is placed around it.
+ * artist genres, analysis and sound vectors are no longer being asked (a failed answer due a retry does not count):
+ * a library is laid out only then, since its layout is permanent and every later track is placed around it.
  */
 export function updateMap(inputsSettled: boolean): Promise<MapUpdate> {
     running ??= update(inputsSettled).finally(() => {

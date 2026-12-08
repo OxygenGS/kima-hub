@@ -4,13 +4,13 @@ import { mapWaitDetail } from "@/features/vibe/mapWaitDetail";
 describe("mapWaitDetail", () => {
     it("counts the analysed tracks while the library is still being analysed", () => {
         expect(mapWaitDetail("nl", { settled: 1234, total: 7000, artistsOwed: 0 })).toBe(
-            "1.234 van 7.000 nummers geanalyseerd. De kaart verschijnt zodra elk nummer klaar is.",
+            "1.234 van 7.000 nummers geanalyseerd. De kaart verschijnt zodra dit klaar is.",
         );
     });
 
     it("names the artists still owed their genres", () => {
         expect(mapWaitDetail("en", { settled: 10, total: 10, artistsOwed: 3 })).toBe(
-            "Waiting for genres of 3 artists. The map appears when every track is done.",
+            "Waiting for genres of 3 artists. The map appears once this is finished.",
         );
     });
 

@@ -2,7 +2,7 @@ import { fill, translate, type Locale } from "@/lib/i18n/translations";
 
 /** What the first map layout still waits for, as GET /api/vibe/map reports it while it answers "computing". */
 export interface MapWaitProgress {
-    /** Present tracks whose analysis and sound vector are answered or closed for good. */
+    /** Present tracks whose analysis and sound vector the layout no longer waits for (a retry is not waited for). */
     settled: number;
     /** Present tracks. */
     total: number;
@@ -26,6 +26,6 @@ export function mapWaitDetail(locale: Locale, progress: MapWaitProgress | null |
         parts.push(fill(t("Waiting for genres of {count} artists."), { count: number.format(progress.artistsOwed) }));
     }
     if (parts.length === 0) return t("Everything is analysed; drawing the map now.");
-    parts.push(t("The map appears when every track is done."));
+    parts.push(t("The map appears once this is finished."));
     return parts.join(" ");
 }

@@ -2196,7 +2196,7 @@ export const spanish: Record<TranslationKey, string> = {
     "{done} of {total} tracks analysed.": "{done} de {total} canciones analizadas.",
     "Waiting for genres of {count} artists.": "Esperando los géneros de {count} artistas.",
     "Everything is analysed; drawing the map now.": "Todo está analizado; dibujando el mapa ahora.",
-    "The map appears when every track is done.": "El mapa aparece cuando todas las canciones estén listas.",
+    "The map appears once this is finished.": "El mapa aparece cuando esto termine.",
     "Run enrichment to analyse your library; tracks appear here as they finish.": "Ejecuta el enriquecimiento para analizar tu biblioteca; las canciones aparecerán aquí a medida que terminen.",
     "Show the whole library": "Mostrar toda la biblioteca",
     "Hide labels": "Ocultar etiquetas",

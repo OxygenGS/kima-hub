@@ -2197,7 +2197,7 @@ export const english = {
     "{done} of {total} tracks analysed.": "{done} of {total} tracks analysed.",
     "Waiting for genres of {count} artists.": "Waiting for genres of {count} artists.",
     "Everything is analysed; drawing the map now.": "Everything is analysed; drawing the map now.",
-    "The map appears when every track is done.": "The map appears when every track is done.",
+    "The map appears once this is finished.": "The map appears once this is finished.",
     "Run enrichment to analyse your library; tracks appear here as they finish.": "Run enrichment to analyse your library; tracks appear here as they finish.",
     "Show the whole library": "Show the whole library",
     "Hide labels": "Hide labels",

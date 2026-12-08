@@ -66,9 +66,9 @@ describe("GET /api/vibe/map", () => {
         mockState.mockResolvedValue({ status: "computing" });
         mockProgress.mockResolvedValue({
             artists: { owed: 2 },
-            // 10 present tracks (2 missing): analysis owes 1, the sound vector owes 3.
-            audioAnalysis: { total: 12, waitingMissing: 2, pending: 1, processing: 0, failed: 0 },
-            clapEmbeddings: { pending: 1, processing: 1, retrying: 1 },
+            // 10 present tracks (2 missing): analysis owes 1, the sound vector 3; a retry is not owed.
+            audioAnalysis: { total: 12, waitingMissing: 2, pending: 1, processing: 0, failed: 4 },
+            clapEmbeddings: { pending: 2, processing: 1, retrying: 5 },
         });
         const res = await request(app()).get("/api/vibe/map");
         expect(res.status).toBe(202);

@@ -61,7 +61,7 @@ async function sendMapJson(req: Request, res: Response, mapData: MapResponse) {
 
 /**
  * What the first layout still waits for, for the "charting" note: present tracks whose analysis and sound vector are
- * settled (answered or closed for good) out of all present tracks, and artists still owed their genres. The layout
+ * no longer owed (answered, closed, or failed and waiting for a retry) out of all present tracks, and artists still owed their genres. The layout
  * runs once every track and artist is settled. Null when the progress cannot be read; the page then shows no count.
  */
 async function mapWaitProgress(): Promise<{ settled: number; total: number; artistsOwed: number } | null> {
@@ -70,7 +70,8 @@ async function mapWaitProgress(): Promise<{ settled: number; total: number; arti
         const { getEnrichmentProgress } = await import("../workers/unifiedEnrichment");
         const { audioAnalysis: a, clapEmbeddings: e, artists } = await getEnrichmentProgress();
         const total = Math.max(0, a.total - a.waitingMissing);
-        const owed = Math.max(a.pending + a.processing + a.failed, e.pending + e.processing + e.retrying);
+        // What the layout waits for (executeSimilarityPhase): answers not yet tried or being computed.
+        const owed = Math.max(a.pending + a.processing, e.pending + e.processing);
         return { settled: Math.max(0, total - owed), total, artistsOwed: artists.owed };
     } catch (error) {
         logger.warn("Vibe map: enrichment progress unavailable:", error);

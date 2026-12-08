@@ -2197,7 +2197,7 @@ export const dutch: Record<TranslationKey, string> = {
     "{done} of {total} tracks analysed.": "{done} van {total} nummers geanalyseerd.",
     "Waiting for genres of {count} artists.": "Wacht nog op genres van {count} artiesten.",
     "Everything is analysed; drawing the map now.": "Alles is geanalyseerd; de kaart wordt nu getekend.",
-    "The map appears when every track is done.": "De kaart verschijnt zodra elk nummer klaar is.",
+    "The map appears once this is finished.": "De kaart verschijnt zodra dit klaar is.",
     "Run enrichment to analyse your library; tracks appear here as they finish.": "Voer bibliotheekverrijking uit om je nummers te analyseren; nummers verschijnen hier zodra ze klaar zijn.",
     "Show the whole library": "Volledige bibliotheek weergeven",
     "Hide labels": "Labels verbergen",
