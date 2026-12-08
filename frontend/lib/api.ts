@@ -1,4 +1,5 @@
 import type { MapTrack } from "@/features/vibe/types";
+import type { MapWaitProgress } from "@/features/vibe/mapWaitDetail";
 import type { SmartPlaylistPreview, SmartRules } from "@/features/playlist/smartRules";
 import type { ArtworkCandidate, ArtworkCrop, ArtworkKind, ArtworkSaved, ArtworkSource } from "@/features/artwork/types";
 import { backendUrl } from "@/lib/backend-url";
@@ -2572,7 +2573,7 @@ class ApiClient {
 
     async getVibeMap() {
         // 202 { computing: true } until the similarity step has laid the library out; the caller polls.
-        return this.request<{ computing: true } | { tracks: MapTrack[]; trackCount: number }>("/vibe/map");
+        return this.request<{ computing: true; progress?: MapWaitProgress | null } | { tracks: MapTrack[]; trackCount: number }>("/vibe/map");
     }
 
     async getVibePath(startTrackId: string, endTrackId: string, options?: { length?: number; mode?: "smooth" | "discovery" }) {

@@ -202,8 +202,14 @@ describe("the map's first layout waits for the formula's inputs", () => {
         expect(mockUpdateMap).toHaveBeenCalledWith(false);
     });
 
-    it("waits while a sound vector is due a retry", async () => {
-        await putStage(id("t"), "embedding", "failed", true);
+    it.each(["analysis", "embedding"])("does not wait on a %s that failed and is due a retry", async (stage) => {
+        await putStage(id("t"), stage, "failed", true);
+        await executeSimilarityPhase();
+        expect(mockUpdateMap).toHaveBeenCalledWith(true);
+    });
+
+    it.each(["analysis", "embedding"])("waits while a %s is being computed", async (stage) => {
+        await putStage(id("t"), stage, "working");
         await executeSimilarityPhase();
         expect(mockUpdateMap).toHaveBeenCalledWith(false);
     });

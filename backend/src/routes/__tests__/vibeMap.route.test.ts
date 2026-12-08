@@ -23,6 +23,11 @@ jest.mock("../../services/vibeMap", () => ({
     getVibeMap: () => mockState(),
 }));
 
+const mockProgress = jest.fn();
+jest.mock("../../workers/unifiedEnrichment", () => ({
+    getEnrichmentProgress: () => mockProgress(),
+}));
+
 import vibeRouter from "../vibe";
 import { redisClient } from "../../utils/redis";
 import { closeClient } from "../../utils/closeRedisClient";
@@ -59,9 +64,23 @@ describe("GET /api/vibe/map", () => {
 
     it("answers 'computing' straight away until the first layout exists", async () => {
         mockState.mockResolvedValue({ status: "computing" });
+        mockProgress.mockResolvedValue({
+            artists: { owed: 2 },
+            // 10 present tracks (2 missing): analysis owes 1, the sound vector 3; a retry is not owed.
+            audioAnalysis: { total: 12, waitingMissing: 2, pending: 1, processing: 0, failed: 4 },
+            clapEmbeddings: { pending: 2, processing: 1, retrying: 5 },
+        });
         const res = await request(app()).get("/api/vibe/map");
         expect(res.status).toBe(202);
-        expect(res.body).toEqual({ computing: true });
+        expect(res.body).toEqual({ computing: true, progress: { settled: 7, total: 10, artistsOwed: 2 } });
+    });
+
+    it("still answers 'computing' when the progress cannot be read", async () => {
+        mockState.mockResolvedValue({ status: "computing" });
+        mockProgress.mockRejectedValue(new Error("db busy"));
+        const res = await request(app()).get("/api/vibe/map");
+        expect(res.status).toBe(202);
+        expect(res.body).toEqual({ computing: true, progress: null });
     });
 
     it("serves plain JSON to a client that does not accept gzip", async () => {

@@ -11,6 +11,7 @@ import { TrackPanel } from "@/features/vibe/TrackPanel";
 import { TrackMenu } from "@/features/vibe/TrackMenu";
 import { MoodLegend } from "@/features/vibe/MoodLegend";
 import { buildLibraryIndex, searchLibrary } from "@/features/vibe/librarySearch";
+import { mapWaitDetail } from "@/features/vibe/mapWaitDetail";
 import { useAudioState } from "@/lib/audio-state-context";
 import { useAudioControls } from "@/lib/audio-controls-context";
 import { api } from "@/lib/api";
@@ -110,7 +111,7 @@ export default function VibePage() {
     const { locale } = useLanguage();
     const t = (label: string) => translate(locale, label);
     const {
-        mapData, isLoading, computing, error, refetch, trackMap, mode, selectedTrackId, highlightedIds,
+        mapData, isLoading, computing, waitProgress, error, refetch, trackMap, mode, selectedTrackId, highlightedIds,
         selectTrack, resetMode, setMode, setHighlightedIds,
     } = useVibeMap();
 
@@ -345,7 +346,7 @@ export default function VibePage() {
         return (
             <CenteredNote
                 title={t("Charting your library")}
-                detail={t("Building the map. Large libraries take a few minutes.")}
+                detail={mapWaitDetail(locale, waitProgress)}
                 spinner
             />
         );

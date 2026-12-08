@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../utils/db";
 import { logger } from "../utils/logger";
 
@@ -10,7 +11,10 @@ import { logger } from "../utils/logger";
  *
  * For every missing track that has an unmistakable twin on disk, this moves the person's data (plays,
  * likes, playlist entries, bookmarks, feedback, party requests) to the twin and then deletes the old row.
- * Computed data on the old row (analysis, embeddings, stage answers) is dropped; the twin has its own.
+ * Answers already computed for the old row (fingerprint, recording, audio analysis, sound vector with its feel and
+ * place on the vibe map, lyrics) move too wherever the twin has not answered that question itself, so a moved
+ * library is not analysed again and the map keeps its layout. An answer the twin is computing right now, or one a
+ * person decided, is left alone.
  *
  * A twin is a present, readable track that is the same recording:
  *   1. the same MusicBrainz recording, or
@@ -123,9 +127,103 @@ async function mergeRound(pairs: Pair[]): Promise<number> {
             FROM moved_pairs p JOIN "Track" s ON s.id = p.stale
             WHERE l.id = p.live AND s."hasUserOverrides" = true`;
 
+        await carryComputedAnswers(tx);
+
         await tx.$executeRaw`DELETE FROM "Track" t USING moved_pairs p WHERE t.id = p.stale`;
     });
     return pairs.length;
+}
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Moves the old rows' answered stages to their twins when the twin's own record is missing or still owed (pending, or
+ * failed and not decided by a person), with the data each answer wrote. Runs inside mergeRound on moved_pairs.
+ */
+async function carryComputedAnswers(tx: Tx): Promise<void> {
+    await tx.$executeRaw`
+        CREATE TEMP TABLE carried_stages (live text NOT NULL, stale text NOT NULL, stage text NOT NULL,
+                                          PRIMARY KEY (live, stage)) ON COMMIT DROP`;
+    await tx.$executeRaw`
+        INSERT INTO carried_stages (live, stale, stage)
+        SELECT p.live, p.stale, s.stage
+        FROM moved_pairs p
+        JOIN "TrackStage" s ON s."trackId" = p.stale AND s.status = 'done'
+        LEFT JOIN "TrackStage" l ON l."trackId" = p.live AND l.stage = s.stage
+        WHERE s.stage IN ('fingerprint', 'recording', 'analysis', 'embedding')
+          AND (l.id IS NULL OR (l.status IN ('pending', 'failed') AND l."decidedAt" IS NULL))
+          AND (s.stage <> 'embedding' OR EXISTS (SELECT 1 FROM track_embeddings e WHERE e.track_id = p.stale))`;
+
+    // The answer records themselves: the twin's owed record gives way to the answered one.
+    await tx.$executeRaw`
+        DELETE FROM "TrackStage" t USING carried_stages c WHERE t."trackId" = c.live AND t.stage = c.stage`;
+    await tx.$executeRaw`
+        UPDATE "TrackStage" t SET "trackId" = c.live FROM carried_stages c
+        WHERE t."trackId" = c.stale AND t.stage = c.stage`;
+
+    await tx.$executeRaw`
+        UPDATE "Track" l SET "acoustidFingerprint" = s."acoustidFingerprint"
+        FROM carried_stages c JOIN "Track" s ON s.id = c.stale
+        WHERE l.id = c.live AND c.stage = 'fingerprint'`;
+
+    await tx.$executeRaw`
+        UPDATE "Track" l
+        SET "recordingMbid" = s."recordingMbid",
+            isrc = CASE WHEN l.isrc IS NULL THEN s.isrc ELSE l.isrc END,
+            "isrcSource" = CASE WHEN l.isrc IS NULL THEN s."isrcSource" ELSE l."isrcSource" END
+        FROM carried_stages c JOIN "Track" s ON s.id = c.stale
+        WHERE l.id = c.live AND c.stage = 'recording'`;
+    await tx.$executeRaw`
+        UPDATE "TrackGenre" t SET "trackId" = c.live FROM carried_stages c
+        WHERE t."trackId" = c.stale AND c.stage = 'recording'
+          AND NOT EXISTS (SELECT 1 FROM "TrackGenre" x WHERE x."trackId" = c.live AND x."genreId" = t."genreId")`;
+
+    await tx.$executeRaw`
+        UPDATE "Track" l
+        SET bpm = s.bpm, "beatsCount" = s."beatsCount", key = s.key, "keyScale" = s."keyScale",
+            "keyStrength" = s."keyStrength", energy = s.energy, loudness = s.loudness,
+            "dynamicRange" = s."dynamicRange", danceability = s.danceability,
+            "deamValence" = s."deamValence", "deamArousal" = s."deamArousal",
+            instrumentalness = s.instrumentalness, acousticness = s.acousticness, speechiness = s.speechiness,
+            "moodHappy" = s."moodHappy", "moodSad" = s."moodSad", "moodRelaxed" = s."moodRelaxed",
+            "moodAggressive" = s."moodAggressive", "moodParty" = s."moodParty", "moodAcoustic" = s."moodAcoustic",
+            "moodElectronic" = s."moodElectronic", "danceabilityMl" = s."danceabilityMl",
+            "moodTags" = s."moodTags", "essentiaGenres" = s."essentiaGenres",
+            "analysisStatus" = s."analysisStatus", "analysisVersion" = s."analysisVersion",
+            "analysisMode" = s."analysisMode", "analyzedAt" = s."analyzedAt", "analysisError" = s."analysisError",
+            "analysisRetryCount" = s."analysisRetryCount", "analysisStartedAt" = s."analysisStartedAt"
+        FROM carried_stages c JOIN "Track" s ON s.id = c.stale
+        WHERE l.id = c.live AND c.stage = 'analysis'`;
+
+    // The sound vector carries its feel and map place with it (ON UPDATE CASCADE), so the twin keeps the
+    // old track's position and the laid-out map stays whole.
+    await tx.$executeRaw`
+        DELETE FROM track_embeddings e USING carried_stages c WHERE e.track_id = c.live AND c.stage = 'embedding'`;
+    await tx.$executeRaw`
+        UPDATE track_embeddings e SET track_id = c.live FROM carried_stages c
+        WHERE e.track_id = c.stale AND c.stage = 'embedding'`;
+    await tx.$executeRaw`
+        UPDATE "Track" l
+        SET "clapValenceRaw" = s."clapValenceRaw", "clapArousalRaw" = s."clapArousalRaw",
+            "vibeAnalysisStatus" = s."vibeAnalysisStatus", "vibeAnalysisStartedAt" = s."vibeAnalysisStartedAt",
+            "vibeAnalysisError" = s."vibeAnalysisError", "vibeAnalysisRetryCount" = s."vibeAnalysisRetryCount",
+            "vibeAnalysisStatusUpdatedAt" = s."vibeAnalysisStatusUpdatedAt"
+        FROM carried_stages c JOIN "Track" s ON s.id = c.stale
+        WHERE l.id = c.live AND c.stage = 'embedding'`;
+
+    // The shared valence/arousal pair, as the analyzers write it (syncSharedValenceArousal).
+    await tx.$executeRaw`
+        UPDATE "Track" l
+        SET valence = COALESCE(ROUND((0.7 * l."deamValence" + 0.3 * l."clapValenceRaw")::numeric, 3)::float8,
+                               l."deamValence", l."clapValenceRaw"),
+            arousal = COALESCE(ROUND((0.5 * l."deamArousal" + 0.5 * l."clapArousalRaw")::numeric, 3)::float8,
+                               l."deamArousal", l."clapArousalRaw")
+        WHERE l.id IN (SELECT live FROM carried_stages WHERE stage IN ('analysis', 'embedding'))`;
+
+    // Lyrics belong to the recording, not the file.
+    await tx.$executeRaw`
+        UPDATE track_lyrics t SET track_id = p.live FROM moved_pairs p
+        WHERE t.track_id = p.stale AND NOT EXISTS (SELECT 1 FROM track_lyrics x WHERE x.track_id = p.live)`;
 }
 
 let running: Promise<number> | null = null;
