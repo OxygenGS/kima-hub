@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.45.0 — release preparation (unpublished)
+## OxygenGS fork v1.45.0 — released 2026-12-09
 
-Kima Hub v1.45.0 adds the server side of offline listening in the Kima Hub Android app: a permission, a library revision, app keys without administrator rights and plays that can be reported later. The vibe map no longer waits for answers that are due a retry. Every change is additive: the web app and Subsonic clients send and receive what they did before. Three migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.45.0` for native AMD64 and ARM64. Kima Hub v1.45.0 adds the server side of offline listening in the Kima Hub Android app: a permission, a library revision, app keys without administrator rights and plays that can be reported later. The vibe map no longer waits for answers that are due a retry. Every change is additive: the web app and Subsonic clients send and receive what they did before. Three migrations.
 
 ### Added
 - A per-user permission to keep music offline in the apps (`canKeepOffline`, on for every account), with a third switch in Settings → User Management and `permissions.keepOffline` in `GET /api/client/bootstrap`. The server cannot enforce it on a device; see `docs/user-permissions.md`.
@@ -23,6 +23,7 @@ Kima Hub v1.45.0 adds the server side of offline listening in the Kima Hub Andro
 ### Upgrade
 - Three additive migrations (`User.canKeepOffline`, the `LibraryRevision` table, `ApiKey.scope`); they run by themselves at start. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
 - An administrator who uses an API key from the Android app for administration must make a key by hand in Settings instead.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/48248755231), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48253214404) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48253260037) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.44.0; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.44.0 — released 2026-12-08
 
