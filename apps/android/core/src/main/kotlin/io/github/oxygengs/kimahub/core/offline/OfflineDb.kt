@@ -9,6 +9,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -21,7 +23,7 @@ import kotlinx.coroutines.flow.Flow
  */
 @Database(
     entities = [SavedTrack::class, SavedGroup::class, GroupTrack::class, OutboxEntry::class, OfflineNote::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class OfflineDb : RoomDatabase() {
@@ -32,6 +34,23 @@ abstract class OfflineDb : RoomDatabase() {
 
     companion object {
         const val FILE_NAME = "offline.db"
+
+        /**
+         * Version 2 lets the outbox keep the place in a podcast episode or an audiobook: which show an
+         * episode belongs to, the place and the length in seconds, and whether it was heard to the end.
+         * Four columns are added, empty for everything that was already waiting; nothing else changes.
+         */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE outbox ADD COLUMN podcastId TEXT")
+                db.execSQL("ALTER TABLE outbox ADD COLUMN position REAL")
+                db.execSQL("ALTER TABLE outbox ADD COLUMN duration REAL")
+                db.execSQL("ALTER TABLE outbox ADD COLUMN finished INTEGER")
+            }
+        }
+
+        /** Every conversion there is, for whoever opens the database. */
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
     }
 }
 
@@ -53,21 +72,27 @@ enum class SavedState {
     GONE,
 }
 
-/** What the person asked to keep: a whole album, a whole playlist, or one track by itself. */
+/** What the person asked to keep: a whole album, a whole playlist, one track by itself, or one podcast episode. */
 enum class GroupKind(private val prefix: String) {
     ALBUM("album"),
     PLAYLIST("playlist"),
-    TRACK("track");
+    TRACK("track"),
+    EPISODE("episode");
 
-    /** The name of the saved group for the album, playlist or track with [id]. */
+    /** The name of the saved group for the album, playlist, track or episode with [id]. */
     fun key(id: String): String = "$prefix/$id"
 }
 
-enum class OutboxKind { LIKE, UNLIKE, PLAY, PLAYLIST_ADD, PLAYLIST_REMOVE }
+/** [EPISODE_PLACE] and [BOOK_PLACE] are where listening stopped in a podcast episode and in an audiobook. */
+enum class OutboxKind { LIKE, UNLIKE, PLAY, PLAYLIST_ADD, PLAYLIST_REMOVE, EPISODE_PLACE, BOOK_PLACE }
 
 /**
  * One track that is on the device or on its way there. A row exists exactly as long as at least one
  * group needs the track.
+ *
+ * A podcast episode is kept the same way. Its [trackId] is not the episode's bare id but the name
+ * [io.github.oxygengs.kimahub.core.model.SpokenIds.episode] gives it, which no track can have; its
+ * [json] is the episode, and [quality] means nothing for it: the file is taken as the server has it.
  *
  * [json] is the track as the app shows it, so that it can be listed and played with no server in reach.
  * [quality] is the one it was, or will be, downloaded at. [bytesDone] is what is on disk, also of a
@@ -121,6 +146,10 @@ data class GroupTrack(val groupKey: String, val position: Int, val trackId: Stri
 /**
  * Something done without a connection. [at] is when it happened, in milliseconds since 1970; [seconds]
  * is how long was listened, for a play; [playlistId] is set for the two playlist kinds.
+ *
+ * For the place in an episode or a book, [trackId] is the episode's or the book's id, [podcastId] the
+ * episode's show, [position] and [duration] are seconds (over the whole book), and [finished] says it
+ * was heard to the end.
  */
 @Entity(tableName = "outbox")
 data class OutboxEntry(
@@ -131,6 +160,10 @@ data class OutboxEntry(
     val seconds: Int? = null,
     val at: Long,
     val attempts: Int = 0,
+    val podcastId: String? = null,
+    val position: Double? = null,
+    val duration: Double? = null,
+    val finished: Boolean? = null,
 )
 
 /** A small fact to remember between runs, such as the library revision of the last comparison. */
@@ -225,8 +258,15 @@ interface SavedTrackDao {
     @Query("SELECT COALESCE(SUM(bytesDone), 0) FROM saved_tracks")
     suspend fun totalBytes(): Long
 
-    @Query("SELECT * FROM saved_tracks WHERE state = 'DONE' ORDER BY doneAt DESC, rowid")
+    /** Music only: an episode is kept under a name with a colon in it, which no track has. */
+    @Query("SELECT * FROM saved_tracks WHERE state = 'DONE' AND trackId NOT LIKE '%:%' ORDER BY doneAt DESC, rowid")
     suspend fun downloaded(): List<SavedTrack>
+
+    @Query("SELECT * FROM saved_tracks WHERE state = 'DONE' AND trackId LIKE 'episode:%' ORDER BY doneAt DESC, rowid")
+    suspend fun downloadedEpisodes(): List<SavedTrack>
+
+    @Query("SELECT * FROM saved_tracks WHERE trackId LIKE 'episode:%'")
+    suspend fun episodes(): List<SavedTrack>
 
     @Query("SELECT t.* FROM group_tracks g JOIN saved_tracks t ON t.trackId = g.trackId WHERE g.groupKey = :groupKey ORDER BY g.position")
     suspend fun ofGroup(groupKey: String): List<SavedTrack>
@@ -333,6 +373,13 @@ interface OutboxDao {
 
     @Query("DELETE FROM outbox WHERE kind IN ('PLAYLIST_ADD', 'PLAYLIST_REMOVE') AND playlistId = :playlistId AND trackId = :trackId")
     suspend fun deletePlaylistChanges(playlistId: String, trackId: String)
+
+    @Query("SELECT * FROM outbox WHERE kind IN ('EPISODE_PLACE', 'BOOK_PLACE') ORDER BY id")
+    suspend fun places(): List<OutboxEntry>
+
+    /** [kind] is one of the two place kinds; [id] the episode's or the book's. */
+    @Query("DELETE FROM outbox WHERE kind = :kind AND trackId = :id")
+    suspend fun deletePlaces(kind: OutboxKind, id: String)
 
     @Query("SELECT COUNT(*) FROM outbox")
     fun size(): Flow<Int>

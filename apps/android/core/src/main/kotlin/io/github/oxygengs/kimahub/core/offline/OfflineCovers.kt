@@ -117,6 +117,7 @@ class OfflineCovers(
 
     /** Every cover something saved needs, by file name. */
     private suspend fun wanted(): Map<String, String> {
+        // An episode's description has its picture under another name; it is the picture of its group as well.
         val ofTracks = db.tracks().descriptions().mapNotNull { json -> runCatching { KimaJson.decodeFromString(Track.serializer(), json).coverArt }.getOrNull() }
         return (db.groups().covers() + ofTracks).filter { it.isNotBlank() }.distinct().associateBy(::name)
     }

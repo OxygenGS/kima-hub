@@ -13,6 +13,9 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import io.github.oxygengs.kimahub.core.model.AudiobookDetail
+import io.github.oxygengs.kimahub.core.model.Chapter
+import io.github.oxygengs.kimahub.core.model.Episode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,8 +44,22 @@ data class PlayerState(
     val hasNext: Boolean = false,
     /** The current track could not be played. Cleared when playback moves on. */
     val failed: Boolean = false,
+    /** What is playing: music, a podcast episode or an audiobook. */
+    val kind: MediaKind = MediaKind.Music,
+    /** How fast it plays. Always 1 for music. */
+    val speed: Float = 1f,
+    /** The length of the whole book or episode; for music the same as [durationMillis]. */
+    val wholeDurationMillis: Long = 0,
+    /** The chapters of the book that is playing, in order; empty for everything else. */
+    val chapters: List<Chapter> = emptyList(),
 ) {
     val current: QueueTrack? get() = queue.getOrNull(index)
+
+    /** An episode or a book: the screens show skip buttons, a speed and no queue. */
+    val isSpoken: Boolean get() = kind != MediaKind.Music
+
+    /** The chapter that sounds at [wholePositionMillis] (see [PlayerConnection.wholePositionMillis]), or null. */
+    fun chapterAt(wholePositionMillis: Long): Chapter? = BookMath.chapterAt(chapters, wholePositionMillis / 1000.0)
 }
 
 /**
@@ -134,6 +151,70 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
     fun positionMillis(): Long = controller?.currentPosition?.coerceAtLeast(0) ?: 0
 
     /**
+     * Where playback is in the whole book, for a seek bar over all of it (with
+     * [PlayerState.wholeDurationMillis]). For music and episodes the same as [positionMillis].
+     */
+    fun wholePositionMillis(): Long = controller?.wholePositionMillis() ?: 0
+
+    /** The chapter that sounds now, or null when there are none. Asked for like the position. */
+    fun currentChapter(): Chapter? = state.value.chapterAt(wholePositionMillis())
+
+    /**
+     * Plays a podcast episode from [startAtSeconds]: by default where the account stopped, and from the
+     * beginning when it was heard to the end. It replaces the queue. A downloaded episode plays from the
+     * device.
+     */
+    fun playEpisode(episode: Episode, startAtSeconds: Double = episode.progress?.resumeSeconds ?: 0.0) =
+        playSpoken(listOf(episode.toQueueTrack()), startAtSeconds)
+
+    /**
+     * Plays an audiobook from [startAtSeconds] of the whole book: by default where the account stopped.
+     * It replaces the queue with the book's files, which then play one after the other.
+     */
+    fun playBook(book: AudiobookDetail, startAtSeconds: Double = book.book.progress?.resumeSeconds ?: 0.0) =
+        playSpoken(book.toQueue(), startAtSeconds)
+
+    private fun playSpoken(entries: List<QueueTrack>, startAtSeconds: Double) {
+        if (entries.isEmpty()) return
+        val start: (Player) -> Unit = { player ->
+            log.note("screens: play ${entries.first().kind} from second ${startAtSeconds.toInt()}; before: ${PlaybackLog.standing(player)}")
+            player.playSpoken(entries.take(MAX_QUEUE), startAtSeconds)
+        }
+        val player = reached()
+        if (player != null) start(player) else whenConnected = start
+    }
+
+    /** Ten seconds back in an episode or a book. Does nothing for music. */
+    fun skipBack() {
+        reached()?.takeIf { it.onSpoken }?.skipBy(-Skip.BACK_MILLIS)
+    }
+
+    /** Thirty seconds forward in an episode or a book. Does nothing for music. */
+    fun skipForward() {
+        reached()?.takeIf { it.onSpoken }?.skipBy(Skip.FORWARD_MILLIS)
+    }
+
+    /** Goes to a place in the whole book, in whichever of its files that is. */
+    fun seekToWhole(wholePositionMillis: Long) {
+        reached()?.seekWhole(wholePositionMillis)
+    }
+
+    /** To the start of the next chapter. Does nothing in the last chapter, or without chapters. */
+    fun nextChapter() {
+        val player = reached() ?: return
+        val start = BookMath.nextChapterStart(state.value.chapters, player.wholePositionMillis() / 1000.0) ?: return
+        player.seekWhole((start * 1000).toLong())
+    }
+
+    /** To the start of this chapter, and to the one before when this one has only just begun. */
+    fun previousChapter() {
+        val player = reached() ?: return
+        val chapters = state.value.chapters
+        if (chapters.isEmpty()) return
+        player.seekWhole((BookMath.previousChapterStart(chapters, player.wholePositionMillis() / 1000.0) * 1000).toLong())
+    }
+
+    /**
      * Replaces the queue and starts at [startIndex]. [shuffle] switches shuffle on or off for this queue;
      * null leaves it as it is. Asked before the service has answered, it is done as soon as it does.
      */
@@ -164,6 +245,8 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
     fun playNext(tracks: List<QueueTrack>) {
         val player = reached() ?: return play(tracks)
         if (player.mediaItemCount == 0) return play(tracks)
+        // Music is not mixed into a book or an episode.
+        if (player.onSpoken) return
         val room = (MAX_QUEUE - player.mediaItemCount).coerceAtLeast(0)
         val added = tracks.take(room)
         if (added.isEmpty()) return
@@ -177,13 +260,17 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
         }
     }
 
-    /** Puts [tracks] at the end of the queue. The answer is how many fitted. */
+    /**
+     * Puts [tracks] at the end of the queue. The answer is how many fitted: none while an episode or a
+     * book is there, which music is not mixed into.
+     */
     fun addToQueue(tracks: List<QueueTrack>): Int {
         val player = reached()
         if (player == null || player.mediaItemCount == 0) {
             play(tracks)
             return tracks.size.coerceAtMost(MAX_QUEUE)
         }
+        if (player.onSpoken) return 0
         val added = tracks.take((MAX_QUEUE - player.mediaItemCount).coerceAtLeast(0))
         if (added.isNotEmpty()) player.addMediaItems(added.map { it.toMediaItem() })
         return added.size
@@ -222,13 +309,19 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
         }
     }
 
+    /** The next track. In an episode or a book: thirty seconds forward, as the same button does on a headset. */
     fun next() {
-        reached()?.seekToNextMediaItem()
+        val player = reached() ?: return
+        if (player.onSpoken) player.skipBy(Skip.FORWARD_MILLIS) else player.seekToNextMediaItem()
     }
 
-    /** As on any player: back to the start of the track first, to the previous track when already there. */
+    /**
+     * As on any player: back to the start of the track first, to the previous track when already there.
+     * In an episode or a book: ten seconds back.
+     */
     fun previous() {
-        reached()?.seekToPrevious()
+        val player = reached() ?: return
+        if (player.onSpoken) player.skipBy(-Skip.BACK_MILLIS) else player.seekToPrevious()
     }
 
     fun seekTo(positionMillis: Long) {
@@ -242,8 +335,9 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
         Util.handlePlayButtonAction(player)
     }
 
+    /** Not for an episode or a book: the files of a book have one order. */
     fun toggleShuffle() {
-        reached()?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+        reached()?.takeUnless { it.onSpoken }?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     }
 
     fun cycleRepeat() {
@@ -262,7 +356,12 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
         } else {
             before.queue
         }
+        val spoken = player.onSpoken
         mutableState.value = before.copy(
+            kind = player.currentMediaItem?.kind ?: MediaKind.Music,
+            speed = player.playbackParameters.speed,
+            wholeDurationMillis = player.wholeDurationMillis().takeIf { it > 0 } ?: (queue.getOrNull(player.currentMediaItemIndex)?.durationSeconds ?: 0) * 1000L,
+            chapters = if (!spoken) emptyList() else if (queue === before.queue && before.isSpoken) before.chapters else BookMath.chapters(queue),
             connected = true,
             queue = queue,
             index = if (queue.isEmpty()) -1 else player.currentMediaItemIndex,
@@ -275,8 +374,9 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
                 Player.REPEAT_MODE_ONE -> Repeat.One
                 else -> Repeat.Off
             },
-            hasPrevious = player.hasPreviousMediaItem() || player.currentPosition > 3_000,
-            hasNext = player.hasNextMediaItem(),
+            // In an episode or a book the two buttons skip, and there is always somewhere to skip to.
+            hasPrevious = spoken || player.hasPreviousMediaItem() || player.currentPosition > 3_000,
+            hasNext = spoken || player.hasNextMediaItem(),
             failed = before.failed && player.playbackState == Player.STATE_IDLE,
         )
     }

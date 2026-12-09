@@ -34,6 +34,7 @@ import io.github.oxygengs.kimahub.core.offline.Offline
 import io.github.oxygengs.kimahub.core.offline.OfflineCovers
 import io.github.oxygengs.kimahub.core.offline.Outbox
 import io.github.oxygengs.kimahub.core.offline.SavedState
+import io.github.oxygengs.kimahub.core.offline.SpokenProgress
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.core.session.SessionState
 import java.util.concurrent.Executors
@@ -48,7 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 
 /**
- * Plays music in the background. The system, the lock screen, headsets, Bluetooth and the app's own
+ * Plays music, podcast episodes and audiobooks in the background. The system, the lock screen, headsets, Bluetooth and the app's own
  * screens all talk to the media session this service owns; it keeps playing when the app's screens are
  * gone, and stops itself when nothing is playing and nobody is connected.
  */
@@ -69,6 +70,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var offlineCovers: OfflineCovers
     @Inject lateinit var outbox: Outbox
     @Inject lateinit var connectivity: Connectivity
+    @Inject lateinit var spokenProgress: SpokenProgress
 
     @Inject
     @AppScope
@@ -121,8 +123,11 @@ class PlaybackService : MediaLibraryService() {
             onDevice = { offline.trackStates.value[it] == SavedState.DONE },
             offline = { connectivity.offline.value },
             playLater = outbox::playLater,
+            spoken = spokenProgress,
         ).also { it.attach() }
-        val builder = MediaLibrarySession.Builder(this, player, Callback())
+        // The session sees the player through a wrapper that turns previous and next into ten seconds
+        // back and thirty forward while an episode or a book plays. The engine keeps the player itself.
+        val builder = MediaLibrarySession.Builder(this, SpokenSessionPlayer(player), Callback())
             // Artwork for the notification is fetched by the app itself, with the key in a header.
             .setBitmapLoader(CacheBitmapLoader(DataSourceBitmapLoader.Builder(this).setExecutorService(artworkLoader).setDataSourceFactory(source.factory()).build()))
         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
@@ -196,7 +201,7 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: List<MediaItem>,
         ): ListenableFuture<List<MediaItem>> =
-            Futures.immediateFuture(mediaItems.filter { it.mediaId.isNotEmpty() }.map { it.buildUpon().setUri(KimaUris.track(it.mediaId)).build() })
+            Futures.immediateFuture(mediaItems.filter { it.mediaId.isNotEmpty() }.map { it.buildUpon().setUri(addressOf(it)).build() })
                 .also { log.note("service: ${mediaItems.size} tracks handed over") }
 
         /** A headset or the system asks to continue where playback stopped, possibly after the app was killed. */
@@ -240,6 +245,12 @@ class PlaybackService : MediaLibraryService() {
         const val ROOT_ID = "kimahub.root"
     }
 }
+
+/**
+ * The in-app address an entry that a controller handed over is loaded from. Music is addressed by its
+ * id alone, as before; an episode or a book file by what the app's own screens sent along with it.
+ */
+internal fun addressOf(item: MediaItem) = if (item.isSpoken) KimaUris.of(item.toQueueTrack()) else KimaUris.track(item.mediaId)
 
 /**
  * What a controller that connects may do. The app itself (its screens, and the notification this service

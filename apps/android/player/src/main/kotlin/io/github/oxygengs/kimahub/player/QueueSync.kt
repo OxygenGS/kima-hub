@@ -26,8 +26,11 @@ import kotlinx.serialization.json.JsonNull
 /** The part of a queue that an account's devices agree on: the tracks, which one, and shuffle. */
 data class SharedQueue(val tracks: List<QueueTrack>, val index: Int, val shuffle: Boolean)
 
-/** The player of this device at one moment. */
-data class LocalSnapshot(val queue: SharedQueue, val positionMillis: Long, val playing: Boolean)
+/**
+ * The player of this device at one moment. [shareable] is false while it holds a podcast episode or an
+ * audiobook: those have their own saved places on the server and are no part of the account's queue.
+ */
+data class LocalSnapshot(val queue: SharedQueue, val positionMillis: Long, val playing: Boolean, val shareable: Boolean = true)
 
 /** What [QueueSync] needs of the player. Everything is called on the player's thread. */
 interface LocalQueue {
@@ -69,6 +72,10 @@ data class SyncMark(
  *   server does not have yet. Then both are merged: each part this device changed (what plays and its
  *   queue; shuffle) wins, the rest comes from the server.
  * - Where playback is inside the track travels along, so the other device continues at the same second.
+ *
+ * While this device holds a podcast episode or an audiobook, none of this happens: nothing is saved and
+ * nothing is taken over, and what this device last agreed with the server is left as it was. Music that
+ * is chosen here afterwards is then a change like any other, and wins over what the server holds.
  *
  * Everything runs one at a time, on the player's thread; only the requests themselves wait elsewhere.
  */
@@ -142,6 +149,8 @@ class QueueSync(
 
     private suspend fun pull() {
         if (!enabled()) return
+        // An episode or a book is not interrupted by what another device chose.
+        if (!local.snapshot().shareable) return
         val server = api() ?: return
         val asked = attempt { server.playbackState(mark.base) }
         val element = asked.valueOrNull() ?: return note("devices: the account's queue could not be read: ${(asked as? Outcome.Failed)?.failure?.let(::kind)}")
@@ -167,6 +176,8 @@ class QueueSync(
     /** Brings this device and the server's [remote] state together. */
     private suspend fun take(remote: PlaybackStateWire, depth: Int) {
         val snapshot = local.snapshot()
+        // Chosen while the server was being asked.
+        if (!snapshot.shareable) return
         val known = mark
         val hasTracks = snapshot.queue.tracks.isNotEmpty()
         val mainChangedHere = hasTracks && changedHere(snapshot)
@@ -212,7 +223,7 @@ class QueueSync(
     }
 
     private suspend fun write(snapshot: LocalSnapshot, mayMerge: Boolean, depth: Int = 0) {
-        if (!enabled()) return
+        if (!enabled() || !snapshot.shareable) return
         val server = api() ?: return
         val queue = snapshot.queue
         if (queue.tracks.isEmpty()) return

@@ -494,7 +494,8 @@ private fun SleepDialog(player: PlayerViewModel, onDismiss: () -> Unit) {
             Column {
                 val status = when (sleep) {
                     is Sleep.At -> stringResource(R.string.sleep_stops_in, duration(((remaining ?: 0) / 1000).toInt()))
-                    Sleep.EndOfTrack -> stringResource(R.string.sleep_stops_after_track)
+                    // Until the audiobook screens bring a text of their own for the end of a chapter.
+                    Sleep.EndOfTrack, Sleep.EndOfChapter -> stringResource(R.string.sleep_stops_after_track)
                     null -> null
                 }
                 if (status != null) {

@@ -16,6 +16,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.core.model.SpokenIds
 import io.github.oxygengs.kimahub.core.net.ServerConnection
 import java.io.File
 import java.io.IOException
@@ -31,7 +32,9 @@ class NotLinkedException : IOException("This device is not linked to a server")
  * key in its header. In-app addresses ([KimaUris]) become real ones here, at the moment of loading, so
  * the key and the server never sit in a queue entry or a notification.
  *
- * [localTrack] and [localCover] give the file of a downloaded track or cover, or null. A track that is
+ * [localTrack] and [localCover] give the file of a downloaded track or cover, or null. A downloaded
+ * podcast episode is asked for from [localTrack] too, by its name among the tracks ([SpokenIds.episode]);
+ * audiobooks are always streamed. A track that is
  * on the device is played from there whatever quality streaming is set to: it is the copy the person
  * chose to keep, and it costs no connection.
  */
@@ -54,13 +57,18 @@ class KimaDataSource(
     fun resolve(spec: DataSpec): DataSpec {
         val trackId = KimaUris.trackId(spec.uri)
         val cover = KimaUris.coverReference(spec.uri)
+        val episode = KimaUris.episodeOf(spec.uri)
+        val book = KimaUris.bookOf(spec.uri)
         // Looked for on the device first: what is there needs neither the link nor the wait for it.
-        val onDevice = trackId?.let(localTrack) ?: cover?.let(localCover)
+        val onDevice = trackId?.let(localTrack) ?: episode?.let { localTrack(SpokenIds.episode(it.second)) } ?: cover?.let(localCover)
         if (onDevice != null) return spec.withUri(Uri.fromFile(onDevice))
-        if (trackId == null && cover == null) return spec
+        if (trackId == null && cover == null && episode == null && book == null) return spec
         val server = connection() ?: throw NotLinkedException()
         return when {
             trackId != null -> spec.withUri(server.streamUrl(trackId, quality()).toString().toUri())
+            // Episodes and books come as the server has them: the quality chosen for music is not theirs.
+            episode != null -> spec.withUri(server.episodeStreamUrl(episode.first, episode.second).toString().toUri())
+            book != null -> spec.withUri(server.bookStreamUrl(book.first, book.second).toString().toUri())
             cover != null -> spec.withUri(server.coverUrl(cover, ARTWORK_PIXELS).toString().toUri())
             else -> spec
         }

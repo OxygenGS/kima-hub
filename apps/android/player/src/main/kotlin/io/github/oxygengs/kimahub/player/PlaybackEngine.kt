@@ -4,21 +4,26 @@ import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.source.ShuffleOrder
 import io.github.oxygengs.kimahub.core.contract.FlowRequest
 import io.github.oxygengs.kimahub.core.contract.PlayRequest
 import io.github.oxygengs.kimahub.core.contract.toFlowBatch
 import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.core.model.SpokenKind
+import io.github.oxygengs.kimahub.core.model.SpokenPlace
 import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.ServerEvent
 import io.github.oxygengs.kimahub.core.net.KimaApi
 import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.core.net.attempt
+import io.github.oxygengs.kimahub.core.offline.SpokenProgress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,9 +50,21 @@ import kotlin.random.Random
  * [playLater], with the moment it ended, to be told when the server is in reach again. And a track that
  * cannot be loaded is stepped over when a downloaded one comes later in the queue.
  *
+ * A podcast episode or an audiobook in the queue is another kind of listening, and most of the above is
+ * not for it: it is no play for the statistics, it is not levelled, the server prepares nothing for it,
+ * Flow does not continue it, and it is no part of the queue the account's devices share. What it gets
+ * instead is its place: where the person stopped is told to the server ([spoken]) at every pause and
+ * seek, every [PLACE_EVERY_MILLIS] while it plays, when it is replaced, when the service goes, and at
+ * its end, which is the only moment it counts as finished (as in the web app). It plays at the speed
+ * chosen for its kind, and the sleep timer can wait for the end of a chapter.
+ *
+ * The music queue that was there before a book or an episode is not kept: starting one replaces the
+ * queue, as starting an album does, and music afterwards is chosen anew.
+ *
  * [scope] runs on the player's thread and ends with the service. [reports] outlives it, so the last
  * listen is still told after the service is gone.
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 class PlaybackEngine(
     private val player: Player,
     private val store: QueueStore,
@@ -78,6 +95,8 @@ class PlaybackEngine(
     /** Keeps a listen that could not be reported: the track, the seconds heard and when it ended. Null: it is dropped. */
     private val playLater: (suspend (trackId: String, seconds: Int, atMillis: Long) -> Unit)? = null,
     private val wallClockMillis: () -> Long = System::currentTimeMillis,
+    /** Takes the places in episodes and books. Null: they are not saved. */
+    private val spoken: SpokenProgress? = null,
 ) : Player.Listener, LocalQueue {
     private val clock = ListenClock()
     private var failuresInARow = 0
@@ -104,6 +123,15 @@ class PlaybackEngine(
     /** True while Flow's own tracks are being added: that is not someone changing the queue. */
     private var extending = false
 
+    /** The place in an episode or a book that was handed over last, so the same one is not handed over twice. */
+    private var lastPlace: SpokenPlace? = null
+
+    /** True while the queue is thrown away because the device was unlinked. */
+    private var forgetting = false
+
+    /** The stop the sleep timer has set inside the file that plays, for the end of a chapter. */
+    private var chapterStop: PlayerMessage? = null
+
     private val sync = QueueSync(
         api = api,
         local = this,
@@ -119,6 +147,7 @@ class PlaybackEngine(
         restore()
         player.addListener(this)
         applyLevelling()
+        applySpeed()
         windows = currentWindows()
         checkFlow()
         lookAhead()
@@ -126,7 +155,14 @@ class PlaybackEngine(
             scope.launch {
                 preferences.collect {
                     applyLevelling()
+                    applySpeed()
                     measureAhead()
+                }
+            },
+            scope.launch {
+                while (isActive) {
+                    delay(PLACE_EVERY_MILLIS)
+                    if (player.isPlaying) notePlace()
                 }
             },
             scope.launch { stopRequests.collect { forget() } },
@@ -139,7 +175,7 @@ class PlaybackEngine(
                     extendFlow()
                     // And a download that finished meanwhile is known about.
                     lookAhead()
-                    if (++ticks % SHARE_EVERY_SAVES == 0) sync.tick()
+                    if (++ticks % SHARE_EVERY_SAVES == 0 && !holdsSpoken()) sync.tick()
                 }
             },
             scope.launch { sleep.state.collectLatest(::carryOut) },
@@ -160,10 +196,14 @@ class PlaybackEngine(
         )
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     fun detach() {
         jobs.forEach { it.cancel() }
         player.removeListener(this)
+        chapterStop?.cancel()
         report(clock.onStopped(elapsedMillis()))
+        // A queue that was only put back and never played has nothing new to say about its place.
+        if (player.playbackState != Player.STATE_IDLE) notePlace()
         savePlace()
         sync.close(after = reports)
     }
@@ -224,8 +264,7 @@ class PlaybackEngine(
 
     @androidx.annotation.OptIn(UnstableApi::class)
     private suspend fun carryOut(chosen: Sleep?) {
-        val exoPlayer = player as? ExoPlayer
-        exoPlayer?.pauseAtEndOfMediaItems = chosen == Sleep.EndOfTrack
+        armSleep(chosen)
         if (chosen is Sleep.At) {
             delay((chosen.deadlineMillis - sleep.now()).coerceAtLeast(0))
             note("player: paused by the sleep timer")
@@ -234,10 +273,77 @@ class PlaybackEngine(
         }
     }
 
-    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        // The track the sleep timer waited for has ended.
-        if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleep.state.value == Sleep.EndOfTrack) sleep.cancel()
+    /**
+     * Sets the player up for the two timers that wait for an end. The end of a track is the player's own
+     * business. The end of a chapter is the end of the file when the chapter ends there, and otherwise a
+     * stop set at that second of the file that plays. A chapter that runs on into the next file sets
+     * nothing yet: this is looked at again when that file starts, and after every seek.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun armSleep(chosen: Sleep? = sleep.state.value) {
+        val exoPlayer = player as? ExoPlayer ?: return
+        chapterStop?.cancel()
+        chapterStop = null
+        if (chosen != Sleep.EndOfChapter) {
+            exoPlayer.pauseAtEndOfMediaItems = chosen == Sleep.EndOfTrack
+            return
+        }
+        val entry = player.currentMediaItem?.takeIf { it.kind == MediaKind.BookFile }?.toQueueTrack()
+        val here = entry?.let { BookMath.wholeSeconds(it.startOffsetSeconds, player.currentPosition) } ?: 0.0
+        val fileEnd = entry?.let(::fileEndSeconds)
+        if (fileEnd != null && here >= fileEnd - CHAPTER_SLACK_SECONDS && followingFile() != null) {
+            // Standing at the very end of a file: what sounds next is the next file's to say, when it starts.
+            exoPlayer.pauseAtEndOfMediaItems = false
+            return
+        }
+        val end = entry?.let { BookMath.chapterEnd(it.chapters, here) }
+        if (entry == null || end == null) {
+            // No chapter starts later in this file. Either the chapter that sounds ends with the file (or
+            // there are no chapters, or the book ends), and then the end of the file is the stop; or it
+            // runs on into the next file, which then names it among its own chapters.
+            val sounding = entry?.let { BookMath.chapterAt(it.chapters, here) }
+            exoPlayer.pauseAtEndOfMediaItems = sounding == null || followingFile()?.toQueueTrack()?.chapters?.none { it.index == sounding.index } != false
+            return
+        }
+        when {
+            fileEnd != null && end > fileEnd + CHAPTER_SLACK_SECONDS -> exoPlayer.pauseAtEndOfMediaItems = false
+            fileEnd != null && end >= fileEnd - CHAPTER_SLACK_SECONDS -> exoPlayer.pauseAtEndOfMediaItems = true
+            else -> {
+                exoPlayer.pauseAtEndOfMediaItems = false
+                chapterStop = exoPlayer.createMessage { _, _ ->
+                    if (sleep.state.value != Sleep.EndOfChapter) return@createMessage
+                    note("player: paused by the sleep timer at the end of the chapter")
+                    player.pause()
+                    sleep.cancel()
+                }
+                    .setLooper(player.applicationLooper)
+                    .setPosition(player.currentMediaItemIndex, ((end - entry.startOffsetSeconds) * 1000).toLong())
+                    .setDeleteAfterDelivery(true)
+                    .send()
+            }
+        }
     }
+
+    /** The entry after the current one, when it is the next file of the same book. */
+    private fun followingFile(): MediaItem? {
+        val next = player.currentMediaItemIndex + 1
+        if (next >= player.mediaItemCount) return null
+        return player.getMediaItemAt(next).takeIf { it.workKey != null && it.workKey == player.currentMediaItem?.workKey }
+    }
+
+    /** Where the file of [entry] ends in the whole book: where the next file starts, or else by its own length. Null when neither is known. */
+    private fun fileEndSeconds(entry: QueueTrack): Double? {
+        followingFile()?.startOffsetSeconds?.takeIf { it > entry.startOffsetSeconds }?.let { return it }
+        val known = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000.0 } ?: entry.durationSeconds.takeIf { it > 0 }?.toDouble()
+        return known?.let { entry.startOffsetSeconds + it }
+    }
+
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        // The track (or the chapter that ends with its file) the sleep timer waited for has ended.
+        if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleep.state.value.waitsForAnEnd()) sleep.cancel()
+    }
+
+    private fun Sleep?.waitsForAnEnd() = this == Sleep.EndOfTrack || this == Sleep.EndOfChapter
 
     override fun snapshot(): LocalSnapshot {
         val tracks = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).toQueueTrack() }
@@ -245,6 +351,7 @@ class PlaybackEngine(
             queue = SharedQueue(tracks, player.currentMediaItemIndex.coerceIn(0, (tracks.size - 1).coerceAtLeast(0)), player.shuffleModeEnabled),
             positionMillis = player.currentPosition.coerceAtLeast(0),
             playing = player.isPlaying,
+            shareable = (0 until player.mediaItemCount).none { player.getMediaItemAt(it).isSpoken },
         )
     }
 
@@ -282,8 +389,63 @@ class PlaybackEngine(
     }
 
     private fun changedHere(soon: Boolean = false) {
-        if (!adopting) sync.localChanged(soon)
+        if (!adopting && !holdsSpoken()) sync.localChanged(soon)
     }
+
+    /** The queue holds an episode or a book. Such a queue is made of nothing else. */
+    private fun holdsSpoken(): Boolean = player.currentMediaItem?.isSpoken == true
+
+    /** The id the listening clock counts under: an episode or a book is not counted, so it has none. */
+    private fun countedId(item: MediaItem?): String? = item?.takeUnless { it.isSpoken }?.mediaId
+
+    /** An episode or a book plays at the speed chosen for its kind, with the voice at its own pitch; music as it is. */
+    private fun applySpeed() {
+        val wanted = when (player.currentMediaItem?.kind) {
+            MediaKind.Episode -> preferences.value.podcastSpeed
+            MediaKind.BookFile -> preferences.value.bookSpeed
+            else -> 1f
+        }
+        if (player.playbackParameters.speed != wanted || player.playbackParameters.pitch != 1f) player.playbackParameters = PlaybackParameters(wanted, 1f)
+    }
+
+    /**
+     * Hands over where the episode or the book is. [finished] is only ever said at its end. A place at
+     * the very start says nothing and is not handed over, as in the web app, so that opening something
+     * does not wipe where the person was on another device.
+     */
+    private fun notePlace(item: MediaItem? = player.currentMediaItem, positionMillis: Long = player.currentPosition, finished: Boolean = atEndOfAll()) {
+        val progress = spoken ?: return
+        if (forgetting) return
+        val entry = item?.takeIf { it.isSpoken }?.toQueueTrack() ?: return
+        val id = (if (entry.kind == MediaKind.Episode) entry.episodeId else entry.bookId) ?: return
+        val length = entry.wholeDurationSeconds.takeIf { it > 0 }
+            ?: player.duration.takeIf { entry.kind == MediaKind.Episode && item === player.currentMediaItem && it != C.TIME_UNSET && it > 0 }?.let { it / 1000.0 }
+            ?: 0.0
+        val here = BookMath.wholeSeconds(entry.startOffsetSeconds, positionMillis)
+        val seconds = if (finished && length > 0) length else here
+        if (seconds <= 0 && !finished) return
+        val place = SpokenPlace(
+            kind = if (entry.kind == MediaKind.Episode) SpokenKind.Episode else SpokenKind.Book,
+            id = id,
+            podcastId = entry.podcastId,
+            seconds = seconds,
+            durationSeconds = length,
+            finished = finished,
+            atMillis = wallClockMillis(),
+        )
+        val last = lastPlace
+        if (last != null && last.key == place.key) {
+            if (last.finished == place.finished && kotlin.math.abs(last.seconds - place.seconds) < SAME_PLACE_SECONDS) return
+            // Still standing at the end it was heard to: that stays finished.
+            if (last.finished && !place.finished && place.seconds >= last.seconds - SAME_PLACE_SECONDS) return
+        }
+        lastPlace = place
+        progress.note(place)
+        reports.launch { progress.send() }
+    }
+
+    /** The player has played the last entry to its end. */
+    private fun atEndOfAll(): Boolean = player.playbackState == Player.STATE_ENDED && !player.hasNextMediaItem()
 
     /** Puts the last queue back, paused where it was. Nothing is loaded until someone presses play. */
     private fun restore() {
@@ -299,8 +461,15 @@ class PlaybackEngine(
     private fun forget() {
         note("service: the device was unlinked, the queue is forgotten")
         clock.onStopped(elapsedMillis())
-        player.stop()
-        player.clearMediaItems()
+        // The place in an episode or a book is not told to anyone: the account it belonged to is gone.
+        forgetting = true
+        try {
+            player.stop()
+            player.clearMediaItems()
+        } finally {
+            forgetting = false
+        }
+        lastPlace = null
         store.forget()
         sync.reset()
         sleep.cancel()
@@ -321,7 +490,7 @@ class PlaybackEngine(
      */
     private fun extendFlow() {
         val session = flow.session.value ?: return
-        if (!session.armed || flowJob?.isActive == true || !player.playWhenReady) return
+        if (!session.armed || flowJob?.isActive == true || !player.playWhenReady || holdsSpoken()) return
         val count = player.mediaItemCount
         if (count == 0 || count - player.currentMediaItemIndex - 1 > FLOW_REFILL_AT) return
         val server = api() ?: return
@@ -360,8 +529,10 @@ class PlaybackEngine(
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        report(clock.onTrackChanged(mediaItem?.mediaId, player.isPlaying, elapsedMillis()))
+        report(clock.onTrackChanged(countedId(mediaItem), player.isPlaying, elapsedMillis()))
         applyLevelling()
+        applySpeed()
+        if (sleep.state.value == Sleep.EndOfChapter) armSleep()
         measureAhead()
         warmNext()
         savePlace()
@@ -371,7 +542,7 @@ class PlaybackEngine(
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        clock.onPlayingChanged(isPlaying, player.currentMediaItem?.mediaId, elapsedMillis())
+        clock.onPlayingChanged(isPlaying, countedId(player.currentMediaItem), elapsedMillis())
         if (isPlaying) {
             failuresInARow = 0
             lookAhead()
@@ -379,6 +550,7 @@ class PlaybackEngine(
             changedHere()
             extendFlow()
         } else {
+            notePlace()
             savePlace()
             // A pause is when another device is most likely to take over: it gets the exact second at once.
             changedHere(soon = true)
@@ -388,13 +560,25 @@ class PlaybackEngine(
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED) {
             report(clock.onStopped(elapsedMillis()))
+            notePlace()
             savePlace()
-            if (sleep.state.value == Sleep.EndOfTrack) sleep.cancel()
+            if (sleep.state.value.waitsForAnEnd()) sleep.cancel()
         }
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
         if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex == newPosition.mediaItemIndex) changedHere()
+        when (reason) {
+            // A seek in an episode or a book, also into another file of the book: the new place is the one to keep.
+            Player.DISCONTINUITY_REASON_SEEK, Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT -> {
+                notePlace(finished = false)
+                if (sleep.state.value == Sleep.EndOfChapter) armSleep()
+            }
+            // Something else was chosen while an episode or a book was there: where it was is kept.
+            Player.DISCONTINUITY_REASON_REMOVE -> notePlace(oldPosition.mediaItem, oldPosition.positionMs, finished = false)
+            else -> Unit
+        }
     }
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -456,6 +640,9 @@ class PlaybackEngine(
      */
     override fun onPlayerError(error: PlaybackException) {
         if (isRefusedKey(error)) return
+        // An episode that cannot be played has nothing to step on to, and a book with a file missing is
+        // not helped by going on with the next one.
+        if (holdsSpoken()) return
         if (!PatientLoadPolicy.isFinal(error)) {
             if (isNoConnection(error)) goOnWithDownloaded(failedIndex(error))
             return
@@ -527,7 +714,7 @@ class PlaybackEngine(
 
     private fun applyLevelling() {
         val item = player.currentMediaItem
-        player.volume = if (preferences.value.levelling) Levelling.gain(item?.loudness ?: measured[item?.mediaId]) else 1f
+        player.volume = if (preferences.value.levelling && item?.isSpoken != true) Levelling.gain(item?.loudness ?: measured[item?.mediaId]) else 1f
     }
 
     /**
@@ -535,7 +722,7 @@ class PlaybackEngine(
      * on, the server is asked for it: for the track that plays and the ones after it, once per track.
      */
     private fun measureAhead() {
-        if (!preferences.value.levelling) return
+        if (!preferences.value.levelling || holdsSpoken()) return
         val from = player.currentMediaItemIndex
         if (from !in 0 until player.mediaItemCount) return
         val ids = (from until minOf(player.mediaItemCount, from + MEASURE_AHEAD))
@@ -561,7 +748,7 @@ class PlaybackEngine(
     /** With a transcode chosen, the server is asked to prepare the next track so the change is seamless. */
     private fun warmNext() {
         val chosen = quality()
-        if (chosen == Quality.Original || !player.isPlaying) return
+        if (chosen == Quality.Original || !player.isPlaying || holdsSpoken()) return
         val index = player.nextMediaItemIndex
         if (index == C.INDEX_UNSET) return
         val id = player.getMediaItemAt(index).mediaId
@@ -609,6 +796,15 @@ class PlaybackEngine(
 
     companion object {
         const val SAVE_EVERY_MILLIS = 10_000L
+
+        /** How often the place in an episode or a book is told while it plays: as often as the web app does. */
+        const val PLACE_EVERY_MILLIS = 15_000L
+
+        /** Two places of one thing closer together than this are told once. */
+        const val SAME_PLACE_SECONDS = 1.0
+
+        /** A chapter that ends this close to the end of its file ends with the file. */
+        const val CHAPTER_SLACK_SECONDS = 0.5
 
         /** Every third save of the place also tells the server where playback is. */
         const val SHARE_EVERY_SAVES = 3

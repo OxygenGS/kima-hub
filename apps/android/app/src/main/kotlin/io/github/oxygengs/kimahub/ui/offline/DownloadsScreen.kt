@@ -73,6 +73,8 @@ fun DownloadsScreen(
                 GroupKind.ALBUM -> onAlbum(group.refId)
                 GroupKind.PLAYLIST -> onPlaylist(group.refId)
                 GroupKind.TRACK -> viewModel.tracks(group) { tracks -> player.play(tracks) }
+                // Downloaded podcast episodes get their own place on this screen with the podcast screens.
+                GroupKind.EPISODE -> Unit
             }
         },
         onRemove = viewModel::remove,
@@ -209,7 +211,7 @@ private fun GroupRow(group: SavedGroupView, onClick: () -> Unit, onRemove: () ->
             fallback = when (group.kind) {
                 GroupKind.ALBUM -> KimaIcons.Album
                 GroupKind.PLAYLIST -> KimaIcons.Playlist
-                GroupKind.TRACK -> KimaIcons.Note
+                GroupKind.TRACK, GroupKind.EPISODE -> KimaIcons.Note
             },
         )
         Spacer(Modifier.width(12.dp))
