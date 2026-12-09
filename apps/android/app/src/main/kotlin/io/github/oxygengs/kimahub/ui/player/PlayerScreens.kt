@@ -83,6 +83,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.player.MediaKind
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.player.Repeat
@@ -97,19 +98,27 @@ import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-/** Where the track is, read from the player a few times a second while this is on screen and music plays. */
+/**
+ * Where the track is, read from the player a few times a second while this is on screen and music plays.
+ * For an episode or a book it is the place in the whole of it, whichever of a book's files is playing.
+ */
 @Composable
-private fun rememberPosition(state: PlayerState, player: PlayerViewModel, moved: Int = 0): Long {
-    var position by remember { mutableLongStateOf(player.positionMillis()) }
-    LaunchedEffect(state.isPlaying, state.index, state.current?.id, state.connected, moved) {
-        position = player.positionMillis()
+internal fun rememberPosition(state: PlayerState, player: PlayerViewModel, moved: Int = 0): Long {
+    val whole = state.isSpoken
+    fun read() = if (whole) player.wholePositionMillis() else player.positionMillis()
+    var position by remember { mutableLongStateOf(read()) }
+    LaunchedEffect(state.isPlaying, state.index, state.current?.id, state.connected, moved, whole) {
+        position = read()
         while (isActive && state.isPlaying) {
             delay(500)
-            position = player.positionMillis()
+            position = read()
         }
     }
     return position
 }
+
+/** The length the position is counted against: the whole book or episode, or the track. */
+internal fun PlayerState.shownDurationMillis(): Long = (if (isSpoken) wholeDurationMillis else durationMillis).coerceAtLeast(0)
 
 private fun QueueTrack.artistLine(unknown: String) = artistName.ifBlank { unknown }
 
@@ -123,7 +132,7 @@ fun MiniPlayer(state: PlayerState, player: PlayerViewModel, onOpen: () -> Unit, 
     val insets = if (lowest) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).then(insets)) {
         LinearProgressIndicator(
-            progress = { if (state.durationMillis > 0) (position.toFloat() / state.durationMillis).coerceIn(0f, 1f) else 0f },
+            progress = { state.shownDurationMillis().let { length -> if (length > 0) (position.toFloat() / length).coerceIn(0f, 1f) else 0f } },
             modifier = Modifier.fillMaxWidth().height(2.dp),
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             drawStopIndicator = {},
@@ -148,14 +157,21 @@ fun MiniPlayer(state: PlayerState, player: PlayerViewModel, onOpen: () -> Unit, 
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            PlayPauseButton(state, player::togglePlay, large = false)
-            IconButton(onClick = player::next, enabled = state.hasNext) { Icon(KimaIcons.Next, contentDescription = stringResource(R.string.action_next)) }
+            if (state.isSpoken) {
+                // An episode or a book has no next track: the buttons go a little back and a little forward.
+                SkipButton(forward = false, onClick = player::skipBack, large = false)
+                PlayPauseButton(state, player::togglePlay, large = false)
+                SkipButton(forward = true, onClick = player::skipForward, large = false)
+            } else {
+                PlayPauseButton(state, player::togglePlay, large = false)
+                IconButton(onClick = player::next, enabled = state.hasNext) { Icon(KimaIcons.Next, contentDescription = stringResource(R.string.action_next)) }
+            }
         }
     }
 }
 
 @Composable
-private fun PlayPauseButton(state: PlayerState, onClick: () -> Unit, large: Boolean) {
+internal fun PlayPauseButton(state: PlayerState, onClick: () -> Unit, large: Boolean) {
     val showPause = state.isPlaying || state.isLoading
     val label = stringResource(if (showPause) R.string.action_pause else R.string.action_play)
     val size = if (large) 72.dp else 48.dp
@@ -177,16 +193,27 @@ private fun PlayPauseButton(state: PlayerState, onClick: () -> Unit, large: Bool
     }
 }
 
-private enum class Panel { Playing, Queue, Lyrics }
+private enum class Panel { Playing, Queue, Lyrics, Chapters }
 
-/** The player over everything else. Next to the queue where there is room, with the queue behind a button where not. */
+/**
+ * The player over everything else. Next to the queue where there is room, with the queue behind a button
+ * where not. For an episode or a book there is no queue, no shuffle and no heart: the buttons skip a
+ * little back and forward, the speed can be chosen, and a book shows its chapters where music shows the
+ * queue. [onSpoken] opens the page of the show or the book that is playing.
+ */
 @Composable
-fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Unit, onAlbum: (String) -> Unit) {
+fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Unit, onAlbum: (String) -> Unit, onSpoken: (QueueTrack) -> Unit = {}) {
     val wide = LocalWideLayout.current
     var panel by rememberSaveable { mutableStateOf(Panel.Playing) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
-    val lyricsOn = panel == Panel.Lyrics && LocalCapabilities.current.lyrics
+    val spoken = state.isSpoken
+    val hasChapters = spoken && state.chapters.isNotEmpty()
+    // A panel that belongs to the other kind of listening (the queue while a book plays) is simply not there.
+    val queueOn = panel == Panel.Queue && !spoken
+    val chaptersOn = panel == Panel.Chapters && hasChapters
+    val lyricsOn = panel == Panel.Lyrics && LocalCapabilities.current.lyrics && !spoken
     val toggleLyrics = { panel = if (panel == Panel.Lyrics) Panel.Playing else Panel.Lyrics }
+    val toggleChapters = { panel = if (panel == Panel.Chapters) Panel.Playing else Panel.Chapters }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -195,7 +222,8 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
                 stringResource(
                     when {
                         wide -> R.string.player_now_playing
-                        panel == Panel.Queue -> R.string.player_queue
+                        queueOn -> R.string.player_queue
+                        chaptersOn -> R.string.spoken_chapters
                         lyricsOn -> R.string.player_lyrics
                         else -> R.string.player_now_playing
                     },
@@ -204,8 +232,16 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            if (wide) {
+            if (wide || (spoken && !hasChapters)) {
                 Spacer(Modifier.width(48.dp))
+            } else if (spoken) {
+                IconButton(onClick = toggleChapters) {
+                    Icon(
+                        KimaIcons.Queue,
+                        contentDescription = stringResource(R.string.spoken_chapters),
+                        tint = if (chaptersOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             } else {
                 IconButton(onClick = { panel = if (panel == Panel.Queue) Panel.Playing else Panel.Queue }) {
                     Icon(
@@ -216,7 +252,19 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
                 }
             }
         }
-        if (wide) {
+        if (spoken) {
+            val playing = @Composable { modifier: Modifier ->
+                SpokenNowPlaying(state, player, onOpen = onSpoken, onSleep = { sleepOpen = true }, onChapters = toggleChapters.takeIf { !wide }, modifier = modifier)
+            }
+            when {
+                wide && hasChapters -> Row(Modifier.fillMaxSize()) {
+                    playing(Modifier.weight(1f).fillMaxHeight())
+                    ChapterList(state, player, titled = true, modifier = Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow))
+                }
+                chaptersOn -> ChapterList(state, player, titled = false, modifier = Modifier.fillMaxSize())
+                else -> playing(Modifier.fillMaxSize())
+            }
+        } else if (wide) {
             Row(Modifier.fillMaxSize()) {
                 NowPlaying(state, player, onAlbum, lyrics = false, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, modifier = Modifier.weight(1f).fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -238,7 +286,7 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
             NowPlaying(state, player, onAlbum, lyrics = lyricsOn, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, modifier = Modifier.fillMaxSize())
         }
     }
-    if (sleepOpen) SleepDialog(player, onDismiss = { sleepOpen = false })
+    if (sleepOpen) SleepDialog(state, player, onDismiss = { sleepOpen = false })
 }
 
 /**
@@ -361,7 +409,7 @@ private fun TrackActions(track: QueueTrack, player: PlayerViewModel, lyricsOn: B
 
 /** A button that is on or off: lit in the brand colour when on, with a dot under it for those who do not see colour. */
 @Composable
-private fun ModeButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
+internal fun ModeButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
     val onText = stringResource(R.string.toggle_on)
     val offText = stringResource(R.string.toggle_off)
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { stateDescription = if (active) onText else offText }) {
@@ -374,10 +422,11 @@ private fun ModeButton(icon: ImageVector, label: String, active: Boolean, onClic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SeekBar(state: PlayerState, player: PlayerViewModel) {
+internal fun SeekBar(state: PlayerState, player: PlayerViewModel) {
     var moved by remember { mutableIntStateOf(0) }
     val position = rememberPosition(state, player, moved)
-    val length = state.durationMillis.coerceAtLeast(0)
+    // For a book the bar is the whole book, and a place on it may be in another of its files.
+    val length = state.shownDurationMillis()
     val slider = remember { SliderState(value = 0f) }
     var dragging by remember { mutableStateOf(false) }
     // The bar follows the music, except while a finger is on it.
@@ -393,7 +442,7 @@ private fun SeekBar(state: PlayerState, player: PlayerViewModel) {
                 slider.value = it
             },
             onValueChangeFinished = {
-                if (dragging) player.seekTo((slider.value * length).toLong())
+                if (dragging) (slider.value * length).toLong().let { if (state.isSpoken) player.seekToWhole(it) else player.seekTo(it) }
                 dragging = false
                 moved++
             },
@@ -472,9 +521,13 @@ private fun SyncedLyrics(lines: List<LyricLine>, state: PlayerState, player: Pla
 /** The line lights up a moment before it is sung: the eye is slower than the ear. */
 private const val LYRICS_LEAD_MILLIS = 250L
 
-/** When the music stops by itself: after some minutes, or when the track that plays has ended. */
+/**
+ * When the music stops by itself: after some minutes, or when the track that plays has ended. An episode
+ * stops at its own end, and a book at the end of the chapter, which is offered only for a book that has
+ * chapters.
+ */
 @Composable
-private fun SleepDialog(player: PlayerViewModel, onDismiss: () -> Unit) {
+private fun SleepDialog(state: PlayerState, player: PlayerViewModel, onDismiss: () -> Unit) {
     val sleep by player.sleep.collectAsStateWithLifecycle()
     val remaining by produceState(player.sleepRemainingMillis(), sleep) {
         value = player.sleepRemainingMillis()
@@ -494,8 +547,8 @@ private fun SleepDialog(player: PlayerViewModel, onDismiss: () -> Unit) {
             Column {
                 val status = when (sleep) {
                     is Sleep.At -> stringResource(R.string.sleep_stops_in, duration(((remaining ?: 0) / 1000).toInt()))
-                    // Until the audiobook screens bring a text of their own for the end of a chapter.
-                    Sleep.EndOfTrack, Sleep.EndOfChapter -> stringResource(R.string.sleep_stops_after_track)
+                    Sleep.EndOfTrack -> stringResource(if (state.kind == MediaKind.Episode) R.string.sleep_stops_after_episode else R.string.sleep_stops_after_track)
+                    Sleep.EndOfChapter -> stringResource(R.string.sleep_stops_after_chapter)
                     null -> null
                 }
                 if (status != null) {
@@ -504,7 +557,11 @@ private fun SleepDialog(player: PlayerViewModel, onDismiss: () -> Unit) {
                 SLEEP_MINUTES.forEach { minutes ->
                     SleepChoice(pluralStringResource(R.plurals.sleep_minutes, minutes, minutes), choose { player.sleepIn(minutes) })
                 }
-                SleepChoice(stringResource(R.string.sleep_end_of_track), choose(player::sleepAtEndOfTrack))
+                when {
+                    !state.isSpoken -> SleepChoice(stringResource(R.string.sleep_end_of_track), choose(player::sleepAtEndOfTrack))
+                    state.kind == MediaKind.Episode -> SleepChoice(stringResource(R.string.sleep_end_of_episode), choose(player::sleepAtEndOfTrack))
+                    state.chapters.isNotEmpty() -> SleepChoice(stringResource(R.string.sleep_end_of_chapter), choose(player::sleepAtEndOfChapter))
+                }
             }
         },
         confirmButton = {

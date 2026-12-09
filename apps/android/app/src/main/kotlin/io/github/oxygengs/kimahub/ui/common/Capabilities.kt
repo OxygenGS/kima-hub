@@ -17,6 +17,21 @@ data class Capabilities(
     val sharedQueue: Boolean = true,
     /** Whether the account may keep music on the device. Without it nothing about downloads is offered. */
     val keepOffline: Boolean = true,
+    /*
+     * What contract level 4 brought. Each is off unless the linked server says it has it: on an older
+     * server none of these is shown anywhere.
+     */
+    val podcasts: Boolean = false,
+    val audiobooks: Boolean = false,
+    val notifications: Boolean = false,
+    /** Search by a description of the sound, and a path from one track to another. */
+    val soundSearch: Boolean = false,
+    val discover: Boolean = false,
+    val releaseRadar: Boolean = false,
+    /** Release Radar is there and this account may ask the server for an album. */
+    val requestReleases: Boolean = false,
+    /** Podcasts are there and this account may keep an episode on the device. */
+    val keepEpisodes: Boolean = false,
 ) {
     companion object {
         fun of(account: Account) = Capabilities(
@@ -25,6 +40,14 @@ data class Capabilities(
             vibe = "vibe" in account.capabilities,
             sharedQueue = "playbackPosition" in account.capabilities,
             keepOffline = account.canKeepOffline,
+            podcasts = account.supportsPodcasts,
+            audiobooks = account.supportsAudiobooks,
+            notifications = account.supportsNotifications,
+            soundSearch = account.supportsVibeSearch,
+            discover = account.supportsDiscover,
+            releaseRadar = account.supportsReleaseRadar,
+            requestReleases = account.canRequestReleases,
+            keepEpisodes = account.canKeepEpisodes,
         )
     }
 }
