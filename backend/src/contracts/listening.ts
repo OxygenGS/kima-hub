@@ -155,6 +155,77 @@ export const similarTracks = z.object({
 });
 
 /**
+ * `POST /api/vibe/search` with `{ query, limit }`: tracks whose sound fits a description in words ("slow
+ * piano at night"), best first. `query` is 2 to 500 characters; `limit` is 1 to 100, 20 when left out.
+ * There is always an answer of up to `limit` tracks, also for words that fit nothing well: `similarity`
+ * compares the tracks of one answer with each other and says nothing between two queries. Only tracks
+ * the analyser has heard can be found. A track's cover is `album.coverUrl`.
+ *
+ * The words are turned into a sound by the analyser, which may take seconds and may not be running: then
+ * the answer is 504 with an `error` (see `vibe.search.unavailable`). `capabilities.vibe` in the bootstrap
+ * says whether this search is worth offering.
+ */
+export const vibeSearch = z.object({
+    /** The query as the server used it: trimmed. */
+    query: z.string(),
+    tracks: z.array(
+        z.object({
+            id: z.string(),
+            title: z.string(),
+            duration: z.number().int(),
+            trackNo: z.number().int(),
+            /** 0 to 1; higher fits better. */
+            similarity: z.number(),
+            artist: artistName,
+            album: z.object({ id: z.string(), title: z.string(), coverUrl: artwork }),
+        }),
+    ),
+});
+
+/**
+ * A track as a journey describes it. Unlike search and similar tracks it is flat: the album and the
+ * artist are plain fields, not objects. `duration` is whole seconds; `albumCoverUrl` is a cover
+ * reference for `GET /api/library/cover-art`, or null.
+ */
+const journeyTrack = z.object({
+    id: z.string(),
+    title: z.string(),
+    duration: z.number().int(),
+    albumId: z.string(),
+    albumTitle: z.string(),
+    albumCoverUrl: artwork,
+    artistId: z.string(),
+    artistName: z.string(),
+});
+
+/**
+ * `POST /api/vibe/path` with `{ startTrackId, endTrackId, length, mode }`: a journey from one track to
+ * another through tracks that lead from the sound of the first to the sound of the second. `path` holds
+ * the tracks in between, in order, without the two ends: play `startTrack`, then `path`, then `endTrack`.
+ *
+ * `length` is how many tracks to put in between: optional, and held to 5 to 50 (a smaller or larger
+ * number is not refused but pulled into that range). Left out, the server chooses by how far apart the
+ * two tracks are. A small library gives fewer than asked. `mode` is "smooth" (the default) or
+ * "discovery", which takes less obvious steps and so differs from one request to the next.
+ *
+ * 400 with an `error` to show when the two tracks are the same, are too alike for a journey, or one of
+ * them has not been analysed yet (see `vibe.path.not-analysed`).
+ */
+export const vibePath = z.object({
+    startTrack: journeyTrack,
+    endTrack: journeyTrack,
+    path: z.array(journeyTrack),
+    metadata: z.object({
+        /** The tracks in `path` plus the two ends. */
+        totalTracks: count,
+        /** 0 to 2: how far apart the two ends sound. */
+        embeddingDistance: z.number(),
+        averageStepSize: z.number(),
+        mode: z.string(),
+    }),
+});
+
+/**
  * `GET /api/library/tracks/:id/lyrics`. `syncedLyrics` is LRC text: lines of `[mm:ss.xx] words`. Both
  * are null when the track has none (`source` is then "none"). The first request for a track may take
  * several seconds, because the server looks the lyrics up elsewhere.

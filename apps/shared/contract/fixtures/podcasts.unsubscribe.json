@@ -1,0 +1,14 @@
+{
+  "name": "podcasts.unsubscribe",
+  "since": 4,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/podcasts/contract-podcast-new/unsubscribe"
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "message": "Unsubscribed successfully"
+  }
+}

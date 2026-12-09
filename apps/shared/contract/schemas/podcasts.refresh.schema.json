@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "success": {
+      "type": "boolean",
+      "const": true
+    },
+    "newEpisodesCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalEpisodes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "success",
+    "newEpisodesCount",
+    "totalEpisodes",
+    "message"
+  ]
+}

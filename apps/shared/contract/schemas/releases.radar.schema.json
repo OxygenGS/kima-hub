@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "upcoming": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artistName": {
+            "type": "string"
+          },
+          "albumMbid": {
+            "type": "string"
+          },
+          "artistMbid": {
+            "type": "string"
+          },
+          "releaseDate": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "inLibrary": {
+            "type": "boolean"
+          },
+          "canDownload": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artistName",
+          "albumMbid",
+          "releaseDate",
+          "coverUrl",
+          "source",
+          "status",
+          "inLibrary",
+          "canDownload"
+        ]
+      }
+    },
+    "recent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artistName": {
+            "type": "string"
+          },
+          "albumMbid": {
+            "type": "string"
+          },
+          "artistMbid": {
+            "type": "string"
+          },
+          "releaseDate": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "inLibrary": {
+            "type": "boolean"
+          },
+          "canDownload": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artistName",
+          "albumMbid",
+          "releaseDate",
+          "coverUrl",
+          "source",
+          "status",
+          "inLibrary",
+          "canDownload"
+        ]
+      }
+    },
+    "monitoredArtistCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "similarArtistCount": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "upcoming",
+    "recent",
+    "monitoredArtistCount",
+    "similarArtistCount"
+  ]
+}

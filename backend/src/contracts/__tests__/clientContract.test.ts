@@ -3,7 +3,9 @@
 // compares it with the example kept in apps/shared/contract/fixtures. The Android build parses those same
 // files with the app's own models, so a change that would break an installed app fails here first.
 //
-// Only the outside world is replaced: Lidarr and Deezer, which the album page asks for missing tracks.
+// Only the outside world is replaced: Lidarr, Deezer, iTunes, a podcast's feed, the picture lookups for
+// albums the library does not own, the analyser that turns words into a sound, and the download an album
+// request starts. Audiobookshelf is a small server the tests start themselves.
 
 jest.mock("../../config", () => {
     const actual = jest.requireActual("../../config");
@@ -23,12 +25,59 @@ jest.mock("../../config", () => {
         },
     };
 });
+// What Lidarr's calendar holds; empty until the Release Radar tests fill it.
+const mockLidarr: { calendar: unknown[]; monitored: unknown[] } = { calendar: [], monitored: [] };
 jest.mock("../../services/lidarr", () => ({
-    lidarrService: { getMissingTracksByAlbumMbid: jest.fn().mockResolvedValue([]) },
+    lidarrService: {
+        getMissingTracksByAlbumMbid: jest.fn().mockResolvedValue([]),
+        getCalendar: async () => mockLidarr.calendar,
+        getMonitoredArtists: async () => mockLidarr.monitored,
+    },
 }));
+const mockDeezer: { topPodcasts: unknown[] } = { topPodcasts: [] };
 jest.mock("../../services/deezer", () => ({
-    deezerService: { getTrackPreview: jest.fn().mockResolvedValue(null) },
+    deezerService: {
+        getTrackPreview: jest.fn().mockResolvedValue(null),
+        getTopPodcasts: async () => mockDeezer.topPodcasts,
+    },
+    mergeAndDedupePodcasts: jest.requireActual("../../services/deezer").mergeAndDedupePodcasts,
 }));
+// A podcast's feed is read from its publisher. The tests say what it holds.
+jest.mock("../../services/rss-parser", () => ({
+    rssParserService: { parseFeed: jest.fn() },
+}));
+// The feeds of these tests live at a name that does not resolve; every other address is checked as always.
+jest.mock("../../utils/ssrf", () => {
+    const actual = jest.requireActual("../../utils/ssrf");
+    return {
+        ...actual,
+        validateUrlForFetch: async (url: string) =>
+            url.startsWith("https://feeds.example.org/") ? null : actual.validateUrlForFetch(url),
+    };
+});
+// Release Radar looks for a better picture than Lidarr's at outside services; here it keeps Lidarr's.
+jest.mock("../../services/artwork", () => ({
+    ...jest.requireActual("../../services/artwork"),
+    withAlbumArtwork: async (items: unknown[]) => items,
+}));
+// Asking for an album starts a download in the background, which is the outside world as well.
+const mockAcquireAlbum = jest.fn();
+jest.mock("../../services/acquisitionService", () => ({
+    acquisitionService: { acquireAlbum: (...args: unknown[]) => mockAcquireAlbum(...args) },
+}));
+// Words are turned into a sound by the analyser. The tests say which sound, or that it did not answer;
+// finding the tracks nearest to that sound is the server's own work and runs as it is.
+const mockAnalyserHears: { sound: number[] | null } = { sound: null };
+jest.mock("../../services/textEmbeddingBridge", () => {
+    const actual = jest.requireActual("../../services/textEmbeddingBridge");
+    return {
+        ...actual,
+        searchTracksByText: async (_query: string, limit: number) => {
+            if (!mockAnalyserHears.sound) throw new Error("Text embedding request timed out");
+            return actual.searchTracksByEmbedding(mockAnalyserHears.sound, limit);
+        },
+    };
+});
 // Whether an audio analyser is running is the outside world too. One test says there is one.
 const mockAnalyser = { running: false };
 jest.mock("../../services/featureDetection", () => {
@@ -40,6 +89,7 @@ jest.mock("../../services/featureDetection", () => {
                 const features = await actual.featureDetection.getFeatures();
                 return mockAnalyser.running ? { ...features, musicCNN: true, vibeEmbeddings: false } : features;
             },
+            invalidateCache: () => actual.featureDetection.invalidateCache(),
         },
     };
 });
@@ -49,6 +99,7 @@ jest.mock("../../utils/logger", () => ({
 
 import express from "express";
 import request from "supertest";
+import axios from "axios";
 import fs from "fs";
 import path from "path";
 import { config } from "../../config";
@@ -66,6 +117,25 @@ import {
     silentWav,
     wipeContractLibrary,
 } from "../../__tests__/helpers/contractLibrary";
+import {
+    HEARD_TRACKS,
+    PHASE5,
+    UNHEARD_TRACK,
+    FakeAudiobookshelf,
+    seedAudiobooks,
+    seedDiscoverWeekly,
+    seedNotifications,
+    seedPodcasts,
+    seedSoundLibrary,
+    silentMp3,
+    soundTrack,
+    soundVector,
+    startFakeAudiobookshelf,
+    useAudiobookshelf,
+    wipeAudiobooks,
+    wipePodcasts,
+    wipeSoundLibrary,
+} from "../../__tests__/helpers/contractPhase5";
 import { holdToContract, keepManifest, keepOnlyKnownFiles, keepSchema, promisesOf } from "../../__tests__/helpers/contractFiles";
 import { CLIENT_CONTRACT, ContractName } from "..";
 import { CLIENT_API_LEVEL, MIN_CLIENT_API_LEVEL } from "../apiLevel";
@@ -82,7 +152,16 @@ import eventsTicketRoutes from "../../routes/eventsTicket";
 import mixesRoutes from "../../routes/mixes";
 import vibeRoutes from "../../routes/vibe";
 import settingsRoutes from "../../routes/settings";
+import podcastsRoutes from "../../routes/podcasts";
+import audiobooksRoutes from "../../routes/audiobooks";
+import notificationsRoutes from "../../routes/notifications";
+import discoverRoutes from "../../routes/discover";
+import releasesRoutes from "../../routes/releases";
 import { redisClient } from "../../utils/redis";
+import { rssParserService } from "../../services/rss-parser";
+import { featureDetection } from "../../services/featureDetection";
+import { notificationService } from "../../services/notificationService";
+import { eventBus, SSEEvent } from "../../services/eventBus";
 
 jest.setTimeout(60_000);
 
@@ -102,6 +181,11 @@ app.use("/api/events/ticket", eventsTicketRoutes);
 app.use("/api/mixes", mixesRoutes);
 app.use("/api/vibe", vibeRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/podcasts", podcastsRoutes);
+app.use("/api/audiobooks", audiobooksRoutes);
+app.use("/api/notifications", notificationsRoutes);
+app.use("/api/discover", discoverRoutes);
+app.use("/api/releases", releasesRoutes);
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -747,6 +831,590 @@ describe("the home screen", () => {
             // Every album of the fixed library came in at the same moment.
             settle: (answer) => ({ artists: [...answer.artists].sort((a, b) => a.id.localeCompare(b.id)) }),
         });
+    });
+});
+
+// From here on the tests add what is not music: it would show up in the home screen's answers above.
+
+/** Reads an answer that is audio or a picture as bytes. */
+const asBytes = (incoming: { on(event: string, listener: (chunk: Buffer) => void): unknown }, done: (error: Error | null, body: unknown) => void) => {
+    const chunks: Buffer[] = [];
+    incoming.on("data", (chunk) => chunks.push(chunk));
+    incoming.on("end", () => done(null, Buffer.concat(chunks)));
+};
+
+describe("podcasts", () => {
+    const itunesShow = {
+        collectionId: Number(PHASE5.itunesId),
+        collectionName: "The Quiet Hours",
+        artistName: "Mara Lind",
+        artworkUrl600: "https://img.example.org/quiet-hours-600.jpg",
+        feedUrl: PHASE5.feedUrl,
+        genres: ["Society & Culture"],
+        trackCount: 3,
+    };
+    const feedEpisode = (number: number, title: string) => ({
+        guid: `night-shift-${number}`,
+        title,
+        description: `Episode ${number}.`,
+        audioUrl: `https://media.example.org/night-shift/${number}.mp3`,
+        duration: 1500 + number,
+        publishedAt: new Date(Date.UTC(2025, 11, number, 6)),
+        episodeNumber: number,
+    });
+    const nightShift = {
+        notModified: false as const,
+        podcast: { title: "Night Shift", author: "Jonas Vale", description: "Stories from people who work while others sleep.", imageUrl: "https://img.example.org/night-shift.jpg", language: "en" },
+        episodes: [feedEpisode(2, "The Bakery"), feedEpisode(1, "The Ferry")],
+    };
+    const episodeUrl = `/api/podcasts/${PHASE5.podcast}/episodes/${PHASE5.episode}`;
+    const size = silentMp3().length;
+    let followed = "";
+    const shown = (url: string) => url.replace(followed, "contract-podcast-new");
+
+    beforeAll(() => seedPodcasts(path.resolve(config.music.transcodeCachePath, "..")));
+    afterAll(wipePodcasts);
+    afterEach(() => {
+        jest.restoreAllMocks();
+        mockDeezer.topPodcasts = [];
+    });
+
+    /** iTunes, which the routes ask directly: one show, whatever the question. */
+    const itunesAnswers = () =>
+        jest.spyOn(axios, "get").mockImplementation(async (url: string) => {
+            if (!url.startsWith("https://itunes.apple.com/")) throw new Error(`An outside request the test did not expect: ${url}`);
+            return { data: { resultCount: 1, results: [itunesShow] } };
+        });
+
+    it("podcasts.list: the followed shows, each with its newest episodes and where the listener stopped", async () => {
+        const body = holdToContract("podcasts.list", await asDevice("/api/podcasts"), { request: { path: "/api/podcasts" } }) as {
+            id: string;
+            coverUrl: string | null;
+            episodes: { id: string; coverUrl: string | null; progress: { currentTime: number; progress: number } | null }[];
+        }[];
+
+        expect(body.map((show) => show.id)).toEqual([PHASE5.podcast, PHASE5.podcastWithoutLocalCover]);
+        // A picture the server holds is a path below /api; one it does not hold is the publisher's address.
+        expect(body.map((show) => show.coverUrl)).toEqual([`/podcasts/${PHASE5.podcast}/cover`, "https://img.example.org/field-notes.jpg"]);
+        expect(body[0].episodes[0]).toMatchObject({ id: PHASE5.episode, coverUrl: `/podcasts/episodes/${PHASE5.episode}/cover` });
+        expect(body[0].episodes[0].progress?.currentTime).toBe(600);
+        expect(body[0].episodes[0].progress?.progress).toBeCloseTo(100 / 3, 5);
+        expect(body[0].episodes[1].progress).toBeNull();
+    });
+
+    it("podcasts.detail: one show with a page of its episodes", async () => {
+        const url = `/api/podcasts/${PHASE5.podcast}`;
+
+        const body = holdToContract("podcasts.detail", await asDevice(url), { request: { path: url } }) as {
+            coverUrl: string | null;
+            episodeTotal: number;
+            episodes: { id: string; isDownloaded: boolean }[];
+        };
+        expect(body.coverUrl).toBe("https://img.example.org/quiet-hours.jpg");
+        expect(body.episodeTotal).toBe(3);
+        expect(body.episodes.map((episode) => episode.isDownloaded)).toEqual([true, false, false]);
+        expect((await asDevice("/api/podcasts/no-such-podcast")).status).toBe(404);
+    });
+
+    it("podcasts.episodes: a page from the old end, by offset", async () => {
+        const url = `/api/podcasts/${PHASE5.podcast}/episodes?limit=2&offset=1&order=oldest`;
+
+        const body = holdToContract("podcasts.episodes", await asDevice(url), { request: { path: url } }) as {
+            episodes: { id: string }[];
+        };
+        expect(body).toMatchObject({ total: 3, offset: 1, limit: 2 });
+        expect(body.episodes.map((episode) => episode.id)).toEqual(["contract-episode-2", PHASE5.episode]);
+    });
+
+    it("podcasts.top: shows to follow, from outside catalogues", async () => {
+        itunesAnswers();
+        mockDeezer.topPodcasts = [{ id: 2002, title: "Night Shift", description: "", fans: 0, link: "", pictureUrl: "https://img.example.org/night-shift.jpg" }];
+        const url = "/api/podcasts/discover/top?limit=20";
+
+        const body = holdToContract("podcasts.top", await asDevice(url), { request: { path: url } }) as { id: string; feedUrl?: string | null }[];
+        expect(body.map((show) => show.id)).toEqual([PHASE5.itunesId, "deezer:2002"]);
+        expect(body.map((show) => show.feedUrl)).toEqual([PHASE5.feedUrl, null]);
+    });
+
+    it("podcasts.preview: a show from a catalogue, which this listener already follows", async () => {
+        itunesAnswers();
+        (rssParserService.parseFeed as jest.Mock).mockResolvedValue({
+            notModified: false,
+            podcast: { title: "The Quiet Hours", description: "Conversations recorded after midnight." },
+            episodes: [3, 2, 1, 0].map((number) => ({ title: `Episode ${number}`, publishedAt: new Date(Date.UTC(2025, 11, 1 + number, 6)), duration: number ? 1800 : 0 })),
+        });
+        const url = `/api/podcasts/preview/${PHASE5.itunesId}`;
+
+        const body = holdToContract("podcasts.preview", await asDevice(url), { request: { path: url } }) as { previewEpisodes: unknown[] };
+        expect(body).toMatchObject({ isSubscribed: true, subscribedPodcastId: PHASE5.podcast, feedUrl: PHASE5.feedUrl });
+        expect(body.previewEpisodes).toHaveLength(3);
+    });
+
+    it("podcasts.subscribe: by the address of a feed", async () => {
+        (rssParserService.parseFeed as jest.Mock).mockResolvedValue(nightShift);
+        const body = { feedUrl: PHASE5.newFeedUrl };
+
+        const res = await request(app).post("/api/podcasts/subscribe").set(device).send(body);
+
+        holdToContract("podcasts.subscribe", res, { request: { path: "/api/podcasts/subscribe", body }, replace: { "podcast.id": "contract-podcast-new" } });
+        followed = res.body.podcast.id;
+        expect((await asDevice(`/api/podcasts/${followed}`)).body).toMatchObject({ title: "Night Shift", episodeTotal: 2 });
+        // Following it again is not an error.
+        const again = await request(app).post("/api/podcasts/subscribe").set(device).send(body);
+        expect(again.body).toMatchObject({ success: true, podcast: { id: followed }, message: "Already subscribed" });
+    });
+
+    it("podcasts.refresh: the feed is read again, and a new episode comes in", async () => {
+        (rssParserService.parseFeed as jest.Mock).mockResolvedValue({ ...nightShift, episodes: [feedEpisode(3, "The Signal Box"), ...nightShift.episodes] });
+        const url = `/api/podcasts/${followed}/refresh`;
+
+        const body = holdToContract("podcasts.refresh", await asDevice(url), { request: { path: shown(url) } });
+        expect(body).toMatchObject({ newEpisodesCount: 1, totalEpisodes: 3 });
+    });
+
+    it("podcasts.unsubscribe", async () => {
+        const url = `/api/podcasts/${followed}/unsubscribe`;
+
+        holdToContract("podcasts.unsubscribe", await request(app).delete(url).set(device), { request: { path: shown(url) } });
+        expect((await request(app).delete(url).set(device)).status).toBe(404);
+        expect((await asDevice(`/api/podcasts/${followed}`)).status).toBe(404);
+    });
+
+    it("podcasts.stream: an episode the server holds, whole, with what a player needs to seek and to resume", async () => {
+        const url = `${episodeUrl}/stream`;
+
+        const res = await asDevice(url).buffer(true).parse(asBytes);
+
+        holdToContract("podcasts.stream", res, { request: { path: url }, replace: { etag: "<changes when the file does>" } });
+        expect(res.headers["content-length"]).toBe(String(size));
+        expect(Buffer.compare(res.body, silentMp3())).toBe(0);
+    });
+
+    it("podcasts.stream.range: part of it, under the same name for the file", async () => {
+        const url = `${episodeUrl}/stream`;
+        const whole = await asDevice(url);
+
+        const res = await asDevice(url).set("Range", "bytes=100-199");
+
+        holdToContract("podcasts.stream.range", res, {
+            request: { path: url, headers: { Range: "bytes=100-199" } },
+            replace: { etag: "<changes when the file does>" },
+        });
+        expect(res.headers["content-range"]).toBe(`bytes 100-199/${size}`);
+        expect(res.headers["content-length"]).toBe("100");
+        expect(res.headers.etag).toBe(whole.headers.etag);
+        expect((await asDevice(url).set("Range", `bytes=${size + 10}-`)).status).toBe(416);
+    });
+
+    it("podcasts.progress.save: where the listener stopped, in seconds", async () => {
+        const url = `${episodeUrl}/progress`;
+        const body = { currentTime: 900, duration: 1800, isFinished: false };
+
+        const res = await request(app).post(url).set(device).send(body);
+
+        holdToContract("podcasts.progress.save", res, { request: { path: url, body } });
+        expect(res.body.progress).toEqual({ currentTime: 900, progress: 50, isFinished: false });
+        const listed = (await asDevice(`/api/podcasts/${PHASE5.podcast}`)).body.episodes[0];
+        expect(listed.progress).toMatchObject({ currentTime: 900, progress: 50, isFinished: false });
+    });
+
+    it("refuses a place that is no number with 400, and an episode of another show with 404", async () => {
+        const save = (url: string, body: object) => request(app).post(url).set(device).send(body);
+
+        const wrong = await save(`${episodeUrl}/progress`, { currentTime: "900" });
+        expect(wrong.status).toBe(400);
+        expect(wrong.body.error).toBe("Invalid request");
+        expect((await save(`${episodeUrl}/progress`, { currentTime: -1 })).status).toBe(400);
+
+        const elsewhere = await save(`/api/podcasts/${PHASE5.podcastWithoutLocalCover}/episodes/${PHASE5.episode}/progress`, { currentTime: 10 });
+        expect(elsewhere.status).toBe(404);
+        expect(elsewhere.body).toEqual({ error: "Episode not found" });
+    });
+
+    it("podcasts.progress.clear: the episode reads as never started", async () => {
+        const url = `${episodeUrl}/progress`;
+
+        holdToContract("podcasts.progress.clear", await request(app).delete(url).set(device), { request: { path: url } });
+        expect((await asDevice(`/api/podcasts/${PHASE5.podcast}`)).body.episodes[0].progress).toBeNull();
+    });
+
+    it("podcasts.cover and podcasts.episode-cover: the pictures the list points to, which need the key", async () => {
+        const list = (await asDevice("/api/podcasts")).body;
+        const show = `/api${list[0].coverUrl}`;
+        const episode = `/api${list[0].episodes[0].coverUrl}`;
+
+        holdToContract("podcasts.cover", await asDevice(show), { request: { path: show }, replace: { etag: "<changes when the picture does>" } });
+        holdToContract("podcasts.episode-cover", await asDevice(episode), { request: { path: episode }, replace: { etag: "<changes when the picture does>" } });
+        expect((await request(app).get(show)).status).toBe(401);
+        // A show whose picture the server does not hold sends the app on to the publisher.
+        const elsewhere = await asDevice(`/api/podcasts/${PHASE5.podcastWithoutLocalCover}/cover`);
+        expect(elsewhere.status).toBe(302);
+        expect(elsewhere.headers.location).toBe("https://img.example.org/field-notes.jpg");
+    });
+});
+
+describe("audiobooks", () => {
+    let audiobookshelf: FakeAudiobookshelf;
+    let restoreSettings: () => Promise<void>;
+    const book = `/api/audiobooks/${PHASE5.book}`;
+    const size = silentMp3().length;
+
+    it("audiobooks.off: without an Audiobookshelf the list is an object that says so", async () => {
+        const res = await asDevice("/api/audiobooks");
+
+        holdToContract("audiobooks.off", res, { request: { path: "/api/audiobooks" } });
+        expect((await asDevice("/api/client/bootstrap")).body.capabilities.audiobooks).toBe(false);
+    });
+
+    describe("with an Audiobookshelf", () => {
+        beforeAll(async () => {
+            audiobookshelf = await startFakeAudiobookshelf();
+            restoreSettings = await useAudiobookshelf(audiobookshelf.url);
+            featureDetection.invalidateCache();
+            await seedAudiobooks(config.music.musicPath);
+        });
+        afterAll(async () => {
+            await restoreSettings();
+            featureDetection.invalidateCache();
+            await wipeAudiobooks();
+            await audiobookshelf.close();
+        });
+
+        it("says so in the bootstrap", async () => {
+            expect((await asDevice("/api/client/bootstrap")).body.capabilities.audiobooks).toBe(true);
+        });
+
+        it("audiobooks.list: every book, as a bare array", async () => {
+            const body = holdToContract("audiobooks.list", await asDevice("/api/audiobooks"), { request: { path: "/api/audiobooks" } }) as {
+                id: string;
+                coverUrl: string | null;
+                trackCount?: number;
+            }[];
+
+            // In the order of the title without its article.
+            expect(body.map((entry) => entry.id)).toEqual([PHASE5.book, PHASE5.secondBook]);
+            expect(body.map((entry) => entry.coverUrl)).toEqual([`/audiobooks/${PHASE5.book}/cover`, null]);
+            expect(body.map((entry) => entry.trackCount)).toEqual([2, undefined]);
+        });
+
+        it("audiobooks.detail: one book with its files and its chapters", async () => {
+            const body = holdToContract("audiobooks.detail", await asDevice(book), { request: { path: book } }) as {
+                tracks: { index: number; startOffset: number }[];
+                sections: { index: number; start: number }[];
+                progress: { currentTime: number } | null;
+            };
+
+            expect(body.tracks.map((track) => track.startOffset)).toEqual([0, 3600]);
+            expect(body.sections.map((section) => section.index)).toEqual([1, 2, 3]);
+            expect(body.progress?.currentTime).toBe(1830);
+            // The place, 1830 seconds into the book, lies in the first file and in the second chapter.
+            expect(body.sections.filter((section) => section.start <= 1830).pop()?.index).toBe(2);
+        });
+
+        it("audiobooks.series: the books of one series", async () => {
+            const url = `/api/audiobooks/series/${encodeURIComponent(PHASE5.series)}`;
+
+            const body = holdToContract("audiobooks.series", await asDevice(url), { request: { path: url } }) as { series: { sequence: string } }[];
+            expect(body.map((entry) => entry.series.sequence)).toEqual(["1", "2"]);
+        });
+
+        it("audiobooks.stream: one file of the book, passed through from Audiobookshelf", async () => {
+            const url = `${book}/stream?trackIndex=2`;
+
+            const res = await asDevice(url).buffer(true).parse(asBytes);
+
+            holdToContract("audiobooks.stream", res, { request: { path: url } });
+            expect(res.headers["content-length"]).toBe(String(size));
+            expect(Buffer.compare(res.body, silentMp3())).toBe(0);
+        });
+
+        it("audiobooks.stream.range: part of that file", async () => {
+            const url = `${book}/stream?trackIndex=2`;
+
+            const res = await asDevice(url).set("Range", "bytes=100-199");
+
+            holdToContract("audiobooks.stream.range", res, { request: { path: url, headers: { Range: "bytes=100-199" } } });
+            expect(res.headers["content-range"]).toBe(`bytes 100-199/${size}`);
+            expect(res.headers["content-length"]).toBe("100");
+            expect((await asDevice(url).set("Range", `bytes=${size + 10}-`)).status).toBe(416);
+        });
+
+        it("audiobooks.progress.save: the place in the whole book, kept here and written to Audiobookshelf", async () => {
+            const url = `${book}/progress`;
+            const body = { currentTime: 3660, duration: 7200.5, isFinished: false };
+
+            const res = await request(app).post(url).set(device).send(body);
+
+            holdToContract("audiobooks.progress.save", res, { request: { path: url, body } });
+            expect(audiobookshelf.progress.pop()).toEqual({ id: PHASE5.book, body });
+            expect((await asDevice(book)).body.progress).toMatchObject({ currentTime: 3660, isFinished: false });
+        });
+
+        it("audiobooks.progress.clear: the book reads as never started, here and there", async () => {
+            const url = `${book}/progress`;
+
+            holdToContract("audiobooks.progress.clear", await request(app).delete(url).set(device), { request: { path: url } });
+            expect(audiobookshelf.progress.pop()).toEqual({ id: PHASE5.book, body: { currentTime: 0, duration: 0, isFinished: false } });
+            expect((await asDevice(book)).body.progress).toBeNull();
+        });
+
+        it("audiobooks.cover: the picture, which this one route gives without a sign-in", async () => {
+            const url = `${book}/cover`;
+
+            const res = await request(app).get(url);
+
+            holdToContract("audiobooks.cover", res, { request: { path: url }, replace: { etag: "<changes when the picture does>" } });
+            expect((await request(app).get(`/api/audiobooks/${PHASE5.secondBook}/cover`)).status).toBe(404);
+        });
+    });
+
+    it("reads as off again once Audiobookshelf is taken away", async () => {
+        expect((await asDevice("/api/audiobooks")).body).toEqual({ configured: false, enabled: false, audiobooks: [] });
+        expect((await request(app).post(`${book}/progress`).set(device).send({ currentTime: 1 })).body.success).toBe(false);
+    });
+});
+
+describe("notifications", () => {
+    const heard: SSEEvent[] = [];
+    let stopListening = () => {};
+
+    beforeAll(async () => {
+        await seedNotifications();
+        // What a device with the event stream open is sent.
+        stopListening = eventBus.subscribe(IDS.user, { send: (event) => heard.push(event) > 0 });
+    });
+    afterAll(() => stopListening());
+    beforeEach(() => {
+        heard.length = 0;
+    });
+
+    it("notifications.list: what the account has not dismissed, newest first", async () => {
+        const body = holdToContract("notifications.list", await asDevice("/api/notifications"), { request: { path: "/api/notifications" } }) as {
+            id: string;
+            metadata: Record<string, unknown> | null;
+        }[];
+
+        expect(body.map((entry) => entry.id)).toEqual(["contract-notification-1", "contract-notification-2", "contract-notification-3"]);
+        expect(body.map((entry) => entry.metadata)).toEqual([{ albumId: IDS.album, artistId: IDS.artist }, { playlistId: IDS.playlist }, null]);
+    });
+
+    it("notifications.unread-count", async () => {
+        const url = "/api/notifications/unread-count";
+
+        expect(holdToContract("notifications.unread-count", await asDevice(url), { request: { path: url } })).toEqual({ count: 2 });
+    });
+
+    it("notifications.read: one is read, and the event stream says which", async () => {
+        const url = "/api/notifications/contract-notification-1/read";
+
+        holdToContract("notifications.read", await request(app).post(url).set(device), { request: { path: url } });
+        expect(heard).toEqual([{ type: "notification:read", userId: IDS.user, payload: { id: "contract-notification-1" } }]);
+        expect((await asDevice("/api/notifications/unread-count")).body).toEqual({ count: 1 });
+    });
+
+    it("notifications.read-all", async () => {
+        const url = "/api/notifications/read-all";
+
+        holdToContract("notifications.read-all", await request(app).post(url).set(device), { request: { path: url } });
+        expect(heard).toEqual([{ type: "notification:read", userId: IDS.user, payload: {} }]);
+        expect((await asDevice("/api/notifications/unread-count")).body).toEqual({ count: 0 });
+    });
+
+    it("notifications.clear: one leaves the list", async () => {
+        const url = "/api/notifications/contract-notification-2/clear";
+
+        holdToContract("notifications.clear", await request(app).post(url).set(device), { request: { path: url } });
+        expect(heard).toEqual([{ type: "notification:cleared", userId: IDS.user, payload: { id: "contract-notification-2" } }]);
+        expect((await asDevice("/api/notifications")).body.map((entry: { id: string }) => entry.id)).toEqual(["contract-notification-1", "contract-notification-3"]);
+    });
+
+    it("notifications.clear-all", async () => {
+        const url = "/api/notifications/clear-all";
+
+        holdToContract("notifications.clear-all", await request(app).post(url).set(device), { request: { path: url } });
+        expect(heard).toEqual([{ type: "notification:cleared", userId: IDS.user, payload: {} }]);
+        expect((await asDevice("/api/notifications")).body).toEqual([]);
+    });
+
+    it("tells the event stream of a new notification, with enough to show it", async () => {
+        const created = await notificationService.notifyDownloadComplete(IDS.user, "Aurora Fields - Low Tide", IDS.ep, IDS.artist);
+
+        expect(heard).toEqual([
+            {
+                type: "notification",
+                userId: IDS.user,
+                payload: {
+                    id: created.id,
+                    notificationType: "download_complete",
+                    title: "Download Complete",
+                    message: "Aurora Fields - Low Tide has been downloaded and added to your library",
+                },
+            },
+        ]);
+        expect((await asDevice("/api/notifications")).body[0]).toMatchObject({ id: created.id, read: false, metadata: { albumId: IDS.ep } });
+    });
+});
+
+describe("Discover Weekly and Release Radar", () => {
+    const day = 24 * 60 * 60 * 1000;
+    const release = `/api/releases/download/${PHASE5.releaseMbid}`;
+    const wanted = { artistName: "Aurora Fields", albumTitle: "Tidewater" };
+
+    beforeAll(seedDiscoverWeekly);
+    afterEach(() => {
+        mockLidarr.calendar = [];
+        mockLidarr.monitored = [];
+    });
+
+    it("discover.current: a track that arrived, an album still on its way, and one that could not be had", async () => {
+        const url = "/api/discover/current";
+
+        const body = holdToContract("discover.current", await asDevice(url), { request: { path: url } }) as {
+            stale: boolean;
+            tracks: { id: string; available: boolean; isPending?: boolean; albumId: string }[];
+            unavailable: { id: string }[];
+        };
+        expect(body.stale).toBe(false);
+        expect(body.tracks.map((track) => [track.id, track.available, track.isPending])).toEqual([
+            ["contract-track-2", true, undefined],
+            ["pending-contract-discovery-2", false, true],
+        ]);
+        // A MusicBrainz id, where the library's own id for this album is IDS.album.
+        expect(body.tracks[0].albumId).toBe("22222222-2222-4222-8222-222222222221");
+        expect(body.tracks[0].albumId).not.toBe(IDS.album);
+        expect(body.unavailable.map((album) => album.id)).toEqual(["unavailable-contract-unavailable-1"]);
+    });
+
+    it("answers with empty lists, not an error, while Lidarr is not configured", async () => {
+        const res = await asDevice("/api/releases/radar");
+
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ upcoming: [], recent: [], monitoredArtistCount: 0, similarArtistCount: 0 });
+        expect((await asDevice("/api/client/bootstrap")).body.capabilities.releaseRadar).toBe(false);
+    });
+
+    it("releases.radar: what the followed artists release, and released lately", async () => {
+        const artist = { artistName: "Aurora Fields", artistId: 12, artistMbid: "11111111-1111-4111-8111-111111111111", monitored: true, grabbed: false };
+        mockLidarr.monitored = [{ id: 12, name: "Aurora Fields", mbid: artist.artistMbid }];
+        mockLidarr.calendar = [
+            { ...artist, id: 501, title: "Second Light", albumMbid: "44444444-4444-4444-8444-444444444441", releaseDate: new Date(Date.now() + 14 * day).toISOString(), hasFile: false, coverUrl: "https://img.example.org/second-light.jpg" },
+            { ...artist, id: 502, title: "Tidewater", albumMbid: PHASE5.releaseMbid, releaseDate: new Date(Date.now() - 6 * day).toISOString(), hasFile: false, coverUrl: null },
+            // Out, and already in the library.
+            { ...artist, id: 503, title: "First Light", albumMbid: "22222222-2222-4222-8222-222222222221", releaseDate: new Date(Date.now() - 20 * day).toISOString(), hasFile: true, coverUrl: null },
+        ];
+        const url = "/api/releases/radar";
+
+        const body = holdToContract("releases.radar", await asDevice(url), { request: { path: url } }) as {
+            upcoming: { title: string; status: string; canDownload: boolean }[];
+            recent: { title: string; status: string; canDownload: boolean }[];
+        };
+        expect(body.upcoming).toMatchObject([{ title: "Second Light", status: "upcoming", canDownload: false }]);
+        expect(body.recent).toMatchObject([
+            { title: "Tidewater", status: "released", canDownload: true },
+            { title: "First Light", status: "available", canDownload: false },
+        ]);
+    });
+
+    it("releases.download.refused: an account that may not request albums", async () => {
+        const res = await request(app).post(release).set(device).send(wanted);
+
+        holdToContract("releases.download.refused", res, { request: { path: release, body: wanted } });
+        expect(res.body.permission).toBe("canRequestAlbums");
+        expect(mockAcquireAlbum).not.toHaveBeenCalled();
+    });
+
+    it("releases.download: an account that may, and asking twice starts one download", async () => {
+        await prisma.user.update({ where: { id: IDS.user }, data: { canRequestAlbums: true } });
+        // A download that is still running when the second request comes.
+        mockAcquireAlbum.mockReturnValue(new Promise(() => {}));
+        try {
+            const res = await request(app).post(release).set(device).send(wanted);
+
+            holdToContract("releases.download", res, { request: { path: release, body: wanted }, replace: { jobId: "contract-download-1" } });
+            expect(mockAcquireAlbum).toHaveBeenCalledWith(
+                { albumTitle: "Tidewater", artistName: "Aurora Fields", mbid: PHASE5.releaseMbid },
+                { userId: IDS.user, existingJobId: res.body.jobId },
+            );
+            const again = await request(app).post(release).set(device).send(wanted);
+            expect(again.body.jobId).toBe(res.body.jobId);
+            expect(mockAcquireAlbum).toHaveBeenCalledTimes(1);
+        } finally {
+            await prisma.user.update({ where: { id: IDS.user }, data: { canRequestAlbums: false } });
+            await prisma.downloadJob.deleteMany({ where: { userId: IDS.user } });
+        }
+    });
+});
+
+describe("finding music by its sound", () => {
+    const first = soundTrack(1);
+    const last = soundTrack(HEARD_TRACKS);
+    const rounded = (value: number) => Math.round(value * 1000) / 1000;
+
+    beforeAll(seedSoundLibrary);
+    afterAll(wipeSoundLibrary);
+
+    it("vibe.search.unavailable: the analyser does not answer", async () => {
+        mockAnalyserHears.sound = null;
+        const body = { query: "slow piano at night", limit: 5 };
+
+        const res = await request(app).post("/api/vibe/search").set(device).send(body);
+
+        holdToContract("vibe.search.unavailable", res, { request: { path: "/api/vibe/search", body } });
+    });
+
+    it("vibe.search: tracks that sound like a description, best first", async () => {
+        // What the analyser makes of the words: here, a sound close to the third heard track, on the side of the fourth.
+        mockAnalyserHears.sound = JSON.parse(soundVector(3.3));
+        const body = { query: "  slow piano at night ", limit: 5 };
+
+        const res = await request(app).post("/api/vibe/search").set(device).send(body);
+
+        const found = holdToContract("vibe.search", res, {
+            request: { path: "/api/vibe/search", body },
+            // The last digits of a similarity depend on the machine's arithmetic.
+            settle: (answer) => ({ ...answer, tracks: answer.tracks.map((track: { similarity: number }) => ({ ...track, similarity: rounded(track.similarity) })) }),
+        }) as { query: string; tracks: { id: string; similarity: number }[] };
+        expect(found.query).toBe("slow piano at night");
+        expect(found.tracks).toHaveLength(5);
+        expect(found.tracks.map((track) => track.id)).toEqual([3, 4, 2, 5, 1].map(soundTrack));
+        expect(found.tracks[0].similarity).toBeGreaterThan(0.99);
+        expect(found.tracks.map((track) => track.similarity)).toEqual([...found.tracks.map((track) => track.similarity)].sort((a, b) => b - a));
+        expect((await request(app).post("/api/vibe/search").set(device).send({ query: "a" })).status).toBe(400);
+    });
+
+    it("vibe.path.not-analysed: one of the two ends has not been heard by the analyser", async () => {
+        const body = { startTrackId: first, endTrackId: UNHEARD_TRACK };
+
+        const res = await request(app).post("/api/vibe/path").set(device).send(body);
+
+        holdToContract("vibe.path.not-analysed", res, { request: { path: "/api/vibe/path", body } });
+    });
+
+    it("vibe.path: a journey from one track to another, through the tracks between them", async () => {
+        const body = { startTrackId: first, endTrackId: last, length: 6, mode: "smooth" };
+
+        const res = await request(app).post("/api/vibe/path").set(device).send(body);
+
+        const journey = holdToContract("vibe.path", res, {
+            request: { path: "/api/vibe/path", body },
+            settle: (answer) => ({
+                ...answer,
+                metadata: { ...answer.metadata, embeddingDistance: rounded(answer.metadata.embeddingDistance), averageStepSize: rounded(answer.metadata.averageStepSize) },
+            }),
+        }) as { startTrack: { id: string }; endTrack: { id: string }; path: { id: string }[]; metadata: { totalTracks: number } };
+        expect(journey.startTrack.id).toBe(first);
+        expect(journey.endTrack.id).toBe(last);
+        // The ends are not in the path, and the path walks from the first sound to the last.
+        expect(journey.path.map((track) => track.id)).toEqual([2, 3, 4, 5, 6, 7].map(soundTrack));
+        expect(journey.metadata.totalTracks).toBe(8);
+    });
+
+    it("holds the length of a journey to 5 at the least, and refuses a journey to the same track", async () => {
+        const short = await request(app).post("/api/vibe/path").set(device).send({ startTrackId: first, endTrackId: last, length: 1 });
+        expect(short.body.path).toHaveLength(5);
+
+        const same = await request(app).post("/api/vibe/path").set(device).send({ startTrackId: first, endTrackId: first });
+        expect(same.status).toBe(400);
     });
 });
 

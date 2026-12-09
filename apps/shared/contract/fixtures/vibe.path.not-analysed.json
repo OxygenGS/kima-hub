@@ -1,0 +1,17 @@
+{
+  "name": "vibe.path.not-analysed",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/vibe/path",
+    "body": {
+      "startTrackId": "ccontractsound0000000001",
+      "endTrackId": "ccontractsound0000000009"
+    }
+  },
+  "status": 400,
+  "body": {
+    "error": "One or both tracks have not been through the similarity step yet"
+  }
+}

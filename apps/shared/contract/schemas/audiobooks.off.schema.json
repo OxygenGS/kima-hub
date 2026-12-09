@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "configured": {
+      "type": "boolean",
+      "const": false
+    },
+    "enabled": {
+      "type": "boolean",
+      "const": false
+    },
+    "audiobooks": {
+      "maxItems": 0,
+      "type": "array",
+      "items": {}
+    }
+  },
+  "required": [
+    "configured",
+    "enabled",
+    "audiobooks"
+  ]
+}

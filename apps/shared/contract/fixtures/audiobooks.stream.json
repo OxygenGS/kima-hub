@@ -1,0 +1,15 @@
+{
+  "name": "audiobooks.stream",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/audiobooks/contract-book-1/stream?trackIndex=2"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "audio/mpeg",
+    "accept-ranges": "bytes",
+    "content-length": "3336"
+  }
+}

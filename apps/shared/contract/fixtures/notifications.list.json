@@ -1,0 +1,44 @@
+{
+  "name": "notifications.list",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/notifications"
+  },
+  "status": 200,
+  "body": [
+    {
+      "id": "contract-notification-1",
+      "type": "download_complete",
+      "title": "Download Complete",
+      "message": "Aurora Fields - First Light has been downloaded and added to your library",
+      "read": false,
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "metadata": {
+        "albumId": "contract-album-1",
+        "artistId": "contract-artist-1"
+      }
+    },
+    {
+      "id": "contract-notification-2",
+      "type": "playlist_ready",
+      "title": "Playlist Ready",
+      "message": "Morning is ready",
+      "read": true,
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "metadata": {
+        "playlistId": "contract-playlist-1"
+      }
+    },
+    {
+      "id": "contract-notification-3",
+      "type": "error",
+      "title": "Could not save the queue",
+      "message": null,
+      "read": false,
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "metadata": null
+    }
+  ]
+}

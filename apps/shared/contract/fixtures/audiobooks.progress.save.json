@@ -1,0 +1,23 @@
+{
+  "name": "audiobooks.progress.save",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/audiobooks/contract-book-1/progress",
+    "body": {
+      "currentTime": 3660,
+      "duration": 7200.5,
+      "isFinished": false
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "progress": {
+      "currentTime": 3660,
+      "progress": 50.82980348586904,
+      "isFinished": false
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "content-type": {
+      "type": "string"
+    },
+    "accept-ranges": {
+      "type": "string",
+      "const": "bytes"
+    },
+    "content-length": {
+      "type": "string",
+      "pattern": "^\\d+$"
+    },
+    "content-range": {
+      "type": "string",
+      "pattern": "^bytes \\d+-\\d+\\/\\d+$"
+    },
+    "etag": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "content-type",
+    "accept-ranges",
+    "content-length",
+    "etag"
+  ]
+}

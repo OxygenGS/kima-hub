@@ -1,0 +1,41 @@
+{
+  "name": "podcasts.preview",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts/preview/1000000001"
+  },
+  "status": 200,
+  "body": {
+    "itunesId": "1000000001",
+    "title": "The Quiet Hours",
+    "author": "Mara Lind",
+    "description": "Conversations recorded after midnight.",
+    "coverUrl": "https://img.example.org/quiet-hours-600.jpg",
+    "feedUrl": "https://feeds.example.org/quiet-hours.xml",
+    "genres": [
+      "Society & Culture"
+    ],
+    "episodeCount": 3,
+    "previewEpisodes": [
+      {
+        "title": "Episode 3",
+        "publishedAt": "2026-01-01T12:00:00.000Z",
+        "duration": 1800
+      },
+      {
+        "title": "Episode 2",
+        "publishedAt": "2026-01-01T12:00:00.000Z",
+        "duration": 1800
+      },
+      {
+        "title": "Episode 1",
+        "publishedAt": "2026-01-01T12:00:00.000Z",
+        "duration": 1800
+      }
+    ],
+    "isSubscribed": true,
+    "subscribedPodcastId": "contract-podcast-1"
+  }
+}

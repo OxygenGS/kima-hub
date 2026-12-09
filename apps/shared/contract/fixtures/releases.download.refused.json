@@ -1,0 +1,18 @@
+{
+  "name": "releases.download.refused",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/releases/download/44444444-4444-4444-8444-444444444442",
+    "body": {
+      "artistName": "Aurora Fields",
+      "albumTitle": "Tidewater"
+    }
+  },
+  "status": 403,
+  "body": {
+    "error": "Music download permission required",
+    "permission": "canRequestAlbums"
+  }
+}

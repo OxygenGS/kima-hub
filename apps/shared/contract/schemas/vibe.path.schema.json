@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "startTrack": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer"
+        },
+        "albumId": {
+          "type": "string"
+        },
+        "albumTitle": {
+          "type": "string"
+        },
+        "albumCoverUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artistId": {
+          "type": "string"
+        },
+        "artistName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "duration",
+        "albumId",
+        "albumTitle",
+        "albumCoverUrl",
+        "artistId",
+        "artistName"
+      ]
+    },
+    "endTrack": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer"
+        },
+        "albumId": {
+          "type": "string"
+        },
+        "albumTitle": {
+          "type": "string"
+        },
+        "albumCoverUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artistId": {
+          "type": "string"
+        },
+        "artistName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "duration",
+        "albumId",
+        "albumTitle",
+        "albumCoverUrl",
+        "artistId",
+        "artistName"
+      ]
+    },
+    "path": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "integer"
+          },
+          "albumId": {
+            "type": "string"
+          },
+          "albumTitle": {
+            "type": "string"
+          },
+          "albumCoverUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artistId": {
+            "type": "string"
+          },
+          "artistName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "duration",
+          "albumId",
+          "albumTitle",
+          "albumCoverUrl",
+          "artistId",
+          "artistName"
+        ]
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "totalTracks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "embeddingDistance": {
+          "type": "number"
+        },
+        "averageStepSize": {
+          "type": "number"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "totalTracks",
+        "embeddingDistance",
+        "averageStepSize",
+        "mode"
+      ]
+    }
+  },
+  "required": [
+    "startTrack",
+    "endTrack",
+    "path",
+    "metadata"
+  ]
+}

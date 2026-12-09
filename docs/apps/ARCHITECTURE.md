@@ -267,7 +267,7 @@ Phase 1 freezes only what phase 1 uses; each later phase adds its endpoints to t
 | 1 | `client/info`, `client/bootstrap`, `device-link/verify`, `auth/login` (as a stepping stone), `api-keys` (create, current), `library/artists`, `artists/:id/overview`, `library/albums`, `albums/:id`, `library/tracks`, `tracks/:id/stream`, `tracks/:id/prewarm`, `library/cover-art`, `playlists` (read), `plays`, `tracks/loudness` |
 | 2 | `search`, likes (new), `playlists` (write), `playback-state`, `events`, `library/radio`, `mixes`, `vibe/flow`, `vibe/similar`, `tracks/:id/lyrics`, `recently-listened`, `recently-added`, `settings/language`, `artists/:id` |
 | 4 | Nothing new for downloads themselves; `library/revision` (new) to refresh the cache; `permissions.keepOffline` and the key's `scope` in `client/bootstrap`; `playedAt` on `plays` |
-| 5 | `podcasts/*`, `audiobooks/*`, `notifications/*`, `vibe/search`, `discover/current`, `releases/radar` |
+| 5 | `podcasts` (list, one show, `episodes`, `subscribe`, `unsubscribe`, `refresh`, `discover/top`, `preview/:id`, an episode's `stream` and `progress`, both covers), `audiobooks` (list, one book, `series/:name`, `stream`, `progress`, `cover`), `notifications` (list, `unread-count`, `read`, `read-all`, `clear`, `clear-all`) and their three events, `vibe/search`, `vibe/path`, `discover/current`, `releases/radar`, `releases/download/:albumMbid`; the capabilities `notifications`, `discover` and `releaseRadar` in `client/bootstrap` |
 | 6 | `cast/*` |
 
 ### 4.5 Server changes
@@ -306,6 +306,9 @@ All additive. None changes what the web app or a Subsonic client sends or receiv
 | S14 | A scope on API keys: a key the app obtained, by device link or by the password fallback, cannot use administrator routes. Keys made by hand in Settings keep their present rights. | 4 | Decided. [5.5](#55-user-permissions). Touches the core of `requireAdmin`; needs its own careful review. |
 | S18 | A user permission "may keep music offline", on by default, returned by `auth/me` and `bootstrap` and set in User Management | 4 | Decided, in place of reusing `canDownloadTracks`. One new column with a default; followed by the app ([5.5](#55-user-permissions)). |
 | S21 | `POST /api/plays` accepts an optional `playedAt` | 4 | For plays heard offline and reported later. Optional field; the duplicate rule that makes a repeat harmless already existed. |
+| S22 | `POST /api/podcasts/:podcastId/episodes/:episodeId/progress` checks its body, and that the episode belongs to that podcast and the caller follows it | 5 | A wrong type or an unknown episode was a 500 and is now a 400 or a 404. What the web player sends is accepted as before. |
+| S23 | The capabilities `notifications`, `discover` and `releaseRadar` in `GET /api/client/bootstrap` | 5 | New names in an object that apps read tolerantly. `releaseRadar` is true only while a Lidarr is configured. |
+| S24 | An episode the server holds is streamed with an `ETag` and `Last-Modified` | 5 | So that a download that was cut off can be continued safely. New headers on the 200 and 206 answers; no status changes, and no 304. |
 | S15 | An Opus transcode tier for mobile data | 4 or later | Half the size of MP3 at the same quality. Optional. |
 | S16 | Changes since a point in time, with deletions | Not planned | Only if a full offline library becomes a goal. Needs modification times and tombstones on albums and artists. |
 | S17 | `filePath` removed from the radio answer | Not in this plan | A removal, so not additive. Worth a separate look: every signed-in user currently sees server paths. |
@@ -757,6 +760,32 @@ Not yet seen on a real phone: all of [the offline section of the hand checklist]
 
 Tests: progress round trips, including against a test Audiobookshelf where practical; a long episode with seeking; background check timing.
 By hand: listen to half an episode on the phone and finish on the web; the same for a book.
+
+#### The server side of phase 5, as built
+
+Built first, as in phases 2 and 4, so that a server release can carry it before the app that needs it. API level 4. Nothing here is a new feature of the server: the routes existed for the web app, and this phase puts the answers an app will read under the contract, each with a schema, a test against the real route and an example in `apps/shared/contract/fixtures`.
+
+- **Contract level 4.** Thirty-seven answers entered the contract:
+  - *Podcasts:* the followed shows with their newest episodes, one show with a page of episodes, further pages by offset, following by feed address, unfollowing, reading a feed again, popular shows from outside catalogues and the preview of one (so that an app has something to offer), an episode's audio whole and by `Range`, saving and clearing the place in an episode, and the pictures of a show and of an episode.
+  - *Audiobooks:* the answer of a server without Audiobookshelf, the list, one book with its audio files and chapters, the books of a series, a file's audio whole and by `Range`, saving and clearing the place in a book, and the picture. "Continue listening" and the audiobook search stay outside: they pass on raw rows.
+  - *Notifications:* the list, the unread count, reading one or all, dismissing one or all. The description of the event stream now names the events an app may rely on: `notification`, `notification:read` and `notification:cleared`, next to `playback-state:updated`.
+  - *By sound:* the text search (`vibe/search`) with its answer when the analyser does not respond (504), and a journey between two tracks (`vibe/path`) with its refusal when one of them has not been analysed (400). A journey's tracks are flat (`albumTitle`, `artistName`, …), unlike the nested tracks of search and similar tracks, and its `length` is held to 5 to 50.
+  - *Discover Weekly and Release Radar:* the current Discover Weekly with all three kinds of entry (a track that arrived, an album still on its way, an album that could not be had), the radar, and asking for a release with its refusal for an account that may not request albums.
+
+  What the schemas say that an app would otherwise get wrong: every time is in seconds; a podcast's `coverUrl` in the list is either a path below `/api` that needs the key or a full outside address, and in the detail always the outside address; in Discover Weekly `albumId` is a MusicBrainz id and the `id` of an entry that is not available is not a track id; an audiobook of several files is played one file per request, with `tracks[].startOffset` to find the file for a place in the book; the picture of an audiobook is the one route that answers without a sign-in.
+- **S22, the place in a podcast episode is checked before it is saved.** The route took whatever was sent and let the database refuse it, so a place sent as text, or an episode that does not exist, gave a 500. Now `currentTime` must be a finite number of zero or more, `duration` the same when it is sent, and `isFinished` a boolean when it is sent; anything else is a 400 with the details. The episode must belong to the podcast in the address and the account must follow that podcast, otherwise the answer is 404 "Episode not found", the same as the stream gives. The web player sends two finite numbers and a boolean, so its requests pass unchanged. One thing does change for it: a save that arrives after the account unfollowed the show used to write a row and now gets the 404.
+- **S23, three capabilities.** `GET /api/client/bootstrap` gains `notifications` and `discover`, both always true on this level, and `releaseRadar`, which is true only while a Lidarr is switched on with an address and a key. Without Lidarr the radar still answers, with empty lists; the flag saves the app from showing an empty page.
+- **S24, a name for the version of a cached episode.** An episode whose audio the server holds was streamed without an `ETag` or `Last-Modified`, so an app could not tell whether a download it wants to continue is still of the same file. Both headers are now sent, built as the track stream builds them, on the whole file and on a range. The status codes are as before: this route does not answer 304.
+
+What the server does not give an app, and the app has to live with:
+
+- **The audiobook list is not paged.** Every book arrives in one answer.
+- **One Audiobookshelf account for everybody.** Kima reaches Audiobookshelf with one key. The place in a book is kept per Kima account in Kima, but all accounts write it into the same Audiobookshelf account, where the last writer wins.
+- **No push.** A notification reaches an app over the event stream while the app has it open, and otherwise when the app asks.
+- **An episode the server does not hold yet is passed through from its publisher**, which may ignore `Range`. Seeking and resuming are dependable only once the server has its own copy; `isDownloaded` on the episode says so.
+- **A cover address in two forms** for podcasts, as above, and a redirect to the publisher when the server holds no copy of a picture.
+
+Seen while doing this and left as it is, for a separate decision: `POST /api/discover/like`, `DELETE /api/discover/unlike`, `DELETE /api/discover/clear` and `GET` and `PATCH /api/discover/config` ask only for a sign-in, not for the permission to request albums; "continue listening" for audiobooks gives a cover value in another form than the list; the audiobook routes answer 200 with `success: false` when Audiobookshelf is off, where a status would say it better.
 
 ### Phase 6: Android — the car, the speaker, the home screen (M)
 

@@ -1,0 +1,19 @@
+{
+  "name": "releases.download",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/releases/download/44444444-4444-4444-8444-444444444442",
+    "body": {
+      "artistName": "Aurora Fields",
+      "albumTitle": "Tidewater"
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "jobId": "contract-download-1",
+    "message": "Download started for Aurora Fields - Tidewater"
+  }
+}

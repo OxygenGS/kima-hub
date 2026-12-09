@@ -39,10 +39,38 @@ import {
     recentlyListened,
     similarTracks,
     trackLyrics,
+    vibePath,
+    vibeSearch,
 } from "./listening";
 import { audioHeaders, imageHeaders, playReport, prewarmAccepted } from "./playback";
 import { eventTicket, likeState, likedTrackIds, likedTrackList, playbackState, playbackStateConflict, playbackStateSaved } from "./sync";
 import { searchResults } from "./search";
+import {
+    podcastAudioHeaders,
+    podcastCoverHeaders,
+    podcastDetail,
+    podcastEpisodes,
+    podcastList,
+    podcastPreview,
+    podcastProgressCleared,
+    podcastProgressSaved,
+    podcastRefreshed,
+    podcastSubscribed,
+    podcastTop,
+    podcastUnsubscribed,
+} from "./podcasts";
+import {
+    audiobookAudioHeaders,
+    audiobookCoverHeaders,
+    audiobookDetail,
+    audiobookList,
+    audiobookProgressCleared,
+    audiobookProgressSaved,
+    audiobookSeries,
+    audiobooksOff,
+} from "./audiobooks";
+import { notificationChanged, notificationList, notificationUnreadCount } from "./notifications";
+import { discoverCurrent, releaseDownloadRefused, releaseDownloadStarted, releaseRadar } from "./discover";
 
 export interface ContractEntry {
     method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -125,6 +153,49 @@ export const CLIENT_CONTRACT = {
     "lyrics": { method: "GET", path: "/api/library/tracks/:id/lyrics", auth: "signedIn", status: 200, since: 2, body: trackLyrics },
     "lyrics.none": { method: "GET", path: "/api/library/tracks/:id/lyrics", auth: "signedIn", status: 200, since: 2, body: trackLyrics },
     "settings.language": { method: "PUT", path: "/api/settings/language", auth: "signedIn", status: 200, since: 2, body: languageSaved },
+
+    "podcasts.list": { method: "GET", path: "/api/podcasts", auth: "signedIn", status: 200, since: 4, body: podcastList },
+    "podcasts.detail": { method: "GET", path: "/api/podcasts/:id", auth: "signedIn", status: 200, since: 4, body: podcastDetail },
+    "podcasts.episodes": { method: "GET", path: "/api/podcasts/:id/episodes", auth: "signedIn", status: 200, since: 4, body: podcastEpisodes },
+    "podcasts.subscribe": { method: "POST", path: "/api/podcasts/subscribe", auth: "signedIn", status: 200, since: 4, body: podcastSubscribed },
+    "podcasts.unsubscribe": { method: "DELETE", path: "/api/podcasts/:id/unsubscribe", auth: "signedIn", status: 200, since: 4, body: podcastUnsubscribed },
+    "podcasts.refresh": { method: "GET", path: "/api/podcasts/:id/refresh", auth: "signedIn", status: 200, since: 4, body: podcastRefreshed },
+    "podcasts.top": { method: "GET", path: "/api/podcasts/discover/top", auth: "signedIn", status: 200, since: 4, body: podcastTop },
+    "podcasts.preview": { method: "GET", path: "/api/podcasts/preview/:itunesId", auth: "signedIn", status: 200, since: 4, body: podcastPreview },
+    "podcasts.stream": { method: "GET", path: "/api/podcasts/:podcastId/episodes/:episodeId/stream", auth: "signedIn", status: 200, since: 4, headers: podcastAudioHeaders },
+    "podcasts.stream.range": { method: "GET", path: "/api/podcasts/:podcastId/episodes/:episodeId/stream", auth: "signedIn", status: 206, since: 4, headers: podcastAudioHeaders },
+    "podcasts.progress.save": { method: "POST", path: "/api/podcasts/:podcastId/episodes/:episodeId/progress", auth: "signedIn", status: 200, since: 4, body: podcastProgressSaved },
+    "podcasts.progress.clear": { method: "DELETE", path: "/api/podcasts/:podcastId/episodes/:episodeId/progress", auth: "signedIn", status: 200, since: 4, body: podcastProgressCleared },
+    "podcasts.cover": { method: "GET", path: "/api/podcasts/:id/cover", auth: "signedIn", status: 200, since: 4, headers: podcastCoverHeaders },
+    "podcasts.episode-cover": { method: "GET", path: "/api/podcasts/episodes/:episodeId/cover", auth: "signedIn", status: 200, since: 4, headers: podcastCoverHeaders },
+
+    "audiobooks.off": { method: "GET", path: "/api/audiobooks", auth: "signedIn", status: 200, since: 4, body: audiobooksOff },
+    "audiobooks.list": { method: "GET", path: "/api/audiobooks", auth: "signedIn", status: 200, since: 4, body: audiobookList },
+    "audiobooks.detail": { method: "GET", path: "/api/audiobooks/:id", auth: "signedIn", status: 200, since: 4, body: audiobookDetail },
+    "audiobooks.series": { method: "GET", path: "/api/audiobooks/series/:seriesName", auth: "signedIn", status: 200, since: 4, body: audiobookSeries },
+    "audiobooks.stream": { method: "GET", path: "/api/audiobooks/:id/stream", auth: "signedIn", status: 200, since: 4, headers: audiobookAudioHeaders },
+    "audiobooks.stream.range": { method: "GET", path: "/api/audiobooks/:id/stream", auth: "signedIn", status: 206, since: 4, headers: audiobookAudioHeaders },
+    "audiobooks.progress.save": { method: "POST", path: "/api/audiobooks/:id/progress", auth: "signedIn", status: 200, since: 4, body: audiobookProgressSaved },
+    "audiobooks.progress.clear": { method: "DELETE", path: "/api/audiobooks/:id/progress", auth: "signedIn", status: 200, since: 4, body: audiobookProgressCleared },
+    // The one route here that answers without a sign-in; an app sends its key all the same.
+    "audiobooks.cover": { method: "GET", path: "/api/audiobooks/:id/cover", auth: "none", status: 200, since: 4, headers: audiobookCoverHeaders },
+
+    "notifications.list": { method: "GET", path: "/api/notifications", auth: "signedIn", status: 200, since: 4, body: notificationList },
+    "notifications.unread-count": { method: "GET", path: "/api/notifications/unread-count", auth: "signedIn", status: 200, since: 4, body: notificationUnreadCount },
+    "notifications.read": { method: "POST", path: "/api/notifications/:id/read", auth: "signedIn", status: 200, since: 4, body: notificationChanged },
+    "notifications.read-all": { method: "POST", path: "/api/notifications/read-all", auth: "signedIn", status: 200, since: 4, body: notificationChanged },
+    "notifications.clear": { method: "POST", path: "/api/notifications/:id/clear", auth: "signedIn", status: 200, since: 4, body: notificationChanged },
+    "notifications.clear-all": { method: "POST", path: "/api/notifications/clear-all", auth: "signedIn", status: 200, since: 4, body: notificationChanged },
+
+    "vibe.search": { method: "POST", path: "/api/vibe/search", auth: "signedIn", status: 200, since: 4, body: vibeSearch },
+    "vibe.search.unavailable": { method: "POST", path: "/api/vibe/search", auth: "signedIn", status: 504, since: 4, body: errorBody },
+    "vibe.path": { method: "POST", path: "/api/vibe/path", auth: "signedIn", status: 200, since: 4, body: vibePath },
+    "vibe.path.not-analysed": { method: "POST", path: "/api/vibe/path", auth: "signedIn", status: 400, since: 4, body: errorBody },
+
+    "discover.current": { method: "GET", path: "/api/discover/current", auth: "signedIn", status: 200, since: 4, body: discoverCurrent },
+    "releases.radar": { method: "GET", path: "/api/releases/radar", auth: "signedIn", status: 200, since: 4, body: releaseRadar },
+    "releases.download": { method: "POST", path: "/api/releases/download/:albumMbid", auth: "signedIn", status: 200, since: 4, body: releaseDownloadStarted },
+    "releases.download.refused": { method: "POST", path: "/api/releases/download/:albumMbid", auth: "signedIn", status: 403, since: 4, body: releaseDownloadRefused },
 
     "error.not-signed-in": { method: "GET", path: "/api/library/albums", auth: "none", status: 401, since: 1, body: errorBody },
     "error.not-found": { method: "GET", path: "/api/library/albums/:id", auth: "signedIn", status: 404, since: 1, body: errorBody },

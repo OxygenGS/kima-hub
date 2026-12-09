@@ -11,6 +11,7 @@ import { safeAxiosGet, safeAxiosHead, SafeHttpBlockedError } from "../utils/safe
 import { deezerService, mergeAndDedupePodcasts } from "../services/deezer";
 import axios from "axios";
 import fs from "fs";
+import { z } from "zod";
 import type { OutgoingHttpHeaders } from "http";
 import type { Readable } from "stream";
 import { resolveCorsOrigin } from "./audiobooks";
@@ -1196,6 +1197,15 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
                     throw new Error("Cached file is empty");
                 }
 
+                // Names this version of the cached file, built as the track
+                // stream builds its own, so a player that was cut off can tell
+                // whether the bytes it already holds belong to the same file.
+                const cachedHeaders = {
+                    ...baseHeaders,
+                    ETag: `"${stats.ino}-${stats.size}-${stats.mtimeMs}"`,
+                    "Last-Modified": stats.mtime.toUTCString(),
+                };
+
                 if (range) {
                     const parsed = parseRangeHeader(range, fileSize);
 
@@ -1204,7 +1214,7 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
                             // RFC 9110: ignore multi-range, serve full file as 200
                             logger.debug(`    Multi-range ignored, serving full file`);
                             pipeCachedFile(res, cachedPath, 200, {
-                                ...baseHeaders,
+                                ...cachedHeaders,
                                 "Content-Length": fileSize,
                             });
                         } else {
@@ -1227,7 +1237,7 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
                         cachedPath,
                         206,
                         {
-                            ...baseHeaders,
+                            ...cachedHeaders,
                             "Content-Range": `bytes ${start}-${end}/${fileSize}`,
                             "Content-Length": end - start + 1,
                         },
@@ -1238,7 +1248,7 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
 
                 logger.debug(`    Serving full file: ${fileSize} bytes`);
                 pipeCachedFile(res, cachedPath, 200, {
-                    ...baseHeaders,
+                    ...cachedHeaders,
                     "Content-Length": fileSize,
                 });
                 return;
@@ -1412,13 +1422,48 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
 });
 
 /**
+ * What a player sends to save its place: seconds into the episode, the
+ * episode's length in seconds when the player knows it, and whether it was
+ * heard to the end. `duration` left out is saved as 0 on a first save and
+ * leaves the saved length alone on a later one. A number here is a finite one:
+ * zod refuses NaN and Infinity, and JSON cannot carry them anyway.
+ */
+const episodeProgressSchema = z.object({
+    currentTime: z.number().nonnegative(),
+    duration: z.number().nonnegative().optional(),
+    isFinished: z.boolean().optional(),
+});
+
+/**
  * POST /podcasts/:podcastId/episodes/:episodeId/progress
  * Update playback progress for a podcast episode
  */
 router.post("/:podcastId/episodes/:episodeId/progress", requireAuth, async (req, res) => {
     try {
-        const { episodeId } = req.params;
-        const { currentTime, duration, isFinished } = req.body;
+        const { podcastId, episodeId } = req.params;
+
+        const parsed = episodeProgressSchema.safeParse(req.body);
+        if (!parsed.success) {
+            return res
+                .status(400)
+                .json({ error: "Invalid request", details: parsed.error.issues });
+        }
+        const { currentTime, duration, isFinished } = parsed.data;
+
+        // As for the stream: the episode must belong to the podcast in the
+        // URL, and only a subscriber has a place in it to save.
+        const [episode, subscription] = await Promise.all([
+            prisma.podcastEpisode.findUnique({
+                where: { id: episodeId },
+                select: { podcastId: true },
+            }),
+            prisma.podcastSubscription.findUnique({
+                where: { userId_podcastId: { userId: req.user!.id, podcastId } },
+            }),
+        ]);
+        if (!episode || episode.podcastId !== podcastId || !subscription) {
+            return res.status(404).json({ error: "Episode not found" });
+        }
 
         logger.debug(`\n [PODCAST PROGRESS] Update:`);
         logger.debug(`   User: ${req.user!.username}`);

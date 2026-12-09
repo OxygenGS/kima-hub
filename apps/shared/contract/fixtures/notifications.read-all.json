@@ -1,0 +1,13 @@
+{
+  "name": "notifications.read-all",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/notifications/read-all"
+  },
+  "status": 200,
+  "body": {
+    "success": true
+  }
+}

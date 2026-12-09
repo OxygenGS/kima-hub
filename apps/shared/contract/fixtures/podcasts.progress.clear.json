@@ -1,0 +1,14 @@
+{
+  "name": "podcasts.progress.clear",
+  "since": 4,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/podcasts/contract-podcast-1/episodes/contract-episode-1/progress"
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "message": "Progress removed"
+  }
+}

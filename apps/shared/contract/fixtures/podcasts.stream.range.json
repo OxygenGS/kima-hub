@@ -1,0 +1,20 @@
+{
+  "name": "podcasts.stream.range",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts/contract-podcast-1/episodes/contract-episode-1/stream",
+    "headers": {
+      "Range": "bytes=100-199"
+    }
+  },
+  "status": 206,
+  "headers": {
+    "content-type": "audio/mpeg",
+    "accept-ranges": "bytes",
+    "content-length": "100",
+    "content-range": "bytes 100-199/3336",
+    "etag": "<changes when the file does>"
+  }
+}

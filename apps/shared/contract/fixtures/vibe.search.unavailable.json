@@ -1,0 +1,17 @@
+{
+  "name": "vibe.search.unavailable",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/vibe/search",
+    "body": {
+      "query": "slow piano at night",
+      "limit": 5
+    }
+  },
+  "status": 504,
+  "body": {
+    "error": "Text embedding service unavailable"
+  }
+}

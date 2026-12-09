@@ -1,0 +1,99 @@
+{
+  "name": "vibe.search",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/vibe/search",
+    "body": {
+      "query": "  slow piano at night ",
+      "limit": 5
+    }
+  },
+  "status": 200,
+  "body": {
+    "query": "slow piano at night",
+    "tracks": [
+      {
+        "id": "ccontractsound0000000003",
+        "title": "Hour 3",
+        "duration": 243,
+        "trackNo": 3,
+        "similarity": 0.9977,
+        "artist": {
+          "id": "ccontractsoundartist00000",
+          "name": "Meridian"
+        },
+        "album": {
+          "id": "ccontractsoundalbum000000",
+          "title": "From Dusk to Dawn",
+          "coverUrl": null
+        }
+      },
+      {
+        "id": "ccontractsound0000000004",
+        "title": "Hour 4",
+        "duration": 244,
+        "trackNo": 4,
+        "similarity": 0.9877,
+        "artist": {
+          "id": "ccontractsoundartist00000",
+          "name": "Meridian"
+        },
+        "album": {
+          "id": "ccontractsoundalbum000000",
+          "title": "From Dusk to Dawn",
+          "coverUrl": null
+        }
+      },
+      {
+        "id": "ccontractsound0000000002",
+        "title": "Hour 2",
+        "duration": 242,
+        "trackNo": 2,
+        "similarity": 0.9578,
+        "artist": {
+          "id": "ccontractsoundartist00000",
+          "name": "Meridian"
+        },
+        "album": {
+          "id": "ccontractsoundalbum000000",
+          "title": "From Dusk to Dawn",
+          "coverUrl": null
+        }
+      },
+      {
+        "id": "ccontractsound0000000005",
+        "title": "Hour 5",
+        "duration": 245,
+        "trackNo": 5,
+        "similarity": 0.9281,
+        "artist": {
+          "id": "ccontractsoundartist00000",
+          "name": "Meridian"
+        },
+        "album": {
+          "id": "ccontractsoundalbum000000",
+          "title": "From Dusk to Dawn",
+          "coverUrl": null
+        }
+      },
+      {
+        "id": "ccontractsound0000000001",
+        "title": "Hour 1",
+        "duration": 241,
+        "trackNo": 1,
+        "similarity": 0.8697,
+        "artist": {
+          "id": "ccontractsoundartist00000",
+          "name": "Meridian"
+        },
+        "album": {
+          "id": "ccontractsoundalbum000000",
+          "title": "From Dusk to Dawn",
+          "coverUrl": null
+        }
+      }
+    ]
+  }
+}

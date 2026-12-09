@@ -1,0 +1,16 @@
+{
+  "name": "podcasts.refresh",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts/contract-podcast-new/refresh"
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "newEpisodesCount": 1,
+    "totalEpisodes": 3,
+    "message": "Found 1 new episodes"
+  }
+}

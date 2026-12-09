@@ -1,0 +1,13 @@
+{
+  "name": "notifications.clear-all",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/notifications/clear-all"
+  },
+  "status": 200,
+  "body": {
+    "success": true
+  }
+}

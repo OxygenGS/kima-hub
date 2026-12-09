@@ -1,6 +1,6 @@
 {
   "product": "kima-hub",
-  "apiLevel": 3,
+  "apiLevel": 4,
   "minClientApiLevel": 1,
   "answers": [
     {
@@ -572,6 +572,376 @@
       "since": 2,
       "fixture": "fixtures/settings.language.json",
       "schema": "schemas/settings.language.schema.json"
+    },
+    {
+      "name": "podcasts.list",
+      "method": "GET",
+      "path": "/api/podcasts",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.list.json",
+      "schema": "schemas/podcasts.list.schema.json"
+    },
+    {
+      "name": "podcasts.detail",
+      "method": "GET",
+      "path": "/api/podcasts/:id",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.detail.json",
+      "schema": "schemas/podcasts.detail.schema.json"
+    },
+    {
+      "name": "podcasts.episodes",
+      "method": "GET",
+      "path": "/api/podcasts/:id/episodes",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.episodes.json",
+      "schema": "schemas/podcasts.episodes.schema.json"
+    },
+    {
+      "name": "podcasts.subscribe",
+      "method": "POST",
+      "path": "/api/podcasts/subscribe",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.subscribe.json",
+      "schema": "schemas/podcasts.subscribe.schema.json"
+    },
+    {
+      "name": "podcasts.unsubscribe",
+      "method": "DELETE",
+      "path": "/api/podcasts/:id/unsubscribe",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.unsubscribe.json",
+      "schema": "schemas/podcasts.unsubscribe.schema.json"
+    },
+    {
+      "name": "podcasts.refresh",
+      "method": "GET",
+      "path": "/api/podcasts/:id/refresh",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.refresh.json",
+      "schema": "schemas/podcasts.refresh.schema.json"
+    },
+    {
+      "name": "podcasts.top",
+      "method": "GET",
+      "path": "/api/podcasts/discover/top",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.top.json",
+      "schema": "schemas/podcasts.top.schema.json"
+    },
+    {
+      "name": "podcasts.preview",
+      "method": "GET",
+      "path": "/api/podcasts/preview/:itunesId",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.preview.json",
+      "schema": "schemas/podcasts.preview.schema.json"
+    },
+    {
+      "name": "podcasts.stream",
+      "method": "GET",
+      "path": "/api/podcasts/:podcastId/episodes/:episodeId/stream",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.stream.json",
+      "schema": "schemas/podcasts.stream.schema.json"
+    },
+    {
+      "name": "podcasts.stream.range",
+      "method": "GET",
+      "path": "/api/podcasts/:podcastId/episodes/:episodeId/stream",
+      "auth": "signedIn",
+      "status": 206,
+      "since": 4,
+      "fixture": "fixtures/podcasts.stream.range.json",
+      "schema": "schemas/podcasts.stream.range.schema.json"
+    },
+    {
+      "name": "podcasts.progress.save",
+      "method": "POST",
+      "path": "/api/podcasts/:podcastId/episodes/:episodeId/progress",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.progress.save.json",
+      "schema": "schemas/podcasts.progress.save.schema.json"
+    },
+    {
+      "name": "podcasts.progress.clear",
+      "method": "DELETE",
+      "path": "/api/podcasts/:podcastId/episodes/:episodeId/progress",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.progress.clear.json",
+      "schema": "schemas/podcasts.progress.clear.schema.json"
+    },
+    {
+      "name": "podcasts.cover",
+      "method": "GET",
+      "path": "/api/podcasts/:id/cover",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.cover.json",
+      "schema": "schemas/podcasts.cover.schema.json"
+    },
+    {
+      "name": "podcasts.episode-cover",
+      "method": "GET",
+      "path": "/api/podcasts/episodes/:episodeId/cover",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/podcasts.episode-cover.json",
+      "schema": "schemas/podcasts.episode-cover.schema.json"
+    },
+    {
+      "name": "audiobooks.off",
+      "method": "GET",
+      "path": "/api/audiobooks",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.off.json",
+      "schema": "schemas/audiobooks.off.schema.json"
+    },
+    {
+      "name": "audiobooks.list",
+      "method": "GET",
+      "path": "/api/audiobooks",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.list.json",
+      "schema": "schemas/audiobooks.list.schema.json"
+    },
+    {
+      "name": "audiobooks.detail",
+      "method": "GET",
+      "path": "/api/audiobooks/:id",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.detail.json",
+      "schema": "schemas/audiobooks.detail.schema.json"
+    },
+    {
+      "name": "audiobooks.series",
+      "method": "GET",
+      "path": "/api/audiobooks/series/:seriesName",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.series.json",
+      "schema": "schemas/audiobooks.series.schema.json"
+    },
+    {
+      "name": "audiobooks.stream",
+      "method": "GET",
+      "path": "/api/audiobooks/:id/stream",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.stream.json",
+      "schema": "schemas/audiobooks.stream.schema.json"
+    },
+    {
+      "name": "audiobooks.stream.range",
+      "method": "GET",
+      "path": "/api/audiobooks/:id/stream",
+      "auth": "signedIn",
+      "status": 206,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.stream.range.json",
+      "schema": "schemas/audiobooks.stream.range.schema.json"
+    },
+    {
+      "name": "audiobooks.progress.save",
+      "method": "POST",
+      "path": "/api/audiobooks/:id/progress",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.progress.save.json",
+      "schema": "schemas/audiobooks.progress.save.schema.json"
+    },
+    {
+      "name": "audiobooks.progress.clear",
+      "method": "DELETE",
+      "path": "/api/audiobooks/:id/progress",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.progress.clear.json",
+      "schema": "schemas/audiobooks.progress.clear.schema.json"
+    },
+    {
+      "name": "audiobooks.cover",
+      "method": "GET",
+      "path": "/api/audiobooks/:id/cover",
+      "auth": "none",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/audiobooks.cover.json",
+      "schema": "schemas/audiobooks.cover.schema.json"
+    },
+    {
+      "name": "notifications.list",
+      "method": "GET",
+      "path": "/api/notifications",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/notifications.list.json",
+      "schema": "schemas/notifications.list.schema.json"
+    },
+    {
+      "name": "notifications.unread-count",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/notifications.unread-count.json",
+      "schema": "schemas/notifications.unread-count.schema.json"
+    },
+    {
+      "name": "notifications.read",
+      "method": "POST",
+      "path": "/api/notifications/:id/read",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/notifications.read.json",
+      "schema": "schemas/notifications.read.schema.json"
+    },
+    {
+      "name": "notifications.read-all",
+      "method": "POST",
+      "path": "/api/notifications/read-all",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/notifications.read-all.json",
+      "schema": "schemas/notifications.read-all.schema.json"
+    },
+    {
+      "name": "notifications.clear",
+      "method": "POST",
+      "path": "/api/notifications/:id/clear",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/notifications.clear.json",
+      "schema": "schemas/notifications.clear.schema.json"
+    },
+    {
+      "name": "notifications.clear-all",
+      "method": "POST",
+      "path": "/api/notifications/clear-all",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/notifications.clear-all.json",
+      "schema": "schemas/notifications.clear-all.schema.json"
+    },
+    {
+      "name": "vibe.search",
+      "method": "POST",
+      "path": "/api/vibe/search",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/vibe.search.json",
+      "schema": "schemas/vibe.search.schema.json"
+    },
+    {
+      "name": "vibe.search.unavailable",
+      "method": "POST",
+      "path": "/api/vibe/search",
+      "auth": "signedIn",
+      "status": 504,
+      "since": 4,
+      "fixture": "fixtures/vibe.search.unavailable.json",
+      "schema": "schemas/vibe.search.unavailable.schema.json"
+    },
+    {
+      "name": "vibe.path",
+      "method": "POST",
+      "path": "/api/vibe/path",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/vibe.path.json",
+      "schema": "schemas/vibe.path.schema.json"
+    },
+    {
+      "name": "vibe.path.not-analysed",
+      "method": "POST",
+      "path": "/api/vibe/path",
+      "auth": "signedIn",
+      "status": 400,
+      "since": 4,
+      "fixture": "fixtures/vibe.path.not-analysed.json",
+      "schema": "schemas/vibe.path.not-analysed.schema.json"
+    },
+    {
+      "name": "discover.current",
+      "method": "GET",
+      "path": "/api/discover/current",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/discover.current.json",
+      "schema": "schemas/discover.current.schema.json"
+    },
+    {
+      "name": "releases.radar",
+      "method": "GET",
+      "path": "/api/releases/radar",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/releases.radar.json",
+      "schema": "schemas/releases.radar.schema.json"
+    },
+    {
+      "name": "releases.download",
+      "method": "POST",
+      "path": "/api/releases/download/:albumMbid",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 4,
+      "fixture": "fixtures/releases.download.json",
+      "schema": "schemas/releases.download.schema.json"
+    },
+    {
+      "name": "releases.download.refused",
+      "method": "POST",
+      "path": "/api/releases/download/:albumMbid",
+      "auth": "signedIn",
+      "status": 403,
+      "since": 4,
+      "fixture": "fixtures/releases.download.refused.json",
+      "schema": "schemas/releases.download.refused.schema.json"
     },
     {
       "name": "error.not-signed-in",

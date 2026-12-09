@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "progress": {
+          "type": "object",
+          "properties": {
+            "currentTime": {
+              "type": "number"
+            },
+            "progress": {
+              "type": "number"
+            },
+            "isFinished": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "currentTime",
+            "progress",
+            "isFinished"
+          ]
+        }
+      },
+      "required": [
+        "success",
+        "progress"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": false
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success",
+        "message"
+      ]
+    }
+  ]
+}
