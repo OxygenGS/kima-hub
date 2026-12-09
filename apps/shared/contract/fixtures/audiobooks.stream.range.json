@@ -1,0 +1,19 @@
+{
+  "name": "audiobooks.stream.range",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/audiobooks/contract-book-1/stream?trackIndex=2",
+    "headers": {
+      "Range": "bytes=100-199"
+    }
+  },
+  "status": 206,
+  "headers": {
+    "content-type": "audio/mpeg",
+    "accept-ranges": "bytes",
+    "content-length": "100",
+    "content-range": "bytes 100-199/3336"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "audiobooks.detail",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/audiobooks/contract-book-1"
+  },
+  "status": 200,
+  "body": {
+    "id": "contract-book-1",
+    "title": "The Long Winter",
+    "author": "Ingrid Solheim",
+    "narrator": "Tomas Berg",
+    "description": "A village waits for the thaw.",
+    "coverUrl": "/audiobooks/contract-book-1/cover",
+    "duration": 7200.5,
+    "progress": {
+      "currentTime": 1830,
+      "progress": 25.41490174293452,
+      "isFinished": false,
+      "lastPlayedAt": "2026-01-01T12:00:00.000Z"
+    },
+    "tracks": [
+      {
+        "index": 1,
+        "startOffset": 0,
+        "duration": 3600
+      },
+      {
+        "index": 2,
+        "startOffset": 3600,
+        "duration": 3600.5
+      }
+    ],
+    "sections": [
+      {
+        "index": 1,
+        "title": "The First Snow",
+        "start": 0
+      },
+      {
+        "index": 2,
+        "title": "The Frozen Road",
+        "start": 1800
+      },
+      {
+        "index": 3,
+        "title": "Thaw",
+        "start": 3600
+      }
+    ],
+    "trackCount": 2
+  }
+}

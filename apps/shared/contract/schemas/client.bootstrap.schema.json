@@ -150,16 +150,25 @@
         "cast": {
           "type": "boolean"
         },
+        "discover": {
+          "type": "boolean"
+        },
         "likes": {
           "type": "boolean"
         },
         "lyrics": {
           "type": "boolean"
         },
+        "notifications": {
+          "type": "boolean"
+        },
         "playbackPosition": {
           "type": "boolean"
         },
         "podcasts": {
+          "type": "boolean"
+        },
+        "releaseRadar": {
           "type": "boolean"
         },
         "vibe": {

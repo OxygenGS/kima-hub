@@ -3,6 +3,9 @@ package io.github.oxygengs.kimahub.core.offline
 import androidx.room.withTransaction
 import io.github.oxygengs.kimahub.core.contract.AddTracksRequest
 import io.github.oxygengs.kimahub.core.contract.PlayRequest
+import io.github.oxygengs.kimahub.core.contract.ProgressRequest
+import io.github.oxygengs.kimahub.core.model.SpokenKind
+import io.github.oxygengs.kimahub.core.model.SpokenPlace
 import io.github.oxygengs.kimahub.core.data.LikesLater
 import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.KimaApi
@@ -27,6 +30,10 @@ import kotlinx.coroutines.sync.withLock
  *
  * While they wait, changes that undo each other are reduced to the last one: a like and an unlike of
  * the same track, and an add and a remove of the same track in the same playlist.
+ *
+ * The place in a podcast episode or an audiobook waits here too. Only the newest place of each episode
+ * and each book is kept, because an older one has nothing more to say; and sending a place twice saves
+ * the same place twice, which changes nothing.
  */
 class Outbox(
     private val db: OfflineDb,
@@ -67,6 +74,42 @@ class Outbox(
         }
     }
 
+    /** Keeps [place] in place of whatever was waiting for the same episode or book. */
+    suspend fun placeLater(place: SpokenPlace) {
+        val kind = place.kind.outboxKind()
+        db.withTransaction {
+            entries.deletePlaces(kind, place.id)
+            entries.add(
+                OutboxEntry(
+                    kind = kind,
+                    trackId = place.id,
+                    at = place.atMillis,
+                    podcastId = place.podcastId,
+                    position = place.seconds,
+                    duration = place.durationSeconds,
+                    finished = place.finished,
+                ),
+            )
+        }
+    }
+
+    /** The server has just been told a newer place of this episode or book: what waited for it is outdated. */
+    suspend fun placeSettled(kind: SpokenKind, id: String) = entries.deletePlaces(kind.outboxKind(), id)
+
+    /** The places that still wait, by [SpokenPlace.key]. */
+    suspend fun places(): Map<String, SpokenPlace> = entries.places().mapNotNull { it.toPlace() }.associateBy { it.key }
+
+    private fun SpokenKind.outboxKind() = if (this == SpokenKind.Episode) OutboxKind.EPISODE_PLACE else OutboxKind.BOOK_PLACE
+
+    private fun OutboxEntry.toPlace(): SpokenPlace? {
+        val kind = when (kind) {
+            OutboxKind.EPISODE_PLACE -> SpokenKind.Episode
+            OutboxKind.BOOK_PLACE -> SpokenKind.Book
+            else -> return null
+        }
+        return SpokenPlace(kind, trackId, podcastId, position ?: 0.0, duration ?: 0.0, finished ?: false, at)
+    }
+
     /**
      * Sends what waits, one entry at a time in the order it was made; two calls never send at the same
      * time. Stops at the first entry the server could not be asked about, which stays for the next call
@@ -96,8 +139,14 @@ class Outbox(
             OutboxKind.PLAY -> signedIn.reportPlay(PlayRequest(entry.trackId, entry.seconds ?: 0, Instant.ofEpochMilli(entry.at).toString()))
             OutboxKind.PLAYLIST_ADD -> signedIn.addToPlaylist(entry.playlistId.orEmpty(), AddTracksRequest(listOf(entry.trackId)))
             OutboxKind.PLAYLIST_REMOVE -> signedIn.removeFromPlaylist(entry.playlistId.orEmpty(), entry.trackId)
+            // An episode the account no longer follows answers 404, which is final like any other.
+            OutboxKind.EPISODE_PLACE -> signedIn.saveEpisodeProgress(entry.podcastId.orEmpty(), entry.trackId, entry.progressRequest())
+            // A server without Audiobookshelf answers 200 and saves nothing: that is its answer.
+            OutboxKind.BOOK_PLACE -> signedIn.saveBookProgress(entry.trackId, entry.progressRequest())
         }
     }
+
+    private fun OutboxEntry.progressRequest() = ProgressRequest(position ?: 0.0, duration?.takeIf { it > 0 }, finished ?: false)
 
     /**
      * True when the server did answer and asking again would get the same answer: the entry is done

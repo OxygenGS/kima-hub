@@ -20,3 +20,17 @@ class InviteInbox @Inject constructor() {
     /** Hands out the invite once. */
     fun take(): LinkInvite? = waiting.value.also { waiting.value = null }
 }
+
+/** A tap on the notification about news from the server, waiting for the screens to open the list. */
+@Singleton
+class NotificationTaps @Inject constructor() {
+    private val waiting = MutableStateFlow(false)
+    val tapped: StateFlow<Boolean> = waiting.asStateFlow()
+
+    fun offer() {
+        waiting.value = true
+    }
+
+    /** True once for each tap. */
+    fun take(): Boolean = waiting.value.also { waiting.value = false }
+}

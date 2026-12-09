@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "narrator": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coverUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "duration": {
+      "type": "number"
+    },
+    "progress": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "currentTime": {
+              "type": "number"
+            },
+            "progress": {
+              "type": "number"
+            },
+            "isFinished": {
+              "type": "boolean"
+            },
+            "lastPlayedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "currentTime",
+            "progress",
+            "isFinished",
+            "lastPlayedAt"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "startOffset": {
+            "type": "number"
+          },
+          "duration": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "index",
+          "startOffset",
+          "duration"
+        ]
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "index",
+          "title",
+          "start"
+        ]
+      }
+    },
+    "trackCount": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "author",
+    "narrator",
+    "description",
+    "coverUrl",
+    "duration",
+    "progress",
+    "tracks",
+    "sections"
+  ]
+}

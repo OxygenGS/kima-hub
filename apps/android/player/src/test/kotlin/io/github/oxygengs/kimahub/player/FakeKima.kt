@@ -34,13 +34,35 @@ class FakeKima : Closeable {
     /** What Flow answers, one batch of track ids per request. Nothing left: an empty batch. */
     val flowBatches = java.util.concurrent.ConcurrentLinkedQueue<List<String>>()
 
+    /** How long the audio of an episode (by its id) or of a book's file (by "<bookId>/<index>") is. Not said: [SECONDS]. */
+    val spokenSeconds = ConcurrentHashMap<String, Int>()
+
+    /**
+     * How a saved place in an episode or a book is answered: null takes it, a status refuses it, and
+     * [NO_ANSWER] drops the connection as a server out of reach would.
+     */
+    @Volatile
+    var placeAnswer: Int? = null
+
     init {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 requests += request
                 val path = request.url.encodedPath
                 val stream = Regex("^/api/library/tracks/([^/]+)/stream$").find(path)
+                val episode = Regex("^/api/podcasts/([^/]+)/episodes/([^/]+)/stream$").find(path)
+                val book = Regex("^/api/audiobooks/([^/]+)/stream$").find(path)
                 return when {
+                    episode != null -> audio(spokenSeconds[episode.groupValues[2]] ?: SECONDS, broken[episode.groupValues[2]])
+                    book != null -> {
+                        val file = "${book.groupValues[1]}/${request.url.queryParameter("trackIndex") ?: "-"}"
+                        audio(spokenSeconds[file] ?: SECONDS, broken[file])
+                    }
+                    path.endsWith("/progress") && request.method == "POST" -> when (val answer = placeAnswer) {
+                        null -> json(200, """{"success":true,"progress":{"currentTime":0,"progress":0,"isFinished":false}}""")
+                        NO_ANSWER -> MockResponse.Builder().onResponseStart(mockwebserver3.SocketEffect.CloseSocket()).build()
+                        else -> json(answer, """{"error":"Not taken"}""")
+                    }
                     stream != null -> {
                         val id = stream.groupValues[1]
                         broken[id]?.let { return json(it, """{"error":"Audio file not found"}""") }
@@ -68,6 +90,12 @@ class FakeKima : Closeable {
         server.start()
     }
 
+    private fun audio(seconds: Int, status: Int?): MockResponse = status?.let { json(it, """{"error":"Audio file not found"}""") }
+        ?: MockResponse.Builder().code(200).addHeader("Content-Type", "audio/wav").addHeader("Accept-Ranges", "bytes").body(Buffer().write(silentWav(seconds))).build()
+
+    /** The places in episodes and books the server was told: the path and what was sent. */
+    fun places(): List<Pair<String, String>> = requests.filter { it.url.encodedPath.endsWith("/progress") && it.method == "POST" }.map { it.url.encodedPath to it.body!!.utf8() }
+
     fun streams(): List<RecordedRequest> = requests.filter { it.url.encodedPath.endsWith("/stream") }
     fun savedStates(): List<String> = requests.filter { it.url.encodedPath == "/api/playback-state" && it.method == "POST" }.map { it.body!!.utf8() }
     fun flowRequests(): List<String> = requests.filter { it.url.encodedPath == "/api/vibe/flow" }.map { it.body!!.utf8() }
@@ -78,6 +106,7 @@ class FakeKima : Closeable {
 
     companion object {
         const val SECONDS = 4
+        const val NO_ANSWER = -1
 
         fun json(code: Int, body: String): MockResponse =
             MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").body(body).build()

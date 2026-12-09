@@ -1,0 +1,15 @@
+{
+  "name": "audiobooks.off",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/audiobooks"
+  },
+  "status": 200,
+  "body": {
+    "configured": false,
+    "enabled": false,
+    "audiobooks": []
+  }
+}

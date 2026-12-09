@@ -1,0 +1,106 @@
+{
+  "name": "vibe.path",
+  "since": 4,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/vibe/path",
+    "body": {
+      "startTrackId": "ccontractsound0000000001",
+      "endTrackId": "ccontractsound0000000008",
+      "length": 6,
+      "mode": "smooth"
+    }
+  },
+  "status": 200,
+  "body": {
+    "startTrack": {
+      "id": "ccontractsound0000000001",
+      "title": "Hour 1",
+      "duration": 241,
+      "albumId": "ccontractsoundalbum000000",
+      "albumTitle": "From Dusk to Dawn",
+      "albumCoverUrl": null,
+      "artistId": "ccontractsoundartist00000",
+      "artistName": "Meridian"
+    },
+    "endTrack": {
+      "id": "ccontractsound0000000008",
+      "title": "Hour 8",
+      "duration": 248,
+      "albumId": "ccontractsoundalbum000000",
+      "albumTitle": "From Dusk to Dawn",
+      "albumCoverUrl": null,
+      "artistId": "ccontractsoundartist00000",
+      "artistName": "Meridian"
+    },
+    "path": [
+      {
+        "id": "ccontractsound0000000002",
+        "title": "Hour 2",
+        "duration": 242,
+        "albumId": "ccontractsoundalbum000000",
+        "albumTitle": "From Dusk to Dawn",
+        "albumCoverUrl": null,
+        "artistId": "ccontractsoundartist00000",
+        "artistName": "Meridian"
+      },
+      {
+        "id": "ccontractsound0000000003",
+        "title": "Hour 3",
+        "duration": 243,
+        "albumId": "ccontractsoundalbum000000",
+        "albumTitle": "From Dusk to Dawn",
+        "albumCoverUrl": null,
+        "artistId": "ccontractsoundartist00000",
+        "artistName": "Meridian"
+      },
+      {
+        "id": "ccontractsound0000000004",
+        "title": "Hour 4",
+        "duration": 244,
+        "albumId": "ccontractsoundalbum000000",
+        "albumTitle": "From Dusk to Dawn",
+        "albumCoverUrl": null,
+        "artistId": "ccontractsoundartist00000",
+        "artistName": "Meridian"
+      },
+      {
+        "id": "ccontractsound0000000005",
+        "title": "Hour 5",
+        "duration": 245,
+        "albumId": "ccontractsoundalbum000000",
+        "albumTitle": "From Dusk to Dawn",
+        "albumCoverUrl": null,
+        "artistId": "ccontractsoundartist00000",
+        "artistName": "Meridian"
+      },
+      {
+        "id": "ccontractsound0000000006",
+        "title": "Hour 6",
+        "duration": 246,
+        "albumId": "ccontractsoundalbum000000",
+        "albumTitle": "From Dusk to Dawn",
+        "albumCoverUrl": null,
+        "artistId": "ccontractsoundartist00000",
+        "artistName": "Meridian"
+      },
+      {
+        "id": "ccontractsound0000000007",
+        "title": "Hour 7",
+        "duration": 247,
+        "albumId": "ccontractsoundalbum000000",
+        "albumTitle": "From Dusk to Dawn",
+        "albumCoverUrl": null,
+        "artistId": "ccontractsoundartist00000",
+        "artistName": "Meridian"
+      }
+    ],
+    "metadata": {
+      "totalTracks": 8,
+      "embeddingDistance": 1.041,
+      "averageStepSize": 0.041,
+      "mode": "smooth"
+    }
+  }
+}

@@ -8,15 +8,21 @@ import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.data.Loaded
+import io.github.oxygengs.kimahub.core.model.AudiobookDetail
+import io.github.oxygengs.kimahub.core.model.Chapter
+import io.github.oxygengs.kimahub.core.model.Episode
 import io.github.oxygengs.kimahub.core.model.FlowChoice
 import io.github.oxygengs.kimahub.core.model.Lyrics
+import io.github.oxygengs.kimahub.core.model.SpokenIds
 import io.github.oxygengs.kimahub.core.model.Station
 import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.net.Connectivity
 import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.core.offline.Offline
-import io.github.oxygengs.kimahub.ui.common.playsNow
+import io.github.oxygengs.kimahub.core.offline.SavedState
 import io.github.oxygengs.kimahub.player.FlowMode
+import io.github.oxygengs.kimahub.player.MediaKind
+import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.QueueTrack
@@ -24,6 +30,7 @@ import io.github.oxygengs.kimahub.player.Sleep
 import io.github.oxygengs.kimahub.player.SleepTimer
 import io.github.oxygengs.kimahub.player.toQueueTrack
 import io.github.oxygengs.kimahub.ui.common.Notices
+import io.github.oxygengs.kimahub.ui.common.playsNow
 import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.Job
@@ -32,6 +39,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -58,8 +67,21 @@ class PlayerViewModel @Inject constructor(
     private val notices: Notices,
     private val offline: Offline,
     private val connectivity: Connectivity,
+    private val settings: PlaybackSettings,
 ) : ViewModel() {
     val state: StateFlow<PlayerState> = connection.state
+
+    /**
+     * How fast what is playing is listened to: the speed chosen for podcasts while an episode plays, the
+     * one chosen for audiobooks while a book does, and 1 for music. The player follows the same choice.
+     */
+    val speed: StateFlow<Float> = combine(connection.state.map { it.kind }.distinctUntilChanged(), settings.preferences) { kind, preferences ->
+        when (kind) {
+            MediaKind.Episode -> preferences.podcastSpeed
+            MediaKind.BookFile -> preferences.bookSpeed
+            MediaKind.Music -> 1f
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
 
     /** The ids of the liked tracks; empty until they are known. */
     val liked: StateFlow<Set<String>> = likes.ids.map { it.orEmpty() }.stateIn(viewModelScope, SharingStarted.Eagerly, likes.ids.value.orEmpty())
@@ -141,7 +163,47 @@ class PlayerViewModel @Inject constructor(
         flowMode.stop()
     }
 
+    /**
+     * Plays a podcast episode: from where the account stopped, or from [startAtSeconds]. The episode that
+     * is already in the player is not started anew; it plays on, or pauses. Without a connection only an
+     * episode that is on the device plays.
+     */
+    fun playEpisode(episode: Episode, startAtSeconds: Double? = null) {
+        if (startAtSeconds == null && state.value.current?.episodeId == episode.id) return connection.togglePlay()
+        if (connectivity.offline.value && offline.trackStates.value[SpokenIds.episode(episode.id)] != SavedState.DONE) {
+            return notices.tell(R.string.offline_not_downloaded)
+        }
+        chosenByHand()
+        if (startAtSeconds == null) connection.playEpisode(episode) else connection.playEpisode(episode, startAtSeconds)
+    }
+
+    /**
+     * Plays an audiobook: from where the account stopped, or from [startAtSeconds] of the whole book (the
+     * start of a chapter). Books are not kept on the device, so this needs a connection.
+     */
+    fun playBook(book: AudiobookDetail, startAtSeconds: Double? = null) {
+        val current = state.value.current?.bookId == book.book.id
+        if (current && startAtSeconds == null) return connection.togglePlay()
+        if (connectivity.offline.value) return notices.tell(R.string.offline_needs_connection)
+        if (current && startAtSeconds != null) {
+            // The book is in the player already: going to the chapter does not load it again.
+            connection.seekToWhole((startAtSeconds * 1000).toLong())
+            if (!state.value.isPlaying && !state.value.isLoading) connection.togglePlay()
+            return
+        }
+        chosenByHand()
+        if (startAtSeconds == null) connection.playBook(book) else connection.playBook(book, startAtSeconds)
+    }
+
+    /** True, and said, while an episode or a book is in the player: music is not queued behind those. */
+    private fun spokenInTheWay(): Boolean {
+        if (!state.value.isSpoken) return false
+        notices.tell(R.string.spoken_no_queue)
+        return true
+    }
+
     fun playNext(tracks: List<Track>) {
+        if (spokenInTheWay()) return
         val playable = playableNow(tracks) ?: return
         val queued = state.value.queue.size
         if (queued >= PlayerConnection.MAX_QUEUE) return notices.tell(R.string.notice_queue_full)
@@ -150,6 +212,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun addToQueue(tracks: List<Track>) {
+        if (spokenInTheWay()) return
         val playable = playableNow(tracks) ?: return
         val added = connection.addToQueue(playable.map { it.toQueueTrack() })
         notices.tell(if (added > 0) R.string.notice_added_to_queue else R.string.notice_queue_full)
@@ -240,6 +303,8 @@ class PlayerViewModel @Inject constructor(
 
     fun sleepAtEndOfTrack() = sleepTimer.atEndOfTrack()
 
+    fun sleepAtEndOfChapter() = sleepTimer.atEndOfChapter()
+
     fun cancelSleep() = sleepTimer.cancel()
 
     fun sleepRemainingMillis(): Long? = sleepTimer.remainingMillis()
@@ -259,4 +324,33 @@ class PlayerViewModel @Inject constructor(
     fun cycleRepeat() = connection.cycleRepeat()
 
     fun positionMillis(): Long = connection.positionMillis()
+
+    /** Ten seconds back in an episode or a book. */
+    fun skipBack() = connection.skipBack()
+
+    /** Thirty seconds forward in an episode or a book. */
+    fun skipForward() = connection.skipForward()
+
+    /** Where playback is in the whole book or episode; for music the place in the track. */
+    fun wholePositionMillis(): Long = connection.wholePositionMillis()
+
+    fun seekToWhole(positionMillis: Long) = connection.seekToWhole(positionMillis)
+
+    fun toChapter(chapter: Chapter) = connection.seekToWhole((chapter.startSeconds * 1000).toLong())
+
+    fun nextChapter() = connection.nextChapter()
+
+    fun previousChapter() = connection.previousChapter()
+
+    /** Sets how fast episodes are listened to while one plays, and how fast books while a book does. Music has no speed. */
+    fun setSpeed(speed: Float) {
+        val kind = state.value.kind
+        viewModelScope.launch {
+            when (kind) {
+                MediaKind.Episode -> settings.setPodcastSpeed(speed)
+                MediaKind.BookFile -> settings.setBookSpeed(speed)
+                MediaKind.Music -> Unit
+            }
+        }
+    }
 }

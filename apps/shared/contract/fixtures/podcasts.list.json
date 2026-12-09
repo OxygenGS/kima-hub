@@ -1,0 +1,63 @@
+{
+  "name": "podcasts.list",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts"
+  },
+  "status": 200,
+  "body": [
+    {
+      "id": "contract-podcast-1",
+      "title": "The Quiet Hours",
+      "author": "Mara Lind",
+      "description": "<p>Conversations recorded after midnight.</p>",
+      "coverUrl": "/podcasts/contract-podcast-1/cover",
+      "episodeCount": 3,
+      "episodes": [
+        {
+          "id": "contract-episode-1",
+          "title": "What the Night Shift Knows",
+          "description": "<p>A nurse, a baker and a lighthouse keeper.</p>",
+          "duration": 1800,
+          "publishedAt": "2026-01-01T12:00:00.000Z",
+          "coverUrl": "/podcasts/episodes/contract-episode-1/cover",
+          "progress": {
+            "currentTime": 600,
+            "progress": 33.33333333333333,
+            "isFinished": false,
+            "lastPlayedAt": "2026-01-01T12:00:00.000Z"
+          }
+        },
+        {
+          "id": "contract-episode-2",
+          "title": "The Last Train",
+          "description": null,
+          "duration": 2460,
+          "publishedAt": "2026-01-01T12:00:00.000Z",
+          "coverUrl": null,
+          "progress": null
+        },
+        {
+          "id": "contract-episode-3",
+          "title": "Trailer",
+          "description": "What this show is about.",
+          "duration": 0,
+          "publishedAt": "2026-01-01T12:00:00.000Z",
+          "coverUrl": null,
+          "progress": null
+        }
+      ]
+    },
+    {
+      "id": "contract-podcast-2",
+      "title": "Field Notes",
+      "author": null,
+      "description": null,
+      "coverUrl": "https://img.example.org/field-notes.jpg",
+      "episodeCount": 0,
+      "episodes": []
+    }
+  ]
+}

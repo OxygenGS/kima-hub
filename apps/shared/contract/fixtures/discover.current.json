@@ -1,0 +1,61 @@
+{
+  "name": "discover.current",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/discover/current"
+  },
+  "status": 200,
+  "body": {
+    "weekStart": "2026-01-01T12:00:00.000Z",
+    "weekEnd": "2026-01-01T12:00:00.000Z",
+    "stale": false,
+    "tracks": [
+      {
+        "id": "contract-track-2",
+        "title": "Fields",
+        "artist": "Aurora Fields",
+        "album": "First Light",
+        "albumId": "22222222-2222-4222-8222-222222222221",
+        "similarity": 0.82,
+        "tier": "high",
+        "isLiked": true,
+        "likedAt": "2026-01-01T12:00:00.000Z",
+        "coverUrl": "native:albums/contract-album-1.png",
+        "available": true,
+        "duration": 245
+      },
+      {
+        "id": "pending-contract-discovery-2",
+        "title": "Salt and Wire (pending import)",
+        "artist": "Harbour Lights",
+        "album": "Salt and Wire",
+        "albumId": "33333333-3333-4333-8333-333333333331",
+        "similarity": 0.71,
+        "tier": "medium",
+        "isLiked": false,
+        "likedAt": null,
+        "coverUrl": null,
+        "available": false,
+        "isPending": true,
+        "duration": 0
+      }
+    ],
+    "unavailable": [
+      {
+        "id": "unavailable-contract-unavailable-1",
+        "title": "Pale Signal",
+        "artist": "Northern Static",
+        "album": "Pale Signal",
+        "albumId": "33333333-3333-4333-8333-333333333332",
+        "similarity": 0.64,
+        "tier": "explore",
+        "previewUrl": "https://cdn.example.org/previews/pale-signal.mp3",
+        "available": false
+      }
+    ],
+    "totalCount": 2,
+    "unavailableCount": 1
+  }
+}

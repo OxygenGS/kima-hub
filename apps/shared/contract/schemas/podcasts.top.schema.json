@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "author": {
+        "type": "string"
+      },
+      "coverUrl": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "feedUrl": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "genres": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "episodeCount": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "itunesId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "isExternal": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "author",
+      "genres",
+      "episodeCount",
+      "itunesId",
+      "isExternal"
+    ]
+  }
+}

@@ -150,12 +150,172 @@ object DemoServer {
         }
     }
 
+
+    private val shows = listOf("Het Nachtcafé" to "Radio Noord", "The Long Way Round" to "Marta Solís", "Unterwegs mit Musik" to "Studio Süd")
+    private val episodeTitles = listOf("De laatste trein", "What the Night Shift Knows", "Lighthouses", "Een bakker om vier uur", "Field Recordings", "Snow on the Line", "Late Callers", "The Harbour at Dawn")
+
+    /** How many episodes the first show has: more than one page, so that "Show more" has something to show. */
+    const val EPISODES = 60
+
+    private fun day(index: Int) = "2026-%02d-%02dT08:00:00.000Z".format(12 - index / 28 % 12, 28 - index % 28)
+
+    private fun episode(show: Int, index: Int): String {
+        val progress = when (index) {
+            0 -> """{"currentTime":1260,"progress":58.3,"isFinished":false,"lastPlayedAt":"2026-12-08T21:00:00.000Z"}"""
+            2 -> """{"currentTime":2400,"progress":100,"isFinished":true,"lastPlayedAt":"2026-12-01T21:00:00.000Z"}"""
+            else -> "null"
+        }
+        return """{"id":"pod$show-e$index","title":"${episodeTitles[index % episodeTitles.size]}${if (index >= episodeTitles.size) " (${index / episodeTitles.size + 1})" else ""}",""" +
+            """"description":"<p>Stories told after midnight.</p>","duration":${1800 + index * 60 + (if (index == 0) 360 else 0)},"publishedAt":"${day(index)}",""" +
+            """"episodeNumber":${EPISODES - index},"season":1,"imageUrl":null,"isDownloaded":false,"progress":$progress}"""
+    }
+
+    private fun episodeCount(show: Int) = if (show == 0) EPISODES else 4 + show
+
+    private fun show(index: Int, withEpisodes: Boolean): String {
+        val (title, author) = shows[index]
+        val episodes = (0 until minOf(3, episodeCount(index))).joinToString(",") { episode(index, it) }
+        return """{"id":"pod$index","title":"$title","author":"$author","description":"<p>Gesprekken na middernacht, met <b>muziek</b>.</p>",""" +
+            """"coverUrl":"/podcasts/pod$index/cover","episodeCount":${episodeCount(index)}""" + (if (withEpisodes) ""","episodes":[$episodes]""" else "") + "}"
+    }
+
+    private fun showPage(request: mockwebserver3.RecordedRequest, index: Int, detail: Boolean): MockResponse {
+        val total = episodeCount(index)
+        val limit = request.url.queryParameter("limit")?.toInt() ?: 50
+        val offset = request.url.queryParameter("offset")?.toInt() ?: 0
+        val oldest = request.url.queryParameter("order") == "oldest"
+        val order = (0 until total).let { if (oldest) it.reversed() else it.toList() }
+        val episodes = order.drop(offset).take(limit).joinToString(",") { episode(index, it) }
+        return if (detail) {
+            json(200, show(index, withEpisodes = false).dropLast(1) + ""","feedUrl":"https://feeds.example.org/pod$index.xml","episodes":[$episodes],"episodeTotal":$total,"episodeOffset":$offset,"episodeLimit":$limit,"isSubscribed":true}""")
+        } else {
+            json(200, """{"episodes":[$episodes],"total":$total,"offset":$offset,"limit":$limit}""")
+        }
+    }
+
+    private val books = listOf(
+        Triple("De lange winter", "Ingrid Solheim", "Northern Tales" to "1"),
+        Triple("A Short Summer", "Ingrid Solheim", "Northern Tales" to "2"),
+        Triple("The Thaw", "Ingrid Solheim", "Northern Tales" to "3"),
+        Triple("Het huis aan de haven", "Marta Solís", null),
+        Triple("Unterwegs", "Søren Juul", null),
+    )
+
+    private fun book(index: Int, detail: Boolean = false): String {
+        val (title, author, series) = books[index]
+        val progress = when (index) {
+            0 -> """{"currentTime":11500,"progress":40.0,"isFinished":false,"lastPlayedAt":"2026-12-08T22:00:00.000Z"}"""
+            3 -> """{"currentTime":3000,"progress":15.0,"isFinished":false,"lastPlayedAt":"2026-12-02T22:00:00.000Z"}"""
+            4 -> """{"currentTime":20000,"progress":100,"isFinished":true,"lastPlayedAt":"2026-11-02T22:00:00.000Z"}"""
+            else -> "null"
+        }
+        val seriesJson = series?.let { (name, number) -> """{"name":"$name","sortName":"${name.lowercase()}","sequence":"$number"}""" } ?: "null"
+        val chapters = if (detail) {
+            val names = listOf("De eerste sneeuw", "The Frozen Road", "Lanterns", "A Letter", "Het ijs", "Thaw", "Homeward", "Spring")
+            ""","tracks":[{"index":1,"startOffset":0,"duration":14400},{"index":2,"startOffset":14400,"duration":14400}],""" +
+                """"sections":[${names.mapIndexed { i, name -> """{"index":${i + 1},"title":"$name","start":${i * 3600}}""" }.joinToString(",")}],"trackCount":2"""
+        } else {
+            ""","trackCount":2"""
+        }
+        return """{"id":"bk$index","title":"$title","author":"$author","narrator":${if (index % 2 == 0) "\"Tomas Berg\"" else "null"},""" +
+            """"description":"<p>A village waits for the thaw, and listens.</p>","coverUrl":"/audiobooks/bk$index/cover","duration":28800,"progress":$progress,""" +
+            """"series":$seriesJson,"genres":["Fiction"]$chapters}"""
+    }
+
+    private val notices = listOf(
+        """{"id":"n1","type":"download_complete","title":"Download Complete","message":"Aurora Fields - First Light has been downloaded and added to your library","read":false,"createdAt":"2026-12-08T12:00:00.000Z","metadata":{"albumId":"al0","artistId":"ar0"}}""",
+        """{"id":"n2","type":"playlist_ready","title":"Playlist Ready","message":"Onderweg is ready","read":false,"createdAt":"2026-12-07T12:00:00.000Z","metadata":{"playlistId":"long"}}""",
+        """{"id":"n3","type":"system","title":"New episodes of Het Nachtcafé","message":null,"read":true,"createdAt":"2026-12-01T12:00:00.000Z","metadata":null}""",
+    )
+
+    /** A track as the sound search and the song path give it. */
+    private fun sounding(index: Int, albumIndex: Int, nested: Boolean): String = if (nested) {
+        """{"id":"t$albumIndex-$index","title":"${titles[index % titles.size]}","duration":${171 + index * 23},"trackNo":${index + 1},"similarity":${0.98 - index * 0.03},""" +
+            """"artist":{"id":"ar$albumIndex","name":"${artists[albumIndex % artists.size]}"},"album":{"id":"al$albumIndex","title":"${albums[albumIndex]}","coverUrl":"native:albums/al$albumIndex.png"}}"""
+    } else {
+        """{"id":"t$albumIndex-$index","title":"${titles[index % titles.size]}","duration":${171 + index * 23},"albumId":"al$albumIndex","albumTitle":"${albums[albumIndex]}",""" +
+            """"albumCoverUrl":"native:albums/al$albumIndex.png","artistId":"ar$albumIndex","artistName":"${artists[albumIndex % artists.size]}"}"""
+    }
+
+    /** Podcasts, audiobooks, notifications, the sound search, Discover Weekly and Release Radar. */
+    private fun fillMore(server: FakeServer) {
+        val ack = { name: String -> json(200, io.github.oxygengs.kimahub.core.contract.Fixtures.body(name)) }
+        server.on("GET", "/api/podcasts") { json(200, "[${shows.indices.joinToString(",") { show(it, withEpisodes = true) }}]") }
+        server.on("GET", "/api/podcasts/discover/top") {
+            val names = listOf("Night Shift" to "Lena Vos", "Het Archief" to "Omroep West", "Slow Radio" to "Field Studio", "Klangwelten" to "Studio Süd", "The Quiet Hours" to "Mara Lind")
+            json(200, "[" + names.mapIndexed { i, (title, author) ->
+                """{"id":"10000000$i","title":"$title","author":"$author","coverUrl":"/podcasts/top$i/cover","feedUrl":"https://feeds.example.org/top$i.xml","genres":["Society & Culture"],"episodeCount":${10 + i},"itunesId":"10000000$i","isExternal":true}"""
+            }.joinToString(",") + "]")
+        }
+        server.on("POST", "/api/podcasts/subscribe") { json(200, """{"success":true,"podcast":{"id":"pod1","title":"The Long Way Round"},"message":"Subscribed successfully"}""") }
+        server.on("GET", "/api/audiobooks") { json(200, "[${books.indices.joinToString(",") { book(it) }}]") }
+        server.on("GET", "/api/notifications") { json(200, "[${notices.joinToString(",")}]") }
+        server.on("GET", "/api/notifications/unread-count") { json(200, """{"count":2}""") }
+        server.on("POST", "/api/notifications/read-all") { ack("notifications.read-all") }
+        server.on("POST", "/api/notifications/clear-all") { ack("notifications.clear-all") }
+        server.on("POST", "/api/vibe/search") { json(200, """{"query":"slow","tracks":[${(0 until 8).joinToString(",") { sounding(it, it % 5, nested = true) }}]}""") }
+        server.on("POST", "/api/vibe/path") {
+            json(200, """{"startTrack":${sounding(0, 3, false)},"endTrack":${sounding(5, 1, false)},"path":[${(1 until 6).joinToString(",") { sounding(it, (it + 3) % 9, false) }}]}""")
+        }
+        server.on("GET", "/api/discover/current") {
+            val tracks = (0 until 10).joinToString(",") { i ->
+                val a = (i * 2 + 1) % albums.size
+                """{"id":"t$a-$i","title":"${titles[i % titles.size]}","artist":"${artists[a % artists.size]}","album":"${albums[a]}","albumId":"al$a","similarity":0.8,"tier":"high",""" +
+                    """"isLiked":false,"likedAt":null,"coverUrl":"native:albums/al$a.png","available":true,"duration":${180 + i * 11}}"""
+            }
+            json(200, """{"weekStart":"2026-12-07T00:00:00.000Z","weekEnd":"2026-12-13T00:00:00.000Z","stale":false,"tracks":[$tracks,""" +
+                """{"id":"pending-1","title":"Salt and Wire","artist":"Harbour Lights","album":"Salt and Wire","albumId":"x","similarity":0.7,"tier":"medium","isLiked":false,"likedAt":null,"coverUrl":null,"available":false,"isPending":true,"duration":0}],""" +
+                """"unavailable":[],"totalCount":11,"unavailableCount":0}""")
+        }
+        server.on("GET", "/api/releases/radar") {
+            fun release(id: Int, title: String, artist: Int, date: String, status: String, inLibrary: Boolean, canDownload: Boolean) =
+                """{"id":$id,"title":"$title","artistName":"${artists[artist]}","albumMbid":"44444444-4444-4444-8444-44444444444$id","artistMbid":null,"releaseDate":"$date",""" +
+                    """"coverUrl":"native:albums/al${(id + 4) % albums.size}.png","source":"lidarr","status":"$status","inLibrary":$inLibrary,"canDownload":$canDownload}"""
+            json(200, """{"upcoming":[${release(1, "Second Light", 0, "2027-01-15T00:00:00.000Z", "upcoming", false, false)},${release(2, "Wintergasten II", 2, "2027-02-02T00:00:00.000Z", "upcoming", false, false)}],""" +
+                """"recent":[${release(3, "Tidewater", 0, "2026-11-28T00:00:00.000Z", "released", false, true)},${release(4, "Lanterns", 3, "2026-11-20T00:00:00.000Z", "available", true, false)},""" +
+                """${release(5, "Im Regen (Live)", 5, "2026-11-14T00:00:00.000Z", "released", false, true)}],"monitoredArtistCount":4,"similarArtistCount":0}""")
+        }
+        server.otherwise { request ->
+            val path = request.url.encodedPath
+            val method = request.method
+            val parts = path.split('/')
+            when {
+                method == "GET" && (path.startsWith("/api/podcasts/") || path.startsWith("/api/audiobooks/")) && path.endsWith("/cover") -> {
+                    val picture = cover(path.hashCode().and(0xffff))
+                    MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(Buffer().write(picture)).build()
+                }
+                method == "GET" && path.startsWith("/api/podcasts/preview/") -> {
+                    val id = parts.last()
+                    val followed = id == "100000000"
+                    json(200, """{"itunesId":"$id","title":"Night Shift","author":"Lena Vos","description":"<p>Gesprekken met mensen die 's nachts werken.</p>","coverUrl":"/podcasts/top0/cover",""" +
+                        """"feedUrl":"https://feeds.example.org/top0.xml","genres":["Society & Culture","Documentary"],"episodeCount":10,""" +
+                        """"previewEpisodes":[${(0 until 3).joinToString(",") { """{"title":"${episodeTitles[it]}","publishedAt":"${day(it)}","duration":${1800 + it * 300}}""" }}],""" +
+                        """"isSubscribed":$followed,"subscribedPodcastId":${if (followed) "\"pod0\"" else "null"}}""")
+                }
+                method == "GET" && path.matches(Regex("/api/podcasts/pod\\d+/episodes")) -> showPage(request, parts[3].removePrefix("pod").toInt(), detail = false)
+                method == "GET" && path.matches(Regex("/api/podcasts/pod\\d+/refresh")) -> json(200, """{"success":true,"newEpisodesCount":2,"totalEpisodes":62,"message":"Found 2 new episodes"}""")
+                method == "GET" && path.matches(Regex("/api/podcasts/pod\\d+")) -> showPage(request, parts[3].removePrefix("pod").toInt(), detail = true)
+                method == "DELETE" && path.endsWith("/unsubscribe") -> ack("podcasts.unsubscribe")
+                method == "DELETE" && path.startsWith("/api/podcasts/") && path.endsWith("/progress") -> ack("podcasts.progress.clear")
+                method == "POST" && path.startsWith("/api/podcasts/") && path.endsWith("/progress") -> json(200, """{"success":true}""")
+                method == "DELETE" && path.startsWith("/api/audiobooks/") && path.endsWith("/progress") -> ack("audiobooks.progress.clear")
+                method == "POST" && path.startsWith("/api/audiobooks/") && path.endsWith("/progress") -> json(200, """{"success":true}""")
+                method == "GET" && path.matches(Regex("/api/audiobooks/bk\\d+")) -> json(200, book(parts[3].removePrefix("bk").toInt(), detail = true))
+                method == "POST" && path.startsWith("/api/notifications/") && path.endsWith("/read") -> ack("notifications.read")
+                method == "POST" && path.startsWith("/api/notifications/") && path.endsWith("/clear") -> ack("notifications.clear")
+                method == "POST" && path.startsWith("/api/releases/download/") -> ack("releases.download")
+                else -> null
+            }
+        }
+    }
+
     /**
      * [everything] is a server with all it can have: analysed tracks included, which the contract's
      * example account does not have.
      */
     fun fill(server: FakeServer, everything: Boolean = false) {
         fillListening(server, everything)
+        fillMore(server)
         server.fixture("GET", "/api/client/info", "client.info")
         if (!everything) server.fixture("GET", "/api/client/bootstrap", "client.bootstrap")
         server.on("GET", "/api/library/albums") { page(it, "albums", albums.size, ::album) }

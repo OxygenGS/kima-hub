@@ -7,6 +7,10 @@ shares its queue with the account's other devices.
 It also keeps music on the device: an album, a playlist or a single track is downloaded in the
 background and plays without a connection, and what is done meanwhile (likes, plays, tracks put in
 or taken out of a playlist) is sent when the connection is back.
+With a server of contract level 4 it also plays podcasts and audiobooks (each with its own speed,
+skipping back and forward, and its place kept on the server), shows the server's notifications,
+searches by how a track sounds, makes a Song Path between two tracks, and shows Discover Weekly and
+Release Radar.
 The plan and the reasons behind it are in [docs/apps/ARCHITECTURE.md](../../docs/apps/ARCHITECTURE.md);
 what to try by hand before a release is in
 [docs/apps/android-hand-checklist.md](../../docs/apps/android-hand-checklist.md).
@@ -18,6 +22,9 @@ what to try by hand before a release is in
   forbid an account to keep music on a device, and where a play reported late is recorded at the time
   it was heard. With a level 2 server everything still works: downloads are allowed, and a late play
   is recorded at the time it is sent.
+- Podcasts, audiobooks, notifications, the search by sound and the Song Path, Discover Weekly and
+  Release Radar need a server of contract level 4, and each is only shown when the server says it
+  has it (`capabilities` in `GET /api/client/bootstrap`). On an older server the app is as before.
 - Kotlin, Jetpack Compose, Media3. No Google Play Services, no analytics, no advertising.
 - Released as an APK on GitHub Releases, under tags that start with `android-v`.
 
@@ -27,7 +34,7 @@ what to try by hand before a release is in
 | --- | --- |
 | `core` | The server contract (models, API), address and certificate rules, linking and sign-in, the Keystore-sealed key, the cached library, likes, playlist changes, the server's event stream, the Kima colours; for offline listening: what is saved and its files and covers, the downloader, the outbox of what waits to be sent, the comparison with the server, and whether there is a connection |
 | `player` | The playback service (Media3), the queue, its editing and its restoring, the queue shared across devices, Flow, the sleep timer, quality choice, volume levelling, play reports; plays a downloaded track from its file, goes on with what is downloaded when the connection is gone, and keeps a play report it could not send |
-| `app` | The screens: first start, home, search, library, album, artist and playlist pages, stations and mixes, player with queue and lyrics, settings, downloads; the background work (WorkManager) that downloads and sends what waits |
+| `app` | The screens: first start, home, search (by name and by sound), library, album, artist and playlist pages, stations and mixes, player with queue and lyrics and its form for speech, settings, downloads, podcasts, audiobooks, notifications, Song Path, Discover Weekly and Release Radar; the background work (WorkManager) that downloads, sends what waits, and, when switched on in the settings, checks for new notifications |
 
 Two kinds of files are generated and must not be edited by hand. Change the source, then run the tool:
 
@@ -158,10 +165,15 @@ version than the one before; two pre-releases of the same version count as equal
 
 - **On the phone:** the server's address, a device key of its own (sealed with a key in the Android
   Keystore that cannot be read out), your user name, a cache of the library's lists and covers, the
-  queue, and your playback choices. Never your password. Signing out removes the key from the phone
+  queue, your playback choices (the speed of podcasts and of books among them), the places reached
+  in episodes and books until the server has them, and the moment up to which you were told about
+  notifications. Never your password. Signing out removes the key from the phone
   and from the server, and clears the caches. Android's backup is switched off for all of it.
 - **To your server:** what any client sends (requests for lists, covers and audio), which track was
   listened to and for how long, and the device's name as you typed it.
 - **To anyone else:** nothing. The app contacts no other host than the server you linked.
 - **The camera** is used only while you scan the link code; pictures are read on the phone and kept
   nowhere.
+- **Notifications of the system** are only shown when you switch on the background check in the
+  settings; on Android 13 and later the app asks for them at that moment. Switching off, unlinking
+  or signing out stops the check.

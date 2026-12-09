@@ -1,0 +1,65 @@
+{
+  "name": "podcasts.detail",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts/contract-podcast-1"
+  },
+  "status": 200,
+  "body": {
+    "id": "contract-podcast-1",
+    "title": "The Quiet Hours",
+    "author": "Mara Lind",
+    "description": "<p>Conversations recorded after midnight.</p>",
+    "coverUrl": "https://img.example.org/quiet-hours.jpg",
+    "feedUrl": "https://feeds.example.org/quiet-hours.xml",
+    "episodes": [
+      {
+        "id": "contract-episode-1",
+        "title": "What the Night Shift Knows",
+        "description": "<p>A nurse, a baker and a lighthouse keeper.</p>",
+        "duration": 1800,
+        "publishedAt": "2026-01-01T12:00:00.000Z",
+        "episodeNumber": 3,
+        "season": 1,
+        "imageUrl": "https://img.example.org/quiet-hours-3.jpg",
+        "isDownloaded": true,
+        "progress": {
+          "currentTime": 600,
+          "progress": 33.33333333333333,
+          "isFinished": false,
+          "lastPlayedAt": "2026-01-01T12:00:00.000Z"
+        }
+      },
+      {
+        "id": "contract-episode-2",
+        "title": "The Last Train",
+        "description": null,
+        "duration": 2460,
+        "publishedAt": "2026-01-01T12:00:00.000Z",
+        "episodeNumber": 2,
+        "season": 1,
+        "imageUrl": null,
+        "isDownloaded": false,
+        "progress": null
+      },
+      {
+        "id": "contract-episode-3",
+        "title": "Trailer",
+        "description": "What this show is about.",
+        "duration": 0,
+        "publishedAt": "2026-01-01T12:00:00.000Z",
+        "episodeNumber": null,
+        "season": null,
+        "imageUrl": null,
+        "isDownloaded": false,
+        "progress": null
+      }
+    ],
+    "episodeTotal": 3,
+    "episodeOffset": 0,
+    "episodeLimit": 50,
+    "isSubscribed": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "notifications.unread-count",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/notifications/unread-count"
+  },
+  "status": 200,
+  "body": {
+    "count": 2
+  }
+}

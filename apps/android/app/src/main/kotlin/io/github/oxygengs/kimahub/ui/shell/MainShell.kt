@@ -1,21 +1,9 @@
 package io.github.oxygengs.kimahub.ui.shell
 
-import android.net.Uri
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import io.github.oxygengs.kimahub.ui.common.LocalOffline
-import io.github.oxygengs.kimahub.ui.common.LocalSavedTracks
-import io.github.oxygengs.kimahub.ui.offline.DownloadsScreen
-import io.github.oxygengs.kimahub.ui.offline.OfflineViewModel
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,50 +21,29 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
-import io.github.oxygengs.kimahub.AppLanguage
-import io.github.oxygengs.kimahub.core.model.Track
-import io.github.oxygengs.kimahub.ui.common.Capabilities
-import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
-import io.github.oxygengs.kimahub.ui.common.LocalLikedIds
-import io.github.oxygengs.kimahub.ui.common.LocalTrackMenu
-import io.github.oxygengs.kimahub.ui.common.TrackMenuActions
-import io.github.oxygengs.kimahub.ui.common.TrackMenuSheet
-import io.github.oxygengs.kimahub.ui.common.TrackMenuState
-import io.github.oxygengs.kimahub.ui.home.HomeScreen
-import io.github.oxygengs.kimahub.ui.listen.LikedScreen
-import io.github.oxygengs.kimahub.ui.listen.MixScreen
-import io.github.oxygengs.kimahub.ui.listen.RadioScreen
-import io.github.oxygengs.kimahub.ui.listen.SimilarScreen
-import io.github.oxygengs.kimahub.ui.playlists.PlaylistActionsViewModel
-import io.github.oxygengs.kimahub.ui.playlists.PlaylistNameDialog
-import io.github.oxygengs.kimahub.ui.playlists.PlaylistPicker
-import io.github.oxygengs.kimahub.ui.search.SearchScreen
-import io.github.oxygengs.kimahub.ui.theme.KimaIcons
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -93,38 +60,84 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import io.github.oxygengs.kimahub.AppLanguage
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.net.ServerCertificate
 import io.github.oxygengs.kimahub.core.session.Session
 import io.github.oxygengs.kimahub.core.theme.KimaTokens
+import io.github.oxygengs.kimahub.ui.audiobooks.AudiobookScreen
+import io.github.oxygengs.kimahub.ui.audiobooks.AudiobooksScreen
+import io.github.oxygengs.kimahub.ui.common.Capabilities
 import io.github.oxygengs.kimahub.ui.common.CoverUrls
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
 import io.github.oxygengs.kimahub.ui.common.LocalCoverUrls
+import io.github.oxygengs.kimahub.ui.common.LocalLikedIds
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
+import io.github.oxygengs.kimahub.ui.common.LocalSavedTracks
+import io.github.oxygengs.kimahub.ui.common.LocalTrackMenu
 import io.github.oxygengs.kimahub.ui.common.LocalWideLayout
 import io.github.oxygengs.kimahub.ui.common.NoticeBar
+import io.github.oxygengs.kimahub.ui.common.TrackMenuActions
+import io.github.oxygengs.kimahub.ui.common.TrackMenuSheet
+import io.github.oxygengs.kimahub.ui.common.TrackMenuState
 import io.github.oxygengs.kimahub.ui.common.text
 import io.github.oxygengs.kimahub.ui.connect.CertificateDetails
 import io.github.oxygengs.kimahub.ui.detail.AlbumScreen
 import io.github.oxygengs.kimahub.ui.detail.ArtistScreen
 import io.github.oxygengs.kimahub.ui.detail.PlaylistScreen
+import io.github.oxygengs.kimahub.ui.discover.DiscoverScreen
+import io.github.oxygengs.kimahub.ui.discover.ReleaseRadarScreen
+import io.github.oxygengs.kimahub.ui.home.HomeScreen
 import io.github.oxygengs.kimahub.ui.library.LibraryScreen
+import io.github.oxygengs.kimahub.ui.listen.LikedScreen
+import io.github.oxygengs.kimahub.ui.listen.MixScreen
+import io.github.oxygengs.kimahub.ui.listen.RadioScreen
+import io.github.oxygengs.kimahub.ui.listen.SimilarScreen
+import io.github.oxygengs.kimahub.ui.notifications.NoticeTargets
+import io.github.oxygengs.kimahub.ui.notifications.NotificationsScreen
+import io.github.oxygengs.kimahub.ui.notifications.NotificationsViewModel
+import io.github.oxygengs.kimahub.ui.offline.DownloadsScreen
+import io.github.oxygengs.kimahub.ui.offline.OfflineViewModel
 import io.github.oxygengs.kimahub.ui.player.MiniPlayer
 import io.github.oxygengs.kimahub.ui.player.PlayerScreen
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
+import io.github.oxygengs.kimahub.ui.playlists.PlaylistActionsViewModel
+import io.github.oxygengs.kimahub.ui.playlists.PlaylistNameDialog
+import io.github.oxygengs.kimahub.ui.playlists.PlaylistPicker
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastFindScreen
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastPreviewScreen
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastScreen
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastsScreen
+import io.github.oxygengs.kimahub.ui.search.SearchScreen
+import io.github.oxygengs.kimahub.ui.search.SongPathScreen
 import io.github.oxygengs.kimahub.ui.settings.DiagnosisScreen
 import io.github.oxygengs.kimahub.ui.settings.LicensesScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
+import io.github.oxygengs.kimahub.ui.theme.KimaIcons
+import kotlinx.coroutines.launch
 
 private enum class Tab(val label: Int, val icon: ImageVector) {
     Home(R.string.nav_home, KimaIcons.Home),
@@ -147,6 +160,7 @@ fun MainShell(
     shell: ShellViewModel = hiltViewModel(),
     playlists: PlaylistActionsViewModel = hiltViewModel(),
     offline: OfflineViewModel = hiltViewModel(),
+    notifications: NotificationsViewModel = hiltViewModel(),
 ) {
     val playerState by player.state.collectAsStateWithLifecycle()
     val notice by shell.notice.collectAsStateWithLifecycle()
@@ -165,7 +179,10 @@ fun MainShell(
     val covers = remember(session, savedCovers) {
         CoverUrls { reference, pixels -> offline.cover(reference)?.let { Uri.fromFile(it).toString() } ?: session.connection.coverUrl(reference, pixels).toString() }
     }
-    val capabilities = remember(account.capabilities, account.canKeepOffline) { Capabilities.of(account) }
+    // Made anew with every change of the account: what it may do also follows the server's level and permissions.
+    val capabilities = remember(account) { Capabilities.of(account) }
+    val unread by notifications.unread.collectAsStateWithLifecycle()
+    val notificationTapped by notifications.tapped.collectAsStateWithLifecycle()
     val trackMenu = remember { TrackMenuState() }
     var addToPlaylist by remember { mutableStateOf<List<Track>?>(null) }
     var namingPlaylist by rememberSaveable { mutableStateOf(false) }
@@ -178,6 +195,11 @@ fun MainShell(
         player.connect()
         shell.check()
         onStopOrDispose { player.disconnect() }
+    }
+    // The bell follows the server while the app is in view, and only on a server that has notifications.
+    LifecycleStartEffect(session, capabilities.notifications) {
+        val following = if (capabilities.notifications) notifications.follow() else null
+        onStopOrDispose { following?.cancel() }
     }
     LaunchedEffect(shell, resources) {
         shell.messages.collect { message ->
@@ -214,6 +236,11 @@ fun MainShell(
         }
     }
 
+    // The notification of the system about news from the server was tapped: the list opens.
+    LaunchedEffect(notificationTapped, capabilities.notifications) {
+        if (notificationTapped && capabilities.notifications && notifications.takeTap()) open(NotificationsRoute)
+    }
+
     val entry by navController.currentBackStackEntryAsState()
     LaunchedEffect(entry) {
         // "Back" from the first page of a tab leads to Home; the bar follows.
@@ -247,6 +274,10 @@ fun MainShell(
                                 onLiked = { navController.navigate(LikedRoute) },
                                 onRadio = { navController.navigate(RadioRoute) },
                                 onSettings = { navController.navigate(SettingsRoute) },
+                                onDiscover = { navController.navigate(DiscoverRoute) },
+                                onRadar = { navController.navigate(ReleaseRadarRoute) },
+                                unread = unread,
+                                onNotifications = { navController.navigate(NotificationsRoute) },
                             )
                         }
                         composable<SearchRoute> {
@@ -266,6 +297,10 @@ fun MainShell(
                                 onLiked = { navController.navigate(LikedRoute) },
                                 onNewPlaylist = { namingPlaylist = true },
                                 onDownloads = { navController.navigate(DownloadsRoute) },
+                                onPodcasts = { navController.navigate(PodcastsRoute) },
+                                onAudiobooks = { navController.navigate(AudiobooksRoute) },
+                                unread = unread,
+                                onNotifications = { navController.navigate(NotificationsRoute) },
                             )
                         }
                         composable<DownloadsRoute> {
@@ -296,6 +331,57 @@ fun MainShell(
                         }
                         composable<RadioRoute> {
                             RadioScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<PodcastsRoute> {
+                            PodcastsScreen(
+                                player = player,
+                                onBack = navController::popBackStack,
+                                onPodcast = { navController.navigate(PodcastRoute(it)) },
+                                onFind = { navController.navigate(PodcastFindRoute) },
+                            )
+                        }
+                        composable<PodcastFindRoute> {
+                            PodcastFindScreen(
+                                onBack = navController::popBackStack,
+                                onPreview = { navController.navigate(PodcastPreviewRoute(it.id, it.title)) },
+                                // The show that was just followed opens in the place of the page that found it.
+                                onSubscribed = { id -> navController.navigate(PodcastRoute(id)) { popUpTo<PodcastFindRoute> { inclusive = true } } },
+                            )
+                        }
+                        composable<PodcastPreviewRoute> { entry ->
+                            PodcastPreviewScreen(
+                                title = entry.toRoute<PodcastPreviewRoute>().title,
+                                onBack = navController::popBackStack,
+                                onOpen = { id -> navController.navigate(PodcastRoute(id)) { popUpTo<PodcastFindRoute> { inclusive = true } } },
+                            )
+                        }
+                        composable<PodcastRoute> {
+                            PodcastScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<AudiobooksRoute> {
+                            AudiobooksScreen(onBack = navController::popBackStack, onBook = { navController.navigate(AudiobookRoute(it)) })
+                        }
+                        composable<AudiobookRoute> {
+                            AudiobookScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<NotificationsRoute> {
+                            NotificationsScreen(
+                                onBack = navController::popBackStack,
+                                targets = NoticeTargets(
+                                    onAlbum = { navController.navigate(AlbumRoute(it)) },
+                                    onArtist = { navController.navigate(ArtistRoute(it)) },
+                                    onPlaylist = { navController.navigate(PlaylistRoute(it)) },
+                                ),
+                            )
+                        }
+                        composable<DiscoverRoute> {
+                            DiscoverScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<ReleaseRadarRoute> {
+                            ReleaseRadarScreen(onBack = navController::popBackStack)
+                        }
+                        composable<SongPathRoute> {
+                            SongPathScreen(player = player, onBack = navController::popBackStack)
                         }
                         composable<SettingsRoute> {
                             SettingsScreen(
@@ -328,7 +414,18 @@ fun MainShell(
                 enter = slideInVertically(tween(KimaTokens.MotionDurationMillis, easing = KimaTokens.MotionEasing)) { it } + fadeIn(),
                 exit = slideOutVertically(tween(KimaTokens.MotionDurationMillis, easing = KimaTokens.MotionEasing)) { it } + fadeOut(),
             ) {
-                PlayerScreen(state = playerState, player = player, onClose = { playerOpen = false }, onAlbum = { open(AlbumRoute(it)) })
+                PlayerScreen(
+                    state = playerState,
+                    player = player,
+                    onClose = { playerOpen = false },
+                    onAlbum = { open(AlbumRoute(it)) },
+                    onSpoken = { track ->
+                        when {
+                            track.podcastId != null && capabilities.podcasts -> open(PodcastRoute(track.podcastId!!))
+                            track.bookId != null && capabilities.audiobooks -> open(AudiobookRoute(track.bookId!!))
+                        }
+                    },
+                )
             }
 
             TrackMenuSheet(
@@ -347,6 +444,7 @@ fun MainShell(
                         download = { offline.download(it, capabilities.keepOffline) },
                         onDownload = offline::save,
                         onRemoveDownload = offline::remove,
+                        onSongPath = { open(SongPathRoute(it.id, it.title)) },
                     )
                 },
             )

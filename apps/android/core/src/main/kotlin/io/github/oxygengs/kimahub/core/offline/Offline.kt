@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import io.github.oxygengs.kimahub.core.contract.KimaJson
 import io.github.oxygengs.kimahub.core.model.Account
 import io.github.oxygengs.kimahub.core.model.AlbumDetail
+import io.github.oxygengs.kimahub.core.model.Episode
+import io.github.oxygengs.kimahub.core.model.SpokenIds
 import io.github.oxygengs.kimahub.core.model.PlaylistDetail
 import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
@@ -30,7 +32,11 @@ enum class SaveResult {
     NothingToSave,
 }
 
-/** A saved album, playlist or single track as a screen lists it. [bytes] is what it takes on disk now. */
+/**
+ * A saved album, playlist, single track or podcast episode as a screen lists it. [bytes] is what it
+ * takes on disk now. For an episode [refId] is the episode's id, [subtitle] the show's name, and
+ * [tracks] is 1.
+ */
 data class SavedGroupView(
     val key: String,
     val kind: GroupKind,
@@ -56,6 +62,10 @@ data class SavedGroupView(
  * least one group needs it, so removing an album leaves a track that a saved playlist also has. Saving
  * only notes what is wanted and calls [kick]; the bytes are fetched by [Downloader], which the app runs
  * in the background.
+ *
+ * A podcast episode can be kept as well, under the same permission, limit and connection rules, and is
+ * listed as a group of its own kind. In [trackStates] and for [localFile] it goes by the name
+ * [SpokenIds.episode] gives it, never by its bare id. Audiobooks are not kept: they are streamed.
  *
  * [account] is the signed-in account, or null when the device is not linked. Whether music may be kept
  * at all is the account's `canKeepOffline`: the server cannot enforce it, so the app follows it here.
@@ -117,6 +127,58 @@ class Offline(
         listOf(track),
     )
 
+    /**
+     * Keeps one podcast episode. The file is taken as the server has it, whatever quality is chosen for
+     * music. Asking again for an episode that was given up on, or is gone, puts it back in the queue.
+     */
+    suspend fun saveEpisode(episode: Episode): SaveResult {
+        if (account()?.canKeepOffline == false) return SaveResult.NotAllowed
+        val name = SpokenIds.episode(episode.id)
+        if (!OfflineFiles.canKeep(name) || episode.podcastId.isBlank()) return SaveResult.NothingToSave
+        val key = GroupKind.EPISODE.key(episode.id)
+        // Where the person stopped is not part of what is kept: it changes, and the server is asked for it.
+        val json = KimaJson.encodeToString(Episode.serializer(), episode.copy(progress = null))
+        var queued = false
+        db.withTransaction {
+            val before = db.groups().get(key)
+            db.groups().put(SavedGroup(key, GroupKind.EPISODE, episode.id, episode.title, episode.podcastTitle, episode.cover, before?.addedAt ?: now()))
+            db.groups().clearMembers(key)
+            db.groups().addMembers(listOf(GroupTrack(key, 0, name)))
+            val row = db.tracks().get(name)
+            when {
+                row == null -> {
+                    db.tracks().add(SavedTrack(trackId = name, json = json, quality = AS_IT_IS, state = SavedState.QUEUED, addedAt = now()))
+                    queued = true
+                }
+                else -> {
+                    if (row.json != json) db.tracks().describe(name, json)
+                    if (row.state == SavedState.GONE && db.tracks().requeueGone(name) > 0) queued = true
+                }
+            }
+        }
+        if (queued) kick()
+        return SaveResult.Saved
+    }
+
+    /** Stops keeping one episode. */
+    suspend fun removeEpisode(episodeId: String) = remove(GroupKind.EPISODE.key(episodeId))
+
+    /**
+     * Stops keeping every episode of one show: called when the account stops following it. The server
+     * would refuse the audio from then on anyway, and what is kept should be what the person follows.
+     */
+    suspend fun removeEpisodesOf(podcastId: String) {
+        db.tracks().episodes().filter { it.episode()?.podcastId == podcastId }.forEach { row ->
+            SpokenIds.episodeId(row.trackId)?.let { removeEpisode(it) }
+        }
+    }
+
+    /** Every episode that can be played without a connection, the newest download first. */
+    suspend fun downloadedEpisodes(): List<Episode> = db.tracks().downloadedEpisodes().mapNotNull { it.episode() }
+
+    /** The saved episode with [episodeId] as it was described when it was kept, or null. */
+    suspend fun savedEpisode(episodeId: String): Episode? = db.tracks().get(SpokenIds.episode(episodeId))?.episode()
+
     /** Stops keeping a group. Tracks that no other group needs leave the device with it. */
     suspend fun remove(groupKey: String) {
         val released = db.withTransaction {
@@ -134,6 +196,9 @@ class Offline(
 
     /** The tracks of a saved group in its order, whether they are on the device yet or not. */
     suspend fun tracksOf(groupKey: String): List<Track> = db.tracks().ofGroup(groupKey).mapNotNull { it.track() }
+
+    /** The episode of a saved group of the kind [GroupKind.EPISODE], or null. */
+    suspend fun episodeOf(groupKey: String): Episode? = db.tracks().ofGroup(groupKey).firstNotNullOfOrNull { it.episode() }
 
     /** Every track that can be played without a connection, the newest download first. */
     suspend fun downloadedTracks(): List<Track> = db.tracks().downloaded().mapNotNull { it.track() }
@@ -248,11 +313,18 @@ class Offline(
         if (trackIds.isNotEmpty()) withContext(Dispatchers.IO) { trackIds.forEach(files::delete) }
     }
 
-    /** Null for a row written by a version of the app whose track this one cannot read. */
-    private fun SavedTrack.track(): Track? = runCatching { KimaJson.decodeFromString(Track.serializer(), json) }.getOrNull()
+    /** Null for a row written by a version of the app whose track this one cannot read, and for an episode. */
+    private fun SavedTrack.track(): Track? =
+        if (SpokenIds.isEpisode(trackId)) null else runCatching { KimaJson.decodeFromString(Track.serializer(), json) }.getOrNull()
+
+    private fun SavedTrack.episode(): Episode? =
+        if (SpokenIds.isEpisode(trackId)) runCatching { KimaJson.decodeFromString(Episode.serializer(), json) }.getOrNull() else null
 
     private companion object {
         /** SQLite takes a limited number of values in one question. */
         const val IDS_PER_QUERY = 500
+
+        /** What an episode's row says for quality: there is no choice, the file is taken as the server has it. */
+        const val AS_IT_IS = "original"
     }
 }

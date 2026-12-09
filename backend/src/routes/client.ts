@@ -19,6 +19,8 @@ import { APP_VERSION } from "../config";
 import { CLIENT_API_LEVEL, CLIENT_PRODUCT, MIN_CLIENT_API_LEVEL } from "../contracts/apiLevel";
 import { featureDetection } from "../services/featureDetection";
 import { getApiKey } from "../services/users/apiKeyStore";
+import { isLidarrConfigured } from "../services/lidarrClient";
+import { getSystemSettings } from "../utils/systemSettings";
 import { DEFAULTS as BRANDING_DEFAULTS } from "./branding";
 import { queueLimit } from "./playbackState";
 
@@ -47,7 +49,7 @@ router.get("/info", asyncHandler(async (_req, res) => {
 
 router.get("/bootstrap", requireAuth, asyncHandler(async (req, res) => {
     const userId = req.user!.id;
-    const [user, settings, features, maxQueueLength, apiKey] = await Promise.all([
+    const [user, settings, features, maxQueueLength, apiKey, systemSettings] = await Promise.all([
         prisma.user.findUnique({
             where: { id: userId },
             select: { id: true, username: true, role: true, canRequestAlbums: true, canDownloadTracks: true, canKeepOffline: true },
@@ -59,6 +61,7 @@ router.get("/bootstrap", requireAuth, asyncHandler(async (req, res) => {
         featureDetection.getFeatures(),
         queueLimit(),
         req.apiKeyId ? getApiKey(userId, req.apiKeyId) : Promise.resolve(null),
+        getSystemSettings(),
     ]);
     if (!user) {
         res.status(401).json({ error: "Not authenticated" });
@@ -94,10 +97,15 @@ router.get("/bootstrap", requireAuth, asyncHandler(async (req, res) => {
         capabilities: {
             audiobooks: features.audiobookshelfEnabled,
             cast: true,
+            // Discover Weekly can be read by every account; whether it holds anything is in its own answer.
+            discover: true,
             likes: true,
             lyrics: true,
+            notifications: true,
             playbackPosition: true,
             podcasts: true,
+            // Release Radar reads Lidarr's calendar: without a configured Lidarr its lists are always empty.
+            releaseRadar: isLidarrConfigured(systemSettings),
             vibe: features.vibeEmbeddings,
         },
         limits: { maxQueueLength },

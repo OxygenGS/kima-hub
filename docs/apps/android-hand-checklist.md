@@ -205,6 +205,93 @@ Following the server:
 - [ ] As an administrator, link the phone and look at Settings → Native Apps in the web app: the
       phone's key says "No administrator rights".
 
+## Podcasts, audiobooks and the rest (phase 5)
+
+Needs a server of v1.46.0 or later. For audiobooks the server must be connected to an Audiobookshelf
+server with at least one book of several chapters. Everything in this section is shown only where
+the server says it has it: on an older server the app looks and works as before.
+
+Podcasts (Library → Podcasts):
+
+- [ ] Find podcasts (the + at the top): the popular ones are listed. Open one: its description and
+      latest episodes show, with "Subscribe". Subscribe: the podcast's own page opens.
+- [ ] Subscribe to one by its feed address. Type an address that is not a feed: the app says the
+      feed could not be read, next to the field, and nothing is added.
+- [ ] A podcast's page: the episodes, newest first, with how far each was listened to ("12:00
+      left", "Finished"). Switch to "Oldest". With more than 50 episodes, "Show more" reads the
+      next ones.
+- [ ] The big button resumes the episode listened to last; tapping an episode plays it from its place.
+- [ ] Play an episode. The player has 10 s back and 30 s forward, and the speed. It has no shuffle,
+      repeat, queue, like or lyrics. On the lock screen and a headset, next and previous skip 30 s
+      forward and 10 s back.
+- [ ] Change the speed of a podcast, then play a book: the book keeps its own speed. The voice keeps
+      its pitch.
+- [ ] **Half here, half there:** listen to half an episode on the phone, pause, and open the same
+      episode in the web app: it continues where the phone stopped. Do it the other way round, then
+      open the podcast's page in the app: the episode's place is the web app's.
+- [ ] Listen to an episode to its end: it is marked as finished, in the app and in the web app.
+- [ ] An episode's menu (⋮): "Mark as not listened" starts it over, in the web app too.
+- [ ] The page's menu (⋮ at the top): "Check for new episodes" says whether new ones were found,
+      and they show in the list.
+- [ ] A long episode (an hour or more): seek to the middle and near the end; it plays from there.
+- [ ] Download an episode from its menu. It shows in Downloads under the podcast's name, and in
+      Library → Podcasts under "Downloaded episodes". Switch to aeroplane mode and play it from
+      either place. Listen for a while, reconnect: the web app has the place you reached.
+- [ ] With a user who may not keep music offline, the episode menu has no download.
+- [ ] Remove a downloaded episode from Downloads: the question says the episode stays on the
+      server.
+- [ ] The page's menu → "Remove podcast": after the question the podcast is gone from the list, and its
+      downloaded episodes from the phone.
+
+Audiobooks (Library → Audiobooks):
+
+- [ ] The books are listed: those being listened to first under "Continue Listening", then single
+      books, then each series with its books in order ("Book 1", "Book 2").
+- [ ] Open a book: the description, the narrator, how much is left, and the chapters. Tap a chapter
+      in the middle: it plays from there.
+- [ ] The player shows the chapter's title, the place in the whole book, and previous and next
+      chapter. Sleep timer: "When this chapter ends" is offered, and stops there; next time it continues
+      from there. For a book without chapters, and for an episode, it is not offered.
+- [ ] **Half here, half there**, as for a podcast, and check that Audiobookshelf itself shows the
+      same place.
+- [ ] A book of several files plays from one file into the next without a stop.
+- [ ] "Reset progress" on a book, after the question: the book is at its beginning, in the web
+      app too.
+- [ ] Books cannot be downloaded: there is no download button for them anywhere.
+- [ ] After a book or an episode, start music again: the music queue is not mixed up with the book.
+- [ ] With Audiobookshelf switched off on the server, Library → Audiobooks is not there.
+
+Notifications:
+
+- [ ] Home and Library have a bell. Request an album in the web app and wait for it: with the app
+      open, the bell's number goes up without reloading anything.
+- [ ] Open the list: the unread ones are marked. Tap one about an album: the album opens, and the
+      notification is read, in the web app too. Mark one as read, dismiss one, then "Mark all as
+      read" and "Clear all" (after a question): the web app shows the same.
+- [ ] Settings → Notifications → "Check in the background" is off at first. Switch it on: Android 13
+      and later ask whether the app may show notifications. Refuse: the switch stays off and the
+      app says why. Allow: it is on.
+- [ ] With it on, close the app, cause a notification on the server and wait up to an hour (the
+      check runs about every half hour, only with a connection): Android shows one notification,
+      in the app's own channel, "News from your server". Tap it: the app opens on the list.
+- [ ] Notifications already seen in the app are not announced again.
+- [ ] Unlink or sign out with the check on: no notification comes any more.
+
+Search by sound, Song Path, Discover Weekly and Release Radar:
+
+- [ ] Search → "Sound": "calm piano", "fast and loud" give a list of tracks that plays. With the
+      analysis switched off on the server, that choice is not there.
+- [ ] A track's menu → "Song Path from here": search for the track to end on and pick it. The path
+      is listed and "Play all" plays it in order. Two tracks without a path between them say so.
+- [ ] Home → Discover Weekly shows this week's tracks; "Play all" and a tap on a track play them.
+      Tracks still on their way are counted under the list, not listed.
+- [ ] Home → Release Radar shows what is coming and what came out. With a user who may request
+      albums, request one: it says "Requested". With a user who may not, the button is not there.
+- [ ] Without a connection: Library → Podcasts shows the downloaded episodes, and nothing offers to
+      find or subscribe.
+- [ ] With audiobooks, the analysis or the download manager switched off on the server, the
+      matching parts of the app are not shown, and nothing else breaks.
+
 ## Unlinking
 
 - [ ] While music plays, remove the phone in the web app's device list. Within a moment the music

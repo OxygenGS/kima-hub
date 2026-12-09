@@ -1,0 +1,36 @@
+{
+  "name": "podcasts.top",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts/discover/top?limit=20"
+  },
+  "status": 200,
+  "body": [
+    {
+      "id": "1000000001",
+      "title": "The Quiet Hours",
+      "author": "Mara Lind",
+      "coverUrl": "https://img.example.org/quiet-hours-600.jpg",
+      "feedUrl": "https://feeds.example.org/quiet-hours.xml",
+      "genres": [
+        "Society & Culture"
+      ],
+      "episodeCount": 3,
+      "itunesId": "1000000001",
+      "isExternal": true
+    },
+    {
+      "id": "deezer:2002",
+      "title": "Night Shift",
+      "author": "",
+      "coverUrl": "https://img.example.org/night-shift.jpg",
+      "feedUrl": null,
+      "genres": [],
+      "episodeCount": 0,
+      "itunesId": null,
+      "isExternal": true
+    }
+  ]
+}

@@ -132,6 +132,40 @@ describe('cached-path range policy', () => {
         expect(res.body[99]).toBe(99);
     });
 
+    it('names the cached file the same in a whole and a partial answer, and anew once the file changed', async () => {
+        const whole = await request(app).get('/podcasts/pod-1/episodes/ep-1/stream');
+        const part = await request(app).get('/podcasts/pod-1/episodes/ep-1/stream').set('Range', 'bytes=0-99');
+
+        expect(whole.status).toBe(200);
+        expect(whole.headers.etag).toMatch(/^"[^"]+"$/);
+        expect(part.headers.etag).toBe(whole.headers.etag);
+        expect(new Date(whole.headers['last-modified']).getTime()).not.toBeNaN();
+
+        // A file of another size is another version; a download may not go on from the old bytes.
+        const stats = await fs.promises.stat(tmpFile);
+        await fs.promises.appendFile(tmpFile, Buffer.alloc(16));
+        try {
+            const changed = await request(app).get('/podcasts/pod-1/episodes/ep-1/stream').set('Range', 'bytes=0-99');
+            expect(changed.status).toBe(206);
+            expect(changed.headers.etag).not.toBe(whole.headers.etag);
+        } finally {
+            await fs.promises.truncate(tmpFile, stats.size);
+        }
+    });
+
+    it('still answers 200 and 206, never 304, to a request that names the version it holds', async () => {
+        const { headers } = await request(app).get('/podcasts/pod-1/episodes/ep-1/stream');
+
+        const whole = await request(app).get('/podcasts/pod-1/episodes/ep-1/stream').set('If-None-Match', headers.etag);
+        const part = await request(app)
+            .get('/podcasts/pod-1/episodes/ep-1/stream')
+            .set('Range', 'bytes=0-99')
+            .set('If-Range', headers.etag);
+
+        expect(whole.status).toBe(200);
+        expect(part.status).toBe(206);
+    });
+
     it('out-of-range -> 416 with Content-Range: bytes */<size>', async () => {
         const res = await request(app)
             .get('/podcasts/pod-1/episodes/ep-1/stream')

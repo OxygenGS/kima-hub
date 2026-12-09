@@ -1,0 +1,14 @@
+{
+  "name": "audiobooks.progress.clear",
+  "since": 4,
+  "request": {
+    "method": "DELETE",
+    "auth": "signedIn",
+    "path": "/api/audiobooks/contract-book-1/progress"
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "message": "Progress removed"
+  }
+}

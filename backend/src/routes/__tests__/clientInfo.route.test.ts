@@ -9,6 +9,8 @@ import { prisma } from "../../utils/db";
 import { APP_VERSION } from "../../config";
 import { CLIENT_API_LEVEL, MIN_CLIENT_API_LEVEL } from "../../contracts/apiLevel";
 import { createApiKey } from "../../services/users/apiKeyStore";
+import { encryptField } from "../../utils/encryption";
+import { invalidateSystemSettingsCache } from "../../utils/systemSettings";
 import { closeEngineConnections } from "../../__tests__/helpers/engineConnections";
 import authRoutes from "../auth";
 import clientRoutes from "../client";
@@ -97,12 +99,42 @@ describe("GET /api/client/bootstrap", () => {
             permissions: { admin: false, requestAlbums: false, downloadTracks: false },
             apiKey: { id: key.id, name: "Pixel 8" },
             settings: { language: null, playbackQuality: "original" },
-            capabilities: { cast: true, lyrics: true, podcasts: true },
+            capabilities: { cast: true, discover: true, lyrics: true, notifications: true, podcasts: true },
             limits: { maxQueueLength: 10000 },
         });
         expect(typeof res.body.capabilities.vibe).toBe("boolean");
         expect(typeof res.body.capabilities.audiobooks).toBe("boolean");
+        expect(typeof res.body.capabilities.releaseRadar).toBe("boolean");
         expect(res.headers["cache-control"]).toBe("private, no-store");
+    });
+
+    it("offers Release Radar only while a Lidarr is configured", async () => {
+        const owner = await user();
+        const key = await createApiKey(owner.id, "Pixel 8");
+        const flag = async () => (await request(app).get("/api/client/bootstrap").set("X-API-Key", key.key)).body.capabilities.releaseRadar;
+        const before = await prisma.systemSettings.findUnique({
+            where: { id: "default" },
+            select: { lidarrEnabled: true, lidarrUrl: true, lidarrApiKey: true },
+        });
+        const set = async (data: { lidarrEnabled: boolean; lidarrUrl: string | null; lidarrApiKey: string | null }) => {
+            await prisma.systemSettings.upsert({ where: { id: "default" }, create: { id: "default", ...data }, update: data });
+            invalidateSystemSettingsCache();
+        };
+
+        try {
+            await set({ lidarrEnabled: true, lidarrUrl: "http://lidarr.invalid:8686", lidarrApiKey: encryptField("a-lidarr-key") });
+            expect(await flag()).toBe(true);
+
+            // Switched off, or without a key, there is nothing for it to read.
+            await set({ lidarrEnabled: false, lidarrUrl: "http://lidarr.invalid:8686", lidarrApiKey: encryptField("a-lidarr-key") });
+            expect(await flag()).toBe(false);
+            await set({ lidarrEnabled: true, lidarrUrl: "http://lidarr.invalid:8686", lidarrApiKey: null });
+            expect(await flag()).toBe(false);
+        } finally {
+            if (before) await prisma.systemSettings.update({ where: { id: "default" }, data: before });
+            else await prisma.systemSettings.deleteMany({ where: { id: "default" } });
+            invalidateSystemSettingsCache();
+        }
     });
 
     it("never hands the key itself, or anything derived from it, back", async () => {

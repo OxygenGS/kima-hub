@@ -37,7 +37,10 @@ internal class FakeLocal : LocalQueue {
 
     val ids get() = queue.tracks.map { it.id }
 
-    override fun snapshot() = LocalSnapshot(queue, positionMillis, playing)
+    /** False while this device holds a podcast episode or an audiobook. */
+    var shareable = true
+
+    override fun snapshot() = LocalSnapshot(queue, positionMillis, playing, shareable)
 
     override fun adopt(queue: SharedQueue, positionMillis: Long) {
         this.queue = queue
@@ -432,5 +435,70 @@ class QueueSyncTest {
             KimaJson.parseToJsonElement("""{"id":"a","title":"Title a","duration":200,"artist":{"id":"ar","name":"Artist"},"album":{"id":"al","title":"Album","coverArt":"native:a.png"}}"""),
             entry,
         )
+    }
+
+    @Test
+    fun `an episode or a book on this device is not shared, and what the account holds stays as it was`() = runBlocking {
+        phone.local.plays(abc, index = 1)
+        phone.sync.save()
+        val agreed = phone.store.readMark()
+        val saves = server.saves.size
+
+        // A book takes the place of the music on this device.
+        phone.local.plays(listOf("book-file-1", "book-file-2"))
+        phone.local.shareable = false
+        phone.sync.localChanged()
+        phone.sync.save()
+        phone.sync.tick()
+        phone.local.positionMillis = 600_000
+        phone.sync.save()
+        val after = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        phone.sync.close(after)
+        after.coroutineContext[kotlinx.coroutines.Job]!!.children.forEach { it.join() }
+
+        assertEquals("Nothing was sent", saves, server.saves.size)
+        assertEquals(abc, server.queueIds)
+        assertEquals(1L, server.number("currentIndex"))
+        assertEquals(agreed, phone.store.readMark())
+    }
+
+    @Test
+    fun `while an episode or a book is there, what another device chooses is not taken over`() = runBlocking {
+        phone.local.plays(listOf("book-file-1"))
+        phone.local.shareable = false
+        val reads = server.reads.size
+
+        tablet.local.plays(listOf("x", "y"))
+        tablet.sync.save()
+        phone.sync.remoteChanged(server.updatedAt).join()
+        phone.sync.look().join()
+
+        assertTrue(phone.local.adoptions.isEmpty())
+        assertEquals(listOf("book-file-1"), phone.local.ids)
+        assertEquals("The server is not even asked", reads, server.reads.size)
+    }
+
+    @Test
+    fun `music chosen here after a book is this device's newest choice, also over what another device chose meanwhile`() = runBlocking {
+        phone.local.plays(abc)
+        phone.sync.save()
+        phone.local.plays(listOf("book-file-1"))
+        phone.local.shareable = false
+        phone.sync.localChanged()
+        phone.sync.save()
+        tablet.local.plays(listOf("x", "y"))
+        tablet.sync.save()
+        phone.sync.remoteChanged(server.updatedAt).join()
+
+        // The book is over; music again.
+        phone.local.plays(listOf("m", "n"), index = 1)
+        phone.local.shareable = true
+        phone.sync.localChanged()
+        phone.sync.save()
+
+        assertEquals(listOf("m", "n"), server.queueIds)
+        assertEquals(1L, server.number("currentIndex"))
+        assertEquals("Phone", server.text("changedBy"))
+        assertTrue(phone.local.adoptions.isEmpty())
     }
 }

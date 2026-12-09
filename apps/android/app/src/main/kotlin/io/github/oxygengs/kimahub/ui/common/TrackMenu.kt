@@ -87,6 +87,8 @@ class TrackMenuActions(
     val download: (Track) -> TrackDownload = { TrackDownload.Hidden },
     val onDownload: (Track) -> Unit = {},
     val onRemoveDownload: (Track) -> Unit = {},
+    /** A path that starts at the track and ends on one chosen next. Offered where the server can search by sound. */
+    val onSongPath: (Track) -> Unit = {},
 )
 
 /** The sheet that comes up from the bottom with everything that can be done with one track. */
@@ -144,6 +146,9 @@ fun TrackMenuSheet(state: TrackMenuState, actions: TrackMenuActions) {
             if (capabilities.vibe) {
                 MenuRow(KimaIcons.Similar, stringResource(R.string.action_similar_tracks), then { actions.onSimilar(track) })
                 MenuRow(KimaIcons.Flow, stringResource(R.string.action_flow_from_here), then { actions.onFlow(track) }, enabled = track.playable)
+            }
+            if (capabilities.soundSearch) {
+                MenuRow(KimaIcons.Path, stringResource(R.string.song_path_from_here), then { actions.onSongPath(track) })
             }
             state.extras.forEach { extra -> MenuRow(extra.icon, extra.label, then(extra.onClick)) }
         }

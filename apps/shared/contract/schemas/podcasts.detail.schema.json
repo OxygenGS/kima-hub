@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "author": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coverUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "feedUrl": {
+      "type": "string"
+    },
+    "episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": "integer"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "episodeNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isDownloaded": {
+            "type": "boolean"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "currentTime": {
+                    "type": "number"
+                  },
+                  "progress": {
+                    "type": "number"
+                  },
+                  "isFinished": {
+                    "type": "boolean"
+                  },
+                  "lastPlayedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "currentTime",
+                  "progress",
+                  "isFinished",
+                  "lastPlayedAt"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "duration",
+          "publishedAt",
+          "episodeNumber",
+          "season",
+          "imageUrl",
+          "isDownloaded",
+          "progress"
+        ]
+      }
+    },
+    "episodeTotal": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "episodeOffset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "episodeLimit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "isSubscribed": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "author",
+    "description",
+    "coverUrl",
+    "feedUrl",
+    "episodes",
+    "episodeTotal",
+    "episodeOffset",
+    "episodeLimit",
+    "isSubscribed"
+  ]
+}

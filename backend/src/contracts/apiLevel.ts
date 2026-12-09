@@ -14,8 +14,9 @@ export const CLIENT_PRODUCT = "kima-hub";
  * 1: linking, browsing, playing.
  * 2: search under contract, likes, the saved queue with position and its event, client type on keys.
  * 3: the library revision, the permission to keep music offline, app keys without administrator rights.
+ * 4: podcasts, audiobooks, notifications, text search and journeys by sound, Discover Weekly, Release Radar.
  */
-export const CLIENT_API_LEVEL = 3;
+export const CLIENT_API_LEVEL = 4;
 
 /**
  * The oldest app this server still serves. An app below it is told to update. Raising this

@@ -71,7 +71,23 @@ export const playbackStateConflict = z.object({
     updatedAt: isoDateTime,
 });
 
-/** Exchanged for an event stream at `GET /api/events?ticket=<ticket>`; valid once, for half a minute. */
+/**
+ * Exchanged for an event stream at `GET /api/events?ticket=<ticket>`; valid once, for half a minute.
+ *
+ * The stream is `text/event-stream`. Each event is one `data:` line holding a JSON object with a `type`
+ * and, next to it, that event's own fields. The first is `{ "type": "connected" }`; a comment line keeps
+ * the connection open every half minute. There are many types and new ones appear: skip one you do not
+ * know. An event says that something changed, never the whole of it, so read the list again after one.
+ * The types an app may rely on:
+ *
+ * - `playback-state:updated` with `updatedAt` and `changedBy`: the saved queue changed (since level 2).
+ * - `notification` with `id`, `notificationType`, `title` and, when there is one, `message`: a new
+ *   notification for this account, or an old one that came back unread (since level 4).
+ * - `notification:read` with `id`: that notification was read; without `id`: all of them were (since
+ *   level 4).
+ * - `notification:cleared` with `id`: that notification left the list; without `id`: all of them did
+ *   (since level 4).
+ */
 export const eventTicket = z.object({
     ticket: z.string(),
 });

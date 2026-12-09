@@ -200,4 +200,40 @@ data class Account(
     val serverVersion: String = "",
     val apiLevel: Int = 0,
     val keyName: String? = null,
-)
+) {
+    /*
+     * What the listening features of contract level 4 need: a server of that level, and its flag for the
+     * feature. A server below the level simply does not have them, whatever flags it names (`podcasts`,
+     * `audiobooks` and `vibe` existed as flags before the routes were under contract).
+     */
+
+    /** The server's answers for podcasts, audiobooks, notifications and the rest are under contract. */
+    private val hasLevel4: Boolean get() = apiLevel >= LEVEL_OF_SPOKEN
+
+    val supportsPodcasts: Boolean get() = hasLevel4 && "podcasts" in capabilities
+
+    val supportsAudiobooks: Boolean get() = hasLevel4 && "audiobooks" in capabilities
+
+    /** Either of the two: whether the app has anything to listen to besides music. */
+    val supportsSpoken: Boolean get() = supportsPodcasts || supportsAudiobooks
+
+    val supportsNotifications: Boolean get() = hasLevel4 && "notifications" in capabilities
+
+    /** Search by a description in words, and journeys between two tracks. */
+    val supportsVibeSearch: Boolean get() = hasLevel4 && "vibe" in capabilities
+
+    val supportsDiscover: Boolean get() = hasLevel4 && "discover" in capabilities
+
+    val supportsReleaseRadar: Boolean get() = hasLevel4 && "releaseRadar" in capabilities
+
+    /** Release Radar is there and this account may ask the server to get an album. */
+    val canRequestReleases: Boolean get() = supportsReleaseRadar && canRequestAlbums
+
+    /** Podcasts are there and this account may keep audio on the device. */
+    val canKeepEpisodes: Boolean get() = supportsPodcasts && canKeepOffline
+
+    companion object {
+        /** The contract level that brought podcasts, audiobooks, notifications, vibe search, Discover Weekly and Release Radar. */
+        const val LEVEL_OF_SPOKEN = 4
+    }
+}

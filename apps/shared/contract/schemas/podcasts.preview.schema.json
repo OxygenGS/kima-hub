@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "itunesId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "coverUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "feedUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "genres": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "episodeCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "previewEpisodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "title",
+          "publishedAt",
+          "duration"
+        ]
+      }
+    },
+    "isSubscribed": {
+      "type": "boolean"
+    },
+    "subscribedPodcastId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "itunesId",
+    "title",
+    "author",
+    "description",
+    "genres",
+    "episodeCount",
+    "previewEpisodes",
+    "isSubscribed",
+    "subscribedPodcastId"
+  ]
+}

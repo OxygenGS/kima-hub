@@ -4,6 +4,7 @@ import io.github.oxygengs.kimahub.core.model.Decade
 import io.github.oxygengs.kimahub.core.model.Genre
 import io.github.oxygengs.kimahub.core.model.LyricLine
 import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.core.net.CoverReferences
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -79,13 +80,47 @@ class ContractFixturesTest {
         "lyrics" to LyricsWire.serializer(),
         "lyrics.none" to LyricsWire.serializer(),
         "settings.language" to LanguageWire.serializer(),
+        "podcasts.list" to ListSerializer(PodcastWire.serializer()),
+        "podcasts.detail" to PodcastWire.serializer(),
+        "podcasts.episodes" to EpisodePageWire.serializer(),
+        "podcasts.subscribe" to PodcastSubscribedWire.serializer(),
+        "podcasts.unsubscribe" to SuccessWire.serializer(),
+        "podcasts.refresh" to PodcastRefreshedWire.serializer(),
+        "podcasts.top" to ListSerializer(PodcastTopWire.serializer()),
+        "podcasts.preview" to PodcastPreviewWire.serializer(),
+        "podcasts.progress.save" to ProgressSavedWire.serializer(),
+        "podcasts.progress.clear" to SuccessWire.serializer(),
+        "audiobooks.list" to AudiobookListWire.serializer(),
+        "audiobooks.off" to AudiobookListWire.serializer(),
+        "audiobooks.detail" to AudiobookWire.serializer(),
+        "audiobooks.series" to ListSerializer(AudiobookWire.serializer()),
+        "audiobooks.progress.save" to ProgressSavedWire.serializer(),
+        "audiobooks.progress.clear" to SuccessWire.serializer(),
+        "notifications.list" to ListSerializer(NotificationWire.serializer()),
+        "notifications.unread-count" to UnreadCountWire.serializer(),
+        "notifications.read" to SuccessWire.serializer(),
+        "notifications.read-all" to SuccessWire.serializer(),
+        "notifications.clear" to SuccessWire.serializer(),
+        "notifications.clear-all" to SuccessWire.serializer(),
+        "vibe.search" to VibeSearchWire.serializer(),
+        "vibe.search.unavailable" to ErrorWire.serializer(),
+        "vibe.path" to VibePathWire.serializer(),
+        "vibe.path.not-analysed" to ErrorWire.serializer(),
+        "discover.current" to DiscoverWire.serializer(),
+        "releases.radar" to ReleaseRadarWire.serializer(),
+        "releases.download" to ReleaseStartedWire.serializer(),
+        "releases.download.refused" to ErrorWire.serializer(),
         "error.not-signed-in" to ErrorWire.serializer(),
         "error.not-found" to ErrorWire.serializer(),
         "error.not-an-api-key" to ErrorWire.serializer(),
     )
 
     /** Answers without a JSON body: the app reads their status and headers. */
-    private val headerOnly = setOf("playback.stream", "playback.stream.range", "playback.cover-art")
+    private val headerOnly = setOf(
+        "playback.stream", "playback.stream.range", "playback.cover-art",
+        "podcasts.cover", "podcasts.episode-cover", "podcasts.stream", "podcasts.stream.range",
+        "audiobooks.cover", "audiobooks.stream", "audiobooks.stream.range",
+    )
 
     @Test
     fun `every fixture is known to the app`() {
@@ -132,7 +167,7 @@ class ContractFixturesTest {
     fun `server info`() {
         val info = read<ClientInfoWire>("client.info")
         assertEquals("kima-hub", info.product)
-        assertEquals(3, info.apiLevel)
+        assertEquals(4, info.apiLevel)
         assertEquals(1, info.minClientApiLevel)
         assertEquals("Kima", info.instanceName)
         assertTrue(info.signIn.deviceLink && info.signIn.password)
@@ -148,7 +183,7 @@ class ContractFixturesTest {
         assertTrue(account.canDownloadTracks)
         assertNull(account.language)
         assertEquals(Quality.Original, Quality.fromWire(account.serverQuality))
-        assertEquals(setOf("cast", "likes", "lyrics", "playbackPosition", "podcasts"), account.capabilities)
+        assertEquals(setOf("cast", "discover", "likes", "lyrics", "notifications", "playbackPosition", "podcasts"), account.capabilities)
         assertEquals(10_000, account.maxQueueLength)
         assertEquals("Contract phone", account.keyName)
     }
@@ -502,6 +537,195 @@ class ContractFixturesTest {
         assertEquals("", track.title)
         assertEquals(0, track.durationSeconds)
         assertTrue(track.playable)
+    }
+
+    @Test
+    fun `what a server of level 4 offers is asked of the account, and a flag alone is not enough`() {
+        val account = read<BootstrapWire>("client.bootstrap").toAccount()
+        assertEquals(4, account.apiLevel)
+        assertTrue(account.supportsPodcasts && account.supportsSpoken && account.supportsNotifications && account.supportsDiscover)
+        assertFalse(account.supportsAudiobooks || account.supportsVibeSearch || account.supportsReleaseRadar)
+        assertTrue("Episodes may be kept: podcasts and the permission", account.canKeepEpisodes)
+        assertFalse("This account may not request albums", account.canRequestReleases)
+
+        // The same flags on a server below level 4: nothing of it is there. `podcasts` was a flag before.
+        val older = account.copy(apiLevel = 3)
+        assertFalse(older.supportsPodcasts || older.supportsSpoken || older.supportsNotifications || older.supportsDiscover || older.canKeepEpisodes)
+
+        val everything = account.copy(capabilities = account.capabilities + setOf("audiobooks", "vibe", "releaseRadar"), canRequestAlbums = true)
+        assertTrue(everything.supportsAudiobooks && everything.supportsVibeSearch && everything.supportsReleaseRadar && everything.canRequestReleases)
+        assertFalse("Not without the radar itself", everything.copy(capabilities = setOf("podcasts")).canRequestReleases)
+        assertFalse("Not without the permission to keep music", account.copy(canKeepOffline = false).canKeepEpisodes)
+    }
+
+    @Test
+    fun `podcasts carry their episodes, the place in them and a cover that can be fetched`() {
+        val shows = read<List<PodcastWire>>("podcasts.list").map { it.toPodcast() }
+        assertEquals(listOf("The Quiet Hours", "Field Notes"), shows.map { it.title })
+        assertTrue("A show without episodes yet", shows[1].latest.isEmpty())
+        val show = shows.first()
+        assertEquals("The Quiet Hours", show.title)
+        assertEquals(3, show.episodeCount)
+        assertEquals("/podcasts/contract-podcast-1/cover", show.cover)
+        val first = show.latest.first()
+        assertEquals("contract-podcast-1", first.podcastId)
+        assertEquals("The Quiet Hours", first.podcastTitle)
+        assertEquals(600.0, first.progress!!.seconds, 0.0)
+        assertEquals(600.0, first.progress!!.resumeSeconds, 0.0)
+        assertTrue(first.progress!!.underway)
+        assertEquals("An episode without a picture shows the show's", show.cover, show.latest[1].cover)
+        assertNull(show.latest[1].progress)
+        assertEquals("A feed that does not say how long", 0, show.latest[2].durationSeconds)
+
+        val detail = read<PodcastWire>("podcasts.detail").toPodcastDetail()
+        assertEquals(3, detail.episodeTotal)
+        assertEquals("https://feeds.example.org/quiet-hours.xml", detail.feedUrl)
+        // A full address outside the server: marked, so that it is fetched without the key.
+        assertEquals(CoverReferences.outside("https://img.example.org/quiet-hours.jpg"), detail.podcast.cover)
+        assertEquals(CoverReferences.outside("https://img.example.org/quiet-hours-3.jpg"), detail.episodes.first().cover)
+        assertTrue(detail.episodes.first().heldByServer)
+        assertEquals(3, detail.episodes.first().episodeNumber)
+        assertNull(detail.episodes[2].episodeNumber)
+
+        val page = read<EpisodePageWire>("podcasts.episodes").toEpisodePage(detail.podcast)
+        assertEquals(3, page.total)
+        assertEquals(1, page.offset)
+        assertEquals(listOf("contract-episode-2", "contract-episode-1"), page.episodes.map { it.id })
+        assertEquals("The Quiet Hours", page.episodes.first().podcastTitle)
+    }
+
+    @Test
+    fun `suggested shows and previews are read with what is missing in them`() {
+        val top = read<List<PodcastTopWire>>("podcasts.top").map { it.toSuggestion() }
+        assertEquals(listOf("1000000001", "deezer:2002"), top.map { it.id })
+        assertEquals("https://feeds.example.org/quiet-hours.xml", top[0].feedUrl)
+        assertNull(top[1].feedUrl)
+        assertNull(top[1].itunesId)
+        assertEquals("", top[1].author)
+
+        val preview = read<PodcastPreviewWire>("podcasts.preview").toPreview()
+        assertTrue(preview.isSubscribed)
+        assertEquals("contract-podcast-1", preview.subscribedPodcastId)
+        assertFalse("Already followed", preview.canSubscribe)
+        assertEquals(3, preview.episodes.size)
+        assertEquals(1800, preview.episodes.first().durationSeconds)
+
+        // Everything a catalogue may leave out, left out or null.
+        val bare = KimaJson.decodeFromString(PodcastPreviewWire.serializer(), """{"title":"Bare","author":null,"description":null,"coverUrl":null,"feedUrl":null,"itunesId":null,"previewEpisodes":[{"title":"One","publishedAt":null,"duration":null}]}""").toPreview()
+        assertEquals("", bare.author)
+        assertFalse(bare.canSubscribe)
+        assertEquals(0, bare.episodes.single().durationSeconds)
+        val sparse = KimaJson.decodeFromString(ListSerializer(PodcastTopWire.serializer()), """[{"id":"7","title":"T","author":null,"coverUrl":null,"genres":null,"episodeCount":null}]""").single().toSuggestion()
+        assertEquals(emptyList<String>(), sparse.genres)
+        assertEquals(0, sparse.episodeCount)
+    }
+
+    @Test
+    fun `the list of audiobooks is read as an array and as the object of a server without them`() {
+        val on = read<AudiobookListWire>("audiobooks.list").toBookshelf()
+        assertTrue(on.enabled)
+        assertEquals(listOf("contract-book-1", "contract-book-2"), on.books.map { it.id })
+        val off = read<AudiobookListWire>("audiobooks.off").toBookshelf()
+        assertFalse(off.enabled)
+        assertTrue(off.books.isEmpty())
+
+        val book = on.books.first()
+        assertEquals("/audiobooks/contract-book-1/cover", book.cover)
+        assertEquals(7200.5, book.durationSeconds, 0.0)
+        assertEquals(1830.0, book.progress!!.seconds, 0.0)
+        assertEquals("Northern Tales", book.series!!.name)
+        assertEquals(1.0, book.series!!.sequenceNumber!!, 0.0)
+        assertNull(on.books[1].cover)
+        assertNull(on.books[1].narrator)
+
+        val shelf = on.shelves.single() as io.github.oxygengs.kimahub.core.model.BookShelf.Series
+        assertEquals("Northern Tales", shelf.name)
+        assertEquals(listOf("The Long Winter", "A Short Summer"), shelf.books.map { it.title })
+        assertEquals("What goes on is told from the list itself", listOf("contract-book-1"), on.continueListening.map { it.id })
+    }
+
+    @Test
+    fun `a book comes with its files and its chapters, counted over the whole book`() {
+        val detail = read<AudiobookWire>("audiobooks.detail").toAudiobookDetail()
+        assertEquals(listOf(1, 2), detail.files.map { it.index })
+        assertEquals(listOf(0.0, 3600.0), detail.files.map { it.startOffsetSeconds })
+        assertEquals(3600.5, detail.files[1].durationSeconds, 0.0)
+        assertEquals(listOf("The First Snow", "The Frozen Road", "Thaw"), detail.chapters.map { it.title })
+        assertEquals(listOf(0.0, 1800.0, 3600.0), detail.chapters.map { it.startSeconds })
+
+        val series = read<List<AudiobookWire>>("audiobooks.series").map { it.toAudiobook() }
+        assertEquals(listOf("1", "2"), series.map { it.series!!.sequence })
+    }
+
+    @Test
+    fun `saving a place sends what the server's example sends, and an answer that saved nothing says so`() {
+        for (name in listOf("podcasts.progress.save", "audiobooks.progress.save")) {
+            val example = Fixtures.file(name).getValue("request").jsonObject.getValue("body").jsonObject
+            val sent = KimaJson.encodeToJsonElement(
+                ProgressRequest.serializer(),
+                ProgressRequest(example.getValue("currentTime").toString().toDouble(), example["duration"]?.toString()?.toDouble(), example.getValue("isFinished").toString().toBoolean()),
+            ).jsonObject
+            assertEquals(name, example.keys, sent.keys)
+            assertEquals(name, example.getValue("currentTime").toString().toDouble(), sent.getValue("currentTime").toString().toDouble(), 0.0)
+            assertTrue(read<ProgressSavedWire>(name).success)
+        }
+        val notSaved = KimaJson.decodeFromString(ProgressSavedWire.serializer(), """{"success":false,"message":"Audiobookshelf is not enabled"}""")
+        assertFalse(notSaved.success)
+        assertNull(notSaved.progress)
+    }
+
+    @Test
+    fun `notifications keep their kind as the server names it, also one this app does not know`() {
+        val notices = read<List<NotificationWire>>("notifications.list").map { it.toNotice() }
+        assertEquals(listOf("download_complete", "playlist_ready", "error"), notices.map { it.type })
+        assertEquals(listOf(false, true, false), notices.map { it.read })
+        assertNull(notices[2].message)
+        assertEquals(2, read<UnreadCountWire>("notifications.unread-count").count)
+        val unknown = KimaJson.decodeFromString(NotificationWire.serializer(), """{"id":"n","type":"something_new","title":"T","metadata":[1,2]}""").toNotice()
+        assertEquals("something_new", unknown.type)
+        assertFalse(unknown.read)
+    }
+
+    @Test
+    fun `vibe answers become plain lists of tracks`() {
+        val found = read<VibeSearchWire>("vibe.search").tracks.map { it.toTrack() }
+        assertEquals("Hour 3", found.first().title)
+        assertEquals("Meridian", found.first().artistName)
+        assertEquals(243, found.first().durationSeconds)
+
+        val journey = read<VibePathWire>("vibe.path").toTracks()
+        assertEquals("The journey starts with the first track and ends with the last", "Hour 1" to "Hour 8", journey.first().title to journey.last().title)
+        assertEquals(journey.size, journey.distinctBy { it.id }.size)
+        assertEquals(504, Fixtures.status("vibe.search.unavailable"))
+        assertEquals(400, Fixtures.status("vibe.path.not-analysed"))
+    }
+
+    @Test
+    fun `discover weekly and the release radar say what can be played and what can be asked for`() {
+        val week = read<DiscoverWire>("discover.current").toDiscoverWeek()
+        assertFalse(week.stale)
+        assertEquals(listOf("Fields"), week.tracks.map { it.title })
+        assertEquals("What is still being fetched is not offered to play", 1, week.pending.size)
+        assertEquals(listOf("Pale Signal"), week.unavailable.map { it.title })
+
+        val radar = read<ReleaseRadarWire>("releases.radar").toReleaseRadar()
+        assertEquals(listOf("Second Light"), radar.upcoming.map { it.title })
+        assertEquals(listOf(true, false), radar.recent.map { it.canRequest })
+        assertTrue(radar.recent[1].inLibrary)
+        assertEquals(CoverReferences.outside("https://img.example.org/second-light.jpg"), radar.upcoming.single().cover)
+        assertEquals(3, (radar.upcoming + radar.recent).map { it.key }.distinct().size)
+        assertEquals(403, Fixtures.status("releases.download.refused"))
+        assertEquals("canRequestAlbums", Fixtures.bodyElement("releases.download.refused").jsonObject.getValue("permission").toString().trim('"'))
+    }
+
+    @Test
+    fun `episodes and books stream like tracks do, and their covers are pictures`() {
+        for (name in listOf("podcasts.stream.range", "audiobooks.stream.range")) {
+            assertEquals(name, 206, Fixtures.status(name))
+            assertTrue(name, Fixtures.headers(name).getValue("content-range").startsWith("bytes "))
+        }
+        for (name in listOf("podcasts.stream", "audiobooks.stream")) assertEquals(name, "bytes", Fixtures.headers(name)["accept-ranges"])
+        for (name in listOf("podcasts.cover", "podcasts.episode-cover", "audiobooks.cover")) assertTrue(name, Fixtures.headers(name).getValue("content-type").startsWith("image/"))
     }
 
     private inline fun <reified T> read(name: String): T = KimaJson.decodeFromString(Fixtures.body(name))

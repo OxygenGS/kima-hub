@@ -1,0 +1,52 @@
+{
+  "name": "audiobooks.series",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/audiobooks/series/Northern%20Tales"
+  },
+  "status": 200,
+  "body": [
+    {
+      "id": "contract-book-1",
+      "title": "The Long Winter",
+      "author": "Ingrid Solheim",
+      "narrator": "Tomas Berg",
+      "description": "A village waits for the thaw.",
+      "coverUrl": "/audiobooks/contract-book-1/cover",
+      "duration": 7200.5,
+      "progress": {
+        "currentTime": 1830,
+        "progress": 25.41490174293452,
+        "isFinished": false,
+        "lastPlayedAt": "2026-01-01T12:00:00.000Z"
+      },
+      "series": {
+        "name": "Northern Tales",
+        "sortName": "northern tales",
+        "sequence": "1"
+      },
+      "genres": [
+        "Fiction"
+      ],
+      "trackCount": 2
+    },
+    {
+      "id": "contract-book-2",
+      "title": "A Short Summer",
+      "author": "Unknown Author",
+      "narrator": null,
+      "description": null,
+      "coverUrl": null,
+      "duration": 5400,
+      "progress": null,
+      "series": {
+        "name": "Northern Tales",
+        "sortName": "northern tales",
+        "sequence": "2"
+      },
+      "genres": []
+    }
+  ]
+}

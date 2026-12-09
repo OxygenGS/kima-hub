@@ -1,0 +1,16 @@
+{
+  "name": "podcasts.stream",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts/contract-podcast-1/episodes/contract-episode-1/stream"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "audio/mpeg",
+    "accept-ranges": "bytes",
+    "content-length": "3336",
+    "etag": "<changes when the file does>"
+  }
+}

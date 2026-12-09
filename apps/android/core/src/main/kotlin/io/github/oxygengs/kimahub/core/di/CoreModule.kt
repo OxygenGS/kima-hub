@@ -14,10 +14,15 @@ import dagger.multibindings.IntoSet
 import io.github.oxygengs.kimahub.core.auth.CredentialStore
 import io.github.oxygengs.kimahub.core.auth.DeviceLinker
 import io.github.oxygengs.kimahub.core.auth.PasswordSignIn
+import io.github.oxygengs.kimahub.core.data.Audiobooks
+import io.github.oxygengs.kimahub.core.data.Discovery
 import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.LibraryCache
 import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
+import io.github.oxygengs.kimahub.core.data.Notifications
+import io.github.oxygengs.kimahub.core.data.Podcasts
+import io.github.oxygengs.kimahub.core.data.Vibe
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
 import io.github.oxygengs.kimahub.core.net.ConnectionFactory
 import io.github.oxygengs.kimahub.core.net.Connectivity
@@ -31,6 +36,7 @@ import io.github.oxygengs.kimahub.core.offline.OfflineFiles
 import io.github.oxygengs.kimahub.core.offline.OfflineSettings
 import io.github.oxygengs.kimahub.core.offline.OfflineSync
 import io.github.oxygengs.kimahub.core.offline.Outbox
+import io.github.oxygengs.kimahub.core.offline.SpokenProgress
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import java.io.File
@@ -49,6 +55,7 @@ import okhttp3.OkHttpClient
 annotation class AppScope
 
 private val Context.offlinePreferences by preferencesDataStore(name = "offline")
+private val Context.notificationMarker by preferencesDataStore(name = "notifications")
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -124,7 +131,7 @@ object CoreModule {
     @Singleton
     fun offlineDb(@ApplicationContext context: Context): OfflineDb =
         // Not a cache: downloads and the outbox are kept through every update, so there is no starting empty here.
-        Room.databaseBuilder(context, OfflineDb::class.java, OfflineDb.FILE_NAME).build()
+        Room.databaseBuilder(context, OfflineDb::class.java, OfflineDb.FILE_NAME).addMigrations(*OfflineDb.MIGRATIONS).build()
 
     @Provides
     @Singleton
@@ -187,6 +194,44 @@ object CoreModule {
     @Singleton
     fun offlineSync(db: OfflineDb, offline: Offline, sessions: Provider<SessionRepository>) =
         OfflineSync(db, offline, { sessions.get().current?.connection?.api })
+
+    /** Where listening stopped in episodes and books: told to the server, or kept in the outbox until it can be. */
+    @Provides
+    @Singleton
+    fun spokenProgress(outbox: Outbox, sessions: Provider<SessionRepository>, connectivity: Connectivity) =
+        SpokenProgress({ sessions.get().current?.connection?.api }, outbox, offline = { connectivity.offline.value })
+
+    @Provides
+    @IntoSet
+    fun spokenProgressCleanup(progress: SpokenProgress): SessionCleanup = progress
+
+    @Provides
+    @Singleton
+    fun podcasts(cache: LibraryCache, sessions: Provider<SessionRepository>, progress: SpokenProgress, offline: Offline) =
+        Podcasts(cache, { sessions.get().current?.connection?.api }, progress, onUnsubscribed = offline::removeEpisodesOf)
+
+    @Provides
+    @Singleton
+    fun audiobooks(cache: LibraryCache, sessions: Provider<SessionRepository>, progress: SpokenProgress) =
+        Audiobooks(cache, { sessions.get().current?.connection?.api }, { sessions.get().current?.account?.value }, progress)
+
+    @Provides
+    @Singleton
+    fun notifications(@ApplicationContext context: Context, sessions: Provider<SessionRepository>) =
+        Notifications({ sessions.get().current?.connection?.api }, context.notificationMarker)
+
+    @Provides
+    @IntoSet
+    fun notificationsCleanup(notifications: Notifications): SessionCleanup = notifications
+
+    @Provides
+    @Singleton
+    fun vibe(sessions: Provider<SessionRepository>) = Vibe { sessions.get().current?.connection?.api }
+
+    @Provides
+    @Singleton
+    fun discovery(cache: LibraryCache, sessions: Provider<SessionRepository>) =
+        Discovery(cache, { sessions.get().current?.connection?.api }, { sessions.get().current?.account?.value })
 
     private const val OFFLINE_FOLDER = "offline"
 }

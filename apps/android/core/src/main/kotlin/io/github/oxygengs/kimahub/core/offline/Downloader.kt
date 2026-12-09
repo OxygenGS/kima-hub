@@ -1,6 +1,8 @@
 package io.github.oxygengs.kimahub.core.offline
 
 import io.github.oxygengs.kimahub.core.contract.KimaJson
+import io.github.oxygengs.kimahub.core.model.Episode
+import io.github.oxygengs.kimahub.core.model.SpokenIds
 import io.github.oxygengs.kimahub.core.model.Quality
 import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.net.KimaApi
@@ -48,7 +50,10 @@ enum class QueueResult {
     Unreachable,
 }
 
-/** The download that is running. [track] is null only when the saved description cannot be read. */
+/**
+ * The download that is running. [track] is null when the saved description cannot be read, and for a
+ * podcast episode, which is no track; [trackId] is then the episode's name in the offline store.
+ */
 data class DownloadProgress(
     val trackId: String,
     val track: Track?,
@@ -71,6 +76,13 @@ data class DownloadProgress(
  * `If-Range`, so the answer is checked here: only a `206` that starts at the byte asked for and carries
  * the same `ETag` continues the file. Anything else means the file changed or the server did not
  * understand, and the track starts again from its first byte.
+ *
+ * A podcast episode is fetched the same way, from its own route and as the server has it: the quality
+ * chosen for downloads does not apply. One thing differs. An episode the server does not hold yet is
+ * passed through from its publisher, and that answer has no `ETag`. A download of it that is cut off
+ * cannot be continued, because nothing says the next answer is the same file: it starts over. By then
+ * the server usually holds the episode itself, and from there on a cut-off download goes on as a
+ * track's does.
  *
  * [connection] is the signed-in server, or null when the device is not linked.
  */
@@ -162,7 +174,8 @@ class Downloader(
 
     private suspend fun fetch(server: ServerConnection, row: SavedTrack): Step {
         val id = row.trackId
-        if (!OfflineFiles.isSafe(id)) {
+        val episode = if (SpokenIds.isEpisode(id)) row.episode() else null
+        if (!OfflineFiles.canKeep(id) || (SpokenIds.isEpisode(id) && episode == null)) {
             // Never saved by this app as it is; no path is made from such an id.
             tracks.settle(id, SavedState.FAILED, SavedTrack.REFUSED)
             return Step.Next
@@ -181,10 +194,10 @@ class Downloader(
 
         val quality = Quality.fromWire(row.quality)
         val request = Request.Builder()
-            .url(server.streamUrl(id, quality))
+            .url(episode?.let { server.episodeStreamUrl(it.podcastId, it.id) } ?: server.streamUrl(id, quality))
             // The bytes as the server has them: lengths and ranges must mean the same on both sides.
             .header("Accept-Encoding", "identity")
-            .header(KimaApi.READ_TIMEOUT_HEADER, (if (quality == Quality.Original) PATIENCE_SECONDS else PATIENCE_CONVERTED_SECONDS).toString())
+            .header(KimaApi.READ_TIMEOUT_HEADER, (if (quality == Quality.Original || episode != null) PATIENCE_SECONDS else PATIENCE_CONVERTED_SECONDS).toString())
             .apply { if (have > 0) header("Range", "bytes=$have-") }
             .build()
         val call = server.http.newCall(request)
@@ -387,7 +400,10 @@ class Downloader(
     private fun IOException.saysNoServer(): Boolean =
         this is ConnectException || this is UnknownHostException || this is NoRouteToHostException || isAboutTrust()
 
-    private fun SavedTrack.track(): Track? = runCatching { KimaJson.decodeFromString(Track.serializer(), json) }.getOrNull()
+    private fun SavedTrack.track(): Track? =
+        if (SpokenIds.isEpisode(trackId)) null else runCatching { KimaJson.decodeFromString(Track.serializer(), json) }.getOrNull()
+
+    private fun SavedTrack.episode(): Episode? = runCatching { KimaJson.decodeFromString(Episode.serializer(), json) }.getOrNull()
 
     companion object {
         /** Kept free on the device whatever the person's own limit says: a full phone stops working well. */

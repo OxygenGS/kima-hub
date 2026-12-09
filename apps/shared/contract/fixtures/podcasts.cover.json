@@ -1,0 +1,14 @@
+{
+  "name": "podcasts.cover",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/podcasts/contract-podcast-1/cover"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/jpeg",
+    "etag": "<changes when the picture does>"
+  }
+}

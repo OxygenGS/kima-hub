@@ -26,6 +26,18 @@ data class ServerEvent(val type: String, val data: JsonObject) {
         /** The first message of every connection. After it, nothing is missed until the connection ends. */
         const val CONNECTED = "connected"
         const val PLAYBACK_STATE = "playback-state:updated"
+
+        /** Since contract level 4. A new notification, or an old one that came back unread: `id`, `title`. */
+        const val NOTIFICATION = "notification"
+
+        /** With `id`: that notification was read; without: all of them were. */
+        const val NOTIFICATION_READ = "notification:read"
+
+        /** With `id`: that notification left the list; without: all of them did. */
+        const val NOTIFICATION_CLEARED = "notification:cleared"
+
+        /** The events after which the list of notifications is worth reading again. */
+        val ABOUT_NOTIFICATIONS = setOf(NOTIFICATION, NOTIFICATION_READ, NOTIFICATION_CLEARED)
     }
 }
 

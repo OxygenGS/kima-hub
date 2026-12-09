@@ -12,6 +12,12 @@ sealed interface Sleep {
 
     /** When the track that is playing has ended. */
     data object EndOfTrack : Sleep
+
+    /**
+     * When the chapter of the audiobook that is playing has ended. For anything without chapters (music,
+     * a podcast episode, a book that has none) it is the end of what is playing.
+     */
+    data object EndOfChapter : Sleep
 }
 
 /**
@@ -33,6 +39,10 @@ class SleepTimer(private val elapsedMillis: () -> Long = SystemClock::elapsedRea
 
     fun atEndOfTrack() {
         mutable.value = Sleep.EndOfTrack
+    }
+
+    fun atEndOfChapter() {
+        mutable.value = Sleep.EndOfChapter
     }
 
     fun cancel() {

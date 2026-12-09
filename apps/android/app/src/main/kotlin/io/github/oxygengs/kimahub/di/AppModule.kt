@@ -22,6 +22,7 @@ import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
 import io.github.oxygengs.kimahub.ui.connect.DeviceNameSource
 import io.github.oxygengs.kimahub.ui.connect.PreferencesConnectMemory
+import io.github.oxygengs.kimahub.work.NotificationCheck
 import javax.inject.Provider
 import javax.inject.Singleton
 import okhttp3.Call
@@ -63,6 +64,11 @@ object AppModule {
     @Provides
     @IntoSet
     fun languageCleanup(@ApplicationContext context: Context): SessionCleanup = SessionCleanup { AppLanguage.forgetAccount(context) }
+
+    /** The check for notifications in the background is for the account that was signed in: it stops when the link goes. */
+    @Provides
+    @IntoSet
+    fun notificationCheckCleanup(check: NotificationCheck): SessionCleanup = check
 
     @Provides
     @Singleton

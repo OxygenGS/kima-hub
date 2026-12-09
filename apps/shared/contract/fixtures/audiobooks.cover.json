@@ -1,0 +1,14 @@
+{
+  "name": "audiobooks.cover",
+  "since": 4,
+  "request": {
+    "method": "GET",
+    "auth": "none",
+    "path": "/api/audiobooks/contract-book-1/cover"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/jpeg",
+    "etag": "<changes when the picture does>"
+  }
+}

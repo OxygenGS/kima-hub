@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.core.offline
 
 import io.github.oxygengs.kimahub.core.contract.toAlbumDetail
 import io.github.oxygengs.kimahub.core.contract.toPlaylistDetail
+import io.github.oxygengs.kimahub.core.model.SpokenIds
 import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.KimaApi
 import io.github.oxygengs.kimahub.core.net.Outcome
@@ -21,7 +22,9 @@ import kotlinx.coroutines.sync.withLock
  *   the last complete comparison, or the server is too old to give one. Besides that, an album is read
  *   when it was never compared since it was saved, or when it needs a track the server turned out not
  *   to have.
- * - A track saved by itself that the server no longer has is no longer kept.
+ * - A track saved by itself that the server no longer has is no longer kept. The same goes for a podcast
+ *   episode: one the server no longer gives (it is gone, or the account stopped following the show on
+ *   another device) is no longer kept either.
  *
  * What is not done here: a track is never fetched again because the quality setting changed. The
  * setting applies to new downloads only; fetching a whole collection again behind the person's back
@@ -68,6 +71,7 @@ class OfflineSync(
 
         val gone = db.tracks().goneIds().toSet()
         for (single in saved.filter { it.kind == GroupKind.TRACK && it.refId in gone }) offline.remove(single.key)
+        for (episode in saved.filter { it.kind == GroupKind.EPISODE && SpokenIds.episode(it.refId) in gone }) offline.remove(episode.key)
         return Outcome.Ok(Unit)
     }
 

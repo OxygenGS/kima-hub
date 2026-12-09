@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "author": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "coverUrl": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "episodeCount": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "episodes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "duration": {
+              "type": "integer"
+            },
+            "publishedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "coverUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "currentTime": {
+                      "type": "number"
+                    },
+                    "progress": {
+                      "type": "number"
+                    },
+                    "isFinished": {
+                      "type": "boolean"
+                    },
+                    "lastPlayedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "currentTime",
+                    "progress",
+                    "isFinished",
+                    "lastPlayedAt"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "description",
+            "duration",
+            "publishedAt",
+            "coverUrl",
+            "progress"
+          ]
+        }
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "author",
+      "description",
+      "coverUrl",
+      "episodeCount",
+      "episodes"
+    ]
+  }
+}
