@@ -9,6 +9,10 @@ import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.net.KimaApi
 import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.core.net.testConnections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -166,6 +170,52 @@ class CastTest {
     fun `stopping answers also when nothing was cast`() = runBlocking {
         kima.fixture("POST", "/api/cast/stop", "cast.stop")
         assertFalse((cast.stop() as CastAnswer.Done).status.active)
+        assertFalse(cast.reading.value!!.status.active)
+    }
+
+    @Test
+    fun `a question asked while a cast starts does not undo the answer that it started`() = runBlocking {
+        // Starting takes the server many seconds; asked meanwhile, it still says that nothing is cast.
+        val playArrived = CountDownLatch(1)
+        val statusAnswered = CountDownLatch(1)
+        kima.on("POST", "/api/cast/play") {
+            playArrived.countDown()
+            statusAnswered.await(10, TimeUnit.SECONDS)
+            FakeServer.json(Fixtures.status("cast.play"), Fixtures.body("cast.play"))
+        }
+        kima.fixture("GET", "/api/cast/status", "cast.status.idle")
+
+        val play = async(Dispatchers.IO) { cast.play("contract-speaker-1", listOf("contract-track-1")) }
+        assertTrue(playArrived.await(10, TimeUnit.SECONDS))
+        val asked = cast.refresh()
+        statusAnswered.countDown()
+
+        assertFalse("The question itself is answered", (asked as CastAnswer.Done).status.active)
+        assertTrue((play.await() as CastAnswer.Done).status.active)
+        assertTrue("What the start answered is what is known", cast.reading.value!!.status.active)
+    }
+
+    @Test
+    fun `a question from before a cast started does not undo it when its answer comes late`() = runBlocking {
+        val statusArrived = CountDownLatch(1)
+        val played = CountDownLatch(1)
+        kima.on("GET", "/api/cast/status") {
+            statusArrived.countDown()
+            played.await(10, TimeUnit.SECONDS)
+            FakeServer.json(Fixtures.status("cast.status.idle"), Fixtures.body("cast.status.idle"))
+        }
+        kima.fixture("POST", "/api/cast/play", "cast.play")
+
+        val asked = async(Dispatchers.IO) { cast.refresh() }
+        assertTrue(statusArrived.await(10, TimeUnit.SECONDS))
+        assertTrue((cast.play("contract-speaker-1", listOf("contract-track-1")) as CastAnswer.Done).status.active)
+        played.countDown()
+        asked.await()
+
+        assertTrue(cast.reading.value!!.status.active)
+        // And a question asked after it is taken over again.
+        kima.fixture("GET", "/api/cast/status", "cast.status.idle")
+        cast.refresh()
         assertFalse(cast.reading.value!!.status.active)
     }
 

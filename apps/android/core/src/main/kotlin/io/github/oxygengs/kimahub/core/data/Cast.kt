@@ -64,9 +64,17 @@ class Cast(
     /** What is being cast, as far as it was last heard; null before the first answer. */
     val reading: StateFlow<CastReading?> = mutableReading.asStateFlow()
 
-    /** Counts the answers that were taken over, so that a slow answer never undoes a newer one. */
+    /**
+     * Counts the answers that were taken over, so that a slow answer never undoes a newer one. A question
+     * ("what is cast?") counts from when it was asked. A change (play, a command, stop) counts from when
+     * its answer arrived: starting a cast takes many seconds, and its answer says how things stand at the
+     * end of them. So a question asked before or during a change never replaces that change's answer.
+     */
     private var asked = 0L
     private var adopted = 0L
+
+    /** How many changes wait for their answer. */
+    private var changing = 0
 
     /**
      * The speakers the server can play on, the added ones first. Takes seconds: the server looks on the
@@ -79,7 +87,7 @@ class Cast(
     }
 
     /** Asks what is being cast. A failure leaves what was known as it is. */
-    suspend fun refresh(): CastAnswer = ask { it.castStatus() }
+    suspend fun refresh(): CastAnswer = ask(change = false) { it.castStatus() }
 
     /**
      * Plays [trackIds] on the speaker, beginning at [startIndex] and [positionSeconds] into that track,
@@ -109,11 +117,25 @@ class Cast(
     /** Ends the cast. Also done when nothing was being cast. */
     suspend fun stop(): CastAnswer = ask { it.castStop() }
 
-    private suspend fun ask(call: suspend (KimaApi) -> CastStatusWire): CastAnswer {
+    private suspend fun ask(change: Boolean = true, call: suspend (KimaApi) -> CastStatusWire): CastAnswer {
         val signedIn = api() ?: return CastAnswer.Failed(Failure.Http(401))
-        val turn = synchronized(this) { ++asked }
+        val askedAt = synchronized(this) {
+            if (change) changing++
+            ++asked
+        }
+        var open = change
+        // A change's answer is newer than every question asked before it came.
+        fun turn(): Long = synchronized(this) {
+            if (!change) return@synchronized askedAt
+            if (open) {
+                open = false
+                changing--
+            }
+            ++asked
+        }
         return try {
-            CastAnswer.Done(adopt(call(signedIn), turn))
+            val wire = call(signedIn)
+            CastAnswer.Done(adopt(wire, turn(), change))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: HttpException) {
@@ -121,16 +143,24 @@ class Cast(
             val refusal = body?.let { runCatching { KimaJson.decodeFromString(CastRefusalWire.serializer(), it) }.getOrNull() }
             // Without a code the answer is not Kima's own: a proxy in front of it, or a server in trouble.
             if (refusal?.code == null) CastAnswer.Failed(Failure.Http(error.code(), refusal?.error?.takeIf { it.isNotBlank() }))
-            else CastAnswer.Refused(CastRefusal.fromCode(refusal.code), refusal.status?.let { adopt(it, turn) })
+            else CastAnswer.Refused(CastRefusal.fromCode(refusal.code), refusal.status?.let { adopt(it, turn(), change) })
         } catch (error: Exception) {
             // Everything else is told apart the way it is for every other request.
             CastAnswer.Failed((attempt<Unit> { throw error } as Outcome.Failed).failure)
+        } finally {
+            synchronized(this) {
+                if (open) {
+                    open = false
+                    changing--
+                }
+            }
         }
     }
 
-    private fun adopt(wire: CastStatusWire, turn: Long): CastStatus = synchronized(this) {
+    private fun adopt(wire: CastStatusWire, turn: Long, change: Boolean): CastStatus = synchronized(this) {
         val status = wire.toStatus()
-        if (turn > adopted) {
+        // While a change waits for its answer, a question's answer may be from before it: it is left out.
+        if (turn > adopted && (change || changing == 0)) {
             adopted = turn
             mutableReading.value = CastReading(status, clock())
         }
