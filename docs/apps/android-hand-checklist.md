@@ -292,6 +292,87 @@ Search by sound, Song Path, Discover Weekly and Release Radar:
 - [ ] With audiobooks, the analysis or the download manager switched off on the server, the
       matching parts of the app are not shown, and nothing else breaks.
 
+## The car, the speaker, the home screen (phase 6)
+
+In a car, or with the Desktop Head Unit (how to let Android Auto show an app that is not from Google
+Play, and how to start the head unit, is in
+[the README](../../apps/android/README.md#in-a-car-android-auto)):
+
+- [ ] Kima Hub is among the media apps. Opening it shows Home, Playlists, Albums and Artists, and
+      Podcasts, Audiobooks and Downloads when the server and the account have them. In a car that
+      shows only four tabs: Home, Library (with the others inside) and Downloads.
+- [ ] Home has "Continue" with what was queued last, the recently played artists and the mixes made
+      for you; with audiobooks also "Continue listening".
+- [ ] Playlists starts with the liked songs. A playlist, an album and an artist's album open and
+      list their tracks; a tap plays from that track, and next and previous stay within that list.
+- [ ] Albums and artists show their covers. A long list of albums scrolls to its end.
+- [ ] A podcast lists its episodes and plays one from where it was left; a book goes on at its
+      place. While one plays, the two buttons skip thirty seconds forward and ten back, as on the
+      phone.
+- [ ] "Play <an artist or an album> on Kima Hub" by voice plays it. "Play music on Kima Hub" plays
+      something sensible: what was queued, otherwise something of the library.
+- [ ] The search in the car's screen finds artists, albums and tracks, and each plays.
+- [ ] Switch the phone to aeroplane mode: the same places are there, each with only what is on the
+      phone (the downloaded albums, playlists and episodes; Artists and Audiobooks are empty), and a
+      downloaded album plays. Back online, the rest returns.
+- [ ] On a phone that is not linked the car shows one line saying so, and nothing else.
+- [ ] With the car connected, the phone's own lock-screen player and a headset's buttons work as
+      before.
+
+The widget, the tile and the shortcuts:
+
+- [ ] Add the "Kima Hub" widget to the home screen. With nothing queued it says "Nothing playing"
+      and has no buttons; a tap opens the app.
+- [ ] Play an album: the widget shows the cover, the title and the artist, and follows each track.
+      Previous, play/pause and next work from the widget, also with the app swiped away.
+- [ ] Play an episode or a book: the outer buttons become ten seconds back and thirty forward.
+- [ ] Swipe the app away and wait a few minutes (or restart the phone): the widget still shows what
+      was queued, with a play button, and that button starts it again.
+- [ ] Add the "Kima Hub" tile to the quick settings. It carries the title of what plays, is lit
+      while it plays, and a tap plays or pauses. With nothing queued a tap opens the app.
+- [ ] Long-press the app's icon: "Resume playback", "Search" and "Downloads". Each does what it
+      says, also when the app was closed. On a phone that is not linked each opens the page to link
+      it, and nothing is remembered for later.
+- [ ] Unlink: the widget and the tile go back to "Nothing playing".
+
+Playing on a speaker or TV (a server of contract level 5, and a Google Cast speaker on its network):
+
+- [ ] The player of a song has a button "Play on a speaker or TV". It is not there for an episode or
+      a book, not without a connection, and not on a server from before level 5.
+- [ ] The button opens "Speakers and TVs". While the server looks it says so; then the speakers are
+      listed. With none it says where to look; the arrows at the top look again.
+- [ ] Pick a speaker: within half a minute the music goes on there from the same place, the phone is
+      silent, and the player says "Playing on <speaker>". Shuffle and repeat are not offered
+      meanwhile.
+- [ ] Play/pause, next, previous and the seek bar in the player steer the speaker; so does the
+      small player at the bottom. The position moves on between the moments the server is asked.
+- [ ] The speaker's volume is set in the sheet.
+- [ ] A headset's play button, or the one on the lock screen, pauses and resumes the speaker; the
+      phone stays silent.
+- [ ] Pick another album in the app while the speaker plays: it plays on the speaker, not on the phone.
+- [ ] "Play on this device" in the sheet: the speaker stops and the phone goes on at the same place.
+- [ ] "Stop casting": the speaker stops; the phone is paused at the speaker's track and place.
+- [ ] While the speaker plays, the lock screen and the widget name the track the speaker is on
+      (paused), also after the speaker went on to the next one with the app in front.
+- [ ] Start a cast from the web app while the phone is silent: the phone shows it when the app comes
+      to the front, and can steer and stop it. Stop it from the web app: the phone says casting has
+      ended.
+- [ ] Start a cast from the web app while the phone plays something itself: the phone plays on and
+      shows nothing of the cast.
+- [ ] Stop the music on the speaker itself (its own button, or the Google Home app): the phone says
+      it was stopped on the speaker.
+- [ ] While the speaker plays, switch the phone to aeroplane mode: the speaker plays on, the phone
+      says the server cannot be reached. Back online it shows where the speaker is now.
+- [ ] Restart the server while a speaker plays: the phone says casting has ended and nothing hangs.
+      (The speaker may play on what it was given; its own controls stop it.)
+- [ ] Start an episode on the phone while the speaker plays music: the speaker stops and the
+      episode plays on the phone.
+- [ ] The songs the speaker played while the app was in front are in the listening history. (What
+      plays while the app is in the background is not counted: the server keeps no count for a
+      speaker.)
+- [ ] With a server reached over an address the speaker cannot fetch from (a certificate it does not
+      trust, a name only the phone resolves), picking a speaker says so in plain words.
+
 ## Unlinking
 
 - [ ] While music plays, remove the phone in the web app's device list. Within a moment the music

@@ -18,7 +18,9 @@ import io.github.oxygengs.kimahub.player.Listened
 import io.github.oxygengs.kimahub.player.MediaKind
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
+import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.ui.common.Notices
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -43,8 +45,11 @@ interface PhonePlayer {
 
     fun pause()
 
-    /** See [PlayerConnection.moveTo]. */
-    fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Boolean
+    /** See [PlayerConnection.moveTo]: the place of the entry in the queue, or null when it has none. */
+    fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int?
+
+    /** Plays [track] alone, from [positionMillis]: what a speaker played that the queue here does not have. */
+    fun playAlone(track: QueueTrack, positionMillis: Long)
 }
 
 class ConnectedPhonePlayer(private val connection: PlayerConnection) : PhonePlayer {
@@ -54,7 +59,9 @@ class ConnectedPhonePlayer(private val connection: PlayerConnection) : PhonePlay
 
     override fun pause() = connection.pause()
 
-    override fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Boolean = connection.moveTo(trackId, positionMillis, play)
+    override fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int? = connection.moveTo(trackId, positionMillis, play)
+
+    override fun playAlone(track: QueueTrack, positionMillis: Long) = connection.play(listOf(track), startPositionMillis = positionMillis)
 }
 
 /** A speaker is playing for the account. [heardAtMillis] is when [status] was read, on the controller's clock. */
@@ -84,10 +91,15 @@ sealed interface SpeakerList {
  *
  * - The status is asked every two seconds while a speaker plays for the account and the app is on
  *   screen, less often while the server does not answer, and once when the app comes on screen.
- * - While a speaker plays, this device's own player is paused. When it is started all the same (a
- *   headset's button, another album picked in the app), that goes to the speaker: the button as play or
- *   pause, the album as a new queue. An episode or a book cannot be cast: starting one ends the cast.
- * - When the cast ends, this device's player is put where the speaker was, so that "play" goes on from
+ * - This device is the speaker's remote when it handed the queue over itself, or when it finds a cast
+ *   that was started elsewhere (the web app) while its own player is silent. A device that is playing
+ *   for itself is left alone by a cast somebody else started.
+ * - As the remote, this device's own player is paused and follows the speaker from track to track, so
+ *   that the lock screen, the widget and the queue the account's devices share name what is heard.
+ *   When it is started all the same (a headset's button, another album picked in the app), that goes
+ *   to the speaker: the button as play or pause, the album as a new queue. An episode or a book cannot
+ *   be cast: starting one ends the cast.
+ * - When the cast ends, this device's player is where the speaker was, so that "play" goes on from
  *   there; [takeBack] also presses it.
  * - What the speaker played is told to the server as plays, as for what this device plays itself.
  */
@@ -131,6 +143,13 @@ class CastController(
 
     private val watching = MutableStateFlow(false)
 
+    /** True while this device is the remote of what is being cast. */
+    private val engaged = MutableStateFlow(false)
+
+    /** True while this device is handing its queue to a speaker: the cast that follows is its own. */
+    @Volatile
+    private var handing = false
+
     /** One answer is dealt with at a time, in the order the answers came. */
     private val turns = Mutex()
     @Volatile
@@ -156,10 +175,10 @@ class CastController(
 
     init {
         scope.launch {
-            combine(cast.reading, silent) { reading, quiet -> reading?.toCasting(quiet) }.collect { mutableCasting.value = it }
+            combine(cast.reading, silent, engaged) { reading, quiet, remote -> if (remote) reading?.toCasting(quiet) else null }.collect { mutableCasting.value = it }
         }
         scope.launch {
-            combine(watching, cast.reading.map { it?.status?.active == true }.distinctUntilChanged()) { on, active -> on && active }
+            combine(watching, cast.reading.map { it?.status?.active == true }.distinctUntilChanged(), engaged) { on, active, remote -> on && active && remote }
                 .distinctUntilChanged()
                 .collectLatest { follow -> if (follow) poll() else pausedWatching() }
         }
@@ -191,7 +210,7 @@ class CastController(
     /** Nobody looks, or nothing is cast: what the speaker plays from here on is not counted as heard. */
     private suspend fun pausedWatching() = turns.withLock {
         val status = last?.status ?: return@withLock
-        if (status.active) listened.onPlayingChanged(false, status.track?.id, clock())
+        if (status.active && engaged.value) listened.onPlayingChanged(false, status.track?.id, clock())
     }
 
     /**
@@ -223,14 +242,20 @@ class CastController(
         }
     }
 
-    /** Hands the queue of this device to [speaker], from where it is playing. */
+    /**
+     * Hands the queue of this device to [speaker], from where it is playing. While another speaker plays,
+     * that is from where that speaker is; the speaker that plays already is left alone.
+     */
     fun castTo(speaker: Speaker) {
         if (mutableStarting.value != null) return
+        val playing = mutableCasting.value
+        if (playing?.speakerId == speaker.id) return
         mutableMessage.value = null
         mutableStarting.value = speaker.id
         scope.launch {
             try {
-                handOver(speaker.id, phone.positionMillis() / 1000.0, inSheet = true)
+                val seconds = (positionMillis() ?: phone.positionMillis()) / 1000.0
+                handOver(speaker.id, seconds, inSheet = true, from = playing?.status?.track?.id)
             } finally {
                 mutableStarting.value = null
             }
@@ -238,25 +263,33 @@ class CastController(
     }
 
     /**
-     * The tracks to play on a speaker, and where to begin: the queue as it is, or, while it is shuffled,
-     * the track that plays followed by the others in an order drawn here (the order this device would
-     * play them in is the player's own). Null for an episode, a book or an empty queue.
+     * The tracks to play on a speaker: the queue from the track that plays on, in the order it would
+     * play. While it is shuffled, that is the track that plays followed by all the others in an order
+     * drawn here (the order this device would play them in is the player's own). [from] is the track
+     * another speaker is on, to go on from when the queue here has it. Null for an episode, a book or
+     * an empty queue.
      */
-    private fun PlayerState.forSpeaker(): Pair<List<String>, Int>? {
+    private fun PlayerState.forSpeaker(from: String?): List<String>? {
         val current = current ?: return null
         if (isSpoken || current.kind != MediaKind.Music) return null
-        if (!shuffle) return queue.map { it.id } to index
-        val others = queue.filterIndexed { at, _ -> at != index }.map { it.id }.shuffled(random)
-        return (listOf(current.id) + others) to 0
+        val at = from?.let { id -> queue.indices.filter { queue[it].id == id }.minByOrNull { abs(it - index) } } ?: index
+        if (!shuffle) return queue.drop(at).map { it.id }
+        return listOf(queue[at].id) + queue.filterIndexed { place, _ -> place != at }.map { it.id }.shuffled(random)
     }
 
-    private suspend fun handOver(speakerId: String, positionSeconds: Double, inSheet: Boolean): Boolean {
+    private suspend fun handOver(speakerId: String, positionSeconds: Double, inSheet: Boolean, from: String? = null): Boolean {
         val state = phone.state.value
-        val (ids, start) = state.forSpeaker() ?: run {
+        val ids = state.forSpeaker(from) ?: run {
             say(R.string.cast_not_started, inSheet)
             return false
         }
-        return when (val answer = heard(cast.play(speakerId, ids, start, positionSeconds))) {
+        handing = true
+        val answer = try {
+            heard(cast.play(speakerId, ids, 0, positionSeconds))
+        } finally {
+            handing = false
+        }
+        return when (answer) {
             is CastAnswer.Done -> {
                 handed = state.handed()
                 phone.pause()
@@ -354,16 +387,25 @@ class CastController(
         }
     }
 
-    /** Puts this device's player where the speaker was at [place]. */
+    /**
+     * Puts this device's player where the speaker was at [place]. A track the queue here does not have
+     * (the web app handed the speaker another queue) is played by itself when the music is taken back,
+     * so that it does not simply stop; otherwise the queue here is left as it is.
+     */
     private fun settle(place: CastReading, play: Boolean) {
         val track = place.status.track ?: return
         val seconds = if (play) place.status.positionSeconds else place.status.positionAfter(clock() - place.atMillis)
-        phone.moveTo(track.id, (seconds * 1000).toLong(), play)
+        val millis = (seconds * 1000).toLong()
+        if (phone.moveTo(track.id, millis, play) != null || !play) return
+        phone.playAlone(
+            QueueTrack(id = track.id, title = track.title, artistName = track.artist, albumTitle = track.album, coverArt = track.cover, durationSeconds = track.durationSeconds.toInt()),
+            millis,
+        )
     }
 
     /** This device's own player was started while a speaker plays. */
     private suspend fun phoneStarted() {
-        val status = turns.withLock { if (ending) null else last?.status?.takeIf { it.active } } ?: return
+        val status = turns.withLock { if (ending || !engaged.value) null else last?.status?.takeIf { it.active } } ?: return
         val speakerId = status.speakerId ?: return
         val state = phone.state.value
         // Dealt with already, by the press before this one.
@@ -396,7 +438,8 @@ class CastController(
     }
 
     /**
-     * Takes in what the server said: what was heard of the tracks, and a cast that ended.
+     * Takes in what the server said: whether this device is the remote of what is cast, what was heard of
+     * the tracks, where the speaker is in the queue, and a cast that ended.
      *
      * What is being cast is read from the repository, not from [answer]: answers can arrive in another
      * order than the server gave them (the question of a moment ago after the answer to "play"), and the
@@ -405,33 +448,68 @@ class CastController(
     private suspend fun heard(answer: CastAnswer): CastAnswer {
         var over: CastReading? = null
         var finished = false
+        var clearSentence = false
         turns.withLock {
             // Only a server that cannot be reached is "silent"; one that answers, even with a refusal, is there.
             silent.value = answer is CastAnswer.Failed && last?.status?.active == true
             val reading = cast.reading.value ?: return@withLock
             val before = last
-            if (reading == before) return@withLock
             val status = reading.status
             last = reading
-            count(before?.status, status, reading.atMillis)
-            if (before?.status?.active == true && !status.active && !ending) {
+
+            val wasRemote = engaged.value
+            val own = handing
+            val remote = when {
+                !status.active -> false
+                wasRemote -> true
+                // A cast somebody else started is taken up as its remote only by a device that is silent.
+                else -> own || !phone.state.value.isPlaying
+            }
+            engaged.value = remote
+
+            if (wasRemote || remote) count(before?.status?.takeIf { wasRemote }, status, reading.atMillis)
+            if (remote && !own && !ending) follow(before?.status?.takeIf { wasRemote }, status)
+            if (wasRemote && !remote && !ending) {
                 over = before
+                clearSentence = status.endedBySpeaker
                 notices.tell(if (status.endedBySpeaker) R.string.cast_ended_on_speaker else R.string.cast_ended)
             }
-            if (!status.active) {
+            if (!remote) {
                 handed = null
                 stoppingFinished = false
             }
-            if (status.finished && !stoppingFinished && !ending) {
+            if (remote && status.finished && !stoppingFinished && !ending) {
                 stoppingFinished = true
                 finished = true
             }
         }
         // Ended elsewhere: on the speaker, from the web app, by a server that started anew.
         over?.let { settle(it, play = false) }
+        // The server keeps the speaker's last word until it is told to stop: said once, it can go.
+        if (clearSentence) scope.launch { heard(cast.stop()) }
         // The speaker played the queue to its end and waits for nothing: the cast is over.
         if (finished) scope.launch { end(play = false, settle = false) }
         return answer
+    }
+
+    /**
+     * The speaker is on another track than before, or this device has just become its remote: the
+     * player here goes to that track, paused, when its queue has it. A play button outside the app is
+     * then still the speaker's, and not a new queue.
+     */
+    private fun follow(before: CastStatus?, now: CastStatus) {
+        val track = now.track?.id ?: return
+        // A queue that was played to its end is not gone back into.
+        if (now.finished || (before?.active == true && before.track?.id == track)) return
+        val state = phone.state.value
+        // Already there: its place in the track is kept for when the cast ends.
+        // Something the queue here does not have (the web app's own queue) leaves the player as it is.
+        val index = when {
+            state.current?.id == track -> state.index
+            state.queue.none { it.id == track } -> null
+            else -> phone.moveTo(track, 0, play = false)
+        }
+        handed = Handed(state.queue.map { it.id }, index ?: state.index)
     }
 
     /** Counts what the speaker played, and tells the server when a track is done with. */
@@ -483,6 +561,7 @@ class CastController(
         volumeJob?.cancel()
         turns.withLock {
             last = null
+            engaged.value = false
             handed = null
             stoppingFinished = false
             listened.onStopped(clock())

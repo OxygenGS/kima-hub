@@ -11,6 +11,9 @@ With a server of contract level 4 it also plays podcasts and audiobooks (each wi
 skipping back and forward, and its place kept on the server), shows the server's notifications,
 searches by how a track sounds, makes a Song Path between two tracks, and shows Discover Weekly and
 Release Radar.
+It shows the library in a car through Android Auto, has a widget for the home screen, a tile for the
+quick settings and shortcuts on its icon, and, with a server of contract level 5, plays on a Google
+Cast speaker or TV: the server plays there, the app is the remote.
 The plan and the reasons behind it are in [docs/apps/ARCHITECTURE.md](../../docs/apps/ARCHITECTURE.md);
 what to try by hand before a release is in
 [docs/apps/android-hand-checklist.md](../../docs/apps/android-hand-checklist.md).
@@ -25,6 +28,9 @@ what to try by hand before a release is in
 - Podcasts, audiobooks, notifications, the search by sound and the Song Path, Discover Weekly and
   Release Radar need a server of contract level 4, and each is only shown when the server says it
   has it (`capabilities` in `GET /api/client/bootstrap`). On an older server the app is as before.
+- Playing on a speaker or TV needs a server of contract level 5 that names `cast` among its
+  capabilities; on an older server the button is not there. The app itself speaks contract level 5
+  and still works with a server from level 2 on.
 - Kotlin, Jetpack Compose, Media3. No Google Play Services, no analytics, no advertising.
 - Released as an APK on GitHub Releases, under tags that start with `android-v`.
 
@@ -33,8 +39,8 @@ what to try by hand before a release is in
 | Module | Holds |
 | --- | --- |
 | `core` | The server contract (models, API), address and certificate rules, linking and sign-in, the Keystore-sealed key, the cached library, likes, playlist changes, the server's event stream, the Kima colours; for offline listening: what is saved and its files and covers, the downloader, the outbox of what waits to be sent, the comparison with the server, and whether there is a connection |
-| `player` | The playback service (Media3), the queue, its editing and its restoring, the queue shared across devices, Flow, the sleep timer, quality choice, volume levelling, play reports; plays a downloaded track from its file, goes on with what is downloaded when the connection is gone, and keeps a play report it could not send |
-| `app` | The screens: first start, home, search (by name and by sound), library, album, artist and playlist pages, stations and mixes, player with queue and lyrics and its form for speech, settings, downloads, podcasts, audiobooks, notifications, Song Path, Discover Weekly and Release Radar; the background work (WorkManager) that downloads, sends what waits, and, when switched on in the settings, checks for new notifications |
+| `player` | The playback service (Media3), the queue, its editing and its restoring, the queue shared across devices, Flow, the sleep timer, quality choice, volume levelling, play reports; plays a downloaded track from its file, goes on with what is downloaded when the connection is gone, and keeps a play report it could not send; the library as a tree for a car (Android Auto), with search by voice, and the provider a car gets its covers from |
+| `app` | The screens: first start, home, search (by name and by sound), library, album, artist and playlist pages, stations and mixes, player with queue and lyrics and its form for speech, settings, downloads, podcasts, audiobooks, notifications, Song Path, Discover Weekly and Release Radar; the background work (WorkManager) that downloads, sends what waits, and, when switched on in the settings, checks for new notifications; the widget, the quick-settings tile and the shortcuts of the icon; the remote for a speaker the server casts to |
 
 Two kinds of files are generated and must not be edited by hand. Change the source, then run the tool:
 
@@ -82,6 +88,39 @@ One of them waits for a link nobody approves, so the run takes about two minutes
 
 This tries what only a device can: the key sealed by the real Android Keystore, and the playback
 service playing three tracks back to back while the app's screen is destroyed.
+
+## In a car (Android Auto)
+
+The playback service shows the library to Android Auto: Home, Playlists, Albums, Artists, Podcasts,
+Audiobooks and Downloads (the last three when the server and the account have them; without a
+connection only what is on the phone). Search by voice goes through the same service. Only Android
+Auto, the Google app that listens for it, Wear OS and the system itself may browse; every other app
+gets the play buttons and nothing of the library. Covers reach the car through the app's own content
+provider, under names that say nothing about the server.
+
+Android Auto only shows apps from Google Play unless told otherwise. For an APK from GitHub Releases
+or a local build, once per phone:
+
+1. Open Android Auto's settings on the phone (Settings → Connected devices → Connection preferences
+   → Android Auto, or search the settings for "Android Auto").
+2. Scroll to **Version** at the bottom and tap it about ten times, until it asks whether to turn on
+   developer settings. Confirm.
+3. Open the menu (three dots, top right) → **Developer settings** → switch on **Unknown sources**.
+
+Kima Hub then appears among the media apps in the car. It asks for no other permission.
+
+Without a car, the Desktop Head Unit shows the same on a computer:
+
+```sh
+# Once: Android Studio → SDK Manager → SDK Tools → "Android Auto Desktop Head Unit Emulator".
+# On the phone: Android Auto's settings → menu → "Start head unit server" (developer settings as above).
+adb forward tcp:5277 tcp:5277
+"$ANDROID_HOME/extras/google/auto/desktop-head-unit"
+```
+
+The phone must be linked to a server and unlocked. In the head unit's window, `day` and `night` typed
+into its console switch the theme, and `mic play` plays a recorded voice command when no microphone
+is at hand.
 
 ## The signing key
 
@@ -170,7 +209,17 @@ version than the one before; two pre-releases of the same version count as equal
   notifications. Never your password. Signing out removes the key from the phone
   and from the server, and clears the caches. Android's backup is switched off for all of it.
 - **To your server:** what any client sends (requests for lists, covers and audio), which track was
-  listened to and for how long, and the device's name as you typed it.
+  listened to and for how long, and the device's name as you typed it. When you open the list of
+  speakers: the phone's own address on the Wi-Fi (only an address of a home network, and nothing on
+  mobile data or through a VPN), so that the server looks for speakers on that network; and when you
+  pick one, the address the phone reaches the server at, which the speaker fetches the music from.
+- **To a car, a watch and the system:** what plays (title, artist, cover) as for any media app. The
+  library as a list to browse goes only to Android Auto, the Google app, Wear OS and the system,
+  each checked by the certificate it is signed with. Covers for them are small copies in the app's
+  cache, handed out by the app under names made on the phone; the server's address and the device
+  key never leave the app that way. Unlinking removes the copies.
+- **On the home screen:** the widget and the tile show the title, the artist and the cover of what
+  is queued, to whoever can see the screen. Unlinked, they show nothing of it.
 - **To anyone else:** nothing. The app contacts no other host than the server you linked.
 - **The camera** is used only while you scan the link code; pictures are read on the phone and kept
   nowhere.

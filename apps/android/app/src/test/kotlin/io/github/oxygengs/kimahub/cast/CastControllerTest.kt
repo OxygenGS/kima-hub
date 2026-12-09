@@ -104,13 +104,21 @@ class CastControllerTest {
             state.update { it.copy(isPlaying = false) }
         }
 
-        override fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Boolean {
+        override fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int? {
             val index = state.value.queue.indexOfFirst { it.id == trackId }
-            if (index < 0) return false
+            if (index < 0) return null
             moves += Triple(trackId, positionMillis, play)
             position = positionMillis
             state.update { it.copy(index = index, isPlaying = play || it.isPlaying) }
-            return true
+            return index
+        }
+
+        val alone = CopyOnWriteArrayList<Pair<QueueTrack, Long>>()
+
+        override fun playAlone(track: QueueTrack, positionMillis: Long) {
+            alone += track to positionMillis
+            position = positionMillis
+            state.value = PlayerState(connected = true, queue = listOf(track), index = 0, isPlaying = true)
         }
 
         /** A play button outside the app: a headset, the notification. */
@@ -178,8 +186,9 @@ class CastControllerTest {
 
         val body = sent("/api/cast/play").single()
         assertEquals("contract-speaker-1", body.getValue("deviceId").jsonPrimitive.content)
-        assertEquals(listOf("t1", "t2", "t3"), body.getValue("trackIds").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals("1", body.getValue("startIndex").jsonPrimitive.content)
+        // From the track that plays on: what came before it stays on this device.
+        assertEquals(listOf("t2", "t3"), body.getValue("trackIds").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("0", body.getValue("startIndex").jsonPrimitive.content)
         assertEquals(42.5, body.getValue("position").jsonPrimitive.content.toDouble(), 0.0)
         assertEquals("http://192.168.1.10:3030", body.getValue("mediaBase").jsonPrimitive.content)
 
@@ -294,9 +303,54 @@ class CastControllerTest {
     }
 
     @Test
+    fun `a device that plays for itself is left alone by a cast that was started elsewhere`() {
+        casting = playing(track = "t3", position = 10.0, index = 2)
+        speakerAccepts()
+
+        controller.watch(true)
+        await("the question") { statusAsked() >= 1 }
+        Thread.sleep(300)
+
+        assertNull("It is not this device's cast to steer", controller.casting.value)
+        assertTrue(phone.state.value.isPlaying)
+        assertEquals(0, phone.pauses.get())
+        assertEquals("Nor is it followed", 1, statusAsked())
+        assertEquals(emptyList<Triple<String, Long, Boolean>>(), phone.moves.toList())
+        assertEquals(0, sent("/api/cast/control").size)
+
+        // Once it is silent and the app is looked at again, it is the speaker's remote.
+        controller.watch(false)
+        phone.pause()
+        controller.watch(true)
+        await("the cast being taken up") { controller.casting.value?.status?.track?.id == "t3" }
+        assertEquals(emptyList<Int>(), told)
+    }
+
+    @Test
+    fun `the device's own player follows the speaker from track to track, silently`() {
+        castingOnKitchen()
+
+        casting = playing(track = "t3", position = 3.0, index = 1, length = 2)
+        await("the third track") { controller.casting.value?.status?.track?.id == "t3" }
+
+        await("following") { phone.moves.isNotEmpty() }
+        assertEquals(listOf(Triple("t3", 0L, false)), phone.moves.toList())
+        assertEquals(2, phone.state.value.index)
+        assertFalse(phone.state.value.isPlaying)
+        Thread.sleep(200)
+        assertEquals("Once per track", 1, phone.moves.size)
+
+        // A play button outside the app is still the speaker's, not a new queue.
+        phone.pressPlay()
+        await("the speaker pausing") { sent("/api/cast/control").lastOrNull()?.toString() == """{"action":"pause"}""" }
+        assertEquals(1, sent("/api/cast/play").size)
+    }
+
+    @Test
     fun `what the web app started is found when the app comes on screen, and followed only while it is on screen`() {
         casting = playing(track = "t3", position = 10.0, index = 2)
         speakerAccepts()
+        phone.state.update { it.copy(isPlaying = false) }
 
         controller.watch(true)
         await("the cast being found") { controller.casting.value?.status?.track?.id == "t3" }
@@ -315,8 +369,12 @@ class CastControllerTest {
     @Test
     fun `the place moves on by the clock between answers while the speaker plays`() {
         casting = playing(position = 10.0)
-        runBlocking { cast.refresh() }
+        phone.state.update { it.copy(isPlaying = false) }
+        controller.watch(true)
         await("the cast") { controller.casting.value != null }
+        controller.watch(false)
+        Thread.sleep(150)
+        now = controller.casting.value!!.heardAtMillis
 
         now += 1_500
         assertEquals(11_500L, controller.positionMillis())
@@ -382,7 +440,8 @@ class CastControllerTest {
 
         await("the end") { controller.casting.value == null }
         await("being told") { told == listOf(R.string.cast_ended) }
-        assertEquals(listOf(Triple("t3", 30_000L, false)), phone.moves.toList())
+        await("this device being put where the speaker was") { phone.moves.size == 2 }
+        assertEquals(listOf(Triple("t3", 0L, false), Triple("t3", 30_000L, false)), phone.moves.toList())
         assertFalse("It does not start playing by itself", phone.state.value.isPlaying)
         val asked = statusAsked()
         Thread.sleep(300)
@@ -396,7 +455,7 @@ class CastControllerTest {
         casting = nothing(error = "Casting was stopped on the speaker")
 
         await("being told") { told == listOf(R.string.cast_ended_on_speaker) }
-        assertNull(controller.casting.value)
+        await("the end") { controller.casting.value == null && phone.moves.isNotEmpty() }
         assertEquals("t2", phone.moves.single().first)
     }
 
@@ -473,7 +532,7 @@ class CastControllerTest {
         kima.on("GET", "/api/cast/status") { json(200, casting) }
 
         await("the end") { controller.casting.value == null }
-        await("being told") { told == listOf(R.string.cast_ended) }
+        await("being told") { told == listOf(R.string.cast_ended) && phone.moves.isNotEmpty() }
         assertEquals("t2" to false, phone.moves.single().let { it.first to it.third })
     }
 
@@ -489,9 +548,9 @@ class CastControllerTest {
 
         controller.takeBack()
 
-        await("playing here") { phone.moves.isNotEmpty() }
+        await("playing here") { phone.moves.size == 2 }
         // The speaker said where it was when it paused: that place, not one guessed by the clock.
-        assertEquals(Triple("t3", 61_250L, true), phone.moves.single())
+        assertEquals(Triple("t3", 61_250L, true), phone.moves.last())
         assertTrue(phone.state.value.isPlaying)
         await("the cast being over") { controller.casting.value == null }
         val steps = asked().filter { it.startsWith("POST /api/cast/control") || it.startsWith("POST /api/cast/stop") }
@@ -518,6 +577,66 @@ class CastControllerTest {
     }
 
     @Test
+    fun `taking back what the web app started plays that track here, though the queue here does not have it`() {
+        casting = playing(track = "elsewhere", position = 77.0, index = 4, length = 9)
+        speakerAccepts()
+        phone.state.update { it.copy(isPlaying = false) }
+        controller.watch(true)
+        await("the cast being found") { controller.casting.value != null }
+        controller.watch(false)
+
+        controller.takeBack()
+
+        await("playing here") { phone.alone.isNotEmpty() }
+        val (track, at) = phone.alone.single()
+        assertEquals("elsewhere", track.id)
+        assertEquals("Song elsewhere", track.title)
+        assertEquals("Artist", track.artistName)
+        assertEquals(200, track.durationSeconds)
+        assertEquals(77_000L, at)
+        assertEquals(emptyList<Triple<String, Long, Boolean>>(), phone.moves.toList())
+        await("the cast being over") { controller.casting.value == null }
+        Thread.sleep(150)
+        assertEquals("What plays here is not sent back to the speaker", 0, sent("/api/cast/play").size)
+    }
+
+    @Test
+    fun `stopped elsewhere while playing something the queue here does not have, this device is left alone`() {
+        casting = playing(track = "elsewhere", position = 77.0)
+        phone.state.update { it.copy(isPlaying = false) }
+        controller.watch(true)
+        await("the cast being found") { controller.casting.value != null }
+
+        casting = nothing()
+
+        await("being told") { told == listOf(R.string.cast_ended) }
+        Thread.sleep(100)
+        assertEquals(emptyList<Pair<QueueTrack, Long>>(), phone.alone.toList())
+        assertEquals(emptyList<Triple<String, Long, Boolean>>(), phone.moves.toList())
+    }
+
+    @Test
+    fun `another speaker picked while one plays goes on from where that one is, and the same one is left alone`() {
+        castingOnKitchen()
+        casting = playing(track = "t3", position = 20.0, index = 2)
+        await("the third track") { controller.casting.value?.status?.track?.id == "t3" }
+        controller.watch(false)
+        now += 4_000
+
+        controller.castTo(kitchen)
+        Thread.sleep(150)
+        assertEquals("The speaker that plays is not started again", 1, sent("/api/cast/play").size)
+
+        controller.castTo(Speaker("lan:192.168.1.20", "Soundbar"))
+        await("the hand-over") { sent("/api/cast/play").size == 2 }
+        val body = sent("/api/cast/play").last()
+        assertEquals("lan:192.168.1.20", body.getValue("deviceId").jsonPrimitive.content)
+        assertEquals(listOf("t3"), body.getValue("trackIds").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("0", body.getValue("startIndex").jsonPrimitive.content)
+        assertEquals(24.0, body.getValue("position").jsonPrimitive.content.toDouble(), 0.0)
+    }
+
+    @Test
     fun `taking back without a connection leaves everything as it is, and says why`() {
         castingOnKitchen()
         controller.watch(false)
@@ -540,8 +659,8 @@ class CastControllerTest {
 
         controller.stop()
 
-        await("the end") { controller.casting.value == null && phone.moves.isNotEmpty() }
-        assertEquals(Triple("t3", 12_000L, false), phone.moves.single())
+        await("the end") { controller.casting.value == null && phone.moves.size == 2 }
+        assertEquals(Triple("t3", 12_000L, false), phone.moves.last())
         assertFalse(phone.state.value.isPlaying)
         assertEquals(emptyList<Int>(), told)
         assertEquals(0, sent("/api/cast/control").size)

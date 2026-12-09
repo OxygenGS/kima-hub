@@ -218,13 +218,13 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
      * Replaces the queue and starts at [startIndex]. [shuffle] switches shuffle on or off for this queue;
      * null leaves it as it is. Asked before the service has answered, it is done as soon as it does.
      */
-    fun play(tracks: List<QueueTrack>, startIndex: Int = 0, shuffle: Boolean? = null) {
+    fun play(tracks: List<QueueTrack>, startIndex: Int = 0, shuffle: Boolean? = null, startPositionMillis: Long = 0) {
         val playable = tracks.take(MAX_QUEUE)
         if (playable.isEmpty()) return
         val start: (Player) -> Unit = { player ->
             log.note("screens: play ${playable.size} tracks from ${startIndex + 1}, shuffle $shuffle; before: ${PlaybackLog.standing(player)}")
             if (shuffle != null) player.shuffleModeEnabled = shuffle
-            player.setMediaItems(playable.map { it.toMediaItem() }, startIndex.coerceIn(0, playable.lastIndex), 0)
+            player.setMediaItems(playable.map { it.toMediaItem() }, startIndex.coerceIn(0, playable.lastIndex), startPositionMillis.coerceAtLeast(0))
             player.prepare()
             player.play()
         }
@@ -334,18 +334,18 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
     /**
      * Moves to the entry of the queue that is [trackId], [positionMillis] into it, and plays from there
      * when [play]: for going on here with what was playing elsewhere. Of several entries with that id
-     * the one that plays, or else the nearest after it, is taken. False when the queue has no such entry
-     * or the player is not reached; nothing is changed then.
+     * the one that plays, or else the nearest after it, is taken. Answers the place of that entry in the
+     * queue; null when the queue has no such entry or the player is not reached, and nothing is changed then.
      */
-    fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Boolean {
-        val player = reached() ?: return false
+    fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int? {
+        val player = reached() ?: return null
         val count = player.mediaItemCount
         val current = player.currentMediaItemIndex
-        val index = ((current until count) + (0 until current.coerceAtMost(count))).firstOrNull { it >= 0 && player.getMediaItemAt(it).mediaId == trackId } ?: return false
+        val index = ((current until count) + (0 until current.coerceAtMost(count))).firstOrNull { it >= 0 && player.getMediaItemAt(it).mediaId == trackId } ?: return null
         log.note("screens: asked to go to entry $index at ${positionMillis.coerceAtLeast(0)} ms${if (play) " and play" else ""}; before: ${PlaybackLog.standing(player)}")
         player.seekTo(index, positionMillis.coerceAtLeast(0))
         if (play) Util.handlePlayButtonAction(player)
-        return true
+        return index
     }
 
     /** The next track. In an episode or a book: thirty seconds forward, as the same button does on a headset. */
