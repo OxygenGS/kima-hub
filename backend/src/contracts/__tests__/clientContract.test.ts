@@ -133,6 +133,7 @@ import {
     startFakeAudiobookshelf,
     useAudiobookshelf,
     wipeAudiobooks,
+    withoutIntegrations,
     wipePodcasts,
     wipeSoundLibrary,
 } from "../../__tests__/helpers/contractPhase5";
@@ -196,7 +197,11 @@ let device: { "X-API-Key": string };
 
 const asDevice = (url: string) => request(app).get(url).set(device);
 
+let restoreIntegrations: () => Promise<void>;
+
 beforeAll(async () => {
+    restoreIntegrations = await withoutIntegrations();
+    featureDetection.invalidateCache();
     fs.mkdirSync(config.music.musicPath, { recursive: true });
     fs.mkdirSync(config.music.transcodeCachePath, { recursive: true });
     await seedContractLibrary(config.music.musicPath, path.resolve(config.music.transcodeCachePath, "../covers"));
@@ -229,6 +234,8 @@ afterAll(async () => {
     // Its cache clean-up timer would keep the test process alive.
     getAudioStreamingService(config.music.transcodeCachePath, config.music.transcodeCacheMaxGb).destroy();
     await wipeContractLibrary();
+    await restoreIntegrations();
+    featureDetection.invalidateCache();
     fs.rmSync(path.resolve(config.music.musicPath, ".."), { recursive: true, force: true });
     await closeEngineConnections();
 });

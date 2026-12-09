@@ -68,7 +68,7 @@ const episode = z.object({
     season: z.number().int().nullable(),
     /** The episode's own picture at its publisher: a full address, or null when it has none of its own. */
     imageUrl: z.string().nullable(),
-    /** The server holds this episode's audio for this account, so its stream answers `Range` dependably. */
+    /** The server fetched this episode's audio when this account played it, and still holds it. */
     isDownloaded: z.boolean(),
     progress: episodeProgress,
 });
@@ -220,9 +220,8 @@ export const podcastProgressCleared = z.object({
  * An episode the server does not hold yet is passed through from its publisher while the server fetches
  * its own copy in the background. That answer has no `etag`, may lack `content-length`, and may ignore
  * `Range` and send the whole file with 200, as the publisher decides. `Range` is dependable only once
- * the episode is held, which `isDownloaded` on the episode and
- * `GET /api/podcasts/:podcastId/episodes/:episodeId/cache-status` report. An episode of a show the
- * account does not follow answers 404.
+ * the episode is held: an answer with an `etag` is one from the server's own copy. An episode of a show
+ * the account does not follow answers 404.
  */
 export const podcastAudioHeaders = z.object({
     "content-type": z.string(),

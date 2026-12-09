@@ -19,7 +19,7 @@
         "title": "Hour 3",
         "duration": 243,
         "trackNo": 3,
-        "similarity": 0.9977,
+        "similarity": 0.998,
         "artist": {
           "id": "ccontractsoundartist00000",
           "name": "Meridian"
@@ -35,7 +35,7 @@
         "title": "Hour 4",
         "duration": 244,
         "trackNo": 4,
-        "similarity": 0.9877,
+        "similarity": 0.988,
         "artist": {
           "id": "ccontractsoundartist00000",
           "name": "Meridian"
@@ -51,7 +51,7 @@
         "title": "Hour 2",
         "duration": 242,
         "trackNo": 2,
-        "similarity": 0.9578,
+        "similarity": 0.958,
         "artist": {
           "id": "ccontractsoundartist00000",
           "name": "Meridian"
@@ -67,7 +67,7 @@
         "title": "Hour 5",
         "duration": 245,
         "trackNo": 5,
-        "similarity": 0.9281,
+        "similarity": 0.928,
         "artist": {
           "id": "ccontractsoundartist00000",
           "name": "Meridian"
@@ -83,7 +83,7 @@
         "title": "Hour 1",
         "duration": 241,
         "trackNo": 1,
-        "similarity": 0.8697,
+        "similarity": 0.87,
         "artist": {
           "id": "ccontractsoundartist00000",
           "name": "Meridian"

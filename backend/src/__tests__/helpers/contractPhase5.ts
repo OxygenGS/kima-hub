@@ -243,6 +243,26 @@ export async function startFakeAudiobookshelf(): Promise<FakeAudiobookshelf> {
     };
 }
 
+/**
+ * The contract's examples are of a server with no Lidarr and no Audiobookshelf. Another test file may have
+ * left either switched on in this database; this switches both off and returns what puts them back.
+ */
+export async function withoutIntegrations(): Promise<() => Promise<void>> {
+    const before = await prisma.systemSettings.findUnique({
+        where: { id: "default" },
+        select: { lidarrEnabled: true, audiobookshelfEnabled: true },
+    });
+    const set = async (data: { lidarrEnabled: boolean; audiobookshelfEnabled: boolean }) => {
+        await prisma.systemSettings.updateMany({ where: { id: "default" }, data });
+        invalidateSystemSettingsCache();
+        audiobookshelfService.reinitialize();
+    };
+    await set({ lidarrEnabled: false, audiobookshelfEnabled: false });
+    return async () => {
+        if (before) await set(before);
+    };
+}
+
 const AUDIOBOOKSHELF_FIELDS = { audiobookshelfEnabled: true, audiobookshelfUrl: true, audiobookshelfApiKey: true } as const;
 
 /**

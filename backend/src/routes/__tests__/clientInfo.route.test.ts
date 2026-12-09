@@ -99,11 +99,12 @@ describe("GET /api/client/bootstrap", () => {
             permissions: { admin: false, requestAlbums: false, downloadTracks: false },
             apiKey: { id: key.id, name: "Pixel 8" },
             settings: { language: null, playbackQuality: "original" },
-            capabilities: { cast: true, discover: true, lyrics: true, notifications: true, podcasts: true, releaseRadar: false },
+            capabilities: { cast: true, discover: true, lyrics: true, notifications: true, podcasts: true },
             limits: { maxQueueLength: 10000 },
         });
         expect(typeof res.body.capabilities.vibe).toBe("boolean");
         expect(typeof res.body.capabilities.audiobooks).toBe("boolean");
+        expect(typeof res.body.capabilities.releaseRadar).toBe("boolean");
         expect(res.headers["cache-control"]).toBe("private, no-store");
     });
 

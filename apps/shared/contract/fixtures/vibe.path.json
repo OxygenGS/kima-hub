@@ -98,8 +98,8 @@
     ],
     "metadata": {
       "totalTracks": 8,
-      "embeddingDistance": 1.0407,
-      "averageStepSize": 0.0408,
+      "embeddingDistance": 1.041,
+      "averageStepSize": 0.041,
       "mode": "smooth"
     }
   }

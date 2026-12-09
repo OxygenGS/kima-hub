@@ -782,7 +782,7 @@ What the server does not give an app, and the app has to live with:
 - **The audiobook list is not paged.** Every book arrives in one answer.
 - **One Audiobookshelf account for everybody.** Kima reaches Audiobookshelf with one key. The place in a book is kept per Kima account in Kima, but all accounts write it into the same Audiobookshelf account, where the last writer wins.
 - **No push.** A notification reaches an app over the event stream while the app has it open, and otherwise when the app asks.
-- **An episode the server does not hold yet is passed through from its publisher**, which may ignore `Range`. Seeking and resuming are dependable only once the server has its own copy; `isDownloaded` on the episode says so.
+- **An episode the server does not hold yet is passed through from its publisher**, which may ignore `Range`. Seeking and resuming are dependable only once the server has its own copy, which an `ETag` on the answer shows.
 - **A cover address in two forms** for podcasts, as above, and a redirect to the publisher when the server holds no copy of a picture.
 
 Seen while doing this and left as it is, for a separate decision: `POST /api/discover/like`, `DELETE /api/discover/unlike`, `DELETE /api/discover/clear` and `GET` and `PATCH /api/discover/config` ask only for a sign-in, not for the permission to request albums; "continue listening" for audiobooks gives a cover value in another form than the list; the audiobook routes answer 200 with `success: false` when Audiobookshelf is off, where a status would say it better.
