@@ -96,6 +96,8 @@ router.get("/bootstrap", requireAuth, asyncHandler(async (req, res) => {
         // "do not show it". New names are added as the contract grows; apps ignore names they do not know.
         capabilities: {
             audiobooks: features.audiobookshelfEnabled,
+            // Casting is part of every server and has no switch; any account may cast. Whether a
+            // speaker is in reach is the answer of GET /api/cast/devices, not a capability.
             cast: true,
             // Discover Weekly can be read by every account; whether it holds anything is in its own answer.
             discover: true,

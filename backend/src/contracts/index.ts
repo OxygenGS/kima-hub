@@ -71,6 +71,7 @@ import {
 } from "./audiobooks";
 import { notificationChanged, notificationList, notificationUnreadCount } from "./notifications";
 import { discoverCurrent, releaseDownloadRefused, releaseDownloadStarted, releaseRadar } from "./discover";
+import { castCommandRefused, castDevices, castRefusal, castStatus } from "./cast";
 
 export interface ContractEntry {
     method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -196,6 +197,21 @@ export const CLIENT_CONTRACT = {
     "releases.radar": { method: "GET", path: "/api/releases/radar", auth: "signedIn", status: 200, since: 4, body: releaseRadar },
     "releases.download": { method: "POST", path: "/api/releases/download/:albumMbid", auth: "signedIn", status: 200, since: 4, body: releaseDownloadStarted },
     "releases.download.refused": { method: "POST", path: "/api/releases/download/:albumMbid", auth: "signedIn", status: 403, since: 4, body: releaseDownloadRefused },
+
+    "cast.devices": { method: "GET", path: "/api/cast/devices", auth: "signedIn", status: 200, since: 5, body: castDevices },
+    "cast.devices.none": { method: "GET", path: "/api/cast/devices", auth: "signedIn", status: 200, since: 5, body: castDevices },
+    "cast.status.idle": { method: "GET", path: "/api/cast/status", auth: "signedIn", status: 200, since: 5, body: castStatus },
+    "cast.play": { method: "POST", path: "/api/cast/play", auth: "signedIn", status: 200, since: 5, body: castStatus },
+    "cast.play.invalid": { method: "POST", path: "/api/cast/play", auth: "signedIn", status: 400, since: 5, body: castRefusal },
+    "cast.play.device-gone": { method: "POST", path: "/api/cast/play", auth: "signedIn", status: 404, since: 5, body: castRefusal },
+    "cast.play.nothing-castable": { method: "POST", path: "/api/cast/play", auth: "signedIn", status: 502, since: 5, body: castRefusal },
+    "cast.play.unreachable": { method: "POST", path: "/api/cast/play", auth: "signedIn", status: 502, since: 5, body: castRefusal },
+    "cast.status": { method: "GET", path: "/api/cast/status", auth: "signedIn", status: 200, since: 5, body: castStatus },
+    "cast.control": { method: "POST", path: "/api/cast/control", auth: "signedIn", status: 200, since: 5, body: castStatus },
+    "cast.control.invalid": { method: "POST", path: "/api/cast/control", auth: "signedIn", status: 400, since: 5, body: castRefusal },
+    "cast.control.not-casting": { method: "POST", path: "/api/cast/control", auth: "signedIn", status: 409, since: 5, body: castCommandRefused },
+    "cast.stop": { method: "POST", path: "/api/cast/stop", auth: "signedIn", status: 200, since: 5, body: castStatus },
+    "cast.status.ended": { method: "GET", path: "/api/cast/status", auth: "signedIn", status: 200, since: 5, body: castStatus },
 
     "error.not-signed-in": { method: "GET", path: "/api/library/albums", auth: "none", status: 401, since: 1, body: errorBody },
     "error.not-found": { method: "GET", path: "/api/library/albums/:id", auth: "signedIn", status: 404, since: 1, body: errorBody },

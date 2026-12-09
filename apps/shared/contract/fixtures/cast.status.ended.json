@@ -1,0 +1,22 @@
+{
+  "name": "cast.status.ended",
+  "since": 5,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/cast/status"
+  },
+  "status": 200,
+  "body": {
+    "active": false,
+    "device": null,
+    "state": "ENDED",
+    "index": 0,
+    "queueLength": 0,
+    "track": null,
+    "position": 0,
+    "volume": null,
+    "muted": false,
+    "error": "Casting was stopped on the speaker"
+  }
+}

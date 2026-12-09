@@ -1,0 +1,13 @@
+{
+  "name": "cast.devices.none",
+  "since": 5,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/cast/devices"
+  },
+  "status": 200,
+  "body": {
+    "devices": []
+  }
+}

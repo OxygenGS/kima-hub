@@ -1,0 +1,21 @@
+{
+  "name": "cast.play.invalid",
+  "since": 5,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/cast/play",
+    "body": {
+      "deviceId": "contract-speaker-1",
+      "trackIds": [],
+      "startIndex": 1,
+      "position": 0.5,
+      "mediaBase": "http://192.168.1.10:3030"
+    }
+  },
+  "status": 400,
+  "body": {
+    "error": "Invalid cast request",
+    "code": "CAST_INVALID_REQUEST"
+  }
+}

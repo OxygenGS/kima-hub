@@ -1,6 +1,9 @@
 /**
  * Server-side casting to Google Cast speakers and TVs (services/cast). Any signed-in person can cast to the
  * listed devices and control their own session; adding or removing a device by address is admin-only.
+ *
+ * The device list, play, control, stop and status are part of the client contract (contracts/cast.ts):
+ * installed apps read these answers, so they only grow.
  */
 import { Router } from "express";
 import { z } from "zod";
@@ -30,6 +33,37 @@ const control = z.object({
     action: z.enum(["play", "pause", "next", "previous", "seek", "volume"]),
     value: z.number().finite().optional(),
 }).strict();
+
+/**
+ * Why a cast request was refused, next to the readable `error`: an installed app shows its own words in
+ * its own language and cannot tell the reasons apart by status alone (three of them are a 502). A code
+ * keeps its meaning; new ones may be added.
+ */
+export const CAST_REFUSALS = {
+    /** The request body is not what the route takes. */
+    invalidRequest: "CAST_INVALID_REQUEST",
+    /** `mediaBase` (or CAST_MEDIA_URL) is not an http(s) address a speaker could fetch from. */
+    invalidMediaAddress: "CAST_INVALID_MEDIA_ADDRESS",
+    /** The device id is not, or no longer, one the server can cast to. Read the device list again. */
+    deviceNotFound: "CAST_DEVICE_NOT_FOUND",
+    /** None of the tracks asked for exists as a playable file. Nothing was sent to the speaker. */
+    nothingCastable: "CAST_NOTHING_CASTABLE",
+    /** The speaker answered and said no, most often because it cannot fetch the audio from the media address. */
+    speakerRefused: "CAST_SPEAKER_REFUSED",
+    /** The speaker did not answer: off, on another network, or gone. */
+    unreachable: "CAST_UNREACHABLE",
+    /** A command for a session that does not exist (never started, stopped, or ended by the speaker). */
+    notActive: "CAST_NOT_ACTIVE",
+    /** The session exists but the speaker did not carry out the command. */
+    commandFailed: "CAST_COMMAND_FAILED",
+} as const;
+
+function startRefusal(err: unknown): string {
+    const message = err instanceof Error ? err.message : "";
+    if (message.startsWith("None of these")) return CAST_REFUSALS.nothingCastable;
+    if (message.startsWith("The speaker refused")) return CAST_REFUSALS.speakerRefused;
+    return CAST_REFUSALS.unreachable;
+}
 
 function friendly(err: unknown, fallback: string): string {
     const message = err instanceof Error ? err.message : "";
@@ -89,7 +123,7 @@ router.get("/status", (req, res) => {
 router.post("/play", asyncHandler(async (req, res) => {
     const data = play.safeParse(req.body);
     if (!data.success) {
-        res.status(400).json({ error: "Invalid cast request" });
+        res.status(400).json({ error: "Invalid cast request", code: CAST_REFUSALS.invalidRequest });
         return;
     }
     let mediaBase: string;
@@ -98,12 +132,12 @@ router.post("/play", asyncHandler(async (req, res) => {
         // work for them (a domain that only resolves inside the home, or a self-signed certificate).
         mediaBase = normalizeMediaBase(process.env.CAST_MEDIA_URL?.trim() || data.data.mediaBase);
     } catch (err) {
-        res.status(400).json({ error: friendly(err, "Invalid media address") });
+        res.status(400).json({ error: friendly(err, "Invalid media address"), code: CAST_REFUSALS.invalidMediaAddress });
         return;
     }
     const device = await findCastDevice(data.data.deviceId);
     if (!device) {
-        res.status(404).json({ error: "This speaker is no longer available" });
+        res.status(404).json({ error: "This speaker is no longer available", code: CAST_REFUSALS.deviceNotFound });
         return;
     }
     try {
@@ -114,20 +148,39 @@ router.post("/play", asyncHandler(async (req, res) => {
         res.json(status);
     } catch (err) {
         logger.warn(`[Cast] Could not start casting to ${device.name}: ${(err as Error).message}`);
-        res.status(502).json({ error: friendly(err, `Could not reach ${device.name}. Check that it is on and on the same network as Kima.`) });
+        res.status(502).json({
+            error: friendly(err, `Could not reach ${device.name}. Check that it is on and on the same network as Kima.`),
+            code: startRefusal(err),
+        });
     }
 }));
 
 router.post("/control", asyncHandler(async (req, res) => {
     const data = control.safeParse(req.body);
     if (!data.success) {
-        res.status(400).json({ error: "Invalid cast command" });
+        res.status(400).json({ error: "Invalid cast command", code: CAST_REFUSALS.invalidRequest });
+        return;
+    }
+    // A seek needs a place and a volume needs a level. Without one the command is wrong whatever the
+    // speaker does, so it is refused here and not answered as if the speaker had failed (409).
+    const { action, value } = data.data;
+    if (action === "seek" && (value === undefined || value < 0)) {
+        res.status(400).json({ error: "Invalid position", code: CAST_REFUSALS.invalidRequest });
+        return;
+    }
+    if (action === "volume" && value === undefined) {
+        res.status(400).json({ error: "Invalid volume", code: CAST_REFUSALS.invalidRequest });
         return;
     }
     try {
-        res.json(await controlCast(req.user!.id, data.data.action, data.data.value));
+        res.json(await controlCast(req.user!.id, action, value));
     } catch (err) {
-        res.status(409).json({ error: friendly(err, "The speaker did not respond"), status: castStatus(req.user!.id) });
+        const status = castStatus(req.user!.id);
+        res.status(409).json({
+            error: friendly(err, "The speaker did not respond"),
+            code: status.active ? CAST_REFUSALS.commandFailed : CAST_REFUSALS.notActive,
+            status,
+        });
     }
 }));
 

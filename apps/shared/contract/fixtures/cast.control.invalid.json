@@ -1,0 +1,17 @@
+{
+  "name": "cast.control.invalid",
+  "since": 5,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/cast/control",
+    "body": {
+      "action": "seek"
+    }
+  },
+  "status": 400,
+  "body": {
+    "error": "Invalid position",
+    "code": "CAST_INVALID_REQUEST"
+  }
+}
