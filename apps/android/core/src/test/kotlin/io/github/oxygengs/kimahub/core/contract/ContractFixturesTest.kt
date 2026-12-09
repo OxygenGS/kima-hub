@@ -1,9 +1,14 @@
 package io.github.oxygengs.kimahub.core.contract
 
+import io.github.oxygengs.kimahub.core.model.CastRefusal
+import io.github.oxygengs.kimahub.core.model.CastState
+import io.github.oxygengs.kimahub.core.model.CastStatus
+import io.github.oxygengs.kimahub.core.model.CastTrack
 import io.github.oxygengs.kimahub.core.model.Decade
 import io.github.oxygengs.kimahub.core.model.Genre
 import io.github.oxygengs.kimahub.core.model.LyricLine
 import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.core.net.AppContract
 import io.github.oxygengs.kimahub.core.net.CoverReferences
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -110,6 +115,20 @@ class ContractFixturesTest {
         "releases.radar" to ReleaseRadarWire.serializer(),
         "releases.download" to ReleaseStartedWire.serializer(),
         "releases.download.refused" to ErrorWire.serializer(),
+        "cast.devices" to CastDevicesWire.serializer(),
+        "cast.devices.none" to CastDevicesWire.serializer(),
+        "cast.status" to CastStatusWire.serializer(),
+        "cast.status.idle" to CastStatusWire.serializer(),
+        "cast.status.ended" to CastStatusWire.serializer(),
+        "cast.play" to CastStatusWire.serializer(),
+        "cast.play.invalid" to CastRefusalWire.serializer(),
+        "cast.play.device-gone" to CastRefusalWire.serializer(),
+        "cast.play.nothing-castable" to CastRefusalWire.serializer(),
+        "cast.play.unreachable" to CastRefusalWire.serializer(),
+        "cast.control" to CastStatusWire.serializer(),
+        "cast.control.invalid" to CastRefusalWire.serializer(),
+        "cast.control.not-casting" to CastRefusalWire.serializer(),
+        "cast.stop" to CastStatusWire.serializer(),
         "error.not-signed-in" to ErrorWire.serializer(),
         "error.not-found" to ErrorWire.serializer(),
         "error.not-an-api-key" to ErrorWire.serializer(),
@@ -167,7 +186,7 @@ class ContractFixturesTest {
     fun `server info`() {
         val info = read<ClientInfoWire>("client.info")
         assertEquals("kima-hub", info.product)
-        assertEquals(4, info.apiLevel)
+        assertEquals(5, info.apiLevel)
         assertEquals(1, info.minClientApiLevel)
         assertEquals("Kima", info.instanceName)
         assertTrue(info.signIn.deviceLink && info.signIn.password)
@@ -542,7 +561,7 @@ class ContractFixturesTest {
     @Test
     fun `what a server of level 4 offers is asked of the account, and a flag alone is not enough`() {
         val account = read<BootstrapWire>("client.bootstrap").toAccount()
-        assertEquals(4, account.apiLevel)
+        assertEquals(5, account.apiLevel)
         assertTrue(account.supportsPodcasts && account.supportsSpoken && account.supportsNotifications && account.supportsDiscover)
         assertFalse(account.supportsAudiobooks || account.supportsVibeSearch || account.supportsReleaseRadar)
         assertTrue("Episodes may be kept: podcasts and the permission", account.canKeepEpisodes)
@@ -729,4 +748,123 @@ class ContractFixturesTest {
     }
 
     private inline fun <reified T> read(name: String): T = KimaJson.decodeFromString(Fixtures.body(name))
+
+    @Test
+    fun `casting is offered by a server of level 5 that names it, and not by a flag alone`() {
+        val account = read<BootstrapWire>("client.bootstrap").toAccount()
+        assertEquals(5, AppContract.API_LEVEL)
+        assertEquals(2, AppContract.MIN_SERVER_API_LEVEL)
+        assertTrue(account.supportsCast)
+        assertFalse("A server of level 4 had the flag before its routes were under contract", account.copy(apiLevel = 4).supportsCast)
+        assertFalse(account.copy(capabilities = account.capabilities - "cast").supportsCast)
+        // What level 4 brought stays as it was.
+        assertTrue(account.copy(apiLevel = 4).supportsPodcasts)
+    }
+
+    @Test
+    fun `the speakers are read with where they come from, and none found is an empty list`() {
+        val speakers = read<CastDevicesWire>("cast.devices").devices.map { it.toSpeaker() }
+        assertEquals(listOf("Kitchen", "Living Room TV", "Soundbar", "Speaker 192.168.1.21"), speakers.map { it.name })
+        assertEquals(listOf(true, false, false, false), speakers.map { it.added })
+        assertEquals("Chromecast", speakers[1].model)
+        assertNull(speakers[0].model)
+        assertEquals(emptyList<CastDeviceWire>(), read<CastDevicesWire>("cast.devices.none").devices)
+        assertEquals(200, Fixtures.status("cast.devices.none"))
+        // A kind of speaker this app does not know is one that was found.
+        assertFalse(KimaJson.decodeFromString(CastDeviceWire.serializer(), """{"id":"x","name":"N","source":"paired","model":null}""").toSpeaker().added)
+    }
+
+    @Test
+    fun `what is being cast says where the speaker is, in seconds`() {
+        val playing = read<CastStatusWire>("cast.status").toStatus()
+        assertTrue(playing.active)
+        assertEquals("Kitchen", playing.speakerName)
+        assertEquals("contract-speaker-1", playing.speakerId)
+        assertEquals(CastState.Playing, playing.state)
+        assertEquals("contract-track-1", playing.track?.id)
+        assertEquals("Daybreak", playing.track?.title)
+        assertEquals("Aurora Fields", playing.track?.artist)
+        assertEquals("native:albums/contract-album-1.png", playing.track?.cover)
+        assertEquals(2, playing.queueLength)
+        assertTrue(playing.hasNext && playing.sounding && !playing.finished)
+        assertNotNull(playing.volume)
+
+        val started = read<CastStatusWire>("cast.play").toStatus()
+        assertEquals(CastState.Buffering, started.state)
+        assertEquals(0.5, started.positionSeconds, 0.0)
+        assertTrue("A speaker that is loading shows a pause button", started.sounding)
+
+        val paused = read<CastStatusWire>("cast.control").toStatus()
+        assertEquals(CastState.Paused, paused.state)
+        assertEquals(12.0, paused.positionSeconds, 0.0)
+        assertEquals(0.4, paused.volume!!, 0.0)
+        assertFalse(paused.sounding)
+    }
+
+    @Test
+    fun `nothing being cast is told apart from a cast the speaker ended`() {
+        for (name in listOf("cast.status.idle", "cast.stop")) {
+            val nothing = read<CastStatusWire>(name).toStatus()
+            assertFalse(nothing.active)
+            assertEquals(CastState.Ended, nothing.state)
+            assertNull(nothing.track)
+            assertNull(nothing.speakerName)
+            assertNull(nothing.volume)
+            assertFalse(nothing.endedBySpeaker)
+            assertFalse(nothing.sounding || nothing.hasNext || nothing.finished)
+        }
+        val ended = read<CastStatusWire>("cast.status.ended").toStatus()
+        assertFalse(ended.active)
+        assertTrue("The server's sentence is English; the app says it in its own words", ended.endedBySpeaker)
+    }
+
+    @Test
+    fun `a speaker that plays moves on by the clock, and never past the end of the track`() {
+        val playing = CastStatus(active = true, state = CastState.Playing, positionSeconds = 10.0, track = CastTrack("t", "T", durationSeconds = 15.0))
+        assertEquals(10.0, playing.positionAfter(0), 0.0)
+        assertEquals(12.5, playing.positionAfter(2_500), 0.0)
+        assertEquals(15.0, playing.positionAfter(60_000), 0.0)
+        assertEquals(10.0, playing.positionAfter(-5), 0.0)
+        assertEquals("A paused speaker stays where it is", 10.0, playing.copy(state = CastState.Paused).positionAfter(9_000), 0.0)
+        assertEquals("So does one that is loading", 10.0, playing.copy(state = CastState.Buffering).positionAfter(9_000), 0.0)
+        assertEquals("A track of unknown length is not held back", 70.0, playing.copy(track = null).positionAfter(60_000), 0.0)
+    }
+
+    @Test
+    fun `a state or a refusal this app does not know does not break it`() {
+        val odd = KimaJson.decodeFromString(CastStatusWire.serializer(), """{"active":true,"device":{"id":"d","name":"Den"},"state":"WARMING_UP","volume":null,"track":null}""").toStatus()
+        assertTrue(odd.active)
+        assertEquals(CastState.Buffering, odd.state)
+        assertNull(odd.track)
+        // Active without a speaker is nothing to steer.
+        assertFalse(KimaJson.decodeFromString(CastStatusWire.serializer(), """{"active":true,"device":null,"state":"PLAYING"}""").toStatus().active)
+        assertEquals(CastRefusal.Other, CastRefusal.fromCode("CAST_SOMETHING_NEW"))
+        assertEquals(CastRefusal.Other, CastRefusal.fromCode(null))
+    }
+
+    @Test
+    fun `refusals about casting are told apart by their code, not by their status or their words`() {
+        fun why(name: String) = CastRefusal.fromCode(read<CastRefusalWire>(name).code)
+        assertEquals(CastRefusal.SpeakerGone, why("cast.play.device-gone"))
+        assertEquals(CastRefusal.NothingCastable, why("cast.play.nothing-castable"))
+        assertEquals(CastRefusal.SpeakerUnreachable, why("cast.play.unreachable"))
+        assertEquals(Fixtures.status("cast.play.nothing-castable"), Fixtures.status("cast.play.unreachable"))
+        assertEquals(CastRefusal.Other, why("cast.play.invalid"))
+        assertEquals(CastRefusal.Other, why("cast.control.invalid"))
+        assertEquals(CastRefusal.NotCasting, why("cast.control.not-casting"))
+        assertEquals(CastRefusal.SpeakerRefused, CastRefusal.fromCode("CAST_SPEAKER_REFUSED"))
+        assertEquals(CastRefusal.CommandFailed, CastRefusal.fromCode("CAST_COMMAND_FAILED"))
+        // A command that was refused comes with what is being cast now.
+        assertEquals(409, Fixtures.status("cast.control.not-casting"))
+        assertFalse(read<CastRefusalWire>("cast.control.not-casting").status!!.toStatus().active)
+    }
+
+    @Test
+    fun `what this app sends to cast is what the server's examples send`() {
+        val play = CastPlayRequest("contract-speaker-1", listOf("contract-track-3", "contract-track-1", "contract-track-2"), startIndex = 1, position = 0.5, mediaBase = "http://192.168.1.10:3030")
+        assertEquals(Fixtures.file("cast.play").getValue("request").jsonObject.getValue("body"), KimaJson.encodeToJsonElement(CastPlayRequest.serializer(), play))
+        // A command without a value sends none: the server takes no empty one.
+        assertEquals(Fixtures.file("cast.control").getValue("request").jsonObject.getValue("body"), KimaJson.encodeToJsonElement(CastControlRequest.serializer(), CastControlRequest("pause")))
+        assertEquals("""{"action":"seek","value":42.5}""", KimaJson.encodeToString(CastControlRequest.serializer(), CastControlRequest("seek", 42.5)))
+    }
 }

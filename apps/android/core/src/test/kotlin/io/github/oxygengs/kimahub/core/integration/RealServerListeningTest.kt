@@ -161,7 +161,7 @@ class RealServerListeningTest {
         val account: Account = kima.api.bootstrap().toAccount()
 
         assertTrue("The test server is of this app's level: ${account.apiLevel}", account.apiLevel >= AppContract.API_LEVEL)
-        assertEquals(4, AppContract.API_LEVEL)
+        assertEquals(5, AppContract.API_LEVEL)
         assertTrue("Notifications and podcasts are part of every server of this level", account.supportsNotifications && account.supportsPodcasts && account.supportsSpoken)
         assertTrue(account.canKeepEpisodes)
         // Nothing stands behind these on the throwaway server, and the account says so beforehand.

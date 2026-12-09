@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.di
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import coil3.ImageLoader
 import coil3.disk.DiskCache
@@ -17,17 +18,31 @@ import dagger.multibindings.IntoSet
 import io.github.oxygengs.kimahub.AppLanguage
 import io.github.oxygengs.kimahub.BuildConfig
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.cast.CastController
+import io.github.oxygengs.kimahub.cast.ConnectedPhonePlayer
+import io.github.oxygengs.kimahub.cast.PhonePlayer
+import io.github.oxygengs.kimahub.cast.WifiAddress
+import io.github.oxygengs.kimahub.core.contract.PlayRequest
+import io.github.oxygengs.kimahub.core.data.Cast
+import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
+import io.github.oxygengs.kimahub.core.net.Failure
+import io.github.oxygengs.kimahub.core.net.Outcome
+import io.github.oxygengs.kimahub.core.net.attempt
+import io.github.oxygengs.kimahub.core.offline.Outbox
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.player.BrowseLabel
 import io.github.oxygengs.kimahub.player.BrowseLabels
+import io.github.oxygengs.kimahub.player.PlayerConnection
+import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
 import io.github.oxygengs.kimahub.ui.connect.DeviceNameSource
 import io.github.oxygengs.kimahub.ui.connect.PreferencesConnectMemory
 import io.github.oxygengs.kimahub.work.NotificationCheck
 import javax.inject.Provider
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -100,6 +115,41 @@ object AppModule {
             },
         )
     }
+
+    @Provides
+    @Singleton
+    fun phonePlayer(connection: PlayerConnection): PhonePlayer = ConnectedPhonePlayer(connection)
+
+    /**
+     * What a speaker played is told to the server the way a play on this device is: at once, and kept
+     * for later when the server cannot be reached just then.
+     */
+    @Provides
+    @Singleton
+    fun castController(
+        @ApplicationContext context: Context,
+        cast: Cast,
+        phone: PhonePlayer,
+        notices: Notices,
+        sessions: Provider<SessionRepository>,
+        outbox: Outbox,
+        @AppScope scope: CoroutineScope,
+    ) = CastController(
+        cast = cast, phone = phone, notices = notices, scope = scope, clock = SystemClock::elapsedRealtime,
+        near = { WifiAddress.of(context) },
+        reportPlay = { listened, endedAt ->
+            val api = sessions.get().current?.connection?.api
+            if (api != null) {
+                val answer = attempt { api.reportPlay(PlayRequest(listened.trackId, listened.seconds)) }
+                if (answer is Outcome.Failed && answer.failure is Failure.Unreachable) outbox.playLater(listened.trackId, listened.seconds, endedAt)
+            }
+        },
+    )
+
+    /** Nothing of the account's cast is followed once the link is gone. */
+    @Provides
+    @IntoSet
+    fun castControllerCleanup(controller: CastController): SessionCleanup = controller
 
     @Provides
     @Singleton

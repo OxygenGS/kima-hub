@@ -198,6 +198,11 @@ fun MainShell(
         shell.check()
         onStopOrDispose { player.disconnect() }
     }
+    // A speaker that plays for the account is followed while the app is in view, on a server that can cast.
+    LifecycleStartEffect(session, capabilities.cast) {
+        player.watchCast(true, capabilities.cast)
+        onStopOrDispose { player.watchCast(false) }
+    }
     // The bell follows the server while the app is in view, and only on a server that has notifications.
     LifecycleStartEffect(session, capabilities.notifications) {
         val following = if (capabilities.notifications) notifications.follow() else null

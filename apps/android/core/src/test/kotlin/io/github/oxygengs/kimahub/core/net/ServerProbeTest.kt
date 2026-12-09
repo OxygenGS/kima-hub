@@ -67,7 +67,7 @@ class ServerProbeTest {
 
     @Test
     fun `a server that asks for a newer app says so`() = runBlocking {
-        val future = server().apply { on("GET", "/api/client/info") { json(200, """{"product":"kima-hub","version":"3.0.0","apiLevel":9,"minClientApiLevel":5}""") } }
+        val future = server().apply { on("GET", "/api/client/info") { json(200, """{"product":"kima-hub","version":"3.0.0","apiLevel":9,"minClientApiLevel":9}""") } }
         assertEquals(ProbeResult.Incompatible(future.address, Compat.AppTooOld), probe().check(future.address))
     }
 

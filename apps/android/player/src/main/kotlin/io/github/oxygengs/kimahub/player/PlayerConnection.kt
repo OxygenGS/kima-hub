@@ -322,6 +322,32 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
         if (player != null) press(player) else whenConnected = press
     }
 
+    /** Stops the sound and keeps the place. Does nothing while nothing plays. */
+    fun pause() {
+        val player = reached() ?: return
+        if (!Util.shouldShowPlayButton(player)) {
+            log.note("screens: asked to pause; before: ${PlaybackLog.standing(player)}")
+            Util.handlePauseButtonAction(player)
+        }
+    }
+
+    /**
+     * Moves to the entry of the queue that is [trackId], [positionMillis] into it, and plays from there
+     * when [play]: for going on here with what was playing elsewhere. Of several entries with that id
+     * the one that plays, or else the nearest after it, is taken. False when the queue has no such entry
+     * or the player is not reached; nothing is changed then.
+     */
+    fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Boolean {
+        val player = reached() ?: return false
+        val count = player.mediaItemCount
+        val current = player.currentMediaItemIndex
+        val index = ((current until count) + (0 until current.coerceAtMost(count))).firstOrNull { it >= 0 && player.getMediaItemAt(it).mediaId == trackId } ?: return false
+        log.note("screens: asked to go to entry $index at ${positionMillis.coerceAtLeast(0)} ms${if (play) " and play" else ""}; before: ${PlaybackLog.standing(player)}")
+        player.seekTo(index, positionMillis.coerceAtLeast(0))
+        if (play) Util.handlePlayButtonAction(player)
+        return true
+    }
+
     /** The next track. In an episode or a book: thirty seconds forward, as the same button does on a headset. */
     fun next() {
         val player = reached() ?: return

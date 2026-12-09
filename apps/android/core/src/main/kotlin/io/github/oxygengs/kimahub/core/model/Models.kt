@@ -232,8 +232,17 @@ data class Account(
     /** Podcasts are there and this account may keep audio on the device. */
     val canKeepEpisodes: Boolean get() = supportsPodcasts && canKeepOffline
 
+    /**
+     * Playing on a speaker or a TV through the server: a server of contract level 5 that names the
+     * feature. Whether a speaker is found is another matter, and no setting.
+     */
+    val supportsCast: Boolean get() = apiLevel >= LEVEL_OF_CAST && "cast" in capabilities
+
     companion object {
         /** The contract level that brought podcasts, audiobooks, notifications, vibe search, Discover Weekly and Release Radar. */
         const val LEVEL_OF_SPOKEN = 4
+
+        /** The contract level that put casting under contract. */
+        const val LEVEL_OF_CAST = 5
     }
 }

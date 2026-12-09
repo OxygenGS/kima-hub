@@ -115,8 +115,10 @@ abstract class ScreenHarness {
     protected val vibe = Vibe { connection.api }
     protected val discovery by lazy { Discovery(cache, { connection.api }, { account }) }
     private val playbackSettings by lazy { PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "player.preferences_pb") }, scope) }
+    private val phone by lazy { PlayerConnection(context) }
+    protected val castController by lazy { castFor(connection, phone, notices, scope) }
     protected val player by lazy {
-        PlayerViewModel(PlayerConnection(context), library, listening, likes, SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity, playbackSettings)
+        PlayerViewModel(phone, library, listening, likes, SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity, playbackSettings, castController)
     }
 
     /** Everything the server of these tests has, as the app sees it. */
