@@ -2,7 +2,10 @@ package io.github.oxygengs.kimahub
 
 import android.app.Application
 import android.content.ComponentName
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
+import android.widget.TextView
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -47,6 +50,10 @@ import io.github.oxygengs.kimahub.core.di.KeyStorageModule
 import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.player.PlaybackService
+import io.github.oxygengs.kimahub.player.QueueStore
+import io.github.oxygengs.kimahub.player.QueueTrack
+import io.github.oxygengs.kimahub.surfaces.HomeSurfaces
+import io.github.oxygengs.kimahub.surfaces.PlayerWidget
 import io.github.oxygengs.kimahub.ui.DemoServer
 import java.io.File
 import javax.inject.Inject
@@ -92,6 +99,9 @@ class AppTest {
     }
 
     @Inject lateinit var sessions: SessionRepository
+    @Inject lateinit var queueStore: QueueStore
+    @Inject lateinit var surfaces: HomeSurfaces
+    @Inject lateinit var shortcuts: ShortcutInbox
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val server = FakeServer().also { DemoServer.fill(it, everything = true) }
@@ -298,5 +308,69 @@ class AppTest {
         back()
         // The search is as it was left.
         awaitText("Harbour")
+    }
+
+    /** The app as a shortcut of its icon opens it. */
+    private fun openedBy(shortcut: AppShortcut) {
+        app.close()
+        app = ActivityScenario.launch(Intent(context, MainActivity::class.java).setAction(shortcut.action))
+    }
+
+    @Test
+    fun `the shortcut to search opens the search`() {
+        openedBy(AppShortcut.Search)
+        awaitText(string(R.string.search_intro))
+        tab(R.string.nav_search).assertIsSelected()
+    }
+
+    @Test
+    fun `the shortcut to the downloads opens them`() {
+        openedBy(AppShortcut.Downloads)
+        awaitText(string(R.string.offline_empty_title))
+        // It is a page of the library, and "back" leaves it.
+        back()
+        awaitGone(string(R.string.offline_empty_title))
+    }
+
+    @Test
+    fun `the shortcut to go on playing opens the app as it is, without a player to reach`() {
+        openedBy(AppShortcut.Resume)
+        awaitText("Your 1990s Mix")
+        tab(R.string.nav_home).assertIsSelected()
+    }
+
+    @Test
+    fun `a shortcut on a phone that is not linked leads to the page to link it, and is not kept for later`() {
+        app.close()
+        runBlocking { sessions.signOut() }
+        app = ActivityScenario.launch(Intent(context, MainActivity::class.java).setAction(AppShortcut.Search.action))
+        awaitText(string(R.string.connect_title))
+        await("the shortcut being dropped") { shortcuts.shortcut.value == null }
+    }
+
+    @Test
+    fun `the widget shows what is queued, and nothing once the phone is unlinked`() {
+        queueStore.writeTracks(listOf(QueueTrack(id = "t1", title = "Harbour Lights", artistName = "The Lanterns")))
+        queueStore.writePlace(index = 0, positionMillis = 0, shuffle = false, repeat = 0)
+        val manager = AppWidgetManager.getInstance(context)
+        val widget = shadowOf(manager).createWidget(PlayerWidget::class.java, R.layout.widget_player)
+        fun title() = shadowOf(manager).getViewFor(widget).findViewById<TextView>(R.id.widget_title).text.toString()
+
+        // Before anything is known of the player: a calm widget, not a blank one.
+        assertEquals(string(R.string.widget_nothing_playing), title())
+
+        surfaces.start()
+        await("the widget following the queue") { title() == "Harbour Lights" }
+        assertEquals("The Lanterns", shadowOf(manager).getViewFor(widget).findViewById<TextView>(R.id.widget_artist).text.toString())
+
+        runBlocking { sessions.signOut() }
+        await("the widget forgetting the queue") { title() == string(R.string.widget_nothing_playing) }
+    }
+
+    @Test
+    fun `a tap on the notification about news opens the list, also when the app was closed`() {
+        app.close()
+        app = ActivityScenario.launch(Intent(context, MainActivity::class.java).setAction(io.github.oxygengs.kimahub.work.NotificationWorker.ACTION_OPEN))
+        awaitText(string(R.string.notifications_title))
     }
 }

@@ -313,6 +313,7 @@
     <string name="settings_sign_out">Se déconnecter</string>
     <string name="settings_signed_in_as">Connecté en tant que</string>
     <string name="settings_streaming_quality">Qualité du streaming</string>
+    <string name="shortcut_resume">Reprendre la lecture</string>
     <string name="sign_out_body">La clé de cet appareil est retirée de votre compte et tout ce qui est enregistré ici est supprimé.</string>
     <string name="sign_out_title">Se déconnecter sur cet appareil ?</string>
     <string name="similar_none">Le serveur n\'a pas encore analysé ce titre et ne peut donc pas dire ce qui lui ressemble.</string>
@@ -357,6 +358,8 @@
     <string name="vibe_intro">Décrivez ce que vous voulez entendre, comme « piano lent la nuit », et trouvez les titres de votre bibliothèque qui sonnent ainsi.</string>
     <string name="vibe_nothing">Rien dans votre bibliothèque ne sonne encore comme « %1$s ».</string>
     <string name="vibe_unavailable">Le serveur ne peut pas chercher par le son pour le moment. Réessayez plus tard.</string>
+    <string name="widget_description">Ce qui est en cours de lecture, avec lecture, pause et saut</string>
+    <string name="widget_nothing_playing">Rien en lecture</string>
     <plurals name="album_count">
         <item quantity="one">%1$d album</item>
         <item quantity="many">%1$d albums</item>

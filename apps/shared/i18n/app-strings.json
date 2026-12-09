@@ -1539,6 +1539,13 @@
       "de": "Öffne Kima Hub auf deinem Handy und verknüpfe es mit deinem Server",
       "fr": "Ouvrez Kima Hub sur votre téléphone et associez-le à votre serveur",
       "es": "Abre Kima Hub en tu teléfono y vincúlalo a tu servidor"
+    },
+    "widget_description": {
+      "en": "What is playing, with play, pause and skip",
+      "nl": "Wat er speelt, met afspelen, pauzeren en overslaan",
+      "de": "Was gerade läuft, mit Wiedergabe, Pause und Überspringen",
+      "fr": "Ce qui est en cours de lecture, avec lecture, pause et saut",
+      "es": "Lo que suena, con reproducir, pausar y saltar"
     }
   },
   "plurals": {

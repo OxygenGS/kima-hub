@@ -71,6 +71,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var connectivity: Connectivity
     @Inject lateinit var spokenProgress: SpokenProgress
     @Inject lateinit var tree: BrowseTree
+    @Inject lateinit var nowPlaying: NowPlaying
     @Inject lateinit var callers: Callers
 
     @Inject
@@ -126,6 +127,9 @@ class PlaybackService : MediaLibraryService() {
             playLater = outbox::playLater,
             spoken = spokenProgress,
         ).also { it.attach() }
+        // The widget and the tile follow from here on; the queue the engine just put back is the first they hear of.
+        player.addListener(nowPlaying)
+        nowPlaying.tell(player)
         // The session sees the player through a wrapper that turns previous and next into ten seconds
         // back and thirty forward while an episode or a book plays. The engine keeps the player itself.
         val builder = MediaLibrarySession.Builder(this, SpokenSessionPlayer(player), Callback())
@@ -148,6 +152,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         log.note("service: stopped")
         engine?.detach()
+        nowPlaying.stopped()
         session?.run {
             player.release()
             release()

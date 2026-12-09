@@ -6,6 +6,9 @@
 
     <color name="kima_background">#0A0A0A</color>
     <color name="kima_brand">#FCA200</color>
+    <color name="kima_widget">#F2141414</color>
+    <color name="kima_widget_text">#FFFFFFFF</color>
+    <color name="kima_widget_text_quiet">#B3FFFFFF</color>
 
     <style name="Theme.KimaHub" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/kima_background</item>

@@ -83,6 +83,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.oxygengs.kimahub.AppLanguage
+import io.github.oxygengs.kimahub.AppShortcut
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.net.ServerCertificate
@@ -137,6 +138,7 @@ import io.github.oxygengs.kimahub.ui.settings.DiagnosisScreen
 import io.github.oxygengs.kimahub.ui.settings.LicensesScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class Tab(val label: Int, val icon: ImageVector) {
@@ -238,7 +240,24 @@ fun MainShell(
 
     // The notification of the system about news from the server was tapped: the list opens.
     LaunchedEffect(notificationTapped, capabilities.notifications) {
-        if (notificationTapped && capabilities.notifications && notifications.takeTap()) open(NotificationsRoute)
+        if (!notificationTapped || !capabilities.notifications) return@LaunchedEffect
+        // When the tap opened the app, the pages are not laid out yet: there is nowhere to go to.
+        navController.currentBackStackEntryFlow.first()
+        if (notifications.takeTap()) open(NotificationsRoute)
+    }
+
+    // A shortcut of the app's icon opened the app. It is carried out once, and dropped when it cannot be.
+    val shortcut by shell.shortcut.collectAsStateWithLifecycle()
+    LaunchedEffect(shortcut) {
+        if (shortcut == null) return@LaunchedEffect
+        // Right after the app was opened the pages are not laid out yet: there is nowhere to go to.
+        navController.currentBackStackEntryFlow.first()
+        when (shell.takeShortcut()) {
+            AppShortcut.Search -> select(Tab.Search)
+            AppShortcut.Downloads -> if (capabilities.keepOffline) open(DownloadsRoute)
+            AppShortcut.Resume -> player.resume()
+            null -> Unit
+        }
     }
 
     val entry by navController.currentBackStackEntryAsState()

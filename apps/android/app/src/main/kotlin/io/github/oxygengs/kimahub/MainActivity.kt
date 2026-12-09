@@ -19,6 +19,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var invites: InviteInbox
     @Inject lateinit var notificationTaps: NotificationTaps
+    @Inject lateinit var shortcuts: ShortcutInbox
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
 
     private fun read(intent: Intent?) {
         if (intent?.action == NotificationWorker.ACTION_OPEN) notificationTaps.offer()
+        AppShortcut.of(intent?.action)?.let(shortcuts::offer)
         if (intent?.action != Intent.ACTION_VIEW) return
         intent.dataString?.let(LinkInvite::parse)?.let(invites::offer)
     }

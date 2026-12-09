@@ -118,6 +118,7 @@
   "settings_playback": "Playback",
   "settings_signed_in_as": "Signed in as",
   "settings_streaming_quality": "Streaming quality",
+  "shortcut_resume": "Resume playback",
   "sleep_cancel": "Cancel Timer",
   "sleep_title": "Sleep timer",
   "song_path_from_here": "Song Path from here",
@@ -134,5 +135,6 @@
   "station_favorites_hint": "Most played",
   "toggle_off": "Off",
   "toggle_on": "On",
-  "unknown_artist": "Unknown Artist"
+  "unknown_artist": "Unknown Artist",
+  "widget_nothing_playing": "Nothing playing"
 }

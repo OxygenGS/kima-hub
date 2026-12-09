@@ -309,6 +309,19 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
         }
     }
 
+    /**
+     * Goes on with what was playing, after the app was closed too; does nothing while it plays. Asked
+     * before the service has answered, it is done as soon as it does.
+     */
+    fun resume() {
+        val press: (Player) -> Unit = { player ->
+            log.note("screens: asked to go on; before: ${PlaybackLog.standing(player)}")
+            if (Util.shouldShowPlayButton(player)) Util.handlePlayButtonAction(player)
+        }
+        val player = reached()
+        if (player != null) press(player) else whenConnected = press
+    }
+
     /** The next track. In an episode or a book: thirty seconds forward, as the same button does on a headset. */
     fun next() {
         val player = reached() ?: return

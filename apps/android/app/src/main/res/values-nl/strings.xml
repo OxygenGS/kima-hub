@@ -313,6 +313,7 @@
     <string name="settings_sign_out">Uitloggen</string>
     <string name="settings_signed_in_as">Ingelogd als</string>
     <string name="settings_streaming_quality">Streamingkwaliteit</string>
+    <string name="shortcut_resume">Afspelen hervatten</string>
     <string name="sign_out_body">De sleutel van dit apparaat wordt uit je account verwijderd en alles wat hier is bewaard wordt gewist.</string>
     <string name="sign_out_title">Uitloggen op dit apparaat?</string>
     <string name="similar_none">De server heeft dit nummer nog niet geanalyseerd en kan dus nog niet zeggen wat erop lijkt.</string>
@@ -357,6 +358,8 @@
     <string name="vibe_intro">Beschrijf wat je wilt horen, zoals ‘langzame piano in de nacht’, en vind nummers in je bibliotheek die zo klinken.</string>
     <string name="vibe_nothing">Nog niets in je bibliotheek klinkt als ‘%1$s’.</string>
     <string name="vibe_unavailable">De server kan nu niet op klank zoeken. Probeer het later opnieuw.</string>
+    <string name="widget_description">Wat er speelt, met afspelen, pauzeren en overslaan</string>
+    <string name="widget_nothing_playing">Er speelt niets</string>
     <plurals name="album_count">
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d albums</item>

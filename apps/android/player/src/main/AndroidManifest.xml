@@ -18,7 +18,14 @@
         <package android:name="com.google.android.carassistant" />
     </queries>
 
-    <application>
+    <!-- A search by voice arrives through the media session (see BrowseCallback), in the car and from the
+         assistant alike; the older way, an activity that is started with the words, is not offered. -->
+    <application tools:ignore="MissingIntentFilterForMediaSearch">
+        <!-- For Android Auto: this app plays media, and the playback service below shows the library to a car. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <!-- Exported so the system, headsets, Bluetooth devices and a car can reach the media session. It
              hands out track names and artwork, never the server's address or the device's key; the
              library as a tree only to the system and to the apps a car shows media with. -->

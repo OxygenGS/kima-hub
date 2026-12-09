@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a long press on the app's icon offers. Each opens the app; on a device that is not linked
+     that is the page to link it, and the shortcut is dropped. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_play"
+        android:shortcutId="resume"
+        android:shortcutShortLabel="@string/shortcut_resume">
+        <intent
+            android:action="io.github.oxygengs.kimahub.shortcut.RESUME"
+            android:targetClass="io.github.oxygengs.kimahub.MainActivity"
+            android:targetPackage="io.github.oxygengs.kimahub" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_search"
+        android:shortcutId="search"
+        android:shortcutShortLabel="@string/nav_search">
+        <intent
+            android:action="io.github.oxygengs.kimahub.shortcut.SEARCH"
+            android:targetClass="io.github.oxygengs.kimahub.MainActivity"
+            android:targetPackage="io.github.oxygengs.kimahub" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_download"
+        android:shortcutId="downloads"
+        android:shortcutShortLabel="@string/offline_downloads">
+        <intent
+            android:action="io.github.oxygengs.kimahub.shortcut.DOWNLOADS"
+            android:targetClass="io.github.oxygengs.kimahub.MainActivity"
+            android:targetPackage="io.github.oxygengs.kimahub" />
+    </shortcut>
+</shortcuts>

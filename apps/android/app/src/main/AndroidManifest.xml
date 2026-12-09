@@ -29,11 +29,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.KimaHub"
         tools:targetApi="37">
-        <!-- For Android Auto: this app plays media, and its playback service shows the library to a car. -->
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -52,7 +47,41 @@
                     android:host="link"
                     android:scheme="kimahub" />
             </intent-filter>
+            <!-- A long press on the app's icon: resume, search, downloads. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- The widget on the home screen. The system and the home screen address it; its own buttons
+             are answered by the two receivers below it and by the media button receiver. -->
+        <receiver
+            android:name=".surfaces.PlayerWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_player_info" />
+        </receiver>
+
+        <!-- Next and previous from the widget. Only the app's own pending intents reach it. -->
+        <receiver
+            android:name=".surfaces.PlayerActionReceiver"
+            android:exported="false" />
+
+        <!-- Play and pause in the quick settings. Only the system may bind it. -->
+        <service
+            android:name=".surfaces.PlayTile"
+            android:exported="true"
+            android:icon="@drawable/ic_play"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- The service the background work library runs a long download in. It is the library's own;
              only the kind of work is added here, which Android 14 and later want to be told. -->

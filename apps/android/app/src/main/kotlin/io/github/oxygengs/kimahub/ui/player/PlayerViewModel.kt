@@ -110,6 +110,9 @@ class PlayerViewModel @Inject constructor(
 
     fun disconnect() = connection.disconnect()
 
+    /** Goes on with what was playing, as the shortcut of the app's icon asks. */
+    fun resume() = connection.resume()
+
     /**
      * What of [tracks] can be played now: those whose file exists on the server and, while there is no
      * connection, is also on this device. Null, after saying why, when that leaves nothing, or when

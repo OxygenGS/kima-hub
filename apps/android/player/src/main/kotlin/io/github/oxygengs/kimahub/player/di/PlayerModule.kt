@@ -26,6 +26,7 @@ import io.github.oxygengs.kimahub.player.CallerTrust
 import io.github.oxygengs.kimahub.player.Callers
 import io.github.oxygengs.kimahub.player.CarCovers
 import io.github.oxygengs.kimahub.player.FlowMode
+import io.github.oxygengs.kimahub.player.NowPlaying
 import io.github.oxygengs.kimahub.player.PlaybackLog
 import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
@@ -56,6 +57,15 @@ object PlayerModule {
     @Provides
     @IntoSet
     fun playerCleanup(signals: PlayerSignals): SessionCleanup = signals
+
+    @Provides
+    @Singleton
+    fun nowPlaying(store: QueueStore) = NowPlaying(store)
+
+    /** After the queue itself was forgotten, so that nothing of it is read back. */
+    @Provides
+    @IntoSet
+    fun nowPlayingCleanup(nowPlaying: NowPlaying): SessionCleanup = nowPlaying
 
     @Provides
     @Singleton
