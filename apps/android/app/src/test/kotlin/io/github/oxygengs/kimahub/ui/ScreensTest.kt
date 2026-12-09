@@ -1,20 +1,7 @@
 package io.github.oxygengs.kimahub.ui
 
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.performScrollTo
-import io.github.oxygengs.kimahub.core.model.Track
-import io.github.oxygengs.kimahub.core.offline.GroupKind
-import io.github.oxygengs.kimahub.core.offline.SavedGroupView
-import io.github.oxygengs.kimahub.ui.common.LocalOffline
-import io.github.oxygengs.kimahub.ui.common.LocalSavedTracks
-import io.github.oxygengs.kimahub.ui.common.TrackDownload
-import io.github.oxygengs.kimahub.ui.offline.DownloadsContent
-import io.github.oxygengs.kimahub.ui.offline.DownloadsState
-import io.github.oxygengs.kimahub.ui.offline.WaitingReason
-import io.github.oxygengs.kimahub.ui.shell.NoConnectionBar
-import org.junit.Assert.assertTrue
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,8 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -35,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -58,16 +49,18 @@ import io.github.oxygengs.kimahub.core.data.LibraryCache
 import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.data.Vibe
+import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.selfSigned
 import io.github.oxygengs.kimahub.core.net.ServerProbe
 import io.github.oxygengs.kimahub.core.net.testConnections
+import io.github.oxygengs.kimahub.core.offline.GroupKind
+import io.github.oxygengs.kimahub.core.offline.SavedGroupView
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.player.FlowMode
-import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlaybackLog
+import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
-import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.player.Repeat
@@ -77,9 +70,13 @@ import io.github.oxygengs.kimahub.ui.common.CoverUrls
 import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
 import io.github.oxygengs.kimahub.ui.common.LocalCoverUrls
 import io.github.oxygengs.kimahub.ui.common.LocalLikedIds
+import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
+import io.github.oxygengs.kimahub.ui.common.LocalSavedTracks
 import io.github.oxygengs.kimahub.ui.common.LocalTrackMenu
 import io.github.oxygengs.kimahub.ui.common.LocalWideLayout
 import io.github.oxygengs.kimahub.ui.common.Notices
+import io.github.oxygengs.kimahub.ui.common.TrackDownload
 import io.github.oxygengs.kimahub.ui.common.TrackMenuActions
 import io.github.oxygengs.kimahub.ui.common.TrackMenuSheet
 import io.github.oxygengs.kimahub.ui.common.TrackMenuState
@@ -97,7 +94,6 @@ import io.github.oxygengs.kimahub.ui.home.HomeScreen
 import io.github.oxygengs.kimahub.ui.home.HomeViewModel
 import io.github.oxygengs.kimahub.ui.library.LibraryScreen
 import io.github.oxygengs.kimahub.ui.library.LibraryViewModel
-import io.github.oxygengs.kimahub.ui.offline.OfflineSettingsViewModel
 import io.github.oxygengs.kimahub.ui.listen.LikedScreen
 import io.github.oxygengs.kimahub.ui.listen.LikedViewModel
 import io.github.oxygengs.kimahub.ui.listen.MixScreen
@@ -106,6 +102,10 @@ import io.github.oxygengs.kimahub.ui.listen.RadioScreen
 import io.github.oxygengs.kimahub.ui.listen.RadioViewModel
 import io.github.oxygengs.kimahub.ui.listen.SimilarScreen
 import io.github.oxygengs.kimahub.ui.listen.SimilarViewModel
+import io.github.oxygengs.kimahub.ui.offline.DownloadsContent
+import io.github.oxygengs.kimahub.ui.offline.DownloadsState
+import io.github.oxygengs.kimahub.ui.offline.OfflineSettingsViewModel
+import io.github.oxygengs.kimahub.ui.offline.WaitingReason
 import io.github.oxygengs.kimahub.ui.player.MiniPlayer
 import io.github.oxygengs.kimahub.ui.player.PlayerScreen
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
@@ -114,11 +114,12 @@ import io.github.oxygengs.kimahub.ui.playlists.PlaylistActionsViewModel
 import io.github.oxygengs.kimahub.ui.playlists.PlaylistPicker
 import io.github.oxygengs.kimahub.ui.search.SearchScreen
 import io.github.oxygengs.kimahub.ui.search.SearchViewModel
+import io.github.oxygengs.kimahub.ui.settings.NotificationCheckViewModel
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsViewModel
-import io.github.oxygengs.kimahub.ui.settings.NotificationCheckViewModel
-import io.github.oxygengs.kimahub.work.NotificationCheck
+import io.github.oxygengs.kimahub.ui.shell.NoConnectionBar
 import io.github.oxygengs.kimahub.ui.theme.KimaTheme
+import io.github.oxygengs.kimahub.work.NotificationCheck
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -128,12 +129,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -760,8 +764,11 @@ class ScreensTest {
         val settings = PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "playback.preferences_pb") }, scope)
         val model = SettingsViewModel(sessions, settings, listening, PlayerConnection(context), PlaybackLog(), notices, LocalNetworkGate(sdk = 35, granted = { true }), scope)
         val offline = OfflineSettingsViewModel(stack.settings, stack.offline, scope)
-        show(capabilities) { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline, notifications = NotificationCheckViewModel(NotificationCheck(context))) }
+        val notificationCheckModel = NotificationCheckViewModel(notificationCheck)
+        show(capabilities) { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline, notifications = notificationCheckModel) }
     }
+
+    private val notificationCheck by lazy { NotificationCheck(context) }
 
     @Test
     @Config(qualifiers = TALL_PHONE)
@@ -981,6 +988,43 @@ class ScreensTest {
         compose.onNodeWithText(string(R.string.offline_not_allowed)).performScrollTo().assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithText(string(R.string.offline_wifi_only)).fetchSemanticsNodes().size)
         save("settings-offline-not-allowed")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the check for notifications is off until turned on, and only where the server has them`() {
+        showSettings()
+        awaitText("contract-listener")
+        assertTrue(compose.onAllNodesWithText(string(R.string.notifications_background)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the check for notifications is turned on where the app may show them`() {
+        showSettings(everything.copy(notifications = true))
+        awaitText("contract-listener")
+        val switch = compose.onNodeWithText(string(R.string.notifications_background)).performScrollTo()
+        assertFalse(notificationCheck.on.value)
+        // Not allowed yet: the system is asked first, and nothing is turned on before it answers.
+        switch.performClick()
+        compose.waitForIdle()
+        assertFalse(notificationCheck.on.value)
+
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        switch.performClick()
+        compose.waitUntil(5_000) { notificationCheck.on.value }
+        save("settings-notifications")
+        switch.performClick()
+        compose.waitUntil(5_000) { !notificationCheck.on.value }
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a check that was allowed once and no longer may show notifications says so`() {
+        notificationCheck.set(true)
+        showSettings(everything.copy(notifications = true))
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.notifications_not_allowed)).performScrollTo().assertIsDisplayed()
     }
 
     private companion object {

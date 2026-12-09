@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub.ui
 
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -49,10 +50,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
-import android.os.Looper
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -69,7 +69,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Test
     @Config(qualifiers = PHONE)
     fun `the podcasts the account follows`() {
-        show { PodcastsScreen(player, onBack = {}, onPodcast = { chosen += "podcast $it" }, onFind = { chosen += "find" }, viewModel = PodcastsViewModel(podcasts, stack.offline, places)) }
+        val shown = PodcastsViewModel(podcasts, stack.offline, places)
+        show { PodcastsScreen(player, onBack = {}, onPodcast = { chosen += "podcast $it" }, onFind = { chosen += "find" }, viewModel = shown) }
         awaitText("Het Nachtcafé")
         compose.onNodeWithText("The Long Way Round").assertIsDisplayed()
         compose.onNodeWithText(plural(R.plurals.episode_count, DemoServer.EPISODES), substring = true).assertIsDisplayed()
@@ -83,7 +84,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `no podcasts yet leads to finding some`() {
         server.on("GET", "/api/podcasts") { json(200, "[]") }
-        show { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = { chosen += "find" }, viewModel = PodcastsViewModel(podcasts, stack.offline, places)) }
+        val shown = PodcastsViewModel(podcasts, stack.offline, places)
+        show { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = { chosen += "find" }, viewModel = shown) }
         awaitText(string(R.string.podcasts_empty))
         save("podcasts-empty")
         compose.onNodeWithText(string(R.string.podcasts_find)).performClick()
@@ -94,7 +96,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `podcasts that cannot be read say so, with a way to try again`() {
         server.on("GET", "/api/podcasts") { json(500, """{"error":"broken"}""") }
-        show { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = {}, viewModel = PodcastsViewModel(podcasts, stack.offline, places)) }
+        val shown = PodcastsViewModel(podcasts, stack.offline, places)
+        show { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = {}, viewModel = shown) }
         awaitText(string(R.string.library_load_failed))
         compose.onNodeWithText(string(R.string.action_try_again)).assertIsDisplayed()
     }
@@ -108,7 +111,8 @@ class SpokenScreensTest : ScreenHarness() {
             json(200, "[]")
         }
         try {
-            show { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = {}, viewModel = PodcastsViewModel(podcasts, stack.offline, places)) }
+            val shown = PodcastsViewModel(podcasts, stack.offline, places)
+            show { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = {}, viewModel = shown) }
             compose.waitForIdle()
             assertTrue(compose.onAllNodesWithText(string(R.string.podcasts_empty)).fetchSemanticsNodes().isEmpty())
             // The spinner's words are for screen readers.
@@ -130,7 +134,8 @@ class SpokenScreensTest : ScreenHarness() {
         assertEquals(SavedState.DONE, stack.offline.trackStates.value[SpokenIds.episode("pod0-e1")])
         stack.goOffline()
         server.on("GET", "/api/podcasts") { json(500, "{}") }
-        show(offline = true) { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = {}, viewModel = PodcastsViewModel(podcasts, stack.offline, places)) }
+        val shown = PodcastsViewModel(podcasts, stack.offline, places)
+        show(offline = true) { PodcastsScreen(player, onBack = {}, onPodcast = {}, onFind = {}, viewModel = shown) }
         awaitText(string(R.string.podcasts_downloaded))
         compose.onNodeWithText("What the Night Shift Knows").assertIsDisplayed()
         // Finding a show needs the server.
@@ -157,7 +162,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `a feed the server cannot read is said calmly next to the field`() {
         server.on("POST", "/api/podcasts/subscribe") { json(422, """{"error":"Could not read the feed"}""") }
-        show { PodcastFindScreen(onBack = {}, onPreview = {}, onSubscribed = { chosen += "followed" }, viewModel = PodcastFindViewModel(podcasts, notices)) }
+        val shown = PodcastFindViewModel(podcasts, notices)
+        show { PodcastFindScreen(onBack = {}, onPreview = {}, onSubscribed = { chosen += "followed" }, viewModel = shown) }
         compose.onNodeWithText(string(R.string.podcasts_feed_url)).performTextInput("https://example.org/not-a-feed")
         compose.onNodeWithText(string(R.string.podcasts_subscribe)).performClick()
         awaitText(string(R.string.podcasts_feed_unreadable))
@@ -190,7 +196,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Test
     @Config(qualifiers = PHONE)
     fun `one podcast, with how far each episode was listened to`() {
-        show { PodcastScreen(player, onBack = {}, viewModel = podcastModel()) }
+        val shown = podcastModel()
+        show { PodcastScreen(player, onBack = {}, viewModel = shown) }
         awaitText(episodeTitle(1))
         // The episode that was started: the big button goes on with it, and the row says how much is left.
         compose.onNodeWithText(string(R.string.spoken_resume)).assertIsDisplayed()
@@ -202,7 +209,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Test
     @Config(qualifiers = PHONE)
     fun `a long show reads more episodes when asked, and turns around`() {
-        show { PodcastScreen(player, onBack = {}, viewModel = podcastModel()) }
+        val shown = podcastModel()
+        show { PodcastScreen(player, onBack = {}, viewModel = shown) }
         awaitText(episodeTitle(1))
         scrollTo(string(R.string.action_show_more)).performClick()
         awaitRequest("GET") { it == "/api/podcasts/pod0/episodes" }
@@ -220,7 +228,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `an episode can be marked as not listened, checked for news, and the show left`() {
         var left = false
-        show { PodcastScreen(player, onBack = { left = true }, viewModel = podcastModel()) }
+        val shown = podcastModel()
+        show { PodcastScreen(player, onBack = { left = true }, viewModel = shown) }
         awaitText(episodeTitle(2))
         // The first episode was started: it can be marked as not listened.
         openEpisodeMenu(0)
@@ -247,7 +256,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Test
     @Config(qualifiers = PHONE)
     fun `an episode is downloaded from its menu where the account may keep it`() {
-        show { PodcastScreen(player, onBack = {}, viewModel = podcastModel()) }
+        val shown = podcastModel()
+        show { PodcastScreen(player, onBack = {}, viewModel = shown) }
         awaitText(episodeTitle(1))
         openEpisodeMenu(1)
         compose.onNodeWithText(string(R.string.offline_download)).performClick()
@@ -258,7 +268,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `an account that may not keep episodes is not offered a download`() {
         account = account.copy(canKeepOffline = false)
-        show { PodcastScreen(player, onBack = {}, viewModel = podcastModel()) }
+        val shown = podcastModel()
+        show { PodcastScreen(player, onBack = {}, viewModel = shown) }
         awaitText(episodeTitle(1))
         openEpisodeMenu(1)
         awaitText(string(R.string.action_play))
@@ -269,7 +280,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `a show that cannot be read says so`() {
         server.on("GET", "/api/podcasts/pod0") { json(500, "{}") }
-        show { PodcastScreen(player, onBack = {}, viewModel = podcastModel()) }
+        val shown = podcastModel()
+        show { PodcastScreen(player, onBack = {}, viewModel = shown) }
         awaitText(string(R.string.library_load_failed))
     }
 
@@ -301,7 +313,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Test
     @Config(qualifiers = PHONE)
     fun `the books, those being listened to first and a series together`() {
-        show { AudiobooksScreen(onBack = {}, onBook = { chosen += "book $it" }, viewModel = AudiobooksViewModel(audiobooks, places)) }
+        val shown = AudiobooksViewModel(audiobooks, places)
+        show { AudiobooksScreen(onBack = {}, onBook = { chosen += "book $it" }, viewModel = shown) }
         awaitText(string(R.string.audiobooks_continue))
         compose.onNodeWithText("Northern Tales").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(string(R.string.audiobook_number, "2"), substring = true).performScrollTo().assertIsDisplayed()
@@ -314,7 +327,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `a server without audiobooks says so calmly`() {
         account = account.copy(capabilities = account.capabilities - "audiobooks")
-        show { AudiobooksScreen(onBack = {}, onBook = {}, viewModel = AudiobooksViewModel(audiobooks, places)) }
+        val shown = AudiobooksViewModel(audiobooks, places)
+        show { AudiobooksScreen(onBack = {}, onBook = {}, viewModel = shown) }
         awaitText(string(R.string.audiobooks_off))
         assertTrue(server.requestsTo("/api/audiobooks").isEmpty())
         save("audiobooks-off")
@@ -324,7 +338,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `no books yet`() {
         server.on("GET", "/api/audiobooks") { json(200, "[]") }
-        show { AudiobooksScreen(onBack = {}, onBook = {}, viewModel = AudiobooksViewModel(audiobooks, places)) }
+        val shown = AudiobooksViewModel(audiobooks, places)
+        show { AudiobooksScreen(onBack = {}, onBook = {}, viewModel = shown) }
         awaitText(string(R.string.audiobooks_empty))
     }
 
@@ -332,14 +347,16 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `books that cannot be read say so`() {
         server.on("GET", "/api/audiobooks") { json(502, "{}") }
-        show { AudiobooksScreen(onBack = {}, onBook = {}, viewModel = AudiobooksViewModel(audiobooks, places)) }
+        val shown = AudiobooksViewModel(audiobooks, places)
+        show { AudiobooksScreen(onBack = {}, onBook = {}, viewModel = shown) }
         awaitText(string(R.string.library_load_failed))
     }
 
     @Test
     @Config(qualifiers = PHONE)
     fun `one book, its chapters, and starting over`() {
-        show { AudiobookScreen(player, onBack = {}, viewModel = bookModel()) }
+        val shown = bookModel()
+        show { AudiobookScreen(player, onBack = {}, viewModel = shown) }
         awaitText(string(R.string.spoken_resume))
         compose.onNodeWithText(string(R.string.audiobook_narrated_by, "Tomas Berg")).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.spoken_left, "4:48:20")).assertIsDisplayed()
@@ -354,7 +371,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Test
     @Config(qualifiers = UNFOLDED)
     fun `one book on an unfolded phone`() {
-        show { AudiobookScreen(player, onBack = {}, viewModel = bookModel("bk4")) }
+        val shown = bookModel("bk4")
+        show { AudiobookScreen(player, onBack = {}, viewModel = shown) }
         awaitText(string(R.string.audiobook_listen_again))
         save("audiobook-unfolded")
     }
@@ -363,7 +381,8 @@ class SpokenScreensTest : ScreenHarness() {
     @Config(qualifiers = PHONE)
     fun `a book that cannot be read says so`() {
         server.on("GET", "/api/audiobooks/bk0") { json(404, """{"error":"Not found"}""") }
-        show { AudiobookScreen(player, onBack = {}, viewModel = bookModel()) }
+        val shown = bookModel()
+        show { AudiobookScreen(player, onBack = {}, viewModel = shown) }
         awaitText(string(R.string.library_load_failed))
     }
 

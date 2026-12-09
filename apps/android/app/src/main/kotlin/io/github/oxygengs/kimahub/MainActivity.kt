@@ -1,6 +1,5 @@
 package io.github.oxygengs.kimahub
 
-import io.github.oxygengs.kimahub.work.NotificationWorker
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -13,6 +12,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.oxygengs.kimahub.core.net.LinkInvite
 import io.github.oxygengs.kimahub.ui.KimaRoot
 import io.github.oxygengs.kimahub.ui.theme.KimaTheme
+import io.github.oxygengs.kimahub.work.NotificationWorker
 import javax.inject.Inject
 
 @AndroidEntryPoint

@@ -1,7 +1,5 @@
 package io.github.oxygengs.kimahub.ui.home
 
-import io.github.oxygengs.kimahub.ui.notifications.NotificationBell
-import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,12 +54,14 @@ import io.github.oxygengs.kimahub.ui.common.Chip
 import io.github.oxygengs.kimahub.ui.common.LoadedSource
 import io.github.oxygengs.kimahub.ui.common.LoadingBox
 import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import io.github.oxygengs.kimahub.ui.common.MessageBox
 import io.github.oxygengs.kimahub.ui.common.NoticeBar
 import io.github.oxygengs.kimahub.ui.common.SectionTitle
 import io.github.oxygengs.kimahub.ui.common.TopBar
 import io.github.oxygengs.kimahub.ui.library.failureText
 import io.github.oxygengs.kimahub.ui.listen.moodName
+import io.github.oxygengs.kimahub.ui.notifications.NotificationBell
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import javax.inject.Inject

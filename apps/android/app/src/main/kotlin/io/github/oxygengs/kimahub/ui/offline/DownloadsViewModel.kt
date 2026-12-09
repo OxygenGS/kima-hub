@@ -1,10 +1,9 @@
 package io.github.oxygengs.kimahub.ui.offline
 
-import io.github.oxygengs.kimahub.core.model.Episode
-import io.github.oxygengs.kimahub.ui.podcasts.EpisodePlaces
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.oxygengs.kimahub.core.model.Episode
 import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.net.Connectivity
 import io.github.oxygengs.kimahub.core.offline.DownloadProgress
@@ -16,6 +15,7 @@ import io.github.oxygengs.kimahub.core.offline.Outbox
 import io.github.oxygengs.kimahub.core.offline.QueueResult
 import io.github.oxygengs.kimahub.core.offline.SavedGroupView
 import io.github.oxygengs.kimahub.core.offline.SavedState
+import io.github.oxygengs.kimahub.ui.podcasts.EpisodePlaces
 import io.github.oxygengs.kimahub.work.OfflineWork
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher

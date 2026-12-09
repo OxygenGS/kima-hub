@@ -38,13 +38,13 @@ import io.github.oxygengs.kimahub.core.model.Release
 import io.github.oxygengs.kimahub.core.model.ReleaseRadar
 import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.ui.common.Cover
+import io.github.oxygengs.kimahub.ui.common.LibraryTrackRow
 import io.github.oxygengs.kimahub.ui.common.LoadedSource
 import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
 import io.github.oxygengs.kimahub.ui.common.LocalOffline
-import io.github.oxygengs.kimahub.ui.common.LibraryTrackRow
 import io.github.oxygengs.kimahub.ui.common.MessageBox
-import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.common.NoticeBar
+import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.common.SectionTitle
 import io.github.oxygengs.kimahub.ui.common.joined
 import io.github.oxygengs.kimahub.ui.detail.DetailPage

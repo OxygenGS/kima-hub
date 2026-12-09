@@ -1,7 +1,5 @@
 package io.github.oxygengs.kimahub.ui.library
 
-import io.github.oxygengs.kimahub.ui.notifications.NotificationBell
-import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -68,10 +66,12 @@ import io.github.oxygengs.kimahub.ui.common.Cover
 import io.github.oxygengs.kimahub.ui.common.LibraryTrackRow
 import io.github.oxygengs.kimahub.ui.common.LoadingBox
 import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import io.github.oxygengs.kimahub.ui.common.MessageBox
 import io.github.oxygengs.kimahub.ui.common.NoticeBar
 import io.github.oxygengs.kimahub.ui.common.TopBar
 import io.github.oxygengs.kimahub.ui.common.joined
+import io.github.oxygengs.kimahub.ui.notifications.NotificationBell
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 

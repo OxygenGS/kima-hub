@@ -1,7 +1,5 @@
 package io.github.oxygengs.kimahub.ui.settings
 
-import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
-import io.github.oxygengs.kimahub.ui.offline.OfflineSettingsViewModel
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -37,12 +35,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,10 +64,12 @@ import io.github.oxygengs.kimahub.core.session.Session
 import io.github.oxygengs.kimahub.core.session.SessionState
 import io.github.oxygengs.kimahub.core.theme.KimaTokens
 import io.github.oxygengs.kimahub.ui.common.LoadingBox
+import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
 import io.github.oxygengs.kimahub.ui.common.PrimaryButton
 import io.github.oxygengs.kimahub.ui.common.SecondaryButton
 import io.github.oxygengs.kimahub.ui.common.TopBar
 import io.github.oxygengs.kimahub.ui.common.joined
+import io.github.oxygengs.kimahub.ui.offline.OfflineSettingsViewModel
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

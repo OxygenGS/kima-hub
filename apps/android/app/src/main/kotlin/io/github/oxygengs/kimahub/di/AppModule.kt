@@ -1,6 +1,5 @@
 package io.github.oxygengs.kimahub.di
 
-import io.github.oxygengs.kimahub.work.NotificationCheck
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
@@ -23,6 +22,7 @@ import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
 import io.github.oxygengs.kimahub.ui.connect.DeviceNameSource
 import io.github.oxygengs.kimahub.ui.connect.PreferencesConnectMemory
+import io.github.oxygengs.kimahub.work.NotificationCheck
 import javax.inject.Provider
 import javax.inject.Singleton
 import okhttp3.Call

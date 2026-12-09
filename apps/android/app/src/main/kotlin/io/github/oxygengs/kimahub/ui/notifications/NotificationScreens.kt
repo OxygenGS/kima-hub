@@ -1,6 +1,5 @@
 package io.github.oxygengs.kimahub.ui.notifications
 
-import io.github.oxygengs.kimahub.NotificationTaps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +52,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.oxygengs.kimahub.NotificationTaps
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.data.Notifications
 import io.github.oxygengs.kimahub.core.model.Notice

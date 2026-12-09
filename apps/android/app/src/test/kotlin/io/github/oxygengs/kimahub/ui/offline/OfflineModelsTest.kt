@@ -1,12 +1,7 @@
 package io.github.oxygengs.kimahub.ui.offline
 
-import io.github.oxygengs.kimahub.core.offline.SpokenProgress
-import io.github.oxygengs.kimahub.core.data.Podcasts
-import io.github.oxygengs.kimahub.ui.podcasts.EpisodePlaces
-import java.io.File
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import io.github.oxygengs.kimahub.player.PlaybackSettings
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.room.Room
@@ -16,6 +11,7 @@ import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.LibraryCache
 import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
+import io.github.oxygengs.kimahub.core.data.Podcasts
 import io.github.oxygengs.kimahub.core.model.Track
 import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.FakeServer
@@ -24,7 +20,9 @@ import io.github.oxygengs.kimahub.core.offline.GroupKind
 import io.github.oxygengs.kimahub.core.offline.OutboxKind
 import io.github.oxygengs.kimahub.core.offline.QueueResult
 import io.github.oxygengs.kimahub.core.offline.SavedState
+import io.github.oxygengs.kimahub.core.offline.SpokenProgress
 import io.github.oxygengs.kimahub.player.FlowMode
+import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.SleepTimer
 import io.github.oxygengs.kimahub.ui.DemoServer
@@ -36,6 +34,8 @@ import io.github.oxygengs.kimahub.ui.detail.PlaylistViewModel
 import io.github.oxygengs.kimahub.ui.finish
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
 import io.github.oxygengs.kimahub.ui.playlists.PlaylistActionsViewModel
+import io.github.oxygengs.kimahub.ui.podcasts.EpisodePlaces
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
@@ -354,6 +354,8 @@ class OfflineModelsTest {
         stack.freeBytes = 64L * 1024 * 1024 * 1024
         stack.work.downloadEnded(runBlocking { stack.downloader.runQueue() })
         await("nothing to wait any more") { model.state.value.reason == null && model.state.value.groups?.single()?.complete == true }
+        // The space in use is read from the database apart from the list, and may come a moment later.
+        await("the space in use to be counted") { model.state.value.usedBytes > 0 }
         assertEquals(DemoServer.STREAM_BYTES.toLong(), model.state.value.usedBytes)
     }
 }
