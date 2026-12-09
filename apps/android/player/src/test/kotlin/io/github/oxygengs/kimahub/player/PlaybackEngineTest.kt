@@ -334,8 +334,9 @@ class PlaybackEngineTest {
         val player = player()
         engine(player)
         player.setMediaItems(listOf(track("t1"), track("t2"), track("t3", loudness = -12.0)).map { it.toMediaItem() })
+        // Not set playing: on the test's clock a track is over in a few milliseconds, and the server's
+        // answer, which takes real time, would now and then find the next track playing.
         player.prepare()
-        player.play()
 
         RobolectricUtil.runMainLooperUntil { Math.round(player.volume * 10_000) == 5012 }
         val asked = kima.requests.filter { it.url.encodedPath == "/api/library/tracks/loudness" }

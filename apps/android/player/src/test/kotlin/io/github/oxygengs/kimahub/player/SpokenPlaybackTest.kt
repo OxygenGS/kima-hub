@@ -442,13 +442,18 @@ class SpokenPlaybackTest {
         engine(player)
 
         player.playSpoken(book().toQueue(), 19.0)
-        RobolectricUtil.runMainLooperUntil { player.currentMediaItemIndex == 1 && player.isPlaying }
+        // Well into the second file. On the test's clock the player now and then has to wait for the
+        // audio, where the first file ends for instance. That is a pause too, and it is told; a pause
+        // within a second of it is the same place and is not told again. So what was told last is the
+        // place of the pause that was asked for, or one less than a second before it.
+        RobolectricUtil.runMainLooperUntil { player.currentMediaItemIndex >= 1 && player.isPlaying && player.wholePositionMillis() >= (FILE + 2) * 1000L }
         player.pause()
         TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
-        await("the pause is told") { told().isNotEmpty() }
+        val stands = player.wholePositionMillis() / 1000.0
+        await("the pause is told") { told().lastOrNull()?.let { it.seconds <= stands + 0.05 && it.seconds > stands - PlaybackEngine.SAME_PLACE_SECONDS } == true }
 
         assertTrue(player.currentMediaItemIndex >= 1)
-        assertEquals(player.wholePositionMillis() / 1000.0, told().last().seconds, 0.05)
+        assertEquals("It stands where it was paused", stands, player.wholePositionMillis() / 1000.0, 0.0)
         assertTrue("More than the first file holds", told().last().seconds >= FILE)
     }
 

@@ -27,7 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -184,7 +184,7 @@ private fun NowOnSpeaker(casting: Casting, player: PlayerViewModel) {
         }
         casting.status.volume?.let { volume ->
             // The slider keeps the finger's place until the speaker has said its own.
-            var chosen by remember(volume) { mutableStateOf(volume.toFloat()) }
+            var chosen by remember(volume) { mutableFloatStateOf(volume.toFloat()) }
             val label = stringResource(R.string.cast_volume)
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(KimaIcons.Volume, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
