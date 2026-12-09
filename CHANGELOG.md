@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.46.0 — release preparation (unpublished)
+## OxygenGS fork v1.46.0 — released 2026-12-09
 
-Kima Hub v1.46.0 puts the answers an installed app reads for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar under the client contract, for the next test version of the Android app. The routes existed for the web app; the web app and Subsonic clients send and receive what they did before, with the one exception under Changed. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.46.0` for native AMD64 and ARM64. Kima Hub v1.46.0 puts the answers an installed app reads for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar under the client contract, for the next test version of the Android app. The routes existed for the web app; the web app and Subsonic clients send and receive what they did before, with the one exception under Changed. No migrations.
 
 ### Added
 - Client API level 4: 37 answers for podcasts, audiobooks, notifications, `vibe/search`, `vibe/path`, Discover Weekly and Release Radar are part of the client contract, each with a schema, a test against the real route and an example.
@@ -17,6 +17,7 @@ Kima Hub v1.46.0 puts the answers an installed app reads for podcasts, audiobook
 
 ### Upgrade
 - No database migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/48404983781), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48408474599) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48408515293) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.45.0; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.45.0 — released 2026-12-09
 
