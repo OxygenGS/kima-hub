@@ -107,8 +107,9 @@ class CarBrowseTest {
     }
     private val player by lazy { TestExoPlayerBuilder(context).build() }
     private val session by lazy {
-        MediaLibrarySession.Builder(context, SpokenSessionPlayer(player), object : BrowseCallback(tree, scope, { trusted }, { kept }) {}).build()
+        MediaLibrarySession.Builder(context, SpokenSessionPlayer(player), object : BrowseCallback(tree, scope, { trusted }, { kept }, { notes += it }) {}).build()
     }
+    private val notes = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val found = ArrayList<Pair<String, Int>>()
     private val browser by lazy {
         val listener = object : MediaBrowser.Listener {
@@ -148,11 +149,24 @@ class CarBrowseTest {
 
     /** Chooses [mediaId] as a car does, and gives the queue that came of it. */
     private fun choose(mediaId: String): List<String> {
-        browser.setMediaItem(MediaItem.Builder().setMediaId(mediaId).build())
+        return handOver(MediaItem.Builder().setMediaId(mediaId).build())
+    }
+
+    private fun queue() = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+
+    /**
+     * Hands [item] to the session and waits for what the service makes of it: it notes that it found a
+     * queue, found nothing, or refused, and a queue it found is then put in the player.
+     */
+    private fun handOver(item: MediaItem): List<String> {
+        val before = queue()
+        val noted = notes.size
+        browser.setMediaItem(item)
         browser.prepare()
-        // The queue is worked out off the main thread; it has arrived when the player was told to prepare.
-        runCatching { RobolectricUtil.runMainLooperUntil { player.mediaItemCount > 0 && player.playbackState != Player.STATE_IDLE } }
-        return (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        RobolectricUtil.runMainLooperUntil { notes.size > noted }
+        if (" entries to play" in notes.last()) RobolectricUtil.runMainLooperUntil { queue() != before || queue().size == notes.last().substringAfter("car: ").substringBefore(" ").toInt() && player.playbackState != Player.STATE_IDLE }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        return queue()
     }
 
     /** Puts an album on the device, the way the app does: saved, then fetched by the downloader. */
@@ -206,7 +220,7 @@ class CarBrowseTest {
     @Test
     fun `a car that does not ask in pages gets the whole list, a hundred per request to the server`() {
         assertEquals(130, children(BrowseIds.ALBUMS).size)
-        assertEquals(listOf("100", "30"), kima.requests.filter { it.url.encodedPath == "/api/library/albums" }.map { it.url.queryParameter("limit") })
+        assertEquals(listOf("100", "100"), kima.requests.filter { it.url.encodedPath == "/api/library/albums" }.map { it.url.queryParameter("limit") })
     }
 
     @Test
@@ -449,10 +463,7 @@ class CarBrowseTest {
     }
 
     private fun say(words: String): List<String> {
-        browser.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(words).build()).build())
-        browser.prepare()
-        runCatching { RobolectricUtil.runMainLooperUntil { player.mediaItemCount > 0 && player.playbackState != Player.STATE_IDLE } }
-        return (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        return handOver(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(words).build()).build())
     }
 
     @Test

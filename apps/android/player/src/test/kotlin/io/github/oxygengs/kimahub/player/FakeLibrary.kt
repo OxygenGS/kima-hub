@@ -86,7 +86,7 @@ class FakeLibrary(kima: FakeKima) {
             path == "/api/search" -> {
                 val words = request.url.queryParameter("q").orEmpty()
                 when {
-                    words.startsWith("Artist ") -> FakeKima.json(200, """{"artists":[{"id":"ar${words.removePrefix("Artist ")}","name":"$words"}],"albums":[],"tracks":[${track(3, 1)}]}""")
+                    words.startsWith("artist ", ignoreCase = true) -> FakeKima.json(200, """{"artists":[{"id":"ar${words.substring(7)}","name":"Artist ${words.substring(7)}"}],"albums":[],"tracks":[${track(3, 1)}]}""")
                     words == "nothing" -> FakeKima.json(200, """{"artists":[],"albums":[],"tracks":[]}""")
                     else -> FakeKima.json(200, """{"artists":[{"id":"ar1","name":"Artist 1"}],"albums":[${albumJson(4, tracks = false)}],"tracks":[${track(4, 1)},${track(4, 2)}]}""")
                 }

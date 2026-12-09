@@ -187,7 +187,12 @@ fun interface Callers {
     fun trusted(packageName: String?, uid: Int, vouched: Boolean): Boolean
 }
 
-class CallerTrust(private val context: Context, private val ownUid: Int = Process.myUid()) : Callers {
+class CallerTrust(
+    private val context: Context,
+    private val ownUid: Int = Process.myUid(),
+    /** Package name to the digests of the certificates its releases are signed with. */
+    private val known: Map<String, Set<String>> = KNOWN,
+) : Callers {
     override fun trusted(packageName: String?, uid: Int, vouched: Boolean): Boolean {
         if (uid == ownUid || uid == Process.SYSTEM_UID || vouched) return true
         val packages = context.packageManager
@@ -198,7 +203,7 @@ class CallerTrust(private val context: Context, private val ownUid: Int = Proces
         // Signed like the system itself: the media centre and the launcher of a car, the system's own screens.
         val platform = signatures(PLATFORM)
         if (platform.isNotEmpty() && signed.any { it in platform }) return true
-        return KNOWN[packageName]?.let { known -> signed.any { it in known } } == true
+        return known[packageName]?.let { listed -> signed.any { it in listed } } == true
     }
 
     /** The SHA-256 of each certificate [packageName] is signed with, as lower-case hex. Empty when it is not installed. */
