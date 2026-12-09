@@ -145,7 +145,16 @@ fun MiniPlayer(state: PlayerState, player: PlayerViewModel, onOpen: () -> Unit, 
                 .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Cover(track.coverArt, size = 44.dp, modifier = Modifier.size(44.dp), fallback = KimaIcons.Note)
+            Cover(
+                track.coverArt,
+                size = 44.dp,
+                modifier = Modifier.size(44.dp),
+                fallback = when (track.kind) {
+                    MediaKind.Music -> KimaIcons.Note
+                    MediaKind.Episode -> KimaIcons.Podcast
+                    MediaKind.BookFile -> KimaIcons.Book
+                },
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

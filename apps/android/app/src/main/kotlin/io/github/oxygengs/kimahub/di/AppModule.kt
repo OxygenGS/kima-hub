@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub.di
 
+import io.github.oxygengs.kimahub.work.NotificationCheck
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
@@ -63,6 +64,11 @@ object AppModule {
     @Provides
     @IntoSet
     fun languageCleanup(@ApplicationContext context: Context): SessionCleanup = SessionCleanup { AppLanguage.forgetAccount(context) }
+
+    /** The check for notifications in the background is for the account that was signed in: it stops when the link goes. */
+    @Provides
+    @IntoSet
+    fun notificationCheckCleanup(check: NotificationCheck): SessionCleanup = check
 
     @Provides
     @Singleton

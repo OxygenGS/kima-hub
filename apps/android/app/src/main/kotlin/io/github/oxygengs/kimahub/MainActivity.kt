@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub
 
+import io.github.oxygengs.kimahub.work.NotificationWorker
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -17,6 +18,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var invites: InviteInbox
+    @Inject lateinit var notificationTaps: NotificationTaps
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun read(intent: Intent?) {
+        if (intent?.action == NotificationWorker.ACTION_OPEN) notificationTaps.offer()
         if (intent?.action != Intent.ACTION_VIEW) return
         intent.dataString?.let(LinkInvite::parse)?.let(invites::offer)
     }

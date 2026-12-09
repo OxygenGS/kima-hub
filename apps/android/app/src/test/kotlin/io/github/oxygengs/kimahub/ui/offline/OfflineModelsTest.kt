@@ -1,5 +1,11 @@
 package io.github.oxygengs.kimahub.ui.offline
 
+import io.github.oxygengs.kimahub.core.offline.SpokenProgress
+import io.github.oxygengs.kimahub.core.data.Podcasts
+import io.github.oxygengs.kimahub.ui.podcasts.EpisodePlaces
+import java.io.File
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.oxygengs.kimahub.player.PlaybackSettings
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -113,6 +119,7 @@ class OfflineModelsTest {
 
     private fun player() = PlayerViewModel(
         PlayerConnection(context), library, Listening(caches.first(), { connection.api }), Likes(caches.first(), { connection.api }), SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity,
+        PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "player.preferences_pb") }, scope),
     ).also { models += it }
 
     private fun AlbumViewModel.loaded() = await("the album") { album.state.value.value != null && !album.state.value.refreshing }
@@ -322,7 +329,7 @@ class OfflineModelsTest {
 
     @Test
     fun `the downloads page says why what waits is not moving`() {
-        val model = DownloadsViewModel(stack.offline, stack.settings, stack.downloader, stack.files, stack.work, stack.connectivity, stack.outbox).also { models += it }
+        val model = DownloadsViewModel(stack.offline, stack.settings, stack.downloader, stack.files, stack.work, stack.connectivity, stack.outbox, EpisodePlaces(Podcasts(caches.first(), { connection.api }), SpokenProgress({ connection.api }, stack.outbox))).also { models += it }
         scope.launch { model.state.collect {} }
         runBlocking { stack.offline.saveTrack(Track(id = "t1-0", title = "Daybreak")) }
         await("the track to be listed") { model.state.value.groups?.size == 1 }

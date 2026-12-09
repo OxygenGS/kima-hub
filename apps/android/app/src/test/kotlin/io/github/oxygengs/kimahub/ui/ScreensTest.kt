@@ -57,6 +57,7 @@ import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.LibraryCache
 import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
+import io.github.oxygengs.kimahub.core.data.Vibe
 import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.net.FakeServer.Companion.selfSigned
 import io.github.oxygengs.kimahub.core.net.ServerProbe
@@ -115,6 +116,8 @@ import io.github.oxygengs.kimahub.ui.search.SearchScreen
 import io.github.oxygengs.kimahub.ui.search.SearchViewModel
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsViewModel
+import io.github.oxygengs.kimahub.ui.settings.NotificationCheckViewModel
+import io.github.oxygengs.kimahub.work.NotificationCheck
 import io.github.oxygengs.kimahub.ui.theme.KimaTheme
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -160,7 +163,8 @@ class ScreensTest {
     private val likes = Likes(cache, { connection.api })
     private val notices = Notices()
     private val stack by lazy { OfflineStack(context, folder.root, scope) { connection } }
-    private val player by lazy { PlayerViewModel(PlayerConnection(context), library, listening, likes, SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity) }
+    private val player by lazy { PlayerViewModel(PlayerConnection(context), library, listening, likes, SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity, playbackSettings) }
+    private val playbackSettings by lazy { PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "player.preferences_pb") }, scope) }
     private val sessions by lazy {
         SessionRepository(CredentialStore(File(folder.root, "link.bin"), MemorySecretBox()), testConnections(), { emptySet() }, scope).also { runBlocking { it.start() } }
     }
@@ -539,7 +543,7 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `search finds artists, albums and tracks`() {
-        val model = SearchViewModel(listening)
+        val model = SearchViewModel(listening, Vibe { connection.api })
         show { SearchScreen(player, onAlbum = {}, onArtist = {}, viewModel = model) }
         compose.onNodeWithText(string(R.string.search_intro)).assertIsDisplayed()
         save("search-empty")
@@ -553,7 +557,7 @@ class ScreensTest {
     @Test
     @Config(qualifiers = PHONE)
     fun `search says so when nothing is found`() {
-        val model = SearchViewModel(listening)
+        val model = SearchViewModel(listening, Vibe { connection.api })
         show { SearchScreen(player, onAlbum = {}, onArtist = {}, viewModel = model) }
         model.onQueryChange("zzz", wait = 0)
         awaitText(string(R.string.search_nothing, "zzz"))
@@ -756,7 +760,7 @@ class ScreensTest {
         val settings = PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "playback.preferences_pb") }, scope)
         val model = SettingsViewModel(sessions, settings, listening, PlayerConnection(context), PlaybackLog(), notices, LocalNetworkGate(sdk = 35, granted = { true }), scope)
         val offline = OfflineSettingsViewModel(stack.settings, stack.offline, scope)
-        show(capabilities) { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline) }
+        show(capabilities) { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline, notifications = NotificationCheckViewModel(NotificationCheck(context))) }
     }
 
     @Test

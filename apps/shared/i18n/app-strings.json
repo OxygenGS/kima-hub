@@ -1168,6 +1168,370 @@
       "de": "Dafür wird eine Verbindung benötigt.",
       "fr": "Une connexion est nécessaire.",
       "es": "Esto necesita conexión."
+    },
+    "sleep_end_of_episode": {
+      "en": "When this episode ends",
+      "nl": "Aan het eind van deze aflevering",
+      "de": "Am Ende dieser Folge",
+      "fr": "À la fin de cet épisode",
+      "es": "Al terminar este episodio"
+    },
+    "sleep_end_of_chapter": {
+      "en": "When this chapter ends",
+      "nl": "Aan het eind van dit hoofdstuk",
+      "de": "Am Ende dieses Kapitels",
+      "fr": "À la fin de ce chapitre",
+      "es": "Al terminar este capítulo"
+    },
+    "sleep_stops_after_episode": {
+      "en": "Listening stops when this episode ends.",
+      "nl": "Het afspelen stopt aan het eind van deze aflevering.",
+      "de": "Die Wiedergabe stoppt am Ende dieser Folge.",
+      "fr": "La lecture s'arrête à la fin de cet épisode.",
+      "es": "La reproducción se detiene al terminar este episodio."
+    },
+    "sleep_stops_after_chapter": {
+      "en": "Listening stops when this chapter ends.",
+      "nl": "Het afspelen stopt aan het eind van dit hoofdstuk.",
+      "de": "Die Wiedergabe stoppt am Ende dieses Kapitels.",
+      "fr": "La lecture s'arrête à la fin de ce chapitre.",
+      "es": "La reproducción se detiene al terminar este capítulo."
+    },
+    "spoken_no_queue": {
+      "en": "An episode or audiobook is playing: music can't be queued behind it.",
+      "nl": "Er speelt een aflevering of luisterboek: daar kan geen muziek achter in de wachtrij.",
+      "de": "Gerade läuft eine Folge oder ein Hörbuch: Dahinter kann keine Musik in die Warteschlange.",
+      "fr": "Un épisode ou un livre audio est en cours : impossible d'ajouter de la musique à sa suite.",
+      "es": "Se está reproduciendo un episodio o un audiolibro: no se puede añadir música detrás."
+    },
+    "player_skip_back": {
+      "en": "Back 10 seconds",
+      "nl": "10 seconden terugspoelen",
+      "de": "10 Sekunden zurückspulen",
+      "fr": "Reculer de 10 secondes",
+      "es": "Retroceder 10 segundos"
+    },
+    "player_speed": {
+      "en": "Playback speed",
+      "nl": "Afspeelsnelheid",
+      "de": "Wiedergabegeschwindigkeit",
+      "fr": "Vitesse de lecture",
+      "es": "Velocidad de reproducción"
+    },
+    "player_previous_chapter": {
+      "en": "Previous chapter",
+      "nl": "Vorig hoofdstuk",
+      "de": "Vorheriges Kapitel",
+      "fr": "Chapitre précédent",
+      "es": "Capítulo anterior"
+    },
+    "player_next_chapter": {
+      "en": "Next chapter",
+      "nl": "Volgend hoofdstuk",
+      "de": "Nächstes Kapitel",
+      "fr": "Chapitre suivant",
+      "es": "Capítulo siguiente"
+    },
+    "spoken_finished": {
+      "en": "Finished",
+      "nl": "Uitgeluisterd",
+      "de": "Fertig gehört",
+      "fr": "Terminé",
+      "es": "Terminado"
+    },
+    "spoken_left": {
+      "en": "{time} left",
+      "nl": "Nog {time}",
+      "de": "Noch {time}",
+      "fr": "Encore {time}",
+      "es": "Quedan {time}"
+    },
+    "spoken_started": {
+      "en": "Started",
+      "nl": "Begonnen",
+      "de": "Angefangen",
+      "fr": "Commencé",
+      "es": "Empezado"
+    },
+    "spoken_from_start": {
+      "en": "Play from the start",
+      "nl": "Vanaf het begin afspelen",
+      "de": "Von vorne abspielen",
+      "fr": "Lire depuis le début",
+      "es": "Reproducir desde el principio"
+    },
+    "episode_not_listened": {
+      "en": "Mark as not listened",
+      "nl": "Markeren als niet beluisterd",
+      "de": "Als nicht gehört markieren",
+      "fr": "Marquer comme non écouté",
+      "es": "Marcar como no escuchado"
+    },
+    "episode_go_to_podcast": {
+      "en": "Go to podcast",
+      "nl": "Naar podcast",
+      "de": "Zum Podcast",
+      "fr": "Aller au podcast",
+      "es": "Ir al podcast"
+    },
+    "podcasts_find": {
+      "en": "Find podcasts",
+      "nl": "Podcasts zoeken",
+      "de": "Podcasts finden",
+      "fr": "Trouver des podcasts",
+      "es": "Buscar podcasts"
+    },
+    "podcasts_downloaded": {
+      "en": "Downloaded episodes",
+      "nl": "Gedownloade afleveringen",
+      "de": "Heruntergeladene Folgen",
+      "fr": "Épisodes téléchargés",
+      "es": "Episodios descargados"
+    },
+    "podcasts_open": {
+      "en": "Open podcast",
+      "nl": "Podcast openen",
+      "de": "Podcast öffnen",
+      "fr": "Ouvrir le podcast",
+      "es": "Abrir podcast"
+    },
+    "podcasts_feed_unreadable": {
+      "en": "That address doesn't lead to a podcast feed the server can read.",
+      "nl": "Dat adres leidt niet naar een podcastfeed die de server kan lezen.",
+      "de": "Diese Adresse führt nicht zu einem Podcast-Feed, den der Server lesen kann.",
+      "fr": "Cette adresse ne mène pas à un flux de podcast que le serveur peut lire.",
+      "es": "Esa dirección no lleva a un feed de podcast que el servidor pueda leer."
+    },
+    "podcasts_feed_not_allowed": {
+      "en": "The server doesn't follow feeds at that address.",
+      "nl": "De server volgt geen feeds op dat adres.",
+      "de": "Der Server folgt keinen Feeds unter dieser Adresse.",
+      "fr": "Le serveur ne suit pas de flux à cette adresse.",
+      "es": "El servidor no sigue feeds en esa dirección."
+    },
+    "podcast_found_new": {
+      "en": "New episodes were found.",
+      "nl": "Er zijn nieuwe afleveringen gevonden.",
+      "de": "Neue Folgen gefunden.",
+      "fr": "De nouveaux épisodes ont été trouvés.",
+      "es": "Se han encontrado episodios nuevos."
+    },
+    "podcast_nothing_new": {
+      "en": "No new episodes.",
+      "nl": "Geen nieuwe afleveringen.",
+      "de": "Keine neuen Folgen.",
+      "fr": "Aucun nouvel épisode.",
+      "es": "No hay episodios nuevos."
+    },
+    "podcast_remove_body": {
+      "en": "You stop following {name}. Its downloaded episodes leave this device.",
+      "nl": "Je volgt {name} dan niet meer. De gedownloade afleveringen verdwijnen van dit apparaat.",
+      "de": "Du folgst {name} dann nicht mehr. Die heruntergeladenen Folgen werden von diesem Gerät entfernt.",
+      "fr": "Vous ne suivrez plus {name}. Ses épisodes téléchargés seront supprimés de cet appareil.",
+      "es": "Dejarás de seguir {name}. Sus episodios descargados se eliminarán de este dispositivo."
+    },
+    "offline_remove_episode_detail": {
+      "en": "The episode stays on your server.",
+      "nl": "De aflevering blijft op je server staan.",
+      "de": "Die Folge bleibt auf deinem Server.",
+      "fr": "L'épisode reste sur votre serveur.",
+      "es": "El episodio sigue en tu servidor."
+    },
+    "audiobooks_off": {
+      "en": "Audiobooks aren't set up on this server. An administrator can connect Audiobookshelf in the server's settings.",
+      "nl": "Luisterboeken zijn niet ingesteld op deze server. Een beheerder kan Audiobookshelf koppelen in de instellingen van de server.",
+      "de": "Hörbücher sind auf diesem Server nicht eingerichtet. Ein Admin kann Audiobookshelf in den Servereinstellungen verbinden.",
+      "fr": "Les livres audio ne sont pas configurés sur ce serveur. Un administrateur peut connecter Audiobookshelf dans les réglages du serveur.",
+      "es": "Los audiolibros no están configurados en este servidor. Un administrador puede conectar Audiobookshelf en los ajustes del servidor."
+    },
+    "audiobook_number": {
+      "en": "Book {number}",
+      "nl": "Boek {number}",
+      "de": "Band {number}",
+      "fr": "Tome {number}",
+      "es": "Libro {number}"
+    },
+    "audiobook_narrated_by": {
+      "en": "Read by {name}",
+      "nl": "Voorgelezen door {name}",
+      "de": "Gelesen von {name}",
+      "fr": "Lu par {name}",
+      "es": "Narrado por {name}"
+    },
+    "audiobook_reset_question": {
+      "en": "Reset progress?",
+      "nl": "Voortgang wissen?",
+      "de": "Fortschritt zurücksetzen?",
+      "fr": "Réinitialiser la progression ?",
+      "es": "¿Restablecer el progreso?"
+    },
+    "audiobook_reset_body": {
+      "en": "The book starts from the beginning again, on every device.",
+      "nl": "Het boek begint dan weer bij het begin, op elk apparaat.",
+      "de": "Das Buch beginnt dann wieder von vorne, auf jedem Gerät.",
+      "fr": "Le livre reprendra depuis le début, sur tous vos appareils.",
+      "es": "El libro volverá a empezar desde el principio, en todos tus dispositivos."
+    },
+    "notifications_mark_all_read": {
+      "en": "Mark all as read",
+      "nl": "Alles als gelezen markeren",
+      "de": "Alle als gelesen markieren",
+      "fr": "Tout marquer comme lu",
+      "es": "Marcar todo como leído"
+    },
+    "notifications_clear_all_question": {
+      "en": "Clear all notifications?",
+      "nl": "Alle meldingen wissen?",
+      "de": "Alle Benachrichtigungen löschen?",
+      "fr": "Effacer toutes les notifications ?",
+      "es": "¿Borrar todas las notificaciones?"
+    },
+    "notifications_clear_all_body": {
+      "en": "They leave the list on every device.",
+      "nl": "Ze verdwijnen op elk apparaat uit de lijst.",
+      "de": "Sie verschwinden auf jedem Gerät aus der Liste.",
+      "fr": "Elles disparaîtront de la liste sur tous vos appareils.",
+      "es": "Desaparecerán de la lista en todos tus dispositivos."
+    },
+    "notifications_unread_one": {
+      "en": "Not read",
+      "nl": "Ongelezen",
+      "de": "Ungelesen",
+      "fr": "Non lue",
+      "es": "No leída"
+    },
+    "notifications_channel": {
+      "en": "News from your server",
+      "nl": "Nieuws van je server",
+      "de": "Neuigkeiten von deinem Server",
+      "fr": "Nouvelles de votre serveur",
+      "es": "Novedades de tu servidor"
+    },
+    "notifications_background": {
+      "en": "Check in the background",
+      "nl": "Op de achtergrond controleren",
+      "de": "Im Hintergrund prüfen",
+      "fr": "Vérifier en arrière-plan",
+      "es": "Comprobar en segundo plano"
+    },
+    "notifications_background_hint": {
+      "en": "About every half hour, with a connection, the app asks the server for news and tells you, also while it is closed.",
+      "nl": "Ongeveer elk half uur vraagt de app de server om nieuws als er verbinding is, en laat het je weten, ook als de app dicht is.",
+      "de": "Etwa jede halbe Stunde fragt die App bei bestehender Verbindung den Server nach Neuigkeiten und sagt dir Bescheid, auch wenn sie geschlossen ist.",
+      "fr": "Environ toutes les demi-heures, s'il y a une connexion, l'app demande les nouvelles au serveur et vous prévient, même fermée.",
+      "es": "Más o menos cada media hora, si hay conexión, la app pregunta al servidor si hay novedades y te avisa, también cuando está cerrada."
+    },
+    "notifications_not_allowed": {
+      "en": "The app may not show notifications. You can allow it in the system settings.",
+      "nl": "De app mag geen meldingen tonen. Je kunt dat toestaan in de systeeminstellingen.",
+      "de": "Die App darf keine Benachrichtigungen anzeigen. Du kannst das in den Systemeinstellungen erlauben.",
+      "fr": "L'app n'est pas autorisée à afficher des notifications. Vous pouvez l'autoriser dans les réglages du système.",
+      "es": "La app no puede mostrar notificaciones. Puedes permitirlo en los ajustes del sistema."
+    },
+    "discover_empty": {
+      "en": "Nothing in Discover Weekly yet. It is made in Kima on the web.",
+      "nl": "Nog niets in Wekelijkse ontdekkingen. Die worden in Kima op het web gemaakt.",
+      "de": "Noch nichts in Entdeckungen der Woche. Sie werden in Kima im Web erstellt.",
+      "fr": "Rien dans Découvertes de la semaine pour l'instant. Elles se créent dans Kima sur le web.",
+      "es": "Aún no hay nada en Descubrimiento semanal. Se crea en Kima desde la web."
+    },
+    "discover_stale": {
+      "en": "This is last week's selection; this week's is not ready yet.",
+      "nl": "Dit is de selectie van vorige week; die van deze week is nog niet klaar.",
+      "de": "Das ist die Auswahl der letzten Woche; die dieser Woche ist noch nicht fertig.",
+      "fr": "Voici la sélection de la semaine dernière ; celle de cette semaine n'est pas encore prête.",
+      "es": "Esta es la selección de la semana pasada; la de esta semana aún no está lista."
+    },
+    "radar_requested": {
+      "en": "Requested",
+      "nl": "Aangevraagd",
+      "de": "Angefragt",
+      "fr": "Demandé",
+      "es": "Solicitado"
+    },
+    "radar_requested_notice": {
+      "en": "The album was requested.",
+      "nl": "Het album is aangevraagd.",
+      "de": "Das Album wurde angefragt.",
+      "fr": "L'album a été demandé.",
+      "es": "Se ha solicitado el álbum."
+    },
+    "radar_refused": {
+      "en": "This account may not request albums. An administrator can allow it.",
+      "nl": "Dit account mag geen albums aanvragen. Een beheerder kan dat toestaan.",
+      "de": "Dieses Konto darf keine Alben anfragen. Ein Admin kann das erlauben.",
+      "fr": "Ce compte n'est pas autorisé à demander des albums. Un administrateur peut l'autoriser.",
+      "es": "Esta cuenta no puede solicitar álbumes. Un administrador puede permitirlo."
+    },
+    "search_by_name": {
+      "en": "Names",
+      "nl": "Namen",
+      "de": "Namen",
+      "fr": "Noms",
+      "es": "Nombres"
+    },
+    "search_by_sound": {
+      "en": "Sound",
+      "nl": "Klank",
+      "de": "Klang",
+      "fr": "Son",
+      "es": "Sonido"
+    },
+    "vibe_hint": {
+      "en": "Describe a sound",
+      "nl": "Beschrijf een klank",
+      "de": "Beschreibe einen Klang",
+      "fr": "Décrivez un son",
+      "es": "Describe un sonido"
+    },
+    "vibe_intro": {
+      "en": "Describe what you want to hear, like “slow piano at night”, and find tracks in your library that sound like it.",
+      "nl": "Beschrijf wat je wilt horen, zoals ‘langzame piano in de nacht’, en vind nummers in je bibliotheek die zo klinken.",
+      "de": "Beschreibe, was du hören möchtest, etwa „langsames Klavier bei Nacht“, und finde Titel in deiner Bibliothek, die so klingen.",
+      "fr": "Décrivez ce que vous voulez entendre, comme « piano lent la nuit », et trouvez les titres de votre bibliothèque qui sonnent ainsi.",
+      "es": "Describe lo que quieres escuchar, como «piano lento de noche», y encuentra canciones de tu biblioteca que suenen así."
+    },
+    "vibe_nothing": {
+      "en": "Nothing in your library sounds like “{query}” yet.",
+      "nl": "Nog niets in je bibliotheek klinkt als ‘{query}’.",
+      "de": "Noch klingt nichts in deiner Bibliothek wie „{query}“.",
+      "fr": "Rien dans votre bibliothèque ne sonne encore comme « {query} ».",
+      "es": "Todavía nada en tu biblioteca suena como «{query}»."
+    },
+    "vibe_unavailable": {
+      "en": "The server can't search by sound right now. Try again later.",
+      "nl": "De server kan nu niet op klank zoeken. Probeer het later opnieuw.",
+      "de": "Der Server kann gerade nicht nach Klang suchen. Versuche es später noch einmal.",
+      "fr": "Le serveur ne peut pas chercher par le son pour le moment. Réessayez plus tard.",
+      "es": "El servidor no puede buscar por sonido ahora mismo. Inténtalo más tarde."
+    },
+    "song_path_pick_end": {
+      "en": "From “{title}”: find the track the path should end on.",
+      "nl": "Vanaf ‘{title}’: zoek het nummer waar het pad moet eindigen.",
+      "de": "Ab „{title}“: Suche den Titel, bei dem der Pfad enden soll.",
+      "fr": "Depuis « {title} » : cherchez le titre où le parcours doit se terminer.",
+      "es": "Desde «{title}»: busca la canción donde debe terminar la ruta."
+    },
+    "song_path_from_to": {
+      "en": "From “{from}” to “{to}”",
+      "nl": "Van ‘{from}’ naar ‘{to}’",
+      "de": "Von „{from}“ zu „{to}“",
+      "fr": "De « {from} » à « {to} »",
+      "es": "De «{from}» a «{to}»"
+    },
+    "song_path_intro": {
+      "en": "Search your library for the track the path should end on.",
+      "nl": "Zoek in je bibliotheek het nummer waar het pad moet eindigen.",
+      "de": "Suche in deiner Bibliothek den Titel, bei dem der Pfad enden soll.",
+      "fr": "Cherchez dans votre bibliothèque le titre où le parcours doit se terminer.",
+      "es": "Busca en tu biblioteca la canción donde debe terminar la ruta."
+    },
+    "song_path_other_end": {
+      "en": "Pick another end",
+      "nl": "Ander eindpunt kiezen",
+      "de": "Anderes Ende wählen",
+      "fr": "Choisir une autre fin",
+      "es": "Elegir otro final"
     }
   },
   "plurals": {
@@ -1289,6 +1653,102 @@
         "one": "{count} cambio espera conexión",
         "many": "{count} cambios esperan conexión",
         "other": "{count} cambios esperan conexión"
+      }
+    },
+    "episode_count": {
+      "en": {
+        "one": "{count} episode",
+        "other": "{count} episodes"
+      },
+      "nl": {
+        "one": "{count} aflevering",
+        "other": "{count} afleveringen"
+      },
+      "de": {
+        "one": "{count} Folge",
+        "other": "{count} Folgen"
+      },
+      "fr": {
+        "one": "{count} épisode",
+        "many": "{count} épisodes",
+        "other": "{count} épisodes"
+      },
+      "es": {
+        "one": "{count} episodio",
+        "many": "{count} episodios",
+        "other": "{count} episodios"
+      }
+    },
+    "notifications_unread": {
+      "en": {
+        "one": "{count} unread notification",
+        "other": "{count} unread notifications"
+      },
+      "nl": {
+        "one": "{count} ongelezen melding",
+        "other": "{count} ongelezen meldingen"
+      },
+      "de": {
+        "one": "{count} ungelesene Benachrichtigung",
+        "other": "{count} ungelesene Benachrichtigungen"
+      },
+      "fr": {
+        "one": "{count} notification non lue",
+        "many": "{count} notifications non lues",
+        "other": "{count} notifications non lues"
+      },
+      "es": {
+        "one": "{count} notificación sin leer",
+        "many": "{count} notificaciones sin leer",
+        "other": "{count} notificaciones sin leer"
+      }
+    },
+    "notifications_new": {
+      "en": {
+        "one": "{count} new notification",
+        "other": "{count} new notifications"
+      },
+      "nl": {
+        "one": "{count} nieuwe melding",
+        "other": "{count} nieuwe meldingen"
+      },
+      "de": {
+        "one": "{count} neue Benachrichtigung",
+        "other": "{count} neue Benachrichtigungen"
+      },
+      "fr": {
+        "one": "{count} nouvelle notification",
+        "many": "{count} nouvelles notifications",
+        "other": "{count} nouvelles notifications"
+      },
+      "es": {
+        "one": "{count} notificación nueva",
+        "many": "{count} notificaciones nuevas",
+        "other": "{count} notificaciones nuevas"
+      }
+    },
+    "discover_waiting": {
+      "en": {
+        "one": "{count} more track is still on its way.",
+        "other": "{count} more tracks are still on their way."
+      },
+      "nl": {
+        "one": "Nog {count} nummer is onderweg.",
+        "other": "Nog {count} nummers zijn onderweg."
+      },
+      "de": {
+        "one": "{count} weiterer Titel ist noch unterwegs.",
+        "other": "{count} weitere Titel sind noch unterwegs."
+      },
+      "fr": {
+        "one": "{count} autre titre est encore en route.",
+        "many": "{count} autres titres sont encore en route.",
+        "other": "{count} autres titres sont encore en route."
+      },
+      "es": {
+        "one": "{count} canción más está en camino.",
+        "many": "{count} canciones más están en camino.",
+        "other": "{count} canciones más están en camino."
       }
     }
   }

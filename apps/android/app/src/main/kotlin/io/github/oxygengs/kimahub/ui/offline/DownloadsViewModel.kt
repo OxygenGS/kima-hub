@@ -1,5 +1,7 @@
 package io.github.oxygengs.kimahub.ui.offline
 
+import io.github.oxygengs.kimahub.core.model.Episode
+import io.github.oxygengs.kimahub.ui.podcasts.EpisodePlaces
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -51,6 +53,7 @@ class DownloadsViewModel @Inject constructor(
     private val work: OfflineWork,
     connectivity: Connectivity,
     outbox: Outbox,
+    private val places: EpisodePlaces,
 ) : ViewModel() {
     private val io: CoroutineDispatcher = Dispatchers.IO
 
@@ -107,6 +110,11 @@ class DownloadsViewModel @Inject constructor(
             offline.retryFailed()
             work.downloads()
         }
+    }
+
+    /** The episode of a saved group, with the place it was listened to, for playing it from here. */
+    fun episode(group: SavedGroupView, then: (Episode) -> Unit) {
+        viewModelScope.launch { offline.episodeOf(group.key)?.let { then(places.withProgress(it)) } }
     }
 
     /** The tracks of a saved group, for playing a track that was downloaded by itself. */

@@ -102,11 +102,11 @@ fun tracksDownloaded(done: Int, tracks: Int): String = pluralStringResource(R.pl
 
 /** Asks before a download is taken off the device, and says what stays. */
 @Composable
-fun RemoveDownloadDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun RemoveDownloadDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit, episode: Boolean = false) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.offline_remove_download_question, name)) },
-        text = { Text(stringResource(R.string.offline_remove_download_detail)) },
+        text = { Text(stringResource(if (episode) R.string.offline_remove_episode_detail else R.string.offline_remove_download_detail)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.offline_remove_download), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )

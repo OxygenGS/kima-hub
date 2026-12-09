@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub.ui.library
 
+import io.github.oxygengs.kimahub.ui.notifications.NotificationBell
 import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,6 +103,10 @@ fun LibraryScreen(
     onLiked: () -> Unit = {},
     onNewPlaylist: () -> Unit = {},
     onDownloads: () -> Unit = {},
+    onPodcasts: () -> Unit = {},
+    onAudiobooks: () -> Unit = {},
+    unread: Int = 0,
+    onNotifications: () -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -125,8 +130,17 @@ fun LibraryScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
+        val capabilities = LocalCapabilities.current
         TopBar(stringResource(R.string.nav_library), onBack = null) {
+            if (capabilities.notifications) NotificationBell(unread, onNotifications)
             IconButton(onClick = onSettings) { Icon(KimaIcons.Settings, contentDescription = stringResource(R.string.nav_settings)) }
+        }
+        // Listening that is not music has its own places, as on the web; each only where the server has it.
+        if (capabilities.podcasts || capabilities.audiobooks) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (capabilities.podcasts) PlaceChip(KimaIcons.Podcast, stringResource(R.string.podcasts_title), onPodcasts)
+                if (capabilities.audiobooks) PlaceChip(KimaIcons.Book, stringResource(R.string.audiobooks_title), onAudiobooks)
+            }
         }
         Tabs(selected = tab, onSelect = { tab = it })
         when (LibraryTab.entries[tab]) {
@@ -274,6 +288,24 @@ private fun PlaylistsPage(
                 }
             }
         }
+    }
+}
+
+/** A way to another place of the library: podcasts, audiobooks. */
+@Composable
+internal fun PlaceChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 40.dp)
+            .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

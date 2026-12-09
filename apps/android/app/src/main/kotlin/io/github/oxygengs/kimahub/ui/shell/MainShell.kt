@@ -1,6 +1,19 @@
 package io.github.oxygengs.kimahub.ui.shell
 
 import android.net.Uri
+import androidx.navigation.toRoute
+import io.github.oxygengs.kimahub.ui.audiobooks.AudiobookScreen
+import io.github.oxygengs.kimahub.ui.audiobooks.AudiobooksScreen
+import io.github.oxygengs.kimahub.ui.discover.DiscoverScreen
+import io.github.oxygengs.kimahub.ui.discover.ReleaseRadarScreen
+import io.github.oxygengs.kimahub.ui.notifications.NoticeTargets
+import io.github.oxygengs.kimahub.ui.notifications.NotificationsScreen
+import io.github.oxygengs.kimahub.ui.notifications.NotificationsViewModel
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastFindScreen
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastPreviewScreen
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastScreen
+import io.github.oxygengs.kimahub.ui.podcasts.PodcastsScreen
+import io.github.oxygengs.kimahub.ui.search.SongPathScreen
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -147,6 +160,7 @@ fun MainShell(
     shell: ShellViewModel = hiltViewModel(),
     playlists: PlaylistActionsViewModel = hiltViewModel(),
     offline: OfflineViewModel = hiltViewModel(),
+    notifications: NotificationsViewModel = hiltViewModel(),
 ) {
     val playerState by player.state.collectAsStateWithLifecycle()
     val notice by shell.notice.collectAsStateWithLifecycle()
@@ -165,7 +179,10 @@ fun MainShell(
     val covers = remember(session, savedCovers) {
         CoverUrls { reference, pixels -> offline.cover(reference)?.let { Uri.fromFile(it).toString() } ?: session.connection.coverUrl(reference, pixels).toString() }
     }
-    val capabilities = remember(account.capabilities, account.canKeepOffline) { Capabilities.of(account) }
+    // Made anew with every change of the account: what it may do also follows the server's level and permissions.
+    val capabilities = remember(account) { Capabilities.of(account) }
+    val unread by notifications.unread.collectAsStateWithLifecycle()
+    val notificationTapped by notifications.tapped.collectAsStateWithLifecycle()
     val trackMenu = remember { TrackMenuState() }
     var addToPlaylist by remember { mutableStateOf<List<Track>?>(null) }
     var namingPlaylist by rememberSaveable { mutableStateOf(false) }
@@ -178,6 +195,11 @@ fun MainShell(
         player.connect()
         shell.check()
         onStopOrDispose { player.disconnect() }
+    }
+    // The bell follows the server while the app is in view, and only on a server that has notifications.
+    LifecycleStartEffect(session, capabilities.notifications) {
+        val following = if (capabilities.notifications) notifications.follow() else null
+        onStopOrDispose { following?.cancel() }
     }
     LaunchedEffect(shell, resources) {
         shell.messages.collect { message ->
@@ -214,6 +236,11 @@ fun MainShell(
         }
     }
 
+    // The notification of the system about news from the server was tapped: the list opens.
+    LaunchedEffect(notificationTapped, capabilities.notifications) {
+        if (notificationTapped && capabilities.notifications && notifications.takeTap()) open(NotificationsRoute)
+    }
+
     val entry by navController.currentBackStackEntryAsState()
     LaunchedEffect(entry) {
         // "Back" from the first page of a tab leads to Home; the bar follows.
@@ -247,6 +274,10 @@ fun MainShell(
                                 onLiked = { navController.navigate(LikedRoute) },
                                 onRadio = { navController.navigate(RadioRoute) },
                                 onSettings = { navController.navigate(SettingsRoute) },
+                                onDiscover = { navController.navigate(DiscoverRoute) },
+                                onRadar = { navController.navigate(ReleaseRadarRoute) },
+                                unread = unread,
+                                onNotifications = { navController.navigate(NotificationsRoute) },
                             )
                         }
                         composable<SearchRoute> {
@@ -266,6 +297,10 @@ fun MainShell(
                                 onLiked = { navController.navigate(LikedRoute) },
                                 onNewPlaylist = { namingPlaylist = true },
                                 onDownloads = { navController.navigate(DownloadsRoute) },
+                                onPodcasts = { navController.navigate(PodcastsRoute) },
+                                onAudiobooks = { navController.navigate(AudiobooksRoute) },
+                                unread = unread,
+                                onNotifications = { navController.navigate(NotificationsRoute) },
                             )
                         }
                         composable<DownloadsRoute> {
@@ -296,6 +331,57 @@ fun MainShell(
                         }
                         composable<RadioRoute> {
                             RadioScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<PodcastsRoute> {
+                            PodcastsScreen(
+                                player = player,
+                                onBack = navController::popBackStack,
+                                onPodcast = { navController.navigate(PodcastRoute(it)) },
+                                onFind = { navController.navigate(PodcastFindRoute) },
+                            )
+                        }
+                        composable<PodcastFindRoute> {
+                            PodcastFindScreen(
+                                onBack = navController::popBackStack,
+                                onPreview = { navController.navigate(PodcastPreviewRoute(it.id, it.title)) },
+                                // The show that was just followed opens in the place of the page that found it.
+                                onSubscribed = { id -> navController.navigate(PodcastRoute(id)) { popUpTo<PodcastFindRoute> { inclusive = true } } },
+                            )
+                        }
+                        composable<PodcastPreviewRoute> { entry ->
+                            PodcastPreviewScreen(
+                                title = entry.toRoute<PodcastPreviewRoute>().title,
+                                onBack = navController::popBackStack,
+                                onOpen = { id -> navController.navigate(PodcastRoute(id)) { popUpTo<PodcastFindRoute> { inclusive = true } } },
+                            )
+                        }
+                        composable<PodcastRoute> {
+                            PodcastScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<AudiobooksRoute> {
+                            AudiobooksScreen(onBack = navController::popBackStack, onBook = { navController.navigate(AudiobookRoute(it)) })
+                        }
+                        composable<AudiobookRoute> {
+                            AudiobookScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<NotificationsRoute> {
+                            NotificationsScreen(
+                                onBack = navController::popBackStack,
+                                targets = NoticeTargets(
+                                    onAlbum = { navController.navigate(AlbumRoute(it)) },
+                                    onArtist = { navController.navigate(ArtistRoute(it)) },
+                                    onPlaylist = { navController.navigate(PlaylistRoute(it)) },
+                                ),
+                            )
+                        }
+                        composable<DiscoverRoute> {
+                            DiscoverScreen(player = player, onBack = navController::popBackStack)
+                        }
+                        composable<ReleaseRadarRoute> {
+                            ReleaseRadarScreen(onBack = navController::popBackStack)
+                        }
+                        composable<SongPathRoute> {
+                            SongPathScreen(player = player, onBack = navController::popBackStack)
                         }
                         composable<SettingsRoute> {
                             SettingsScreen(
@@ -328,7 +414,18 @@ fun MainShell(
                 enter = slideInVertically(tween(KimaTokens.MotionDurationMillis, easing = KimaTokens.MotionEasing)) { it } + fadeIn(),
                 exit = slideOutVertically(tween(KimaTokens.MotionDurationMillis, easing = KimaTokens.MotionEasing)) { it } + fadeOut(),
             ) {
-                PlayerScreen(state = playerState, player = player, onClose = { playerOpen = false }, onAlbum = { open(AlbumRoute(it)) })
+                PlayerScreen(
+                    state = playerState,
+                    player = player,
+                    onClose = { playerOpen = false },
+                    onAlbum = { open(AlbumRoute(it)) },
+                    onSpoken = { track ->
+                        when {
+                            track.podcastId != null && capabilities.podcasts -> open(PodcastRoute(track.podcastId!!))
+                            track.bookId != null && capabilities.audiobooks -> open(AudiobookRoute(track.bookId!!))
+                        }
+                    },
+                )
             }
 
             TrackMenuSheet(
@@ -347,6 +444,7 @@ fun MainShell(
                         download = { offline.download(it, capabilities.keepOffline) },
                         onDownload = offline::save,
                         onRemoveDownload = offline::remove,
+                        onSongPath = { open(SongPathRoute(it.id, it.title)) },
                     )
                 },
             )

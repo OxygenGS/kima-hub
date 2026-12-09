@@ -73,8 +73,7 @@ fun DownloadsScreen(
                 GroupKind.ALBUM -> onAlbum(group.refId)
                 GroupKind.PLAYLIST -> onPlaylist(group.refId)
                 GroupKind.TRACK -> viewModel.tracks(group) { tracks -> player.play(tracks) }
-                // Downloaded podcast episodes get their own place on this screen with the podcast screens.
-                GroupKind.EPISODE -> Unit
+                GroupKind.EPISODE -> viewModel.episode(group, player::playEpisode)
             }
         },
         onRemove = viewModel::remove,
@@ -114,6 +113,7 @@ fun DownloadsContent(
     removing?.let { group ->
         RemoveDownloadDialog(
             name = group.title,
+            episode = group.kind == GroupKind.EPISODE,
             onConfirm = {
                 removing = null
                 onRemove(group)
@@ -211,7 +211,8 @@ private fun GroupRow(group: SavedGroupView, onClick: () -> Unit, onRemove: () ->
             fallback = when (group.kind) {
                 GroupKind.ALBUM -> KimaIcons.Album
                 GroupKind.PLAYLIST -> KimaIcons.Playlist
-                GroupKind.TRACK, GroupKind.EPISODE -> KimaIcons.Note
+                GroupKind.TRACK -> KimaIcons.Note
+                GroupKind.EPISODE -> KimaIcons.Podcast
             },
         )
         Spacer(Modifier.width(12.dp))
@@ -221,7 +222,16 @@ private fun GroupRow(group: SavedGroupView, onClick: () -> Unit, onRemove: () ->
                 Text(group.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                joined(tracksDownloaded(group.done, group.tracks), readableBytes(group.bytes).takeIf { group.bytes > 0 }),
+                joined(
+                    // An episode is one file: whether it is there says more than "1 of 1".
+                    when {
+                        group.kind != GroupKind.EPISODE -> tracksDownloaded(group.done, group.tracks)
+                        group.complete -> stringResource(R.string.offline_downloaded)
+                        group.failed > 0 || group.gone > 0 -> null
+                        else -> stringResource(R.string.offline_waiting)
+                    },
+                    readableBytes(group.bytes).takeIf { group.bytes > 0 },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -1,5 +1,6 @@
 package io.github.oxygengs.kimahub.ui.home
 
+import io.github.oxygengs.kimahub.ui.notifications.NotificationBell
 import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,6 +81,10 @@ fun HomeScreen(
     onLiked: () -> Unit,
     onRadio: () -> Unit,
     onSettings: () -> Unit,
+    onDiscover: () -> Unit = {},
+    onRadar: () -> Unit = {},
+    unread: Int = 0,
+    onNotifications: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val loaded by viewModel.home.state.collectAsStateWithLifecycle()
@@ -90,6 +95,7 @@ fun HomeScreen(
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.app_name), onBack = null) {
+            if (capabilities.notifications) NotificationBell(unread, onNotifications)
             IconButton(onClick = onSettings) { Icon(KimaIcons.Settings, contentDescription = stringResource(R.string.nav_settings)) }
         }
         PullToRefreshBox(
@@ -108,6 +114,15 @@ fun HomeScreen(
                         if (capabilities.vibe) Shortcut(KimaIcons.Flow, stringResource(R.string.flow_title), onClick = { player.startFlow() }, modifier = Modifier.weight(1f))
                         if (capabilities.likes) Shortcut(KimaIcons.Heart, stringResource(R.string.liked_title), onClick = onLiked, modifier = Modifier.weight(1f))
                         Shortcut(KimaIcons.Radio, stringResource(R.string.radio_title), onClick = onRadio, modifier = Modifier.weight(1f))
+                    }
+                }
+                // What the server finds for the account, as under "Discover" on the web; each only where the server has it.
+                if (capabilities.discover || capabilities.releaseRadar) {
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (capabilities.discover) Shortcut(KimaIcons.Explore, stringResource(R.string.discover_title), onClick = onDiscover, modifier = Modifier.weight(1f))
+                            if (capabilities.releaseRadar) Shortcut(KimaIcons.NewReleases, stringResource(R.string.radar_title), onClick = onRadar, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
                 when {

@@ -83,6 +83,7 @@ fun SettingsScreen(
     onDownloads: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     offline: OfflineSettingsViewModel = hiltViewModel(),
+    notifications: NotificationCheckViewModel = hiltViewModel(),
 ) {
     val state by viewModel.session.collectAsStateWithLifecycle()
     val session = (state as? SessionState.SignedIn)?.session
@@ -98,6 +99,7 @@ fun SettingsScreen(
                     HomeNetworkSection(viewModel)
                     PlaybackSection(session, viewModel)
                     OfflineSection(offline, mayKeep = LocalCapabilities.current.keepOffline, onDownloads = onDownloads)
+                    if (LocalCapabilities.current.notifications) NotificationSection(notifications)
                     BackgroundSection()
                     LanguageSection(session, viewModel)
                     AboutSection(session, onLicenses, onDiagnosis)
