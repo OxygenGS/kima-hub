@@ -1,6 +1,7 @@
 package io.github.oxygengs.kimahub.player
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -178,12 +179,19 @@ class SpokenPlaybackTest {
         Told(path, json.getValue("currentTime").jsonPrimitive.content.toDouble(), json["duration"]?.jsonPrimitive?.content?.toDouble(), json.getValue("isFinished").jsonPrimitive.content.toBoolean())
     }
 
-    private fun ExoPlayer.startAndPause(entries: List<QueueTrack>, at: Double) {
+    /**
+     * Plays [entries] from [at] until something was heard, then pauses. Gives the place at the moment the
+     * pause was asked for: the stand-in clock runs ahead on its own while the player's thread takes the
+     * pause, so on a busy machine the player can stop seconds later than a phone would.
+     */
+    private fun ExoPlayer.startAndPause(entries: List<QueueTrack>, at: Double): Long {
         playSpoken(entries, at)
         // Something of it was heard: a pause at its very first moment would say nothing.
         RobolectricUtil.runMainLooperUntil { isPlaying && wholePositionMillis() > (at * 1000).toLong() }
+        val asked = currentPosition
         pause()
         TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(this)
+        return asked
     }
 
     /**
@@ -233,13 +241,13 @@ class SpokenPlaybackTest {
     fun `the place is told at a pause, after a seek and at the end, and only the end is finished`() {
         val player = player()
         engine(player)
-        player.startAndPause(listOf(episode().toQueueTrack()), 0.0)
+        val asked = player.startAndPause(listOf(episode().toQueueTrack()), 0.0)
         await("the pause is told") { told().size == 1 }
 
         val atPause = told().single()
         assertEquals("/api/podcasts/p1/episodes/e1/progress", atPause.path)
         // The place is read when the pause is asked for; the player may settle a few hundredths further.
-        assertEquals(player.currentPosition / 1000.0, atPause.seconds, 0.5)
+        assertEquals(asked / 1000.0, atPause.seconds, 0.5)
         assertEquals(60.0, atPause.length!!, 0.0)
         assertFalse(atPause.finished)
 
@@ -267,11 +275,13 @@ class SpokenPlaybackTest {
     fun `while it plays the place is told every fifteen seconds`() {
         val player = player()
         engine(player)
+        // The time of the main thread, which the engine's timer counts in: starting to play takes some of it.
+        val started = SystemClock.uptimeMillis()
         player.playSpoken(listOf(episode(seconds = 300).toQueueTrack()), 0.0)
         RobolectricUtil.runMainLooperUntil { player.isPlaying && player.currentPosition > 0 }
         assertTrue(told().isEmpty())
 
-        pass(PlaybackEngine.PLACE_EVERY_MILLIS - 1_000)
+        pass((started + PlaybackEngine.PLACE_EVERY_MILLIS - 1_000 - SystemClock.uptimeMillis()).coerceAtLeast(0))
         assertTrue("Not before its time", told().isEmpty())
         pass(1_000)
         await("the first place while playing") { told().isNotEmpty() }
