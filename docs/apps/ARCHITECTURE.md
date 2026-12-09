@@ -1,6 +1,6 @@
 # Native apps: architecture and build plan
 
-**Status: phases 0 to 4 are built. The Android app is released as a signed pre-release (`android-v0.2.0-beta.1`) on server v1.44.0; the desktop shell is released as a pre-release (`desktop-v0.1.0-beta.1`), and the maintainer has installed it on Windows and played music with it; the rest of its hand checklist is open. Phase 4 (offline listening on Android, with its server side) is built and tested but not released, and nobody has held it on a phone yet.** The maintainer's decisions of 6 December 2026 are recorded in [section 9](#9-decisions-and-remaining-questions). What each phase delivered, how it was tested and where it left the plan is in [7.1](#71-what-phase-0-delivered) to [7.5](#75-what-phase-4-delivered). This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
+**Status: phases 0 to 4 are built. The Android app is released as a signed pre-release (`android-v0.3.0-beta.1`, with offline listening) and its server side is in server v1.45.0; the desktop shell is released as a pre-release (`desktop-v0.1.0-beta.1`), and the maintainer has installed it on Windows and played music with it; the rest of its hand checklist is open. Nobody has held phase 4 (offline listening) on a phone yet.** The maintainer's decisions of 6 December 2026 are recorded in [section 9](#9-decisions-and-remaining-questions). What each phase delivered, how it was tested and where it left the plan is in [7.1](#71-what-phase-0-delivered) to [7.5](#75-what-phase-4-delivered). This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
 
 The goal: people get the full Kima listening experience in an installed app, so a third-party Subsonic client such as Symfonium is no longer needed. The server and the web app stay as stable as they are today; every server change below is additive.
 
@@ -719,7 +719,7 @@ Built first, as in phase 2, so that a server release can carry it before the app
 
 #### 7.5 What phase 4 delivered
 
-Built on 8 December 2026: the server side first (above), then the app in `apps/android`. Nothing was released. The app's version in the sources is `0.3.0-beta.1`.
+Built on 8 December 2026: the server side first (above), then the app in `apps/android`. Released a day later as `android-v0.3.0-beta.1` and server v1.45.0.
 
 | Part | Delivered |
 | --- | --- |
