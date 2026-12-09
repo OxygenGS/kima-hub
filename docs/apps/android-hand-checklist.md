@@ -205,6 +205,52 @@ Following the server:
 - [ ] As an administrator, link the phone and look at Settings → Native Apps in the web app: the
       phone's key says "No administrator rights".
 
+## Podcasts, audiobooks and the rest (phase 5)
+
+Needs a server of v1.46.0 or later. For audiobooks the server must be connected to an Audiobookshelf
+server with at least one book of several chapters.
+
+Podcasts:
+
+- [ ] Subscribe to a podcast from the list of popular ones, and to one by its feed address.
+- [ ] Play an episode. The player shows the skip-back and skip-forward buttons, on the lock screen
+      too. Change the speed; the voice keeps its pitch.
+- [ ] **Half here, half there:** listen to half an episode on the phone, pause, and open the same
+      episode in the web app: it continues where the phone stopped. Do it the other way round.
+- [ ] Listen to an episode to its end: it is marked as played, in the app and in the web app.
+- [ ] A long episode (an hour or more): seek to the middle and near the end; it plays from there.
+- [ ] Download an episode, switch to aeroplane mode and play it. Listen for a while, reconnect:
+      the web app has the place you reached.
+- [ ] Unsubscribe: the podcast is gone from the list, and its downloaded episodes from the phone.
+
+Audiobooks:
+
+- [ ] The books of the Audiobookshelf server are listed; a series shows its books in order.
+- [ ] Open a book: the chapters are listed. Play from a chapter in the middle.
+- [ ] **Half here, half there**, as for a podcast, and check that Audiobookshelf itself shows the
+      same place.
+- [ ] A book of several files plays from one file into the next without a stop.
+- [ ] Sleep timer "at the end of this chapter": it stops there, and continues from there next time.
+- [ ] After a book or an episode, start music again: the music queue is not mixed up with the book.
+
+Notifications:
+
+- [ ] Request an album in the web app and wait for it: the bell in the app shows a new
+      notification without reloading anything. Mark it read; the web app shows it as read too.
+- [ ] Switch on notifications from the server in Settings, close the app, cause a notification on
+      the server and wait: within the time the setting names, Android shows it.
+
+Vibe, Discover Weekly and Release Radar:
+
+- [ ] Search by sound ("calm piano", "fast and loud"): a list of tracks that plays.
+- [ ] Start a journey from one track to a very different one: the list moves from the one sound to
+      the other.
+- [ ] Discover Weekly shows this week's tracks and plays the ones that are in the library.
+- [ ] Release Radar shows what is coming and what came out. With a user who may request albums,
+      request one; with a user who may not, the button is not there.
+- [ ] With audiobooks, the analysis or the download manager switched off on the server, the
+      matching parts of the app are not shown, and nothing else breaks.
+
 ## Unlinking
 
 - [ ] While music plays, remove the phone in the web app's device list. Within a moment the music
