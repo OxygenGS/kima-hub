@@ -101,6 +101,31 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.46.0
+    {
+        "version": "1.46.0",
+        "title": "Kima Hub 1.46.0 \u2014 Podcasts, audiobooks and more, in the Android app",
+        "summary": "The server now gives the Android app what it needs for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar. Nothing changes in the web app.",
+        "date": "2026-12-09",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1460.apps",
+                "title": "Podcasts, audiobooks and more in the Android app",
+                "summary": "The next test version of the Android app plays podcasts and audiobooks and shows your notifications, Discover Weekly and Release Radar. It needs this server version.",
+                "body": "The new test version of the Kima Hub app for Android (android-v0.4.0-beta.1, on the project's releases page) brings the rest of Kima to the phone: podcasts with episodes you can keep offline, audiobooks with chapters, a playback speed and skip buttons for spoken audio, your notifications, search by sound, Discover Weekly and Release Radar. Where you stopped in an episode or a book is shared with the web app. These parts appear in the app only when the server runs this version or later; on an older server the app works as before.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1460.podcasts",
+                "title": "Podcast progress is checked before it is saved",
+                "summary": "The server no longer stores a listening position for an episode that does not exist or a show you do not follow.",
+                "body": "When a player saves where you are in a podcast episode, the server now checks that the position is a real number and that the episode belongs to a show you follow. Listening in the web app works as before. Only one thing changes: a position that arrives after you unfollowed the show is no longer kept.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.45.0
     {
         "version": "1.45.0",
