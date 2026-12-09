@@ -50,6 +50,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.46.0
+    "1.46.0": {
+        "titles": {
+            "Kima Hub 1.46.0 \u2014 Podcasts, audiobooks and more, in the Android app": "Kima Hub 1.46.0 \u2014 Podcasts, luisterboeken en meer, in de Android-app"
+        },
+        "summaries": {
+            "The server now gives the Android app what it needs for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar. Nothing changes in the web app.": "De server geeft de Android-app nu wat die nodig heeft voor podcasts, luisterboeken, meldingen, zoeken op klank, Wekelijkse ontdekkingen en Release Radar. In de webapp verandert niets."
+        },
+        "items": {
+            "fork.1460.apps": {
+                "title": "Podcasts, luisterboeken en meer in de Android-app",
+                "summary": "De volgende testversie van de Android-app speelt podcasts en luisterboeken af en toont je meldingen, Wekelijkse ontdekkingen en Release Radar. Daarvoor is deze serverversie nodig.",
+                "body": "De nieuwe testversie van de Kima Hub-app voor Android (android-v0.4.0-beta.1, op de releasepagina van het project) brengt de rest van Kima naar de telefoon: podcasts met afleveringen die je offline kunt bewaren, luisterboeken met hoofdstukken, een afspeelsnelheid en spoelknoppen voor gesproken audio, je meldingen, zoeken op klank, Wekelijkse ontdekkingen en Release Radar. Waar je in een aflevering of boek was gebleven, wordt gedeeld met de webapp. Deze onderdelen verschijnen alleen in de app als de server deze versie of nieuwer draait; op een oudere server werkt de app zoals voorheen."
+            },
+            "fork.1460.podcasts": {
+                "title": "Podcastvoortgang wordt gecontroleerd voordat die wordt opgeslagen",
+                "summary": "De server bewaart geen luisterpositie meer voor een aflevering die niet bestaat of een show die je niet volgt.",
+                "body": "Als een speler opslaat waar je in een podcastaflevering bent, controleert de server nu of de positie een echt getal is en of de aflevering bij een show hoort die je volgt. Luisteren in de webapp werkt zoals voorheen. Er verandert \u00e9\u00e9n ding: een positie die binnenkomt nadat je de show niet meer volgt, wordt niet meer bewaard."
+            }
+        }
+    },
     // release-candidate:1.45.0
     "1.45.0": {
         "titles": {
@@ -1587,6 +1608,27 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.46.0
+    "1.46.0": {
+        "titles": {
+            "Kima Hub 1.46.0 \u2014 Podcasts, audiobooks and more, in the Android app": "Kima Hub 1.46.0 \u2014 Podcasts, H\u00f6rb\u00fccher und mehr, in der Android-App"
+        },
+        "summaries": {
+            "The server now gives the Android app what it needs for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar. Nothing changes in the web app.": "Der Server gibt der Android-App jetzt, was sie f\u00fcr Podcasts, H\u00f6rb\u00fccher, Benachrichtigungen, die Suche nach Klang, Discover Weekly und Release Radar braucht. In der Web-App \u00e4ndert sich nichts."
+        },
+        "items": {
+            "fork.1460.apps": {
+                "title": "Podcasts, H\u00f6rb\u00fccher und mehr in der Android-App",
+                "summary": "Die n\u00e4chste Testversion der Android-App spielt Podcasts und H\u00f6rb\u00fccher ab und zeigt deine Benachrichtigungen, Discover Weekly und Release Radar. Daf\u00fcr ist diese Serverversion n\u00f6tig.",
+                "body": "Die neue Testversion der Kima-Hub-App f\u00fcr Android (android-v0.4.0-beta.1, auf der Release-Seite des Projekts) bringt den Rest von Kima aufs Telefon: Podcasts mit Folgen, die du offline behalten kannst, H\u00f6rb\u00fccher mit Kapiteln, eine Wiedergabegeschwindigkeit und Sprungtasten f\u00fcr Gesprochenes, deine Benachrichtigungen, die Suche nach Klang, Discover Weekly und Release Radar. Wo du in einer Folge oder einem Buch aufgeh\u00f6rt hast, wird mit der Web-App geteilt. Diese Teile erscheinen in der App nur, wenn der Server diese Version oder eine neuere ausf\u00fchrt; mit einem \u00e4lteren Server funktioniert die App wie bisher."
+            },
+            "fork.1460.podcasts": {
+                "title": "Der Podcast-Fortschritt wird vor dem Speichern gepr\u00fcft",
+                "summary": "Der Server speichert keine H\u00f6rposition mehr f\u00fcr eine Folge, die es nicht gibt, oder eine Sendung, der du nicht folgst.",
+                "body": "Wenn ein Player speichert, wo du in einer Podcast-Folge bist, pr\u00fcft der Server jetzt, ob die Position eine echte Zahl ist und ob die Folge zu einer Sendung geh\u00f6rt, der du folgst. Das H\u00f6ren in der Web-App funktioniert wie bisher. Nur eines \u00e4ndert sich: Eine Position, die eintrifft, nachdem du der Sendung nicht mehr folgst, wird nicht mehr gespeichert."
+            }
+        }
+    },
     // release-candidate:1.45.0
     "1.45.0": {
         "titles": {
@@ -1905,6 +1947,27 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.46.0
+    "1.46.0": {
+        "titles": {
+            "Kima Hub 1.46.0 \u2014 Podcasts, audiobooks and more, in the Android app": "Kima Hub 1.46.0 \u2014 Podcasts, livres audio et plus encore, dans l\u2019application Android"
+        },
+        "summaries": {
+            "The server now gives the Android app what it needs for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar. Nothing changes in the web app.": "Le serveur fournit d\u00e9sormais \u00e0 l\u2019application Android ce qu\u2019il lui faut pour les podcasts, les livres audio, les notifications, la recherche par le son, Discover Weekly et Release Radar. Rien ne change dans l\u2019application web."
+        },
+        "items": {
+            "fork.1460.apps": {
+                "title": "Podcasts, livres audio et plus encore dans l\u2019application Android",
+                "summary": "La prochaine version de test de l\u2019application Android lit les podcasts et les livres audio et affiche vos notifications, Discover Weekly et Release Radar. Elle a besoin de cette version du serveur.",
+                "body": "La nouvelle version de test de l\u2019application Kima Hub pour Android (android-v0.4.0-beta.1, sur la page des versions du projet) apporte le reste de Kima sur le t\u00e9l\u00e9phone : des podcasts avec des \u00e9pisodes \u00e0 garder hors ligne, des livres audio avec leurs chapitres, une vitesse de lecture et des boutons de saut pour les contenus parl\u00e9s, vos notifications, la recherche par le son, Discover Weekly et Release Radar. L\u2019endroit o\u00f9 vous vous \u00eates arr\u00eat\u00e9 dans un \u00e9pisode ou un livre est partag\u00e9 avec l\u2019application web. Ces parties n\u2019apparaissent dans l\u2019application que si le serveur ex\u00e9cute cette version ou une version ult\u00e9rieure ; avec un serveur plus ancien, l\u2019application fonctionne comme avant."
+            },
+            "fork.1460.podcasts": {
+                "title": "La progression des podcasts est v\u00e9rifi\u00e9e avant d\u2019\u00eatre enregistr\u00e9e",
+                "summary": "Le serveur n\u2019enregistre plus de position d\u2019\u00e9coute pour un \u00e9pisode qui n\u2019existe pas ou une \u00e9mission que vous ne suivez pas.",
+                "body": "Quand un lecteur enregistre o\u00f9 vous en \u00eates dans un \u00e9pisode de podcast, le serveur v\u00e9rifie maintenant que la position est un vrai nombre et que l\u2019\u00e9pisode appartient \u00e0 une \u00e9mission que vous suivez. L\u2019\u00e9coute dans l\u2019application web fonctionne comme avant. Une seule chose change : une position qui arrive apr\u00e8s que vous avez cess\u00e9 de suivre l\u2019\u00e9mission n\u2019est plus conserv\u00e9e."
+            }
+        }
+    },
     // release-candidate:1.45.0
     "1.45.0": {
         "titles": {
@@ -2223,6 +2286,27 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.46.0
+    "1.46.0": {
+        "titles": {
+            "Kima Hub 1.46.0 \u2014 Podcasts, audiobooks and more, in the Android app": "Kima Hub 1.46.0 \u2014 P\u00f3dcasts, audiolibros y m\u00e1s, en la aplicaci\u00f3n para Android"
+        },
+        "summaries": {
+            "The server now gives the Android app what it needs for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar. Nothing changes in the web app.": "El servidor da ahora a la aplicaci\u00f3n para Android lo que necesita para p\u00f3dcasts, audiolibros, notificaciones, b\u00fasqueda por sonido, Discover Weekly y Release Radar. En la aplicaci\u00f3n web no cambia nada."
+        },
+        "items": {
+            "fork.1460.apps": {
+                "title": "P\u00f3dcasts, audiolibros y m\u00e1s en la aplicaci\u00f3n para Android",
+                "summary": "La pr\u00f3xima versi\u00f3n de prueba de la aplicaci\u00f3n para Android reproduce p\u00f3dcasts y audiolibros y muestra tus notificaciones, Discover Weekly y Release Radar. Necesita esta versi\u00f3n del servidor.",
+                "body": "La nueva versi\u00f3n de prueba de la aplicaci\u00f3n Kima Hub para Android (android-v0.4.0-beta.1, en la p\u00e1gina de versiones del proyecto) lleva el resto de Kima al tel\u00e9fono: p\u00f3dcasts con episodios que puedes guardar sin conexi\u00f3n, audiolibros con cap\u00edtulos, una velocidad de reproducci\u00f3n y botones de salto para el audio hablado, tus notificaciones, b\u00fasqueda por sonido, Discover Weekly y Release Radar. El punto donde lo dejaste en un episodio o un libro se comparte con la aplicaci\u00f3n web. Estas partes solo aparecen en la aplicaci\u00f3n si el servidor ejecuta esta versi\u00f3n o una posterior; con un servidor m\u00e1s antiguo la aplicaci\u00f3n funciona como antes."
+            },
+            "fork.1460.podcasts": {
+                "title": "El progreso de los p\u00f3dcasts se comprueba antes de guardarse",
+                "summary": "El servidor ya no guarda una posici\u00f3n de escucha de un episodio que no existe o de un programa que no sigues.",
+                "body": "Cuando un reproductor guarda por d\u00f3nde vas en un episodio de p\u00f3dcast, el servidor comprueba ahora que la posici\u00f3n es un n\u00famero real y que el episodio pertenece a un programa que sigues. Escuchar en la aplicaci\u00f3n web funciona como antes. Solo cambia una cosa: una posici\u00f3n que llega despu\u00e9s de que dejaste de seguir el programa ya no se conserva."
+            }
+        }
+    },
     // release-candidate:1.45.0
     "1.45.0": {
         "titles": {

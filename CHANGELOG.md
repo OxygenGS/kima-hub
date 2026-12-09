@@ -1,5 +1,23 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.46.0 — release preparation (unpublished)
+
+Kima Hub v1.46.0 puts the answers an installed app reads for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar under the client contract, for the next test version of the Android app. The routes existed for the web app; the web app and Subsonic clients send and receive what they did before, with the one exception under Changed. No migrations.
+
+### Added
+- Client API level 4: 37 answers for podcasts, audiobooks, notifications, `vibe/search`, `vibe/path`, Discover Weekly and Release Radar are part of the client contract, each with a schema, a test against the real route and an example.
+- `GET /api/client/bootstrap` gains the capabilities `notifications`, `discover` and `releaseRadar` (true only while Lidarr is configured).
+- The stream of a podcast episode the server holds sends `ETag` and `Last-Modified`, so a download can be continued safely.
+
+### Changed
+- `POST /api/podcasts/:podcastId/episodes/:episodeId/progress` checks its input: a position that is not a finite number of zero or more is answered `400` with details, and an episode that does not exist, belongs to another podcast, or belongs to a podcast the account does not follow is answered `404`. Before, such requests gave a `500` or wrote a row. The web player's requests pass unchanged; a save that arrives after unfollowing the show now gets the `404`.
+
+### Android app
+- `android-v0.4.0-beta.1` is published on GitHub Releases as a signed pre-release: podcasts with episode downloads, audiobooks with chapters, speed and skip buttons for spoken audio, notifications with an optional background check, search by sound and Song Path, Discover Weekly and Release Radar. These parts need this server version; on an older server the app works as before. It is not part of the server image.
+
+### Upgrade
+- No database migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+
 ## OxygenGS fork v1.45.0 — released 2026-12-09
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.45.0` for native AMD64 and ARM64. Kima Hub v1.45.0 adds the server side of offline listening in the Kima Hub Android app: a permission, a library revision, app keys without administrator rights and plays that can be reported later. The vibe map no longer waits for answers that are due a retry. Every change is additive: the web app and Subsonic clients send and receive what they did before. Three migrations.
