@@ -1,0 +1,135 @@
+{
+  "release": {
+    "version": "1.45.0",
+    "title": "Kima Hub 1.45.0 — Music for offline, in the Android app",
+    "summary": "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1450.offline",
+        "title": "Keep music offline in the Android app",
+        "summary": "The Android app downloads music and plays it without a connection. A new switch decides who may.",
+        "body": "The new test version of the Kima Hub app for Android (android-v0.3.0-beta.1, on the project's releases page) can keep albums, playlists and single tracks on the phone and play them with no connection. Likes and plays made offline are sent later, and a play is recorded at the time you listened. Settings → User Management has a third switch per person, \"Keep music offline\", on by default. Switch it off and that person's app removes its downloads the next time it reaches the server. The server cannot check a phone, so treat the switch as an agreement the app keeps, not as a lock.",
+        "links": []
+      },
+      {
+        "kind": "note",
+        "key": "fork.1450.appkeys",
+        "title": "Installed apps are never administrators",
+        "summary": "A phone or desktop app linked to an administrator's account can listen, but cannot manage the server.",
+        "body": "When an app links to your account with a code, it gets a key of its own. From now on such a key never has administrator rights, also when the account is an administrator: a lost phone cannot manage users or change server settings. Everything you do for yourself in the app still works. Keys you make by hand under Settings are unchanged, and so is the web app. The device list shows \"No administrator rights\" next to such a key.",
+        "links": []
+      },
+      {
+        "kind": "note",
+        "key": "fork.1450.vibe",
+        "title": "The vibe map appears sooner",
+        "summary": "The map no longer waits for a few stubborn files, and shows how far the analysis is.",
+        "body": "The vibe map used to wait until every track had been analysed, so a few files that kept failing could hold it back for hours. It now waits only for tracks that have not been tried yet, and the page says how many tracks are analysed while you wait. Tracks you moved or renamed keep their analysis and their place on the map. In the sidebar, the Playlists heading itself now opens all playlists.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.45.0 — Music for offline, in the Android app": "Kima Hub 1.45.0 — Muziek voor offline, in de Android-app"
+    },
+    "summaries": {
+      "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "De Android-app kan albums, playlists en nummers op de telefoon bewaren en zonder verbinding afspelen; een beheerder bepaalt wie dat mag. Geïnstalleerde apps krijgen nooit beheerdersrechten, en de vibe-kaart verschijnt eerder."
+    },
+    "items": {
+      "fork.1450.offline": {
+        "title": "Muziek offline bewaren in de Android-app",
+        "summary": "De Android-app downloadt muziek en speelt die af zonder verbinding. Een nieuwe schakelaar bepaalt wie dat mag.",
+        "body": "De nieuwe testversie van de Kima Hub-app voor Android (android-v0.3.0-beta.1, op de releasepagina van het project) kan albums, playlists en losse nummers op de telefoon bewaren en zonder verbinding afspelen. Likes en afspeelbeurten van zonder verbinding worden later verstuurd, en een afspeelbeurt wordt vastgelegd op het moment dat je luisterde. Instellingen → Gebruikersbeheer heeft per persoon een derde schakelaar, \"Muziek offline bewaren\", die standaard aanstaat. Zet je hem uit, dan verwijdert de app van die persoon zijn downloads zodra hij de server weer bereikt. De server kan een telefoon niet controleren: zie de schakelaar als een afspraak waar de app zich aan houdt, niet als een slot."
+      },
+      "fork.1450.appkeys": {
+        "title": "Geïnstalleerde apps zijn nooit beheerder",
+        "summary": "Een telefoon- of desktop-app die aan het account van een beheerder is gekoppeld kan luisteren, maar de server niet beheren.",
+        "body": "Als een app met een code aan je account koppelt, krijgt hij een eigen sleutel. Zo'n sleutel heeft voortaan nooit beheerdersrechten, ook niet als het account beheerder is: met een verloren telefoon kan niemand gebruikers beheren of serverinstellingen wijzigen. Alles wat je in de app voor jezelf doet, blijft werken. Sleutels die je zelf onder Instellingen aanmaakt zijn ongewijzigd, net als de webapp. In de lijst met apparaten staat bij zo'n sleutel \"Geen beheerdersrechten\"."
+      },
+      "fork.1450.vibe": {
+        "title": "De vibe-kaart verschijnt eerder",
+        "summary": "De kaart wacht niet meer op een paar hardnekkige bestanden en laat zien hoe ver de analyse is.",
+        "body": "De vibe-kaart wachtte tot elk nummer was geanalyseerd, waardoor een paar bestanden die bleven mislukken hem uren konden tegenhouden. Nu wacht hij alleen op nummers die nog niet zijn geprobeerd, en de pagina zegt hoeveel nummers zijn geanalyseerd terwijl je wacht. Nummers die je hebt verplaatst of hernoemd houden hun analyse en hun plek op de kaart. In de zijbalk opent de kop Playlists nu zelf alle playlists."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.45.0 — Music for offline, in the Android app": "Kima Hub 1.45.0 — Musik für offline, in der Android-App"
+    },
+    "summaries": {
+      "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "Die Android-App kann Alben, Playlists und Titel auf dem Telefon behalten und ohne Verbindung abspielen; ein Administrator entscheidet, wer das darf. Installierte Apps erhalten nie Administratorrechte, und die Vibe-Karte erscheint früher."
+    },
+    "items": {
+      "fork.1450.offline": {
+        "title": "Musik offline behalten in der Android-App",
+        "summary": "Die Android-App lädt Musik herunter und spielt sie ohne Verbindung ab. Ein neuer Schalter legt fest, wer das darf.",
+        "body": "Die neue Testversion der Kima-Hub-App für Android (android-v0.3.0-beta.1, auf der Release-Seite des Projekts) kann Alben, Playlists und einzelne Titel auf dem Telefon behalten und ohne Verbindung abspielen. Likes und Wiedergaben ohne Verbindung werden später gesendet, und eine Wiedergabe wird zu dem Zeitpunkt festgehalten, an dem du gehört hast. Einstellungen → Benutzerverwaltung hat pro Person einen dritten Schalter, \"Musik offline speichern\", der standardmäßig eingeschaltet ist. Schaltest du ihn aus, entfernt die App dieser Person ihre Downloads, sobald sie den Server wieder erreicht. Der Server kann ein Telefon nicht kontrollieren: Betrachte den Schalter als Abmachung, an die sich die App hält, nicht als Schloss."
+      },
+      "fork.1450.appkeys": {
+        "title": "Installierte Apps sind nie Administrator",
+        "summary": "Eine Telefon- oder Desktop-App, die mit dem Konto eines Administrators verknüpft ist, kann hören, aber den Server nicht verwalten.",
+        "body": "Wenn sich eine App per Code mit deinem Konto verknüpft, bekommt sie einen eigenen Schlüssel. Ein solcher Schlüssel hat ab jetzt nie Administratorrechte, auch wenn das Konto Administrator ist: Mit einem verlorenen Telefon kann niemand Benutzer verwalten oder Servereinstellungen ändern. Alles, was du in der App für dich selbst tust, funktioniert weiter. Schlüssel, die du selbst in den Einstellungen anlegst, bleiben unverändert, ebenso die Web-App. In der Geräteliste steht bei einem solchen Schlüssel \"Keine Administratorrechte\"."
+      },
+      "fork.1450.vibe": {
+        "title": "Die Vibe-Karte erscheint früher",
+        "summary": "Die Karte wartet nicht mehr auf ein paar hartnäckige Dateien und zeigt, wie weit die Analyse ist.",
+        "body": "Die Vibe-Karte wartete, bis jeder Titel analysiert war, sodass ein paar Dateien, die immer wieder scheiterten, sie stundenlang aufhalten konnten. Jetzt wartet sie nur auf Titel, die noch nicht versucht wurden, und die Seite sagt, wie viele Titel analysiert sind, während du wartest. Titel, die du verschoben oder umbenannt hast, behalten ihre Analyse und ihren Platz auf der Karte. In der Seitenleiste öffnet die Überschrift Playlists jetzt selbst alle Playlists."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.45.0 — Music for offline, in the Android app": "Kima Hub 1.45.0 — De la musique hors ligne, dans l’application Android"
+    },
+    "summaries": {
+      "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "L’application Android peut garder des albums, des playlists et des titres sur le téléphone et les lire sans connexion ; un administrateur décide qui en a le droit. Les applications installées n’obtiennent jamais les droits d’administrateur, et la carte des ambiances apparaît plus tôt."
+    },
+    "items": {
+      "fork.1450.offline": {
+        "title": "Garder de la musique hors ligne dans l’application Android",
+        "summary": "L’application Android télécharge de la musique et la lit sans connexion. Un nouvel interrupteur décide qui en a le droit.",
+        "body": "La nouvelle version de test de l’application Kima Hub pour Android (android-v0.3.0-beta.1, sur la page des versions du projet) peut garder des albums, des playlists et des titres sur le téléphone et les lire sans connexion. Les favoris et les écoutes faits hors ligne sont envoyés plus tard, et une écoute est enregistrée au moment où vous avez écouté. Paramètres → Gestion des utilisateurs propose un troisième interrupteur par personne, « Garder la musique hors ligne », activé par défaut. Désactivez-le et l’application de cette personne supprime ses téléchargements dès qu’elle joint de nouveau le serveur. Le serveur ne peut pas contrôler un téléphone : voyez cet interrupteur comme un accord que l’application respecte, pas comme un verrou."
+      },
+      "fork.1450.appkeys": {
+        "title": "Les applications installées ne sont jamais administratrices",
+        "summary": "Une application de téléphone ou de bureau associée au compte d’un administrateur peut écouter, mais pas gérer le serveur.",
+        "body": "Quand une application s’associe à votre compte avec un code, elle reçoit sa propre clé. Une telle clé n’a désormais jamais les droits d’administrateur, même si le compte est administrateur : un téléphone perdu ne permet pas de gérer les utilisateurs ni de modifier les réglages du serveur. Tout ce que vous faites pour vous-même dans l’application continue de fonctionner. Les clés que vous créez vous-même dans les Paramètres ne changent pas, l’application web non plus. La liste des appareils indique « Sans droits d’administrateur » à côté d’une telle clé."
+      },
+      "fork.1450.vibe": {
+        "title": "La carte des ambiances apparaît plus tôt",
+        "summary": "La carte n’attend plus quelques fichiers récalcitrants et montre où en est l’analyse.",
+        "body": "La carte des ambiances attendait que chaque titre soit analysé ; quelques fichiers en échec répété pouvaient donc la retenir pendant des heures. Elle n’attend plus que les titres qui n’ont pas encore été essayés, et la page indique combien de titres sont analysés pendant l’attente. Les titres que vous avez déplacés ou renommés gardent leur analyse et leur place sur la carte. Dans la barre latérale, l’intitulé Playlists ouvre désormais lui-même toutes les playlists."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.45.0 — Music for offline, in the Android app": "Kima Hub 1.45.0 — Música sin conexión, en la aplicación para Android"
+    },
+    "summaries": {
+      "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "La aplicación para Android puede guardar álbumes, listas y canciones en el teléfono y reproducirlos sin conexión; un administrador decide quién puede. Las aplicaciones instaladas nunca obtienen derechos de administrador, y el mapa de ambientes aparece antes."
+    },
+    "items": {
+      "fork.1450.offline": {
+        "title": "Guardar música sin conexión en la aplicación para Android",
+        "summary": "La aplicación para Android descarga música y la reproduce sin conexión. Un nuevo interruptor decide quién puede.",
+        "body": "La nueva versión de prueba de la aplicación Kima Hub para Android (android-v0.3.0-beta.1, en la página de versiones del proyecto) puede guardar álbumes, listas y canciones sueltas en el teléfono y reproducirlos sin conexión. Los me gusta y las reproducciones hechos sin conexión se envían después, y una reproducción se registra en el momento en que escuchaste. Ajustes → Gestión de usuarios tiene un tercer interruptor por persona, \"Guardar música sin conexión\", activado por defecto. Si lo desactivas, la aplicación de esa persona elimina sus descargas la próxima vez que alcance el servidor. El servidor no puede comprobar un teléfono: considera el interruptor un acuerdo que la aplicación respeta, no un candado."
+      },
+      "fork.1450.appkeys": {
+        "title": "Las aplicaciones instaladas nunca son administradoras",
+        "summary": "Una aplicación de teléfono o de escritorio vinculada a la cuenta de un administrador puede escuchar, pero no gestionar el servidor.",
+        "body": "Cuando una aplicación se vincula a tu cuenta con un código, recibe una clave propia. Desde ahora esa clave nunca tiene derechos de administrador, tampoco si la cuenta es administradora: con un teléfono perdido nadie puede gestionar usuarios ni cambiar los ajustes del servidor. Todo lo que haces para ti en la aplicación sigue funcionando. Las claves que creas a mano en Ajustes no cambian, y la aplicación web tampoco. La lista de dispositivos muestra \"Sin derechos de administrador\" junto a una clave así."
+      },
+      "fork.1450.vibe": {
+        "title": "El mapa de ambientes aparece antes",
+        "summary": "El mapa ya no espera a unos pocos archivos difíciles y muestra cómo va el análisis.",
+        "body": "El mapa de ambientes esperaba a que todas las canciones estuvieran analizadas, de modo que unos pocos archivos que fallaban una y otra vez podían retenerlo durante horas. Ahora solo espera a las canciones que aún no se han intentado, y la página dice cuántas canciones están analizadas mientras esperas. Las canciones que moviste o renombraste conservan su análisis y su lugar en el mapa. En la barra lateral, el título Listas abre ahora él mismo todas las listas."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.45.0 adds the server side of offline listening in the Kima Hub Android app: a permission, a library revision, app keys without administrator rights and plays that can be reported later. The vibe map no longer waits for answers that are due a retry. Every change is additive: the web app and Subsonic clients send and receive what they did before. Three migrations.\n\n### Added\n- A per-user permission to keep music offline in the apps (`canKeepOffline`, on for every account), with a third switch in Settings → User Management and `permissions.keepOffline` in `GET /api/client/bootstrap`. The server cannot enforce it on a device; see `docs/user-permissions.md`.\n- `GET /api/library/revision`: a token that changes when the library does, so an app knows whether its cached lists still hold.\n- `POST /api/plays` accepts an optional `playedAt`: a play heard without a connection is recorded at the time it was heard, up to a year back, and a repeated report is not counted twice.\n- The vibe page says how many tracks are analysed while the first map layout waits.\n- Client API level 3.\n\n### Changed\n- API keys have a scope. A key an installed app obtains (by linking with a code, or asked for by an app) never has administrator rights, also for an administrator's account: such a request is answered `403` with the code `APP_KEY_NOT_ADMIN`, on `/api` and for Subsonic clients. Keys made by hand in Settings keep the account's rights, as do all existing keys except those the Android app had obtained. The device list shows \"No administrator rights\" for such a key.\n- The first vibe map layout waits only for analyses that were not tried yet or are running, not for failed ones waiting for a retry.\n- A moved or renamed track that is merged into its twin keeps its analysis and its place on the map.\n- In the sidebar, the Playlists heading opens all playlists; the separate link is gone.\n\n### Android app\n- `android-v0.3.0-beta.1` is published on GitHub Releases as a signed pre-release: downloads of albums, playlists and tracks, playing without a connection, and likes, plays and playlist changes that are sent later. It is not part of the server image and also works with v1.44.0.\n\n### Upgrade\n- Three additive migrations (`User.canKeepOffline`, the `LibraryRevision` table, `ApiKey.scope`); they run by themselves at start. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.\n- An administrator who uses an API key from the Android app for administration must make a key by hand in Settings instead."
+}

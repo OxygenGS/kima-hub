@@ -1,5 +1,29 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.45.0 — release preparation (unpublished)
+
+Kima Hub v1.45.0 adds the server side of offline listening in the Kima Hub Android app: a permission, a library revision, app keys without administrator rights and plays that can be reported later. The vibe map no longer waits for answers that are due a retry. Every change is additive: the web app and Subsonic clients send and receive what they did before. Three migrations.
+
+### Added
+- A per-user permission to keep music offline in the apps (`canKeepOffline`, on for every account), with a third switch in Settings → User Management and `permissions.keepOffline` in `GET /api/client/bootstrap`. The server cannot enforce it on a device; see `docs/user-permissions.md`.
+- `GET /api/library/revision`: a token that changes when the library does, so an app knows whether its cached lists still hold.
+- `POST /api/plays` accepts an optional `playedAt`: a play heard without a connection is recorded at the time it was heard, up to a year back, and a repeated report is not counted twice.
+- The vibe page says how many tracks are analysed while the first map layout waits.
+- Client API level 3.
+
+### Changed
+- API keys have a scope. A key an installed app obtains (by linking with a code, or asked for by an app) never has administrator rights, also for an administrator's account: such a request is answered `403` with the code `APP_KEY_NOT_ADMIN`, on `/api` and for Subsonic clients. Keys made by hand in Settings keep the account's rights, as do all existing keys except those the Android app had obtained. The device list shows "No administrator rights" for such a key.
+- The first vibe map layout waits only for analyses that were not tried yet or are running, not for failed ones waiting for a retry.
+- A moved or renamed track that is merged into its twin keeps its analysis and its place on the map.
+- In the sidebar, the Playlists heading opens all playlists; the separate link is gone.
+
+### Android app
+- `android-v0.3.0-beta.1` is published on GitHub Releases as a signed pre-release: downloads of albums, playlists and tracks, playing without a connection, and likes, plays and playlist changes that are sent later. It is not part of the server image and also works with v1.44.0.
+
+### Upgrade
+- Three additive migrations (`User.canKeepOffline`, the `LibraryRevision` table, `ApiKey.scope`); they run by themselves at start. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+- An administrator who uses an API key from the Android app for administration must make a key by hand in Settings instead.
+
 ## OxygenGS fork v1.44.0 — released 2026-12-08
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.44.0` for native AMD64 and ARM64. Kima Hub v1.44.0 lets the web app continue a track at the second another device got to. The change is in the web player only: the server has accepted and stored the position since v1.43.0, and Subsonic clients and the Android app send and receive what they did before. No migrations.
