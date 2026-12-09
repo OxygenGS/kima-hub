@@ -16,9 +16,12 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.oxygengs.kimahub.AppLanguage
 import io.github.oxygengs.kimahub.BuildConfig
+import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.player.BrowseLabel
+import io.github.oxygengs.kimahub.player.BrowseLabels
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
 import io.github.oxygengs.kimahub.ui.connect.DeviceNameSource
 import io.github.oxygengs.kimahub.ui.connect.PreferencesConnectMemory
@@ -69,6 +72,34 @@ object AppModule {
     @Provides
     @IntoSet
     fun notificationCheckCleanup(check: NotificationCheck): SessionCleanup = check
+
+    /**
+     * The words of the library as a car shows it, in the language of the app. Asked for each time: the
+     * language can change while the playback service runs.
+     */
+    @Provides
+    @Singleton
+    fun browseLabels(@ApplicationContext context: Context) = BrowseLabels { label ->
+        AppLanguage.wrap(context).getString(
+            when (label) {
+                BrowseLabel.Home -> R.string.nav_home
+                BrowseLabel.Library -> R.string.nav_library
+                BrowseLabel.Playlists -> R.string.library_playlists
+                BrowseLabel.Albums -> R.string.library_albums
+                BrowseLabel.Artists -> R.string.library_artists
+                BrowseLabel.Downloads -> R.string.offline_downloads
+                BrowseLabel.Podcasts -> R.string.podcasts_title
+                BrowseLabel.Audiobooks -> R.string.audiobooks_title
+                BrowseLabel.Liked -> R.string.liked_title
+                BrowseLabel.Continue -> R.string.action_continue
+                BrowseLabel.RecentlyPlayed -> R.string.home_recently_played
+                BrowseLabel.Mixes -> R.string.home_made_for_you
+                BrowseLabel.ContinueListening -> R.string.audiobooks_continue
+                BrowseLabel.Tracks -> R.string.library_tracks
+                BrowseLabel.NotLinked -> R.string.car_not_linked
+            },
+        )
+    }
 
     @Provides
     @Singleton

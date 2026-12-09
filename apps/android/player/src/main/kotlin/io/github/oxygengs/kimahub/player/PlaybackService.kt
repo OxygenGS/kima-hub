@@ -10,18 +10,15 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CacheBitmapLoader
-import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
-import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
@@ -52,6 +49,8 @@ import okhttp3.OkHttpClient
  * Plays music, podcast episodes and audiobooks in the background. The system, the lock screen, headsets, Bluetooth and the app's own
  * screens all talk to the media session this service owns; it keeps playing when the app's screens are
  * gone, and stops itself when nothing is playing and nobody is connected.
+ *
+ * A car reaches the same session, and through it the library as a tree of folders ([BrowseTree]).
  */
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
@@ -71,6 +70,8 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var outbox: Outbox
     @Inject lateinit var connectivity: Connectivity
     @Inject lateinit var spokenProgress: SpokenProgress
+    @Inject lateinit var tree: BrowseTree
+    @Inject lateinit var callers: Callers
 
     @Inject
     @AppScope
@@ -173,7 +174,11 @@ class PlaybackService : MediaLibraryService() {
     /** Whether the connection in use is paid by use: mobile data, or a Wi-Fi network marked as such (a phone's hotspot). */
     private fun metered(): Boolean = runCatching { getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered }.getOrNull() ?: false
 
-    private inner class Callback : MediaLibrarySession.Callback {
+    /** Whether a controller may see the library: the app itself, the system, and the apps a car or a watch shows media with. */
+    private fun mayBrowse(controller: MediaSession.ControllerInfo): Boolean =
+        callers.trusted(controller.packageName.takeIf { controller.isPackageNameVerified }, controller.uid, vouched = controller.isTrusted)
+
+    private inner class Callback : BrowseCallback(tree, scope, ::mayBrowse, { queueStore.read() }, { log.note(it) }) {
         override fun onConnectAsync(session: MediaSession, controller: MediaSession.ControllerInfo): ListenableFuture<MediaSession.ConnectionResult> {
             val answer = connectionFor(session, controller, ownUid = Process.myUid())
             log.note("service: ${if (controller.uid == Process.myUid()) "the app itself" else controller.packageName} connects, gets ${answer.availablePlayerCommands.size()} commands")
@@ -217,32 +222,6 @@ class PlaybackService : MediaLibraryService() {
                 MediaSession.MediaItemsWithStartPosition(saved.tracks.map { it.toMediaItem() }, saved.index, saved.positionMillis),
             )
         }
-
-        // Browsing from outside the app (the car) comes in a later phase; until then the tree is an empty root.
-        override fun onGetLibraryRoot(
-            session: MediaLibrarySession,
-            browser: MediaSession.ControllerInfo,
-            params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<MediaItem>> {
-            val root = MediaItem.Builder()
-                .setMediaId(ROOT_ID)
-                .setMediaMetadata(MediaMetadata.Builder().setIsBrowsable(true).setIsPlayable(false).setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED).build())
-                .build()
-            return Futures.immediateFuture(LibraryResult.ofItem(root, params))
-        }
-
-        override fun onGetChildren(
-            session: MediaLibrarySession,
-            browser: MediaSession.ControllerInfo,
-            parentId: String,
-            page: Int,
-            pageSize: Int,
-            params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.of(), params))
-    }
-
-    private companion object {
-        const val ROOT_ID = "kimahub.root"
     }
 }
 

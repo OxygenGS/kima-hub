@@ -54,6 +54,7 @@
     <string name="audiobooks_empty">Añade audiolibros a tu biblioteca de Audiobookshelf para empezar</string>
     <string name="audiobooks_off">Los audiolibros no están configurados en este servidor. Un administrador puede conectar Audiobookshelf en los ajustes del servidor.</string>
     <string name="audiobooks_title">Audiolibros</string>
+    <string name="car_not_linked">Abre Kima Hub en tu teléfono y vincúlalo a tu servidor</string>
     <string name="cert_body">El certificado de %1$s no fue emitido por una autoridad que este dispositivo conozca. Es normal en un certificado creado por ti. Compara la huella con la de tu servidor antes de continuar.</string>
     <string name="cert_changed_body">El certificado de %1$s no es el que aceptaste antes. Continúa solo si lo has sustituido tú.</string>
     <string name="cert_fingerprint">Huella SHA-256</string>

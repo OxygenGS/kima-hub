@@ -1532,6 +1532,13 @@
       "de": "Anderes Ende wählen",
       "fr": "Choisir une autre fin",
       "es": "Elegir otro final"
+    },
+    "car_not_linked": {
+      "en": "Open Kima Hub on your phone and link it to your server",
+      "nl": "Open Kima Hub op je telefoon en koppel het aan je server",
+      "de": "Öffne Kima Hub auf deinem Handy und verknüpfe es mit deinem Server",
+      "fr": "Ouvrez Kima Hub sur votre téléphone et associez-le à votre serveur",
+      "es": "Abre Kima Hub en tu teléfono y vincúlalo a tu servidor"
     }
   },
   "plurals": {

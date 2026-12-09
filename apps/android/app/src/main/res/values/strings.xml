@@ -54,6 +54,7 @@
     <string name="audiobooks_empty">Add audiobooks to your Audiobookshelf library to get started</string>
     <string name="audiobooks_off">Audiobooks aren\'t set up on this server. An administrator can connect Audiobookshelf in the server\'s settings.</string>
     <string name="audiobooks_title">Audiobooks</string>
+    <string name="car_not_linked">Open Kima Hub on your phone and link it to your server</string>
     <string name="cert_body">The certificate of %1$s was not issued by an authority this device knows. That is normal for a certificate you made yourself. Compare the fingerprint with your server\'s before you continue.</string>
     <string name="cert_changed_body">The certificate of %1$s is not the one you accepted earlier. Continue only if you replaced it yourself.</string>
     <string name="cert_fingerprint">SHA-256 fingerprint</string>

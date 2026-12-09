@@ -29,6 +29,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.KimaHub"
         tools:targetApi="37">
+        <!-- For Android Auto: this app plays media, and its playback service shows the library to a car. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

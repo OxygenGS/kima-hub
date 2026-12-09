@@ -9,9 +9,19 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The apps that show another app's media in a car or on a watch. Named here so that the service
+         may look at the certificate each is signed with before it lets one browse the library. -->
+    <queries>
+        <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.google.android.wearable.app" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.carassistant" />
+    </queries>
+
     <application>
-        <!-- Exported so the system, headsets and Bluetooth devices can reach the media session. It hands
-             out track names and artwork, never the server's address or the device's key. -->
+        <!-- Exported so the system, headsets, Bluetooth devices and a car can reach the media session. It
+             hands out track names and artwork, never the server's address or the device's key; the
+             library as a tree only to the system and to the apps a car shows media with. -->
         <service
             android:name=".PlaybackService"
             android:exported="true"
@@ -23,6 +33,15 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Covers for a car, which draws the library in another app and cannot fetch a picture from the
+             server itself. Read-only, only pictures the library handed out, only for callers that may
+             browse it; see CarCovers. -->
+        <provider
+            android:name=".CoverProvider"
+            android:authorities="${applicationId}.covers"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
 
         <!-- A play button on a headset can start playback again after the app was closed. -->
         <receiver

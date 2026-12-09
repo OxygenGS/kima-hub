@@ -54,6 +54,7 @@
     <string name="audiobooks_empty">Voeg luisterboeken toe aan Audiobookshelf om te beginnen</string>
     <string name="audiobooks_off">Luisterboeken zijn niet ingesteld op deze server. Een beheerder kan Audiobookshelf koppelen in de instellingen van de server.</string>
     <string name="audiobooks_title">Luisterboeken</string>
+    <string name="car_not_linked">Open Kima Hub op je telefoon en koppel het aan je server</string>
     <string name="cert_body">Het certificaat van %1$s is niet uitgegeven door een instantie die dit apparaat kent. Dat is normaal bij een certificaat dat je zelf hebt gemaakt. Vergelijk de vingerafdruk met die van je server voordat je doorgaat.</string>
     <string name="cert_changed_body">Het certificaat van %1$s is niet het certificaat dat je eerder hebt geaccepteerd. Ga alleen door als je het zelf hebt vervangen.</string>
     <string name="cert_fingerprint">SHA-256-vingerafdruk</string>

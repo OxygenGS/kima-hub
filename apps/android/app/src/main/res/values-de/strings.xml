@@ -54,6 +54,7 @@
     <string name="audiobooks_empty">Füge Hörbücher zu deiner Audiobookshelf-Bibliothek hinzu, um loszulegen</string>
     <string name="audiobooks_off">Hörbücher sind auf diesem Server nicht eingerichtet. Ein Admin kann Audiobookshelf in den Servereinstellungen verbinden.</string>
     <string name="audiobooks_title">Hörbücher</string>
+    <string name="car_not_linked">Öffne Kima Hub auf deinem Handy und verknüpfe es mit deinem Server</string>
     <string name="cert_body">Das Zertifikat von %1$s wurde nicht von einer Stelle ausgestellt, die dieses Gerät kennt. Das ist bei einem selbst erstellten Zertifikat normal. Vergleiche den Fingerabdruck mit dem deines Servers, bevor du fortfährst.</string>
     <string name="cert_changed_body">Das Zertifikat von %1$s ist nicht das, das du zuvor akzeptiert hast. Fahre nur fort, wenn du es selbst ersetzt hast.</string>
     <string name="cert_fingerprint">SHA-256-Fingerabdruck</string>
