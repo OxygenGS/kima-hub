@@ -189,6 +189,8 @@ class RealServerOfflineTest {
 
         assertEquals(SaveResult.Saved, phone.offline.saveAlbum(album))
         assertEquals(QueueResult.Finished, phone.downloader.runQueue())
+        // The app reads what is saved from a list that follows the database; it is a moment behind it.
+        withTimeout(10_000) { phone.offline.trackStates.first { states -> album.tracks.all { states[it.id] == SavedState.DONE } } }
 
         for (track in album.tracks) {
             assertEquals(track.title, SavedState.DONE, phone.db.tracks().get(track.id)?.state)
@@ -222,6 +224,7 @@ class RealServerOfflineTest {
 
         // The second request asked for the rest only, and the real server gave exactly that.
         assertEquals(listOf(null, "bytes=$DROP_AFTER-"), synchronized(audioRequests) { audioRequests.toList() })
+        withTimeout(10_000) { phone.offline.trackStates.first { it[track.id] == SavedState.DONE } }
         assertArrayEquals(whole, phone.offline.localFile(track.id)!!.readBytes())
     }
 
