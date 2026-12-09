@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.44.0`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.44.0`\n\n**Unpublished release candidate:** [v1.45.0](CHANGELOG.md) — the server side of offline listening in the Android app, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.44.0.\n"
+  }
+]

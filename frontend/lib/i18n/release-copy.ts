@@ -50,6 +50,32 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.45.0
+    "1.45.0": {
+        "titles": {
+            "Kima Hub 1.45.0 \u2014 Music for offline, in the Android app": "Kima Hub 1.45.0 \u2014 Muziek voor offline, in de Android-app"
+        },
+        "summaries": {
+            "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "De Android-app kan albums, playlists en nummers op de telefoon bewaren en zonder verbinding afspelen; een beheerder bepaalt wie dat mag. Ge\u00efnstalleerde apps krijgen nooit beheerdersrechten, en de vibe-kaart verschijnt eerder."
+        },
+        "items": {
+            "fork.1450.offline": {
+                "title": "Muziek offline bewaren in de Android-app",
+                "summary": "De Android-app downloadt muziek en speelt die af zonder verbinding. Een nieuwe schakelaar bepaalt wie dat mag.",
+                "body": "De nieuwe testversie van de Kima Hub-app voor Android (android-v0.3.0-beta.1, op de releasepagina van het project) kan albums, playlists en losse nummers op de telefoon bewaren en zonder verbinding afspelen. Likes en afspeelbeurten van zonder verbinding worden later verstuurd, en een afspeelbeurt wordt vastgelegd op het moment dat je luisterde. Instellingen \u2192 Gebruikersbeheer heeft per persoon een derde schakelaar, \"Muziek offline bewaren\", die standaard aanstaat. Zet je hem uit, dan verwijdert de app van die persoon zijn downloads zodra hij de server weer bereikt. De server kan een telefoon niet controleren: zie de schakelaar als een afspraak waar de app zich aan houdt, niet als een slot."
+            },
+            "fork.1450.appkeys": {
+                "title": "Ge\u00efnstalleerde apps zijn nooit beheerder",
+                "summary": "Een telefoon- of desktop-app die aan het account van een beheerder is gekoppeld kan luisteren, maar de server niet beheren.",
+                "body": "Als een app met een code aan je account koppelt, krijgt hij een eigen sleutel. Zo'n sleutel heeft voortaan nooit beheerdersrechten, ook niet als het account beheerder is: met een verloren telefoon kan niemand gebruikers beheren of serverinstellingen wijzigen. Alles wat je in de app voor jezelf doet, blijft werken. Sleutels die je zelf onder Instellingen aanmaakt zijn ongewijzigd, net als de webapp. In de lijst met apparaten staat bij zo'n sleutel \"Geen beheerdersrechten\"."
+            },
+            "fork.1450.vibe": {
+                "title": "De vibe-kaart verschijnt eerder",
+                "summary": "De kaart wacht niet meer op een paar hardnekkige bestanden en laat zien hoe ver de analyse is.",
+                "body": "De vibe-kaart wachtte tot elk nummer was geanalyseerd, waardoor een paar bestanden die bleven mislukken hem uren konden tegenhouden. Nu wacht hij alleen op nummers die nog niet zijn geprobeerd, en de pagina zegt hoeveel nummers zijn geanalyseerd terwijl je wacht. Nummers die je hebt verplaatst of hernoemd houden hun analyse en hun plek op de kaart. In de zijbalk opent de kop Playlists nu zelf alle playlists."
+            }
+        }
+    },
     // release-candidate:1.44.0
     "1.44.0": {
         "titles": {
@@ -1561,6 +1587,32 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.45.0
+    "1.45.0": {
+        "titles": {
+            "Kima Hub 1.45.0 \u2014 Music for offline, in the Android app": "Kima Hub 1.45.0 \u2014 Musik f\u00fcr offline, in der Android-App"
+        },
+        "summaries": {
+            "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "Die Android-App kann Alben, Playlists und Titel auf dem Telefon behalten und ohne Verbindung abspielen; ein Administrator entscheidet, wer das darf. Installierte Apps erhalten nie Administratorrechte, und die Vibe-Karte erscheint fr\u00fcher."
+        },
+        "items": {
+            "fork.1450.offline": {
+                "title": "Musik offline behalten in der Android-App",
+                "summary": "Die Android-App l\u00e4dt Musik herunter und spielt sie ohne Verbindung ab. Ein neuer Schalter legt fest, wer das darf.",
+                "body": "Die neue Testversion der Kima-Hub-App f\u00fcr Android (android-v0.3.0-beta.1, auf der Release-Seite des Projekts) kann Alben, Playlists und einzelne Titel auf dem Telefon behalten und ohne Verbindung abspielen. Likes und Wiedergaben ohne Verbindung werden sp\u00e4ter gesendet, und eine Wiedergabe wird zu dem Zeitpunkt festgehalten, an dem du geh\u00f6rt hast. Einstellungen \u2192 Benutzerverwaltung hat pro Person einen dritten Schalter, \"Musik offline speichern\", der standardm\u00e4\u00dfig eingeschaltet ist. Schaltest du ihn aus, entfernt die App dieser Person ihre Downloads, sobald sie den Server wieder erreicht. Der Server kann ein Telefon nicht kontrollieren: Betrachte den Schalter als Abmachung, an die sich die App h\u00e4lt, nicht als Schloss."
+            },
+            "fork.1450.appkeys": {
+                "title": "Installierte Apps sind nie Administrator",
+                "summary": "Eine Telefon- oder Desktop-App, die mit dem Konto eines Administrators verkn\u00fcpft ist, kann h\u00f6ren, aber den Server nicht verwalten.",
+                "body": "Wenn sich eine App per Code mit deinem Konto verkn\u00fcpft, bekommt sie einen eigenen Schl\u00fcssel. Ein solcher Schl\u00fcssel hat ab jetzt nie Administratorrechte, auch wenn das Konto Administrator ist: Mit einem verlorenen Telefon kann niemand Benutzer verwalten oder Servereinstellungen \u00e4ndern. Alles, was du in der App f\u00fcr dich selbst tust, funktioniert weiter. Schl\u00fcssel, die du selbst in den Einstellungen anlegst, bleiben unver\u00e4ndert, ebenso die Web-App. In der Ger\u00e4teliste steht bei einem solchen Schl\u00fcssel \"Keine Administratorrechte\"."
+            },
+            "fork.1450.vibe": {
+                "title": "Die Vibe-Karte erscheint fr\u00fcher",
+                "summary": "Die Karte wartet nicht mehr auf ein paar hartn\u00e4ckige Dateien und zeigt, wie weit die Analyse ist.",
+                "body": "Die Vibe-Karte wartete, bis jeder Titel analysiert war, sodass ein paar Dateien, die immer wieder scheiterten, sie stundenlang aufhalten konnten. Jetzt wartet sie nur auf Titel, die noch nicht versucht wurden, und die Seite sagt, wie viele Titel analysiert sind, w\u00e4hrend du wartest. Titel, die du verschoben oder umbenannt hast, behalten ihre Analyse und ihren Platz auf der Karte. In der Seitenleiste \u00f6ffnet die \u00dcberschrift Playlists jetzt selbst alle Playlists."
+            }
+        }
+    },
     // release-candidate:1.44.0
     "1.44.0": {
         "titles": {
@@ -1853,6 +1905,32 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.45.0
+    "1.45.0": {
+        "titles": {
+            "Kima Hub 1.45.0 \u2014 Music for offline, in the Android app": "Kima Hub 1.45.0 \u2014 De la musique hors ligne, dans l\u2019application Android"
+        },
+        "summaries": {
+            "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "L\u2019application Android peut garder des albums, des playlists et des titres sur le t\u00e9l\u00e9phone et les lire sans connexion ; un administrateur d\u00e9cide qui en a le droit. Les applications install\u00e9es n\u2019obtiennent jamais les droits d\u2019administrateur, et la carte des ambiances appara\u00eet plus t\u00f4t."
+        },
+        "items": {
+            "fork.1450.offline": {
+                "title": "Garder de la musique hors ligne dans l\u2019application Android",
+                "summary": "L\u2019application Android t\u00e9l\u00e9charge de la musique et la lit sans connexion. Un nouvel interrupteur d\u00e9cide qui en a le droit.",
+                "body": "La nouvelle version de test de l\u2019application Kima Hub pour Android (android-v0.3.0-beta.1, sur la page des versions du projet) peut garder des albums, des playlists et des titres sur le t\u00e9l\u00e9phone et les lire sans connexion. Les favoris et les \u00e9coutes faits hors ligne sont envoy\u00e9s plus tard, et une \u00e9coute est enregistr\u00e9e au moment o\u00f9 vous avez \u00e9cout\u00e9. Param\u00e8tres \u2192 Gestion des utilisateurs propose un troisi\u00e8me interrupteur par personne, \u00ab Garder la musique hors ligne \u00bb, activ\u00e9 par d\u00e9faut. D\u00e9sactivez-le et l\u2019application de cette personne supprime ses t\u00e9l\u00e9chargements d\u00e8s qu\u2019elle joint de nouveau le serveur. Le serveur ne peut pas contr\u00f4ler un t\u00e9l\u00e9phone : voyez cet interrupteur comme un accord que l\u2019application respecte, pas comme un verrou."
+            },
+            "fork.1450.appkeys": {
+                "title": "Les applications install\u00e9es ne sont jamais administratrices",
+                "summary": "Une application de t\u00e9l\u00e9phone ou de bureau associ\u00e9e au compte d\u2019un administrateur peut \u00e9couter, mais pas g\u00e9rer le serveur.",
+                "body": "Quand une application s\u2019associe \u00e0 votre compte avec un code, elle re\u00e7oit sa propre cl\u00e9. Une telle cl\u00e9 n\u2019a d\u00e9sormais jamais les droits d\u2019administrateur, m\u00eame si le compte est administrateur : un t\u00e9l\u00e9phone perdu ne permet pas de g\u00e9rer les utilisateurs ni de modifier les r\u00e9glages du serveur. Tout ce que vous faites pour vous-m\u00eame dans l\u2019application continue de fonctionner. Les cl\u00e9s que vous cr\u00e9ez vous-m\u00eame dans les Param\u00e8tres ne changent pas, l\u2019application web non plus. La liste des appareils indique \u00ab Sans droits d\u2019administrateur \u00bb \u00e0 c\u00f4t\u00e9 d\u2019une telle cl\u00e9."
+            },
+            "fork.1450.vibe": {
+                "title": "La carte des ambiances appara\u00eet plus t\u00f4t",
+                "summary": "La carte n\u2019attend plus quelques fichiers r\u00e9calcitrants et montre o\u00f9 en est l\u2019analyse.",
+                "body": "La carte des ambiances attendait que chaque titre soit analys\u00e9 ; quelques fichiers en \u00e9chec r\u00e9p\u00e9t\u00e9 pouvaient donc la retenir pendant des heures. Elle n\u2019attend plus que les titres qui n\u2019ont pas encore \u00e9t\u00e9 essay\u00e9s, et la page indique combien de titres sont analys\u00e9s pendant l\u2019attente. Les titres que vous avez d\u00e9plac\u00e9s ou renomm\u00e9s gardent leur analyse et leur place sur la carte. Dans la barre lat\u00e9rale, l\u2019intitul\u00e9 Playlists ouvre d\u00e9sormais lui-m\u00eame toutes les playlists."
+            }
+        }
+    },
     // release-candidate:1.44.0
     "1.44.0": {
         "titles": {
@@ -2145,6 +2223,32 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.45.0
+    "1.45.0": {
+        "titles": {
+            "Kima Hub 1.45.0 \u2014 Music for offline, in the Android app": "Kima Hub 1.45.0 \u2014 M\u00fasica sin conexi\u00f3n, en la aplicaci\u00f3n para Android"
+        },
+        "summaries": {
+            "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.": "La aplicaci\u00f3n para Android puede guardar \u00e1lbumes, listas y canciones en el tel\u00e9fono y reproducirlos sin conexi\u00f3n; un administrador decide qui\u00e9n puede. Las aplicaciones instaladas nunca obtienen derechos de administrador, y el mapa de ambientes aparece antes."
+        },
+        "items": {
+            "fork.1450.offline": {
+                "title": "Guardar m\u00fasica sin conexi\u00f3n en la aplicaci\u00f3n para Android",
+                "summary": "La aplicaci\u00f3n para Android descarga m\u00fasica y la reproduce sin conexi\u00f3n. Un nuevo interruptor decide qui\u00e9n puede.",
+                "body": "La nueva versi\u00f3n de prueba de la aplicaci\u00f3n Kima Hub para Android (android-v0.3.0-beta.1, en la p\u00e1gina de versiones del proyecto) puede guardar \u00e1lbumes, listas y canciones sueltas en el tel\u00e9fono y reproducirlos sin conexi\u00f3n. Los me gusta y las reproducciones hechos sin conexi\u00f3n se env\u00edan despu\u00e9s, y una reproducci\u00f3n se registra en el momento en que escuchaste. Ajustes \u2192 Gesti\u00f3n de usuarios tiene un tercer interruptor por persona, \"Guardar m\u00fasica sin conexi\u00f3n\", activado por defecto. Si lo desactivas, la aplicaci\u00f3n de esa persona elimina sus descargas la pr\u00f3xima vez que alcance el servidor. El servidor no puede comprobar un tel\u00e9fono: considera el interruptor un acuerdo que la aplicaci\u00f3n respeta, no un candado."
+            },
+            "fork.1450.appkeys": {
+                "title": "Las aplicaciones instaladas nunca son administradoras",
+                "summary": "Una aplicaci\u00f3n de tel\u00e9fono o de escritorio vinculada a la cuenta de un administrador puede escuchar, pero no gestionar el servidor.",
+                "body": "Cuando una aplicaci\u00f3n se vincula a tu cuenta con un c\u00f3digo, recibe una clave propia. Desde ahora esa clave nunca tiene derechos de administrador, tampoco si la cuenta es administradora: con un tel\u00e9fono perdido nadie puede gestionar usuarios ni cambiar los ajustes del servidor. Todo lo que haces para ti en la aplicaci\u00f3n sigue funcionando. Las claves que creas a mano en Ajustes no cambian, y la aplicaci\u00f3n web tampoco. La lista de dispositivos muestra \"Sin derechos de administrador\" junto a una clave as\u00ed."
+            },
+            "fork.1450.vibe": {
+                "title": "El mapa de ambientes aparece antes",
+                "summary": "El mapa ya no espera a unos pocos archivos dif\u00edciles y muestra c\u00f3mo va el an\u00e1lisis.",
+                "body": "El mapa de ambientes esperaba a que todas las canciones estuvieran analizadas, de modo que unos pocos archivos que fallaban una y otra vez pod\u00edan retenerlo durante horas. Ahora solo espera a las canciones que a\u00fan no se han intentado, y la p\u00e1gina dice cu\u00e1ntas canciones est\u00e1n analizadas mientras esperas. Las canciones que moviste o renombraste conservan su an\u00e1lisis y su lugar en el mapa. En la barra lateral, el t\u00edtulo Listas abre ahora \u00e9l mismo todas las listas."
+            }
+        }
+    },
     // release-candidate:1.44.0
     "1.44.0": {
         "titles": {

@@ -101,6 +101,39 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.45.0
+    {
+        "version": "1.45.0",
+        "title": "Kima Hub 1.45.0 \u2014 Music for offline, in the Android app",
+        "summary": "The Android app can keep albums, playlists and tracks on the phone and play them without a connection; an administrator decides who may. Installed apps never get administrator rights, and the vibe map appears sooner.",
+        "date": "2026-12-09",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1450.offline",
+                "title": "Keep music offline in the Android app",
+                "summary": "The Android app downloads music and plays it without a connection. A new switch decides who may.",
+                "body": "The new test version of the Kima Hub app for Android (android-v0.3.0-beta.1, on the project's releases page) can keep albums, playlists and single tracks on the phone and play them with no connection. Likes and plays made offline are sent later, and a play is recorded at the time you listened. Settings \u2192 User Management has a third switch per person, \"Keep music offline\", on by default. Switch it off and that person's app removes its downloads the next time it reaches the server. The server cannot check a phone, so treat the switch as an agreement the app keeps, not as a lock.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1450.appkeys",
+                "title": "Installed apps are never administrators",
+                "summary": "A phone or desktop app linked to an administrator's account can listen, but cannot manage the server.",
+                "body": "When an app links to your account with a code, it gets a key of its own. From now on such a key never has administrator rights, also when the account is an administrator: a lost phone cannot manage users or change server settings. Everything you do for yourself in the app still works. Keys you make by hand under Settings are unchanged, and so is the web app. The device list shows \"No administrator rights\" next to such a key.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1450.vibe",
+                "title": "The vibe map appears sooner",
+                "summary": "The map no longer waits for a few stubborn files, and shows how far the analysis is.",
+                "body": "The vibe map used to wait until every track had been analysed, so a few files that kept failing could hold it back for hours. It now waits only for tracks that have not been tried yet, and the page says how many tracks are analysed while you wait. Tracks you moved or renamed keep their analysis and their place on the map. In the sidebar, the Playlists heading itself now opens all playlists.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.44.0
     {
         "version": "1.44.0",
