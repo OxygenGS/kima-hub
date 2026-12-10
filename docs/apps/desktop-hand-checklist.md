@@ -29,7 +29,10 @@ Tick what works. For anything that does not: note the step, what you saw, and th
       at once. With an `http` server on your home network the app explains that the connection is
       not encrypted and asks before continuing.
 - [ ] If you have one: an `https` address with a certificate of your own. The app shows the
-      fingerprint and asks. Compare it with your server's, then trust it. Kima opens.
+      fingerprint and asks. Compare it with your server's, then trust it.
+- [ ] A server the app has not seen before then asks **Sign in on this computer**. For this part of
+      the list choose **Sign in in the window**: Kima opens on its sign-in page. (Linking is the
+      section [Phase 7](#phase-7-a-linked-computer-and-the-mini-player) below.)
 - [ ] Switch the server off, start the app: a page says the server could not be reached, with **Try
       again**. Switch the server on, press Try again: Kima opens.
 
@@ -66,8 +69,8 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 
 ## Another server, and removing one
 
-- [ ] Tray → **Other server**: the chooser opens with your server in the list. Its **Remove** button
-      removes it; after adding it again you have to sign in again.
+- [ ] Tray → **Other server**: the chooser opens with your server in the list (a linked one says
+      **Linked**). Its **Remove** button removes it; after adding it again you have to sign in again.
 
 ## Updating
 
@@ -76,7 +79,106 @@ Tick what works. For anything that does not: note the step, what you saw, and th
       (see the version at the bottom of the tray menu). Your server and sign-in are kept.
 - [ ] Turn **Look for updates automatically** off: after a restart no update is offered.
 
+## Phase 7: a linked computer and the mini player
+
+New in `0.2.0`. Go through this on **every system you have**: the keychain is a different one on
+Windows (DPAPI), macOS (Keychain) and Linux (GNOME Keyring or KWallet), and no automated test uses a
+real macOS Keychain or a real Linux keyring. Note the system and its version with every answer.
+
+Before you start: your server open in a normal browser, signed in, on **Settings → Native Apps →
+Link a device**. If your server is reached over plain `http` on your home network, or over `https`
+with a certificate of your own, do the whole section with that server: linking must behave there
+exactly as the rest of the app does.
+
+### Upgrading from 0.1.0
+
+- [ ] With 0.1.0 installed and signed in, install 0.2.0 over it: Kima opens as before, still signed
+      in, without any question. The tray menu now offers **Link this computer** and **Mini player**.
+
+### Linking
+
+- [ ] Remove your server in the chooser (tray → Other server → Remove) and add it again: after the
+      address the app asks **Sign in on this computer**, with **Link this computer** and **Sign in
+      in the window**.
+- [ ] Choose **Link this computer**. Type a wrong code (`ZZZ999`): the app says the server does not
+      know this code.
+- [ ] Type the code from the browser, in lower case and with a space in it; give the computer a name.
+      The app shows a four-digit number and waits. The browser shows the same name **and the same
+      number**. Press **Deny** there: the app says the request was denied.
+- [ ] Make a new code, link again, press **Approve**: Kima opens, signed in as you, without a
+      password having been typed in the app. macOS only: note whether the system asked for
+      permission to use the keychain, and what the question said.
+- [ ] The browser's device list now shows this computer under the name you gave. Note what it says
+      about the kind of app and its version.
+- [ ] Play an album: sound, covers, the queue and the notifications (the bell) work as in the browser.
+      Sound Lab and crossfade work.
+- [ ] Tray menu: it says **Linked as** your user name, and offers **Sign out**.
+- [ ] Quit the app (tray → Quit) and start it again: signed in at once. Restart the computer and
+      start it: signed in at once.
+- [ ] Look at the app's folder (Windows: `%APPDATA%\Kima Hub`; macOS: `~/Library/Application
+      Support/Kima Hub`; Linux: `~/.config/Kima Hub`): `keys.json` holds your server's address and
+      one long unreadable text, and `settings.json` holds no key. Linux: `keys.json` is readable by
+      you only (`ls -l` shows `-rw-------`).
+- [ ] If your account is an administrator: open Settings in the linked window. The administrator
+      sections fail to load or to save (this is intended: a linked computer is never an
+      administrator). Note how the pages show it, and whether that is clear enough.
+
+### Removed on the server, and signing out
+
+- [ ] In the browser, remove this computer from the device list. Within half a minute, or at the
+      next click in the app, the Kima window closes and the app asks **Sign in on this computer**
+      with the notice that the device was removed from your account. `keys.json` holds no key.
+- [ ] Link again. Tray → **Sign out**: the app asks first. Cancel: nothing changes. Sign out: the
+      window closes, the app asks how to sign in, and the browser's device list no longer shows this
+      computer (reload the page).
+- [ ] Link again. In the Kima window itself choose **Log out**: the same happens as with the tray's
+      Sign out, and the computer is gone from the device list.
+- [ ] Link again. Stop the server (or unplug the network), then tray → Sign out: the app signs out at
+      once. Start the server again and wait up to ten minutes, or restart the app: the computer
+      disappears from the browser's device list by itself.
+- [ ] Link again, then tray → Other server → **Remove** your server: the computer disappears from the
+      device list.
+- [ ] Choose **Sign in in the window** instead, sign in with your password (and two-factor code):
+      everything is as in 0.1.0. Then tray → **Link this computer** and link: Kima reloads signed in
+      with the key, and Sign out afterwards leaves you signed out (the earlier password sign-in does
+      not come back).
+
+### A computer without a keychain (Linux)
+
+- [ ] On a desktop **with** GNOME Keyring or KWallet (GNOME, KDE Plasma, Cinnamon, XFCE): linking is
+      offered and works as above, also after logging out of the desktop and in again.
+- [ ] Start the app with no keyring running (a bare window manager, or the AppImage started from a
+      terminal with `--password-store=basic` behind its name): for a new server the app says calmly that this computer has no
+      keychain it can use, and offers only **Sign in in the window**. No `keys.json` is written.
+- [ ] Link on a desktop with a keyring, then start the app once with `--password-store=basic`: the
+      app says the key could not be read and asks; `keys.json` is unchanged. Start it normally
+      again: signed in at once.
+
+### The mini player
+
+- [ ] Play something. Tray → **Mini player**: a small dark window appears in the bottom right corner,
+      on top of other windows, with the cover, the title and the artist. It does not take the
+      keyboard away from the program you were typing in.
+- [ ] Its previous / play-pause / next buttons do what they say, and the Kima window follows. Pause in
+      the Kima window (or with a media key): the mini player's button changes within a second.
+- [ ] The next track's title and cover appear within a second or two of the change. Do this once
+      **linked** and once **signed in in the window**: the cover shows in both.
+- [ ] Close the Kima window to the tray: the mini player stays and keeps working. A click on its
+      cover brings the Kima window back.
+- [ ] Drag the mini player elsewhere (also onto a second screen), close it with its X, open it again:
+      it opens where you left it. Unplug the second screen and open it: it is back on the first.
+- [ ] With the Kima window in front, Ctrl+Shift+M (macOS: Cmd+Shift+M) opens and closes it. A plain M
+      still mutes.
+- [ ] Open a full-screen video or game in another program: note whether the mini player stays on top
+      (it should on Windows and macOS for ordinary windows; over real full screen it may not).
+- [ ] Linux under Wayland: note whether it stays on top and whether it opens where you left it; some
+      desktops decide both themselves.
+- [ ] Stop playing and clear the queue: the mini player says **Nothing playing** and its buttons
+      are greyed out. Quit the app: the mini player goes with it.
+- [ ] Windows: the mini player has no button in the taskbar. In your Windows language, the tooltips of
+      its buttons and the tray entry are translated.
+
 ## Uninstalling
 
-- [ ] Turn **Start when this computer starts** off. Then Windows Settings → Apps → Kima Hub →
-      Uninstall removes the app.
+- [ ] Turn **Start when this computer starts** off. On a linked computer, **Sign out** first, so its
+      key leaves your account. Then Windows Settings → Apps → Kima Hub → Uninstall removes the app.
