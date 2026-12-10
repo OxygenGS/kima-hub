@@ -110,9 +110,26 @@ Updating by itself could not be tried before a second desktop release existed, s
 
 ## New in 0.2.0-beta.1
 
-<!-- TODO phase 7 desktop -->
+*0.2.0-beta.1 is built but not released yet; this section describes what it adds. Nobody has used a linked window with a real server yet, so treat linking as a test feature.*
 
-*This section is filled in when 0.2.0-beta.1 is released.*
+### Linking this computer
+
+When you add a server, the app asks how to sign in:
+
+- **Link this computer.** In the web interface, open Settings → Native Apps → Link a device and type the code it shows into the app. Give the computer a name, check that the four-digit number is the same on both sides, and approve it in the web interface. The app then holds a key of its own for this computer. The key is kept by your system's keychain (Windows: DPAPI, macOS: Keychain, Linux: the Secret Service, for example GNOME Keyring); your password is not stored.
+- **Sign in in the window.** The web interface's own sign-in, as in 0.1.0.
+
+What to know about linking:
+
+- A linked computer shows in Settings → Native Apps on the server and can be removed there. The app then returns to the question how to sign in, with nothing kept.
+- **Sign out** in the tray menu, or the web interface's own log-out, removes the key on the server and on the computer. If the server cannot be reached at that moment, the app keeps trying.
+- **Administrators:** a linked computer has no administrator rights; administrator settings fail in a linked window. Use "Sign in in the window" or a browser for those.
+- **Linux without a keyring:** the app says that it cannot keep a key safely and offers only the sign-in in the window.
+- Servers you added with 0.1.0 keep working as they did. The tray menu offers **Link this computer**.
+
+### Mini player
+
+A small window that stays on top of other windows, with the cover, title and artist of what plays and buttons for previous, play or pause, and next. Switch it on in the tray menu, or with Ctrl+Shift+M (Cmd+Shift+M on macOS) while a Kima window has the focus. A click on the cover brings the main window forward. On Wayland, whether the window stays on top and where it appears is up to the desktop.
 
 ## Uninstalling
 

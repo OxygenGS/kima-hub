@@ -1,6 +1,6 @@
 # Native apps: architecture and build plan
 
-**Status: phases 0 to 6 are built. Phases 0 to 5 are released: the Android app as a signed pre-release (`android-v0.4.0-beta.1`, with offline listening, podcasts and audiobooks) with its server side in server v1.46.0, and the desktop shell as a pre-release (`desktop-v0.1.0-beta.1`), which the maintainer has installed on Windows and played music with; the rest of its hand checklist is open. Phase 6 (Android Auto, the widget, the tile and the shortcuts, and playing on a speaker) is built as app version `0.5.0-beta.1`; playing on a speaker needs a server with API level 5. Nobody has held phase 4, 5 or 6 on a phone, in a car or next to a speaker yet.** The maintainer's decisions of 6 December 2026 are recorded in [section 9](#9-decisions-and-remaining-questions). What each phase delivered, how it was tested and where it left the plan is in [7.1](#71-what-phase-0-delivered) to [7.7](#77-what-phase-6-delivered). This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
+**Status: all seven phases are built. Phases 0 to 6 are released: the Android app as a signed pre-release (`android-v0.5.0-beta.1`) with its server side in server v1.47.0, and the desktop shell as a pre-release (`desktop-v0.1.0-beta.1`), which the maintainer has installed on Windows and played music with; the rest of its hand checklist is open. Phase 7 (the desktop app linked as a device with its key in the system keychain, a mini player, the user guides and the privacy section) is built as desktop version `0.2.0-beta.1` and not released yet. Playing on a speaker needs a server with API level 5. Nobody has held phase 4, 5 or 6 on a phone, in a car or next to a speaker yet, and nobody has used a linked desktop window with a real server.** The maintainer's decisions of 6 December 2026 are recorded in [section 9](#9-decisions-and-remaining-questions). What each phase delivered, how it was tested and where it left the plan is in [7.1](#71-what-phase-0-delivered) to [7.8](#78-what-phase-7-delivered). This document plans an Android app and a desktop app (Windows, macOS, Linux) for OxygenGS Kima Hub. Both are clients of an existing self-hosted Kima server; no server runs inside the apps. It was written against server v1.42.0. The decisions taken and what is still open are in [section 9](#9-decisions-and-remaining-questions).
 
 The goal: people get the full Kima listening experience in an installed app, so a third-party Subsonic client such as Symfonium is no longer needed. The server and the web app stay as stable as they are today; every server change below is additive.
 
@@ -344,7 +344,7 @@ Hardening, given that `verify` needs no sign-in:
 - **Android:** the key is encrypted with an AES-GCM key that lives in the Android Keystore (hardware-backed where the device offers it) and never leaves it; only the ciphertext is saved. The Keystore is used directly, not through the deprecated `EncryptedSharedPreferences` wrapper. Credentials are excluded from cloud backup and device transfer.
 - The key travels only in the `X-API-Key` header. It is never placed in an address, a log line, a crash report or the notification artwork path. Media3 and the image loader share one HTTP client that adds the header.
 - Where something outside the app's process must fetch media by address, the app asks for a stream ticket (4 hours, streaming and covers only).
-- **Desktop, phase 7:** the shell links as a device, keeps the key through the operating system (DPAPI on Windows, Keychain on macOS, the Secret Service on Linux) and adds the header to requests for the server's origin. This needs a small, feature-detected change to the web app's sign-in check and is therefore not in the first desktop version.
+- **Desktop, phase 7:** the shell links as a device, keeps the key through the operating system (DPAPI on Windows, Keychain on macOS, the Secret Service on Linux) and adds the header to requests for the server's origin. The plan expected this to need a small change to the web app's sign-in check; when it was built in phase 7 ([7.8](#78-what-phase-7-delivered)) it did not: the web app asks the server who is signed in, and that request succeeds once the shell adds the header.
 
 ### 5.3 Revoking a device
 
@@ -357,7 +357,7 @@ Hardening, given that `verify` needs no sign-in:
 
 Kima is built for home networks, so the app must accept `http://` on a LAN, and Android refuses that unless the app allows it.
 
-- **HTTP.** The app's network security configuration permits cleartext, because the allowed hosts cannot be known in advance; Jellyfin, Home Assistant and Symfonium do the same. The app itself adds the judgement: an `http://` address on a private, link-local or carrier-grade-NAT range (which covers Tailscale) or a `.local` name is accepted with a short notice; any other `http://` address needs an explicit confirmation that the key and the music travel unencrypted. `https://` is tried first when no scheme is typed.
+- **HTTP.** The app's network security configuration permits cleartext, because the allowed hosts cannot be known in advance; Jellyfin, Home Assistant and Symfonium do the same. The app itself adds the judgement: an `http://` address on a private, link-local or carrier-grade-NAT range (which covers Tailscale) or a `.local` name is accepted after a short question; any other `http://` address needs an explicit confirmation that the key and the music travel unencrypted. (As built, the app asks in both cases, with a different text.) `https://` is tried first when no scheme is typed.
 - **A private certificate authority.** Since Android 7 apps ignore authorities the user installed. The configuration adds the user store to the trust anchors, so a home CA installed on the phone simply works.
 - **A self-signed certificate.** The app shows the certificate's SHA-256 fingerprint and the names it is valid for and asks once. On confirmation that one certificate is pinned for that one server. A later change of certificate stops the connection and asks again. There is no "accept all certificates" switch. Streaming and images use the same pinned client.
 - **Desktop.** The shell applies the same rule through Electron's certificate verification hook. Without confirmation a bad certificate shows an error page, as in a browser.
@@ -372,7 +372,7 @@ Kima is built for home networks, so the app must accept `http://` on a LAN, and 
 
 ### 5.6 Privacy
 
-Kima has no telemetry ([PRIVACY.md](../../PRIVACY.md)), and the apps keep that: no analytics, no crash reporting service, no advertising id, no Google Play Services, no Firebase. The apps contact the user's server and nothing else, with one exception that is optional and can be turned off: the update check against GitHub Releases. `PRIVACY.md` gains a section about the apps in the phase that ships them.
+Kima has no telemetry ([PRIVACY.md](../../PRIVACY.md)), and the apps keep that: no analytics, no crash reporting service, no advertising id, no Google Play Services, no Firebase. The apps contact the user's server and nothing else, with two exceptions. The desktop app's update check against GitHub Releases is optional and can be turned off; the Android app has no update check. And a cover of a podcast, an episode or a Release Radar entry that the server gives as an address at its publisher is fetched from there by the Android app, as a browser showing the web app does, without the device key. `PRIVACY.md` gains a section about the apps in the phase that ships them.
 
 ---
 
@@ -441,7 +441,7 @@ Signing keys are the one thing only the maintainer can provide. Decided: the mai
 
 ### 6.6 Updates and distribution
 
-- **Android.** GitHub Releases is the channel, with stable file names so Obtainium can follow it. The app checks for a newer release at most daily and never installs by itself; the check is on by default and has a switch to turn it off. The Play Store and F-Droid are not planned. One consequence to explain in the user guide: Android Auto shows media apps from the Play Store without ceremony, but hides sideloaded ones until the user enables "Unknown sources" in Android Auto's hidden developer settings.
+- **Android.** GitHub Releases is the channel, with stable file names so Obtainium can follow it. The plan was a check for a newer release at most daily, with a switch; it is not built: the app never contacts GitHub, and an update is installed by hand or followed with a tool such as Obtainium. The Play Store and F-Droid are not planned. One consequence to explain in the user guide: Android Auto shows media apps from the Play Store without ceremony, but hides sideloaded ones until the user enables "Unknown sources" in Android Auto's hidden developer settings.
 - **Desktop.** The shell updates itself from GitHub Releases, on Windows and Linux AppImage from the start, on macOS once signed. It also follows Electron releases: a dependency bot proposes each one and CI's smoke test gates it.
 - **Versions.** Each app has its own version, independent of the server's. What ties them together is `apiLevel`, not the number.
 
@@ -905,6 +905,33 @@ Not covered here: everything in [the phase 6 section of the hand checklist](andr
 
 - Desktop: the keychain-held device key ([5.2](#52-storing-the-key)); optionally downloads for offline listening on desktop, which requires a small bridge in the web app and is the first desktop feature that changes it; a mini player.
 - Both: user guides under `docs/apps/`, the `PRIVACY.md` section, and the README, which today says no separate native app is required, introducing the apps.
+
+#### 7.8 What phase 7 delivered
+
+Built on 10 December 2026: the desktop half in `apps/desktop` as version `0.2.0-beta.1`, and the documents. The server and the web app were not touched and the contract level did not change; the shell uses routes that existed (`POST /api/device-link/verify`, `GET` and `DELETE /api/api-keys/current`).
+
+| Part | Delivered |
+| --- | --- |
+| A linked computer | A new server asks how to sign in: **Link this computer** or **Sign in in the window** (what the shell did before). Linking is the device-link flow the phone uses: a code from Settings → Native Apps → Link a device, a name for the computer, a four-digit pairing number, and a wait for the approval. The key is sealed by the operating system (Electron `safeStorage`: DPAPI, Keychain, the Secret Service) and kept in its own file; the settings file never holds it. The main process adds the key to requests for that server's `/api/` only; no script of the page ever holds it |
+| Without a keychain | On Linux without a keyring the shell says so and offers only the sign-in in the window. Nothing is written. A "keychain" that would store the key with a fixed password counts as none |
+| Revoked, signed out | A 401 on a signed request makes the shell ask the server itself whether the key still counts; only a 401 there ends the link: the key is forgotten, the window's storage is cleared, and the question returns with a notice. Sign out from the tray, from the web app's own log-out, or by removing the server: the key is removed on the server and on the computer. When the server cannot be reached the key waits, still sealed, on a list that is retried |
+| Servers saved before | Open as before, signed in in the window; the tray offers to link |
+| Mini player | A small window that stays on top: cover, title, artist, previous, play or pause, next. From the tray and with Ctrl+Shift+M (Cmd+Shift+M) while a Kima window has the focus. It reads what the page tells the system about what plays; the page cannot call the shell. It loads nothing from a network itself |
+| Documents | [android.md](android.md) and [desktop.md](desktop.md) as guides for people who use the apps, an index in [README.md](README.md), a section about the apps in `PRIVACY.md`, and the apps introduced in the project's README |
+
+**Tests.** 83 unit tests in the desktop project (33 before), and three Playwright tests against a stand-in server, also against the packaged build. The link path was run here once with a real keyring under Linux (link, signed requests, the sealed file, restart, revocation, linking again, sign-out through the web app's log-out); in CI the test loader switches the keyring off on Linux, so there the link path runs on Windows and macOS only.
+
+Where the work left the plan:
+
+1. **No change to the web app was needed**, where [5.2](#52-storing-the-key) expected one.
+2. **Linking is offered, not forced.** The sign-in in the window stays: it is what works without a keychain, and a device key is an app key, to which the server refuses the administrator routes. An administrator who links sees the administrator settings fail; the choice says so.
+3. **Offline downloads on desktop are not built.** The plan called them optional; they need a bridge in the web app, which is stable and was left alone.
+4. **The shortcut of the mini player is not system-wide**, so that it cannot clash with other programs.
+5. **The Android update check of decision 13 is still not built** ([6.6](#66-updates-and-distribution)); the guide says so.
+
+Writing the guides showed where earlier documents were wrong, and these are corrected: the Android app fetches a cover that lives at a publisher from there ([5.6](#56-privacy)); it asks for the notification permission the first time something plays or is downloaded, not only for the background check; signing out keeps the server's address to fill in the first screen; and the published `desktop-v0.1.0-beta.1` has no macOS build for Intel.
+
+Not covered here: the real web app in a linked window (playing, covers, the event stream, log-out), linking on Windows and macOS with the real keychain and its prompts, the tray entries, the mini player above real windows, on several screens and on Wayland, and KWallet. They are in [the desktop hand checklist](desktop-hand-checklist.md).
 
 ---
 

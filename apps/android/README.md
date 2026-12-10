@@ -220,9 +220,14 @@ version than the one before; two pre-releases of the same version count as equal
   key never leave the app that way. Unlinking removes the copies.
 - **On the home screen:** the widget and the tile show the title, the artist and the cover of what
   is queued, to whoever can see the screen. Unlinked, they show nothing of it.
-- **To anyone else:** nothing. The app contacts no other host than the server you linked.
+- **To anyone else:** nothing, with one exception. A cover of a podcast, an episode or a Release
+  Radar entry that the server gives as an address at its publisher is fetched from that address, as
+  a browser showing the web app does; the device key is never sent there. The app has no update
+  check and contacts no other host.
 - **The camera** is used only while you scan the link code; pictures are read on the phone and kept
   nowhere.
-- **Notifications of the system** are only shown when you switch on the background check in the
-  settings; on Android 13 and later the app asks for them at that moment. Switching off, unlinking
-  or signing out stops the check.
+- **Notifications of the system:** on Android 13 and later the app asks for the permission once,
+  the first time something plays or is downloaded, for the player's and the download's own
+  notification, and again when you switch on the background check in the settings. Notifications
+  about new things on the server are only shown with that check on. Switching it off, unlinking or
+  signing out stops the check.

@@ -92,7 +92,7 @@ The app also declares that it may see whether four Google apps are installed (An
 
 ### The desktop app
 
-<!-- TODO phase 7 desktop: 0.2.0-beta.1 adds a sign-in kept in the system's keychain and a mini player; describe what it stores here. -->
+From 0.2.0-beta.1 the desktop app can be linked to your server as a device. It then stores one key per server, sealed by the operating system's keychain, in a file in the app's own profile folder; your password is not stored. The name of the computer that you confirm when linking is sent to your own server and nowhere else. The key is sent only to that server's API. Signing out or removing the server removes the key on the server and on the computer. The mini player loads nothing from a network itself: the app fetches the cover and hands it over.
 
 The desktop app shows your server's web interface in its own window, so what this page says about your browser holds for it as well, the album art from public CDNs included.
 
