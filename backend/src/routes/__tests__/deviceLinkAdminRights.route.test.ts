@@ -138,9 +138,24 @@ describe("an administrator approves a desktop app and switches the rights on", (
         expect(current.body).toMatchObject({ id: linked.body.apiKeyId, scope: "full" });
 
         const keys = await request(app).get("/api/api-keys").set(browser);
-        expect(keys.body.apiKeys).toEqual([expect.objectContaining({ id: linked.body.apiKeyId, name: "Study computer", scope: "full" })]);
+        const inList = { id: linked.body.apiKeyId, name: "Study computer", scope: "full", clientType: "desktop", clientVersion: "0.3.0-beta.1" };
+        expect(keys.body.apiKeys).toEqual([expect.objectContaining(inList)]);
         const devices = await request(app).get("/api/device-link/devices").set(browser);
-        expect(devices.body).toEqual([expect.objectContaining({ id: linked.body.apiKeyId, scope: "full" })]);
+        expect(devices.body).toEqual([expect.objectContaining(inList)]);
+    });
+
+    it("shows in the list as a desktop app with the rights before the computer has made a single request", async () => {
+        const admin = await account("admin");
+        const browser = await browserOf(admin.username);
+        const { code, held } = await deviceAsks(browser);
+        await approve(browser, code, GIVE);
+        const linked = await held;
+
+        const keys = await request(app).get("/api/api-keys").set(browser);
+
+        expect(keys.body.apiKeys).toEqual([
+            expect.objectContaining({ id: linked.body.apiKeyId, scope: "full", clientType: "desktop", clientVersion: "0.3.0-beta.1" }),
+        ]);
     });
 
     it("and the key is gone, rights and all, when it is removed from the list", async () => {

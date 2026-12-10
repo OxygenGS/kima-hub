@@ -129,7 +129,8 @@ router.post("/verify", async (req, res) => {
         const pairingNumber: string | null = rawPairingNumber ?? null;
         // What the app says it is. It only decides whether the owner may be offered to let this device
         // administer, which is for the desktop app alone.
-        const clientType = parseClientHeader(req.headers["x-kima-client"])?.clientType ?? null;
+        const client = parseClientHeader(req.headers["x-kima-client"]);
+        const clientType = client?.clientType ?? null;
 
         // Find the code
         const linkCode = await prisma.deviceLinkCode.findUnique({
@@ -192,7 +193,8 @@ router.post("/verify", async (req, res) => {
             const owner = await accountNow(linkCode.userId);
             if (owner && isAdminRequest({ user: owner })) scope = "full";
         }
-        const createdApiKey = await createApiKey(linkCode.userId, deviceName, scope);
+        // A key that administers says from its first moment in the device list which app holds it.
+        const createdApiKey = await createApiKey(linkCode.userId, deviceName, scope, scope === "full" ? client : null);
         if (scope === "full") {
             logger.info(`Device link: key ${createdApiKey.id} of user ${linkCode.userId} was given administrator rights at approval`);
         }
