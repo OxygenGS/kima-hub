@@ -91,6 +91,25 @@ jobs:
                   KIMAHUB_EXECUTABLE: ${{ github.workspace }}/apps/desktop/${{ matrix.executable }}
               run: ${{ matrix.run }} npx playwright test e2e/smoke.spec.ts --trace off
 
+            # The installer asks where and for whom to install, but an update runs it without questions
+            # (silently, as the updater does): that must still install, for the user only, and uninstall.
+            - name: The installer installs and uninstalls without questions, as an update runs it
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  $installer = Get-ChildItem release\*.exe | Select-Object -First 1
+                  Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
+                  $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like 'Kima Hub*' } | Select-Object -First 1
+                  if (-not $entry) { throw 'The silent install registered nothing for this user' }
+                  $exe = Join-Path $entry.InstallLocation 'Kima Hub.exe'
+                  if (-not (Test-Path $exe)) { throw "Not installed: $exe" }
+                  Write-Output "Installed for this user at $($entry.InstallLocation)"
+                  $uninstall = $entry.UninstallString -replace '^"([^"]+)".*$', '$1'
+                  Start-Process -FilePath $uninstall -ArgumentList '/S', '/currentuser' -Wait
+                  # The uninstaller hands over to a copy of itself, so its end is waited for here.
+                  for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
+                  if (Test-Path $exe) { throw 'The silent uninstall left the app behind' }
+
             - name: Keep the build for trying out
               uses: actions/upload-artifact@v4
               with:

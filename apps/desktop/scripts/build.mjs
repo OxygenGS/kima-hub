@@ -33,4 +33,6 @@ const variables = [
 ];
 fs.writeFileSync(path.join(out, "tokens.css"), `/* Generated from apps/shared/design/tokens.json. */\n:root {\n${variables.join("\n")}\n}\n`);
 fs.copyFileSync(path.join(root, "../../frontend/public/fonts/montserrat-latin.woff2"), path.join(out, "montserrat-latin.woff2"));
+// The Windows installer shows the licence before it installs; it is the repository's own, unchanged.
+fs.copyFileSync(path.join(root, "../../LICENSE"), path.join(out, "license.txt"));
 fs.cpSync(path.join(root, "src/assets"), path.join(out, "icons"), { recursive: true });
