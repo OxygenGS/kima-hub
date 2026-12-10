@@ -1,11 +1,12 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.1 — release preparation (unpublished)
+## OxygenGS fork v1.48.1 — released 2026-12-10
 
-Kima Hub v1.48.1 fixes a rare collision between a library scan and the cleanup of artists without albums. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.1` for native AMD64 and ARM64. Kima Hub v1.48.1 fixes a rare collision between a library scan and the cleanup of artists without albums. No migrations.
 
 ### Fixed
 - A library scan that ran at the same moment as the cleanup of artists without albums (shortly after the server starts, once a day, and at the end of each scan) could report `Foreign key constraint violated: Album_artistId_fkey` for a song and leave it out until the next scan, or lose a just-added album from the library until the next scan. The cleanup now locks the artists it is about to remove and repeats the check inside the delete, so an album that is being written is waited for and kept; a scan that finds its artist gone processes the file once more. Music files were never affected.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/48508833219), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48515782416) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48515851940) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.0; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.48.0 — released 2026-12-10
 
