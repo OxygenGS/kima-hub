@@ -332,6 +332,7 @@
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_signed_in_as">Signed in as</string>
     <string name="settings_streaming_quality">Streaming quality</string>
+    <string name="settings_updates">Updates</string>
     <string name="shortcut_resume">Resume playback</string>
     <string name="sign_out_body">The key of this device is removed from your account, and everything saved here is deleted.</string>
     <string name="sign_out_title">Sign out on this device?</string>
@@ -373,6 +374,12 @@
     <string name="track_liked">Liked</string>
     <string name="track_unavailable">The file of this track is missing on the server.</string>
     <string name="unknown_artist">Unknown Artist</string>
+    <string name="updates_available">Version %1$s is available</string>
+    <string name="updates_available_hint">The app installs nothing by itself. Download the new version from its page on GitHub and open it.</string>
+    <string name="updates_look">Look for updates</string>
+    <string name="updates_look_hint">Once a day the app asks GitHub whether there is a newer version, and sends nothing about you or your server.</string>
+    <string name="updates_notice">A newer version of the app is available: %1$s</string>
+    <string name="updates_view">View on GitHub</string>
     <string name="vibe_hint">Describe a sound</string>
     <string name="vibe_intro">Describe what you want to hear, like “slow piano at night”, and find tracks in your library that sound like it.</string>
     <string name="vibe_nothing">Nothing in your library sounds like “%1$s” yet.</string>

@@ -332,6 +332,7 @@
     <string name="settings_sign_out">Se déconnecter</string>
     <string name="settings_signed_in_as">Connecté en tant que</string>
     <string name="settings_streaming_quality">Qualité du streaming</string>
+    <string name="settings_updates">Mises à jour</string>
     <string name="shortcut_resume">Reprendre la lecture</string>
     <string name="sign_out_body">La clé de cet appareil est retirée de votre compte et tout ce qui est enregistré ici est supprimé.</string>
     <string name="sign_out_title">Se déconnecter sur cet appareil ?</string>
@@ -373,6 +374,12 @@
     <string name="track_liked">Aimé</string>
     <string name="track_unavailable">Le fichier de ce titre est introuvable sur le serveur.</string>
     <string name="unknown_artist">Artiste inconnu</string>
+    <string name="updates_available">La version %1$s est disponible</string>
+    <string name="updates_available_hint">L\'app n\'installe rien d\'elle-même. Téléchargez la nouvelle version depuis sa page sur GitHub, puis ouvrez-la.</string>
+    <string name="updates_look">Rechercher les mises à jour</string>
+    <string name="updates_look_hint">Une fois par jour, l\'app demande à GitHub s\'il existe une version plus récente, sans rien envoyer sur vous ni sur votre serveur.</string>
+    <string name="updates_notice">Une version plus récente de l\'app est disponible : %1$s</string>
+    <string name="updates_view">Voir sur GitHub</string>
     <string name="vibe_hint">Décrivez un son</string>
     <string name="vibe_intro">Décrivez ce que vous voulez entendre, comme « piano lent la nuit », et trouvez les titres de votre bibliothèque qui sonnent ainsi.</string>
     <string name="vibe_nothing">Rien dans votre bibliothèque ne sonne encore comme « %1$s ».</string>

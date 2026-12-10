@@ -13,6 +13,7 @@ import io.github.oxygengs.kimahub.core.net.LinkInvite
 import io.github.oxygengs.kimahub.ui.KimaRoot
 import io.github.oxygengs.kimahub.ui.theme.KimaTheme
 import io.github.oxygengs.kimahub.work.NotificationWorker
+import io.github.oxygengs.kimahub.work.UpdateCheck
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -20,6 +21,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var invites: InviteInbox
     @Inject lateinit var notificationTaps: NotificationTaps
     @Inject lateinit var shortcuts: ShortcutInbox
+    @Inject lateinit var updates: UpdateCheck
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
@@ -29,6 +31,12 @@ class MainActivity : ComponentActivity() {
         // A link that opened the app is read once, not again when the screen is rebuilt (a fold, a rotation).
         if (savedInstanceState == null) read(intent)
         setContent { KimaTheme { KimaRoot() } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Whether a newer version of the app exists is looked up at most once a day, and only when the app is looked at.
+        updates.appShown()
     }
 
     override fun onNewIntent(intent: Intent) {

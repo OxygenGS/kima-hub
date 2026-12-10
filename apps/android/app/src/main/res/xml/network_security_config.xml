@@ -9,4 +9,12 @@
             <certificates src="user" tools:ignore="AcceptsUserCertificates" />
         </trust-anchors>
     </base-config>
+    <!-- The look for a newer version of the app (ReleaseFeed in :core) is the one request to a fixed
+         address. It is encrypted, and only a certificate the system itself trusts will do. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.github.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>
