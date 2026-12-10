@@ -138,7 +138,6 @@ import io.github.oxygengs.kimahub.ui.settings.DiagnosisScreen
 import io.github.oxygengs.kimahub.ui.settings.LicensesScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
 import io.github.oxygengs.kimahub.ui.settings.UpdateViewModel
-import io.github.oxygengs.kimahub.ui.settings.openReleasePage
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -308,8 +307,9 @@ fun MainShell(
                                 onNotifications = { navController.navigate(NotificationsRoute) },
                                 update = updateNotice,
                                 onViewUpdate = { update ->
-                                    updates.dismiss(update)
-                                    context.openReleasePage(update)
+                                    // Updating starts, and the settings show how it goes.
+                                    updates.update(update)
+                                    navController.navigate(SettingsRoute)
                                 },
                                 onDismissUpdate = updates::dismiss,
                             )

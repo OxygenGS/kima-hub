@@ -16,6 +16,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!-- To update the app from inside it, when the person taps for it. Android asks the person once to
+         allow it, and shows every update before it is installed. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:name=".KimaHubApp"
         android:allowBackup="false"
@@ -82,6 +86,11 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <!-- Android's answer to an update of the app. Only the app's own pending intent reaches it. -->
+        <receiver
+            android:name=".update.InstallReceiver"
+            android:exported="false" />
 
         <!-- The service the background work library runs a long download in. It is the library's own;
              only the kind of work is added here, which Android 14 and later want to be told. -->
