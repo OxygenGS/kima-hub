@@ -55,11 +55,20 @@ The value must be the one in the `.sha256` file.
 
 ### Updating
 
-The app tells you when a newer version exists; it never installs one. Once a day at most, when you open it and there is a connection, it asks GitHub for this repository's list of releases. When there is a newer release of the Android app, **Settings > Updates** says *Version … is available*, and Home says it once, in a bar that you can close. **View on GitHub** opens the page of that release in your browser, where the APK is. A test version (one with `-beta` in its number) is told about newer test versions and final versions; a final version only about final versions.
+Since `0.7.0-beta.1` the app updates itself when you ask it to. Once a day at most, when you open it and there is a connection, it asks GitHub for this repository's list of releases. When there is a newer release of the Android app, **Settings > Updates** says *Version … is available*, and Home says it once, in a bar that you can close. A test version (one with `-beta` in its number) is told about newer test versions and final versions; a final version only about final versions.
 
-That request says which app and version asks, and nothing about you or your server: no key, no account, no address of your server. GitHub sees the phone's IP address, as with any visit. **Settings > Updates > Look for updates** is on at first; turn it off and the app does not contact GitHub at all. A check that fails says nothing and is tried again the next day. See also [PRIVACY.md](../../PRIVACY.md#the-android-app).
+**Update** (in the bar on Home, or under Settings > Updates) does the rest:
 
-To update, download the newer APK and open it. Every release is signed with the same key, so Android installs it over the one you have and keeps the app's data: the phone stays linked. Android refuses an APK that is signed with another key, and it refuses to put an older version over a newer one.
+1. The first time, Android asks whether Kima Hub may install apps. **Allow in Android settings** opens that page; turn on *Allow from this source* and go back. The update then goes on by itself.
+2. The app downloads the APK of that release and its `.sha256` file from GitHub, with a progress bar and a **Cancel** button. The download comes only from this repository's releases page on GitHub, over https.
+3. It checks the file before Android sees it: the SHA-256 must be the one the release names, the package must be this app, the version may not be older, and it must be signed with the same key as the app you have. A file that fails a check is deleted and not installed, and the settings say why.
+4. Android shows its own window with what will be installed. Confirm, and Android replaces the app; your music stops for a moment. The app's data stays, so the phone stays linked.
+
+Nothing is ever downloaded or installed without that tap and Android's own confirmation. **View on GitHub** still opens the release's page in your browser, and installing a downloaded APK by hand still works, as does a tool such as Obtainium. A version before `0.7.0-beta.1` cannot update itself yet: install `0.7.0-beta.1` once by hand, and later versions can.
+
+The check says which app and version asks, and nothing about you or your server: no key, no account, no address of your server. The same goes for the download. GitHub sees the phone's IP address, as with any visit. **Settings > Updates > Look for updates** is on at first; turn it off and the app does not contact GitHub at all. A check that fails says nothing and is tried again the next day. See also [PRIVACY.md](../../PRIVACY.md#the-android-app).
+
+Every release is signed with the same key, so Android installs it over the one you have. Android refuses an APK that is signed with another key, and it refuses to put an older version over a newer one, whether the app or you hand it the file.
 
 ## Linking the phone
 
@@ -227,6 +236,8 @@ A key the app obtained never has administrator rights, also when the account is 
 | A download that says *Waiting for Wi-Fi*, *The storage limit for downloads is reached* or *This device is almost full* | Change the setting under **Settings > Offline**, or make room |
 | *No speakers found.* / *The speaker could not be reached.* | The speaker must be on and on the same network as the server |
 | A newer version exists and the app does not say so | **Settings > Updates > Look for updates** must be on. The app asks at most once a day, when it is opened with a connection, so it can take a day; a network that blocks `api.github.com` keeps it from asking. A final version is not told about test versions. The releases page always has the newest |
+| *Update* stops with a message | *The download did not finish*: try again with a better connection. *Cannot be downloaded yet*: the release is still being published; try again later. *Did not match its release* or *not signed with the same key*: the file was not the real release and was deleted; report it. *Android did not install the update*: check that there is free space, or install the APK by hand from the release's page |
+| Android's window to confirm the update does not appear | Allow Kima Hub to install apps (Android settings > Apps > Kima Hub > *Install unknown apps*), then tap *Update* again |
 | *View on GitHub* does nothing | The phone has no browser that opens web pages. Open the releases page on another device |
 
 **The music stops when the screen is off.** Some phones stop apps to save battery. **Settings > Keep playing in the background** says whether the phone restricts the app and opens Android's page where you can allow it to run without battery restrictions.
@@ -237,7 +248,6 @@ To report a problem, see [contributing](../../CONTRIBUTING.md). Leave server add
 
 ## What is not there yet
 
-- Installing an update from inside the app: it says that a newer version exists and opens its page; downloading and installing stay with you (or with a tool such as Obtainium).
 - Crossfade, Auto DJ and the equaliser (Sound Lab), the 3D vibe map, DJ Studio and party mode. They stay in the web app.
 - Administrator pages, Soulseek and imports.
 - Downloads of audiobooks.

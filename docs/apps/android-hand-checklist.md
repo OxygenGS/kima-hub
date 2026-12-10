@@ -383,9 +383,19 @@ the build before the newest pre-release, or wait for the next one.
 - [ ] With a newer release published, open the app with a connection and wait a minute. Home shows a
       calm bar that names the newer version; **Settings > Updates** says *Version … is available*.
       No Android notification appears, and nothing is downloaded.
-- [ ] **View on GitHub** opens the browser on the page of exactly that release
-      (`…/releases/tag/android-v<version>`). Back in the app the bar on Home is gone; the settings
-      still say it.
+- [ ] **View on GitHub** under Settings > Updates opens the browser on the page of exactly that
+      release (`…/releases/tag/android-v<version>`).
+- [ ] From `0.7.0-beta.1` on: **Update** in the bar on Home opens Settings > Updates. The first time it
+      asks for Android's permission; **Allow in Android settings** opens the page for Kima Hub, and
+      after turning on *Allow from this source* and going back the download starts by itself.
+- [ ] The download shows a percentage and a progress bar, and **Cancel** stops it. Started again, it
+      finishes, *Checking the download…* passes, and Android's own window names Kima Hub and asks
+      to update. Confirm: the app closes, comes back as the newer version (Settings > About), and is
+      still linked, with the queue and downloads as they were.
+- [ ] Say *Cancel* in Android's window instead: the app shows **Update** again, nothing is broken.
+- [ ] With music playing, updating stops it for a moment; after the update it can be played again.
+- [ ] Turn on aeroplane mode halfway through the download: the settings say that the download did
+      not finish, and **Try again** works once there is a connection.
 - [ ] Close the bar with its cross instead: it stays away after the app is closed and opened again.
 - [ ] Turn the switch off: the line about the newer version goes. Turn it on: it is back, at once.
 - [ ] With the switch off from a fresh install (or after clearing the app's storage and turning it

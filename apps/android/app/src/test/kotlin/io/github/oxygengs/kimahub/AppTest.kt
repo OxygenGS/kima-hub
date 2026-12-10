@@ -52,6 +52,7 @@ import io.github.oxygengs.kimahub.core.di.KeyStorageModule
 import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.core.updates.ReleaseFeed
+import io.github.oxygengs.kimahub.core.updates.UpdateDownload
 import io.github.oxygengs.kimahub.di.UpdateModule
 import io.github.oxygengs.kimahub.player.PlaybackService
 import io.github.oxygengs.kimahub.player.QueueStore
@@ -146,6 +147,10 @@ class AppTest {
         @Provides
         @Singleton
         fun releaseFeed() = ReleaseFeed("KimaHub-Android/${BuildConfig.VERSION_NAME}", checkNotNull(github).url("/repos/OxygenGS/kima-hub/releases?per_page=50"))
+
+        @Provides
+        @Singleton
+        fun updateDownload() = UpdateDownload("KimaHub-Android/${BuildConfig.VERSION_NAME}", checkNotNull(github).url("/OxygenGS/kima-hub/releases/download"), hosts = emptySet())
     }
 
     @Inject lateinit var sessions: SessionRepository
@@ -364,7 +369,7 @@ class AppTest {
     }
 
     @Test
-    fun `a newer version of the app is said on home and in the settings, and leads to its page on GitHub`() {
+    fun `a newer version of the app is said on home and in the settings, and updating it starts there`() {
         awaitText("Your 1990s Mix")
         // Whether or not the app's own look at its start has run by now: it found nothing newer.
         assertNull(updates.notice.value)
@@ -394,16 +399,20 @@ class AppTest {
         compose.onNodeWithText(string(R.string.updates_available, newer)).performScrollTo().assertIsDisplayed()
         back()
 
-        // From home to the page of the release, in the browser: the address is the app's own, not the answer's.
+        // From home, updating starts and the settings show how it goes: first Android's permission to
+        // install apps, which this device has not given. Nothing is downloaded before it is.
         awaitText(notice)
-        compose.onNodeWithText(string(R.string.updates_view)).performClick()
+        val asked = GitHubStandIn.asked.size
+        compose.onNodeWithText(string(R.string.updates_install)).performClick()
         awaitGone(notice)
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.updates_permission)).performScrollTo().assertIsDisplayed()
+        assertEquals(asked, GitHubStandIn.asked.size)
+
+        // The page of the release, in the browser: the address is the app's own, not the answer's.
+        compose.onNodeWithText(string(R.string.updates_view)).performScrollTo().performClick()
         val opened = generateSequence { shadowOf(context as Application).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_VIEW }
         assertEquals("https://github.com/OxygenGS/kima-hub/releases/tag/android-v$newer", opened?.dataString)
-
-        // Put away, and still in the settings.
-        compose.onNodeWithContentDescription(string(R.string.nav_settings)).performClick()
-        awaitText("contract-listener")
         compose.onNodeWithText(string(R.string.updates_available, newer)).performScrollTo().assertIsDisplayed()
         // Turned off there: nothing is said any more.
         compose.onNodeWithText(string(R.string.updates_look)).performScrollTo().performClick()

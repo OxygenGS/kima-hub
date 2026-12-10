@@ -127,6 +127,10 @@ import io.github.oxygengs.kimahub.ui.shell.NoConnectionBar
 import io.github.oxygengs.kimahub.ui.theme.KimaTheme
 import io.github.oxygengs.kimahub.work.NotificationCheck
 import io.github.oxygengs.kimahub.work.UpdateCheck
+import io.github.oxygengs.kimahub.core.updates.UpdateDownload
+import io.github.oxygengs.kimahub.update.UpdateInstaller
+import io.github.oxygengs.kimahub.update.PackageFacts
+import io.github.oxygengs.kimahub.update.AndroidPackages
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -778,7 +782,7 @@ class ScreensTest {
         val model = SettingsViewModel(sessions, settings, listening, PlayerConnection(context), PlaybackLog(), notices, LocalNetworkGate(sdk = 35, granted = { true }), scope)
         val offline = OfflineSettingsViewModel(stack.settings, stack.offline, scope)
         val notificationCheckModel = NotificationCheckViewModel(notificationCheck)
-        val updateModel = UpdateViewModel(updateCheck)
+        val updateModel = UpdateViewModel(updateCheck, updateInstaller)
         show(capabilities) {
             SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline, notifications = notificationCheckModel, updates = updateModel)
         }
@@ -794,6 +798,20 @@ class ScreensTest {
         }
     }
     private val updateCheck by lazy { UpdateCheck(context, ReleaseFeed("KimaHub-Android/0.6.0-beta.1", github.url("/releases")), "0.6.0-beta.1") { 1_800_000_000_000L } }
+
+    /** Android as updating asks it: it has not allowed this app to install apps yet. Nothing is downloaded before it does. */
+    private val installPackages = object : AndroidPackages {
+        override fun own() = PackageFacts("io.github.oxygengs.kimahub", 6_000, null)
+
+        override fun of(file: File): PackageFacts? = null
+
+        override fun canInstall() = false
+
+        override fun permissionIntent() = Intent("allow-installing")
+
+        override fun install(file: File) = error("Not reached in these tests")
+    }
+    private val updateInstaller by lazy { UpdateInstaller(folder.newFolder("updates"), UpdateDownload("x", github.url("/dl"), hosts = emptySet()), installPackages, scope) }
 
     /** As after the day's look found a newer version. */
     private fun aNewerVersionWasFound() {
@@ -811,8 +829,9 @@ class ScreensTest {
         val switch = compose.onNodeWithText(string(R.string.updates_look)).performScrollTo()
         switch.assertIsDisplayed().assertIsOn()
         compose.onNodeWithText(string(R.string.updates_look_hint), substring = true).assertIsDisplayed()
-        // Nothing was found, so nothing is said.
+        // Nothing was found, so nothing is said or offered.
         assertTrue(compose.onAllNodesWithText(string(R.string.updates_view)).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText(string(R.string.updates_install)).fetchSemanticsNodes().isEmpty())
         save("settings-updates")
 
         switch.performClick()
@@ -833,6 +852,7 @@ class ScreensTest {
         awaitText("contract-listener")
         compose.onNodeWithText(string(R.string.updates_available, "0.6.0-beta.2")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(string(R.string.updates_available_hint)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.updates_install)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(string(R.string.updates_view)).performScrollTo().assertIsDisplayed()
         save("settings-update-available")
 
@@ -847,6 +867,26 @@ class ScreensTest {
         compose.onNodeWithText(string(R.string.updates_look)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(string(R.string.updates_available, "0.6.0-beta.2")).fetchSemanticsNodes().isEmpty() }
         assertEquals(1, github.requestCount)
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `updating asks Android's permission first, and downloads nothing before it is given`() {
+        aNewerVersionWasFound()
+        showSettings()
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.updates_install)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.updates_permission)).performScrollTo().assertIsDisplayed()
+        save("settings-update-permission")
+        compose.onNodeWithText(string(R.string.updates_permission_open)).performClick()
+        compose.waitForIdle()
+        assertEquals("allow-installing", shadowOf(context as Application).nextStartedActivity?.action)
+        // Only the list of releases was asked for: no file.
+        assertEquals(1, github.requestCount)
+
+        // Not now: the button is there again.
+        compose.onNodeWithText(string(R.string.updates_cancel)).performClick()
+        compose.onNodeWithText(string(R.string.updates_install)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -883,7 +923,7 @@ class ScreensTest {
         showHomeWithUpdates()
         val notice = string(R.string.updates_notice, "0.6.0-beta.2")
         compose.onNodeWithText(notice).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.updates_view)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.updates_install)).assertIsDisplayed()
         // The rest of the page is as it is without it.
         compose.onNodeWithText(string(R.string.radio_title)).assertIsDisplayed()
         save("home-update")
@@ -897,13 +937,13 @@ class ScreensTest {
 
     @Test
     @Config(qualifiers = "nl-$PHONE")
-    fun `the notice on home leads to the page of the release, and is then done, in Dutch`() {
+    fun `the notice on home starts the update, and is then done, in Dutch`() {
         aNewerVersionWasFound()
         showHomeWithUpdates()
         compose.onNodeWithText("Er is een nieuwere versie van de app: 0.6.0-beta.2").assertIsDisplayed()
         save("home-update-nl")
-        compose.onNodeWithText(string(R.string.updates_view)).performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(string(R.string.updates_view)).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Bijwerken").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Bijwerken").fetchSemanticsNodes().isEmpty() }
         assertEquals(listOf("view https://github.com/OxygenGS/kima-hub/releases/tag/android-v0.6.0-beta.2"), chosen)
     }
 
