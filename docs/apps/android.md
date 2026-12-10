@@ -55,7 +55,9 @@ The value must be the one in the `.sha256` file.
 
 ### Updating
 
-The app does not look for updates and does not tell you when a newer version exists. Look at the releases page now and then, or when the app says *This server needs a newer version of the app*.
+The app tells you when a newer version exists; it never installs one. Once a day at most, when you open it and there is a connection, it asks GitHub for this repository's list of releases. When there is a newer release of the Android app, **Settings > Updates** says *Version … is available*, and Home says it once, in a bar that you can close. **View on GitHub** opens the page of that release in your browser, where the APK is. A test version (one with `-beta` in its number) is told about newer test versions and final versions; a final version only about final versions.
+
+That request says which app and version asks, and nothing about you or your server: no key, no account, no address of your server. GitHub sees the phone's IP address, as with any visit. **Settings > Updates > Look for updates** is on at first; turn it off and the app does not contact GitHub at all. A check that fails says nothing and is tried again the next day. See also [PRIVACY.md](../../PRIVACY.md#the-android-app).
 
 To update, download the newer APK and open it. Every release is signed with the same key, so Android installs it over the one you have and keeps the app's data: the phone stays linked. Android refuses an APK that is signed with another key, and it refuses to put an older version over a newer one.
 
@@ -224,6 +226,8 @@ A key the app obtained never has administrator rights, also when the account is 
 | *The file of this track is missing on the server.* / *This track could not be played.* | A matter for the server: look at the track in the web app |
 | A download that says *Waiting for Wi-Fi*, *The storage limit for downloads is reached* or *This device is almost full* | Change the setting under **Settings > Offline**, or make room |
 | *No speakers found.* / *The speaker could not be reached.* | The speaker must be on and on the same network as the server |
+| A newer version exists and the app does not say so | **Settings > Updates > Look for updates** must be on. The app asks at most once a day, when it is opened with a connection, so it can take a day; a network that blocks `api.github.com` keeps it from asking. A final version is not told about test versions. The releases page always has the newest |
+| *View on GitHub* does nothing | The phone has no browser that opens web pages. Open the releases page on another device |
 
 **The music stops when the screen is off.** Some phones stop apps to save battery. **Settings > Keep playing in the background** says whether the phone restricts the app and opens Android's page where you can allow it to run without battery restrictions.
 
@@ -233,7 +237,7 @@ To report a problem, see [contributing](../../CONTRIBUTING.md). Leave server add
 
 ## What is not there yet
 
-- An update check: the app does not say when a newer version exists.
+- Installing an update from inside the app: it says that a newer version exists and opens its page; downloading and installing stay with you (or with a tool such as Obtainium).
 - Crossfade, Auto DJ and the equaliser (Sound Lab), the 3D vibe map, DJ Studio and party mode. They stay in the web app.
 - Administrator pages, Soulseek and imports.
 - Downloads of audiobooks.
