@@ -5,6 +5,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.session.MediaSessionManager
 import android.net.Uri
 import android.os.Binder
@@ -75,9 +77,16 @@ class CarCovers(
         if (uri.scheme != "content" || uri.authority != authority) return null
         val name = uri.pathSegments.singleOrNull()?.takeIf { NAME.matches(it) } ?: return null
         val reference = known[name]
-        reference?.let(local)?.takeIf { it.isFile }?.let { return it }
         val kept = File(folder, name)
+        reference?.let(local)?.takeIf { it.isFile }?.let { saved ->
+            // A square cover is handed over as it is; another shape gets a square copy, as a fetched one does.
+            if (Square.isSquareOrUnknown(saved)) return saved
+            if (kept.isFile) return kept
+            return if (Square.copy(saved, kept, folder)) kept else saved
+        }
         if (kept.isFile) {
+            // Kept by an earlier version of the app, before covers were made square.
+            Square.inPlace(kept)
             // Opened again: it is not among the first to go when the folder is made smaller.
             kept.setLastModified(System.currentTimeMillis())
             return kept
@@ -117,6 +126,8 @@ class CarCovers(
                     }
                 }
             }
+            // A car draws every cover in a square and stretches one of another shape to fill it.
+            Square.inPlace(part)
             Files.move(part.toPath(), into.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             trim()
             return true
@@ -158,7 +169,69 @@ class CarCovers(
         }
     }
 
+    /**
+     * Makes a picture square by keeping its middle, the way the app's own screens show a cover. A car stretches
+     * a picture of another shape to fill its square tile. Bytes that are not a picture are left as they are.
+     */
+    internal object Square {
+        fun isSquareOrUnknown(file: File): Boolean {
+            val (width, height) = size(file) ?: return true
+            return width == height
+        }
+
+        /** Replaces [file] with its square middle when it has another shape. */
+        fun inPlace(file: File) {
+            if (isSquareOrUnknown(file)) return
+            val cropped = File(file.path + ".square")
+            try {
+                if (write(file, cropped)) Files.move(cropped.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                cropped.delete()
+            }
+        }
+
+        /** Writes the square middle of [from] to [into]. False when [from] cannot be read as a picture. */
+        fun copy(from: File, into: File, folder: File): Boolean {
+            if (!folder.isDirectory && !folder.mkdirs() && !folder.isDirectory) return false
+            val part = File(folder, "${into.name}.${System.nanoTime()}$PART")
+            try {
+                if (!write(from, part)) return false
+                Files.move(part.toPath(), into.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                return true
+            } catch (_: IOException) {
+                return false
+            } finally {
+                part.delete()
+            }
+        }
+
+        private fun size(file: File): Pair<Int, Int>? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            runCatching { BitmapFactory.decodeFile(file.path, bounds) }
+            return if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth to bounds.outHeight else null
+        }
+
+        private fun write(from: File, into: File): Boolean {
+            val picture = runCatching { BitmapFactory.decodeFile(from.path) }.getOrNull() ?: return false
+            try {
+                val side = minOf(picture.width, picture.height)
+                val middle = Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
+                try {
+                    return into.outputStream().use { middle.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                } finally {
+                    if (middle !== picture) middle.recycle()
+                }
+            } catch (_: IOException) {
+                return false
+            } finally {
+                picture.recycle()
+            }
+        }
+    }
+
     companion object {
+        private const val JPEG_QUALITY = 90
+
         /** A car draws covers as tiles and in lists; the player's own large picture comes with the session. */
         const val PIXELS = 320
         const val MOST_FILES = 400

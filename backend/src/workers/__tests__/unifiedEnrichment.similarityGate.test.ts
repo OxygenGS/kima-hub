@@ -219,4 +219,47 @@ describe("the map's first layout waits for the formula's inputs", () => {
         await executeSimilarityPhase();
         expect(mockUpdateMap).toHaveBeenCalledWith(true);
     });
+
+    // Work the sweep never offers must not hold the map back: it would wait forever.
+    async function dropStage(stage: string): Promise<void> {
+        await prisma.$executeRawUnsafe(`DELETE FROM "TrackStage" WHERE "trackId" = $1 AND stage = $2`, id("t"), stage);
+    }
+
+    it("does not wait on a track whose file is gone, also when it was never asked", async () => {
+        await prisma.track.update({ where: { id: id("t") }, data: { missingSince: new Date() } });
+        await dropStage("analysis");
+        await dropStage("embedding");
+        await executeSimilarityPhase();
+        expect(mockUpdateMap).toHaveBeenCalledWith(true);
+    });
+
+    it("does not wait on a sound vector whose analysis failed and is due a retry", async () => {
+        await putStage(id("t"), "analysis", "failed", true);
+        await putStage(id("t"), "embedding", "pending");
+        await executeSimilarityPhase();
+        expect(mockUpdateMap).toHaveBeenCalledWith(true);
+    });
+
+    it.each([
+        ["failed", false],
+        ["blocked", false],
+    ])("does not wait on a never-asked sound vector whose analysis is %s for good", async (status, retryable) => {
+        await putStage(id("t"), "analysis", status as string, retryable as boolean);
+        await dropStage("embedding");
+        await executeSimilarityPhase();
+        expect(mockUpdateMap).toHaveBeenCalledWith(true);
+    });
+
+    it("waits on a track that was never analysed", async () => {
+        await dropStage("analysis");
+        await dropStage("embedding");
+        await executeSimilarityPhase();
+        expect(mockUpdateMap).toHaveBeenCalledWith(false);
+    });
+
+    it("waits on a sound vector that can be made now", async () => {
+        await dropStage("embedding");
+        await executeSimilarityPhase();
+        expect(mockUpdateMap).toHaveBeenCalledWith(false);
+    });
 });

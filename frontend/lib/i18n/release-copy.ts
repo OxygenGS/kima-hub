@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.2
+    "1.48.2": {
+        "titles": {
+            "Kima Hub 1.48.2 \u2014 The vibe map no longer waits for ever": "Kima Hub 1.48.2 \u2014 De vibe-kaart wacht niet meer eindeloos"
+        },
+        "summaries": {
+            "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "De vibe-kaart kon dagenlang blijven zeggen dat hij je bibliotheek in kaart bracht, een paar tientallen nummers onder het totaal. Hij wacht nu alleen nog op analyses die de server echt nog gaat doen."
+        },
+        "items": {
+            "fork.1482.vibemap": {
+                "title": "De vibe-kaart wacht niet meer op nummers die niet geanalyseerd worden",
+                "summary": "Nummers waarvan het bestand weg is, en klankvectoren waarvan de analyse mislukte, hielden de kaart tegen met een teller die het totaal nooit haalde. Dat doen ze niet meer.",
+                "body": "De vibe-kaart wordt getekend zodra elk nummer dat geanalyseerd kan worden, geanalyseerd is. Hij telde ook twee soorten nummers mee waar de server zelf nooit meer naar terugkeert: een nummer waarvan het bestand niet meer in de bibliotheek staat, en de klankvector van een nummer waarvan de analyse mislukte. Stond er \u00e9\u00e9n daarvan in de bibliotheek, dan zei de pagina \"8.213 van 8.250 nummers geanalyseerd\" en kwam hij niet verder. De kaart wacht nu alleen op werk dat de server nog gaat doen. Een overgeslagen nummer verschijnt op de kaart zodra het bestand terug is of de analyse alsnog lukt. Je hoeft niets te doen: de kaart wordt binnen een paar minuten na het bijwerken getekend."
+            }
+        }
+    },
     // release-candidate:1.48.1
     "1.48.1": {
         "titles": {
@@ -1666,6 +1682,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.2
+    "1.48.2": {
+        "titles": {
+            "Kima Hub 1.48.2 \u2014 The vibe map no longer waits for ever": "Kima Hub 1.48.2 \u2014 Die Vibe-Karte wartet nicht mehr endlos"
+        },
+        "summaries": {
+            "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "Die Vibe-Karte konnte tagelang melden, dass sie deine Bibliothek kartiert, ein paar Dutzend Titel unter der Gesamtzahl. Sie wartet jetzt nur noch auf Analysen, die der Server wirklich noch macht."
+        },
+        "items": {
+            "fork.1482.vibemap": {
+                "title": "Die Vibe-Karte wartet nicht mehr auf Titel, die nicht analysiert werden",
+                "summary": "Titel, deren Datei fehlt, und Klangvektoren, deren Analyse fehlschlug, hielten die Karte mit einem Z\u00e4hler auf, der die Gesamtzahl nie erreichte. Das tun sie nicht mehr.",
+                "body": "Die Vibe-Karte wird gezeichnet, sobald jeder Titel, der analysiert werden kann, analysiert ist. Sie z\u00e4hlte auch zwei Arten von Titeln mit, zu denen der Server von sich aus nie zur\u00fcckkehrt: einen Titel, dessen Datei nicht mehr in der Bibliothek ist, und den Klangvektor eines Titels, dessen Analyse fehlschlug. War einer davon in der Bibliothek, zeigte die Seite \"8.213 von 8.250 Titeln analysiert\" und kam nicht weiter. Die Karte wartet jetzt nur auf Arbeit, die der Server noch erledigen wird. Ein ausgelassener Titel erscheint auf der Karte, sobald seine Datei zur\u00fcck ist oder seine Analyse doch gelingt. Du musst nichts tun: Die Karte wird wenige Minuten nach dem Update gezeichnet."
+            }
+        }
+    },
     // release-candidate:1.48.1
     "1.48.1": {
         "titles": {
@@ -2063,6 +2095,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.2
+    "1.48.2": {
+        "titles": {
+            "Kima Hub 1.48.2 \u2014 The vibe map no longer waits for ever": "Kima Hub 1.48.2 \u2014 La carte des vibes n'attend plus ind\u00e9finiment"
+        },
+        "summaries": {
+            "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "La carte des vibes pouvait indiquer pendant des jours qu'elle cartographiait votre biblioth\u00e8que, \u00e0 quelques dizaines de titres du total. Elle n'attend d\u00e9sormais que les analyses que le serveur va r\u00e9ellement faire."
+        },
+        "items": {
+            "fork.1482.vibemap": {
+                "title": "La carte des vibes n'attend plus des titres qui ne seront pas analys\u00e9s",
+                "summary": "Les titres dont le fichier a disparu, et les vecteurs sonores dont l'analyse a \u00e9chou\u00e9, bloquaient la carte avec un compteur qui n'atteignait jamais le total. Ce n'est plus le cas.",
+                "body": "La carte des vibes est dessin\u00e9e d\u00e8s que chaque titre analysable a \u00e9t\u00e9 analys\u00e9. Elle comptait aussi deux sortes de titres auxquels le serveur ne revient jamais de lui-m\u00eame : un titre dont le fichier n'est plus dans la biblioth\u00e8que, et le vecteur sonore d'un titre dont l'analyse a \u00e9chou\u00e9. S'il y en avait un dans la biblioth\u00e8que, la page affichait \u00ab 8 213 titres sur 8 250 analys\u00e9s \u00bb et n'avan\u00e7ait plus. La carte n'attend plus que le travail que le serveur va encore faire. Un titre laiss\u00e9 de c\u00f4t\u00e9 appara\u00eet sur la carte d\u00e8s que son fichier revient ou que son analyse r\u00e9ussit. Vous n'avez rien \u00e0 faire : la carte est dessin\u00e9e quelques minutes apr\u00e8s la mise \u00e0 jour."
+            }
+        }
+    },
     // release-candidate:1.48.1
     "1.48.1": {
         "titles": {
@@ -2460,6 +2508,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.2
+    "1.48.2": {
+        "titles": {
+            "Kima Hub 1.48.2 \u2014 The vibe map no longer waits for ever": "Kima Hub 1.48.2 \u2014 El mapa de vibes ya no espera para siempre"
+        },
+        "summaries": {
+            "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "El mapa de vibes pod\u00eda decir durante d\u00edas que estaba trazando tu biblioteca, a unas pocas decenas de canciones del total. Ahora solo espera los an\u00e1lisis que el servidor de verdad va a hacer."
+        },
+        "items": {
+            "fork.1482.vibemap": {
+                "title": "El mapa de vibes ya no espera canciones que no se van a analizar",
+                "summary": "Las canciones cuyo archivo ha desaparecido, y los vectores de sonido cuyo an\u00e1lisis fall\u00f3, frenaban el mapa con un contador que nunca llegaba al total. Ya no lo hacen.",
+                "body": "El mapa de vibes se dibuja en cuanto se ha analizado cada canci\u00f3n que se puede analizar. Tambi\u00e9n contaba dos tipos de canciones a las que el servidor nunca vuelve por s\u00ed solo: una canci\u00f3n cuyo archivo ya no est\u00e1 en la biblioteca, y el vector de sonido de una canci\u00f3n cuyo an\u00e1lisis fall\u00f3. Si hab\u00eda alguna en la biblioteca, la p\u00e1gina dec\u00eda \u00ab8.213 de 8.250 canciones analizadas\u00bb y no avanzaba. Ahora el mapa solo espera el trabajo que el servidor todav\u00eda va a hacer. Una canci\u00f3n que qued\u00f3 fuera aparece en el mapa en cuanto vuelve su archivo o su an\u00e1lisis sale bien. No tienes que hacer nada: el mapa se dibuja pocos minutos despu\u00e9s de actualizar."
+            }
+        }
+    },
     // release-candidate:1.48.1
     "1.48.1": {
         "titles": {

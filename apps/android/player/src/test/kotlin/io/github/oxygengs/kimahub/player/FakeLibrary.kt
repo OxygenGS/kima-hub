@@ -21,6 +21,9 @@ class FakeLibrary(kima: FakeKima) {
     /** Answered with this status instead, by path. */
     val failing = HashMap<String, Int>()
 
+    /** The bytes every cover is answered with. */
+    var picture: ByteArray = PICTURE
+
     init {
         kima.others += ::answer
     }
@@ -97,7 +100,7 @@ class FakeLibrary(kima: FakeKima) {
             path == "/api/audiobooks" -> FakeKima.json(200, "[${book(1, detail = false)},${book(2, detail = false)}]")
             path == "/api/audiobooks/bk1" || path == "/api/audiobooks/bk2" -> FakeKima.json(200, book(path.last().digitToInt(), detail = true))
             path == "/api/library/cover-art" || path.endsWith("/cover") ->
-                MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(Buffer().write(PICTURE)).build()
+                MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(Buffer().write(picture)).build()
             else -> null
         }
     }

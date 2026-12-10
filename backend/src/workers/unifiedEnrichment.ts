@@ -2608,15 +2608,33 @@ export async function executeSimilarityPhase(): Promise<number> {
     // retry does not hold the library's map back; when the retry succeeds it is placed among the laid-out
     // tracks like any new track.
     const progress = await getEnrichmentProgress();
-    const formulaInputsSettled =
-        progress.artists.owed === 0 &&
-        progress.audioAnalysis.pending === 0 &&
-        progress.audioAnalysis.processing === 0 &&
-        progress.clapEmbeddings.pending === 0 &&
-        progress.clapEmbeddings.processing === 0;
+    const formulaInputsSettled = progress.artists.owed === 0 && (await mapLayoutWait()).owed === 0;
     const { laidOut, placed } = await updateMap(formulaInputsSettled);
     if (laidOut > 0) logger.info(`[Enrichment] Vibe map laid out: ${laidOut} tracks`);
     return feelUpdated + laidOut + placed;
+}
+
+/**
+ * What the map's first layout waits for: present tracks whose analysis or sound vector is still
+ * to be asked or being computed. Only work the sweep will offer counts. A missing file is skipped
+ * until a scan finds it, also when no record was ever made for it; a sound vector waits for a done
+ * analysis, so one whose analysis failed (for good, or until a retry) is not owed now; it is placed
+ * among the laid-out tracks if that retry succeeds. Counting either would hold the map back for ever.
+ */
+export async function mapLayoutWait(): Promise<{ owed: number; total: number }> {
+    const [row] = await prisma.$queryRaw<{ owed: bigint; total: bigint }[]>`
+        SELECT
+            count(*) FILTER (
+                WHERE a.id IS NULL
+                   OR a.status IN ('pending', 'working')
+                   OR (a.status = 'done' AND (e.id IS NULL OR e.status IN ('pending', 'working')))
+            ) AS owed,
+            count(*) AS total
+          FROM "Track" t
+          LEFT JOIN "TrackStage" a ON a."trackId" = t.id AND a.stage = 'analysis'
+          LEFT JOIN "TrackStage" e ON e."trackId" = t.id AND e.stage = 'embedding'
+         WHERE t."missingSince" IS NULL`;
+    return { owed: Number(row?.owed ?? 0), total: Number(row?.total ?? 0) };
 }
 
 export async function executePodcastRefreshPhase(): Promise<number> {
