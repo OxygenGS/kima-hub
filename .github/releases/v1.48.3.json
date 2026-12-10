@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.3",
+    "title": "Kima Hub 1.48.3 — Clearer enrichment failures",
+    "summary": "The failures under Library enrichment say what went wrong in words, in your language, and a song AcoustID refuses is no longer asked again and again.",
+    "date": "2026-12-10",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1483.failures",
+        "title": "Clearer enrichment failures",
+        "summary": "The list of failures in Settings says why something failed in words, and a request AcoustID refuses is closed instead of retried for ever.",
+        "body": "Under Settings → Library enrichment, the list of failures showed codes such as INCONCLUSIVE and, for songs AcoustID would not look up, only the number 400. The code is now shown in words in your language (for example \"Will be tried again\" or \"Damaged file\"), and a song AcoustID refuses now shows AcoustID's own reason, such as an invalid fingerprint. Such a song was asked again at every retry, with the same answer; it is now closed straight away, and \"Retry what didn't work\" asks once more. The button that opens the list now reads naturally in every language. Songs whose file is not found disappear from the list once a library scan has seen that the file is gone.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.3 — Clearer enrichment failures": "Kima Hub 1.48.3 — Duidelijkere verrijkingsfouten"
+    },
+    "summaries": {
+      "The failures under Library enrichment say what went wrong in words, in your language, and a song AcoustID refuses is no longer asked again and again.": "De fouten onder Bibliotheekverrijking zeggen in woorden en in je eigen taal wat er misging, en een nummer dat AcoustID weigert wordt niet steeds opnieuw gevraagd."
+    },
+    "items": {
+      "fork.1483.failures": {
+        "title": "Duidelijkere verrijkingsfouten",
+        "summary": "De lijst met fouten in Instellingen zegt in woorden waarom iets mislukte, en een verzoek dat AcoustID weigert wordt afgesloten in plaats van eindeloos opnieuw geprobeerd.",
+        "body": "Onder Instellingen → Bibliotheekverrijking toonde de lijst met fouten codes zoals INCONCLUSIVE en, bij nummers die AcoustID niet wilde opzoeken, alleen het getal 400. De code staat er nu in woorden in je eigen taal (bijvoorbeeld \"Wordt opnieuw geprobeerd\" of \"Beschadigd bestand\"), en bij een nummer dat AcoustID weigert staat nu de reden van AcoustID zelf, zoals een ongeldige vingerafdruk. Zo'n nummer werd bij elke nieuwe poging opnieuw gevraagd, met hetzelfde antwoord; het wordt nu meteen afgesloten, en \"Mislukte onderdelen opnieuw proberen\" vraagt het nog één keer. De knop die de lijst opent heet nu gewoon \"Fouten tonen\". Nummers waarvan het bestand niet gevonden wordt, verdwijnen uit de lijst zodra een bibliotheekscan heeft gezien dat het bestand weg is."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.3 — Clearer enrichment failures": "Kima Hub 1.48.3 — Verständlichere Anreicherungsfehler"
+    },
+    "summaries": {
+      "The failures under Library enrichment say what went wrong in words, in your language, and a song AcoustID refuses is no longer asked again and again.": "Die Fehler unter Bibliotheksanreicherung sagen in Worten und in deiner Sprache, was schiefging, und ein Titel, den AcoustID ablehnt, wird nicht immer wieder angefragt."
+    },
+    "items": {
+      "fork.1483.failures": {
+        "title": "Verständlichere Anreicherungsfehler",
+        "summary": "Die Fehlerliste in den Einstellungen sagt in Worten, warum etwas fehlschlug, und eine Anfrage, die AcoustID ablehnt, wird abgeschlossen statt endlos wiederholt.",
+        "body": "Unter Einstellungen → Bibliotheksanreicherung zeigte die Fehlerliste Codes wie INCONCLUSIVE und bei Titeln, die AcoustID nicht nachschlagen wollte, nur die Zahl 400. Der Code steht jetzt in Worten in deiner Sprache da (zum Beispiel \"Wird erneut versucht\" oder \"Beschädigte Datei\"), und bei einem Titel, den AcoustID ablehnt, steht jetzt der Grund von AcoustID selbst, etwa ein ungültiger Fingerabdruck. So ein Titel wurde bei jedem neuen Versuch erneut angefragt, mit derselben Antwort; er wird jetzt sofort abgeschlossen, und \"Fehlgeschlagenes erneut versuchen\" fragt noch einmal. Die Schaltfläche, die die Liste öffnet, liest sich jetzt in jeder Sprache natürlich. Titel, deren Datei nicht gefunden wird, verschwinden aus der Liste, sobald ein Bibliotheksscan gesehen hat, dass die Datei fehlt."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.3 — Clearer enrichment failures": "Kima Hub 1.48.3 — Des échecs d'enrichissement plus clairs"
+    },
+    "summaries": {
+      "The failures under Library enrichment say what went wrong in words, in your language, and a song AcoustID refuses is no longer asked again and again.": "Les échecs sous Enrichissement de la bibliothèque disent en mots et dans votre langue ce qui s'est mal passé, et un titre refusé par AcoustID n'est plus redemandé sans cesse."
+    },
+    "items": {
+      "fork.1483.failures": {
+        "title": "Des échecs d'enrichissement plus clairs",
+        "summary": "La liste des échecs dans les Paramètres dit en mots pourquoi quelque chose a échoué, et une requête refusée par AcoustID est close au lieu d'être réessayée indéfiniment.",
+        "body": "Sous Paramètres → Enrichissement de la bibliothèque, la liste des échecs affichait des codes comme INCONCLUSIVE et, pour les titres qu'AcoustID refusait de rechercher, seulement le nombre 400. Le code s'affiche désormais en mots dans votre langue (par exemple « Sera réessayé » ou « Fichier endommagé »), et pour un titre refusé par AcoustID figure maintenant la raison donnée par AcoustID, comme une empreinte invalide. Un tel titre était redemandé à chaque nouvel essai, avec la même réponse ; il est désormais clos tout de suite, et « Relancer ce qui a échoué » le redemande une fois. Le bouton qui ouvre la liste se lit maintenant naturellement dans chaque langue. Les titres dont le fichier est introuvable disparaissent de la liste dès qu'une analyse de la bibliothèque a constaté que le fichier n'existe plus."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.3 — Clearer enrichment failures": "Kima Hub 1.48.3 — Fallos de enriquecimiento más claros"
+    },
+    "summaries": {
+      "The failures under Library enrichment say what went wrong in words, in your language, and a song AcoustID refuses is no longer asked again and again.": "Los fallos en Enriquecimiento de la biblioteca dicen con palabras y en tu idioma qué salió mal, y una canción que AcoustID rechaza ya no se pregunta una y otra vez."
+    },
+    "items": {
+      "fork.1483.failures": {
+        "title": "Fallos de enriquecimiento más claros",
+        "summary": "La lista de fallos en Ajustes dice con palabras por qué algo falló, y una petición que AcoustID rechaza se cierra en vez de reintentarse sin fin.",
+        "body": "En Ajustes → Enriquecimiento de la biblioteca, la lista de fallos mostraba códigos como INCONCLUSIVE y, para canciones que AcoustID no quería buscar, solo el número 400. Ahora el código aparece con palabras en tu idioma (por ejemplo «Se volverá a intentar» o «Archivo dañado»), y una canción que AcoustID rechaza muestra el motivo que da AcoustID, como una huella no válida. Esa canción se volvía a preguntar en cada reintento, con la misma respuesta; ahora se cierra enseguida, y «Reintentar lo que falló» la pregunta una vez más. El botón que abre la lista se lee ahora con naturalidad en cada idioma. Las canciones cuyo archivo no se encuentra desaparecen de la lista en cuanto un análisis de la biblioteca ha visto que el archivo ya no está."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.3 makes the enrichment failures readable and stops asking AcoustID again for a request it refused. No migrations.\n\n### Fixed\n- An AcoustID lookup that AcoustID refused with HTTP 400 (for example an invalid fingerprint) was recorded as a retryable failure with the message `400` and asked again at every retry. It is now closed as `ACOUSTID_REJECTED` with AcoustID's own reason and error code; \"Retry what didn't work\" reopens it. Other AcoustID HTTP errors stay retryable and now name their status and reason.\n- Settings → Library enrichment shows a failure's code in words in the interface language (INCONCLUSIVE, DAMAGED, UNSUPPORTED, MULTICANNEL, ACOUSTID_REJECTED); other codes are shown as before. The buttons that open the failure list and the corrupt-track details were built from two separate words (\"Weergeven Fouten\") and are now one phrase per language (\"Fouten tonen\")."
+}

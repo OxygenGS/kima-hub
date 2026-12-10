@@ -194,6 +194,38 @@ describe("acoustidService.lookup", () => {
         }
     });
 
+    it("closes a request AcoustID refuses, and says why in AcoustID's own words", async () => {
+        setupClient().mockRejectedValue(
+            Object.assign(new Error("Request failed with status code 400"), {
+                response: { status: 400, data: { status: "error", error: { code: 3, message: "invalid fingerprint" } } },
+            }),
+        );
+        const res = await acoustidService.lookup(200, "fp");
+        expect(res.kind).toBe("permanent");
+        if (res.kind === "permanent") {
+            expect(res.error.code).toBe("ACOUSTID_REJECTED");
+            expect(res.error.message).toBe("AcoustID refused the request: invalid fingerprint (AcoustID error 3)");
+        }
+    });
+
+    it("closes a refused request also when AcoustID gives no reason", async () => {
+        setupClient().mockRejectedValue(Object.assign(new Error("Request failed with status code 400"), { response: { status: 400 } }));
+        const res = await acoustidService.lookup(200, "fp");
+        expect(res.kind).toBe("permanent");
+        if (res.kind === "permanent") expect(res.error.message).toBe("AcoustID refused the request: HTTP 400");
+    });
+
+    it("keeps a server error retryable and names its status and reason", async () => {
+        setupClient().mockRejectedValue(
+            Object.assign(new Error("Request failed with status code 500"), {
+                response: { status: 500, data: { status: "error", error: { code: 5, message: "internal error" } } },
+            }),
+        );
+        const res = await acoustidService.lookup(200, "fp");
+        expect(res.kind).toBe("transient");
+        if (res.kind === "transient") expect(res.error.message).toBe("HTTP 500: internal error (AcoustID error 5)");
+    });
+
     it("answers absent when there are no results", async () => {
         setupClient().mockResolvedValue(lookupResponse([]));
         expect((await acoustidService.lookup(200, "fp")).kind).toBe("absent");

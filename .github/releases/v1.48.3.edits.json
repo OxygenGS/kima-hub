@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.2`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.2`\n\n**Unpublished release candidate:** [v1.48.3](CHANGELOG.md) — readable enrichment failures and no repeated AcoustID requests it refused, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.48.2.\n"
+  }
+]
