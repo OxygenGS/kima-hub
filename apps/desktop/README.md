@@ -78,9 +78,15 @@ the file's checksum with `SHA256SUMS.txt` on the release if you want to be sure 
 
 Known limits:
 
-- **A linked computer cannot use the administrator settings.** A key an app obtained for itself never
-  counts as an administrator, whoever it belongs to; the server refuses those requests and the pages
-  show them as failed. Administrators who need the settings sign out and choose *Sign in in the window*.
+- **A linked computer administers only when an administrator said so.** A key an app obtained for
+  itself does not count as an administrator, whoever it belongs to; the server refuses those requests
+  and the pages show them as failed. An administrator can change that for one computer when approving
+  its link in Kima in the browser: the approval then shows a switch *Give this computer administrator
+  rights*, off unless switched on. Anyone who can use the app on that computer can then manage the
+  server, so it is for a computer only you use. The app asks for nothing and stores nothing about it;
+  the server decides at every request, and removing the computer under Settings → Native Apps ends
+  it. The switch needs a server newer than v1.47.0. On an older server, or without the switch,
+  administrators who need the settings sign out and choose *Sign in in the window*.
 - **Linux without a keyring** (no GNOME Keyring or KWallet running, as in a bare window manager):
   linking is not offered. The same holds when the keyring is locked when the app starts: the app then
   asks, and a key that is already kept stays kept.

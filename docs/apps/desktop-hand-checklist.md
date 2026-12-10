@@ -120,8 +120,34 @@ exactly as the rest of the app does.
       one long unreadable text, and `settings.json` holds no key. Linux: `keys.json` is readable by
       you only (`ls -l` shows `-rw-------`).
 - [ ] If your account is an administrator: open Settings in the linked window. The administrator
-      sections fail to load or to save (this is intended: a linked computer is never an
-      administrator). Note how the pages show it, and whether that is clear enough.
+      sections fail to load or to save (this is intended: a computer linked without the switch
+      below is no administrator). Note how the pages show it, and whether that is clear enough.
+
+### Administrator rights for a linked computer
+
+New in `0.3.0`, and it needs a server newer than v1.47.0. Do this with an administrator's account
+and, for the fourth item, with a standard account as well.
+
+- [ ] The question **Sign in on this computer** says that an administrator can give the rights while
+      approving in Kima on the web, in the language of the app.
+- [ ] Link as an administrator. While the app waits, the browser shows, under the number, a switch
+      **Give this computer administrator rights** with one sentence about what it means. It is
+      **off**. Approve without touching it: in the linked window the administrator sections fail as
+      before, and the device list says **No administrator rights** for this computer.
+- [ ] Sign out in the tray menu and link again. Switch it **on**, then approve: the administrator
+      sections in the linked window load and save (change a harmless setting and change it back).
+      The device list in the browser, and the list on the link page, mark this computer with
+      **Administrator rights**.
+- [ ] Link the same computer with a standard account: the browser shows no switch.
+- [ ] Link a phone with the administrator's account: the browser shows no switch.
+- [ ] With the switch on, wait with approving until the app has asked again (about 45 seconds; the
+      prompt in the browser disappears and comes back): the switch is still as you set it for the
+      same computer. Note what you see.
+- [ ] In the browser, remove the computer that has the rights from the device list: the app returns
+      to **Sign in on this computer**, as for any removed device.
+- [ ] If you have a second administrator: let that one take the administrator role away from your
+      account while the computer is linked with the rights. The administrator sections in the linked
+      window fail at the next click, and the music goes on.
 
 ### Removed on the server, and signing out
 
