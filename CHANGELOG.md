@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.0 — release preparation (unpublished)
+## OxygenGS fork v1.48.0 — released 2026-12-10
 
-Kima Hub v1.48.0 lets an administrator give a linked Kima Hub desktop app administrator rights, by an explicit choice at each approval. Existing apps, the web app's own sign-in and Subsonic clients are answered as before. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.0` for native AMD64 and ARM64. Kima Hub v1.48.0 lets an administrator give a linked Kima Hub desktop app administrator rights, by an explicit choice at each approval. Existing apps, the web app's own sign-in and Subsonic clients are answered as before. No migrations.
 
 ### Added
 - An administrator who approves the link of a Kima Hub desktop app can give that computer administrator rights. The switch is off by default, is never offered for a phone or to a standard user, and cannot be asked for by an app. Settings → Native Apps and the link page mark such a computer with "Administrator rights"; removing it there takes the rights away, and so does the account no longer being an administrator.
@@ -18,6 +18,7 @@ Kima Hub v1.48.0 lets an administrator give a linked Kima Hub desktop app admini
 
 ### Upgrade
 - No database migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/48484347867), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48489711233) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48489748419) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.47.0; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.47.0 — released 2026-12-10
 
