@@ -90,6 +90,10 @@ export interface ContractEntry {
 export const CLIENT_CONTRACT = {
     "client.info": { method: "GET", path: "/api/client/info", auth: "none", status: 200, since: 1, body: clientInfo },
     "client.bootstrap": { method: "GET", path: "/api/client/bootstrap", auth: "signedIn", status: 200, since: 1, body: clientBootstrap },
+    // S27: a desktop app whose link an administrator approved with administrator rights. Its key has the
+    // scope "full" and `permissions.admin` is true. No level was raised for it: an app never asks for
+    // these rights, it reads what it was given here. A server from before S27 always answers "app".
+    "client.bootstrap.administrator": { method: "GET", path: "/api/client/bootstrap", auth: "signedIn", status: 200, since: 5, body: clientBootstrap },
 
     "auth.login": { method: "POST", path: "/api/auth/login", auth: "none", status: 200, since: 1, body: loginSucceeded },
     "auth.login.second-factor": { method: "POST", path: "/api/auth/login", auth: "none", status: 200, since: 1, body: loginNeedsSecondFactor },

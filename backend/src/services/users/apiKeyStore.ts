@@ -77,14 +77,23 @@ export interface CreatedApiKey {
     key: string;
 }
 
-/** Mint an independently revocable key; use the existing at-rest AEAD cipher for token-based clients. */
-export async function createApiKey(userId: string, name: string, scope: ApiKeyScope = "full"): Promise<CreatedApiKey> {
+/**
+ * Mint an independently revocable key; use the existing at-rest AEAD cipher for token-based clients.
+ * `client` records at once what the app said it is; without it the key learns that at the app's first request.
+ */
+export async function createApiKey(
+    userId: string,
+    name: string,
+    scope: ApiKeyScope = "full",
+    client: ClientIdentity | null = null,
+): Promise<CreatedApiKey> {
     const key = generateApiKeyValue();
     const row = await prisma.apiKey.create({
         data: {
             userId,
             name,
             scope,
+            ...(client ?? {}),
             keyHash: hashApiKey(key),
             tokenSecretEncrypted: encrypt(key),
         },

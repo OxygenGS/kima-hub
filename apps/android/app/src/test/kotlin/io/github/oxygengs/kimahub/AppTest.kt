@@ -26,8 +26,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
+import androidx.core.content.edit
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
@@ -49,19 +51,28 @@ import io.github.oxygengs.kimahub.core.auth.MemorySecretBox
 import io.github.oxygengs.kimahub.core.di.KeyStorageModule
 import io.github.oxygengs.kimahub.core.net.FakeServer
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.core.updates.ReleaseFeed
+import io.github.oxygengs.kimahub.di.UpdateModule
 import io.github.oxygengs.kimahub.player.PlaybackService
 import io.github.oxygengs.kimahub.player.QueueStore
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.surfaces.HomeSurfaces
 import io.github.oxygengs.kimahub.surfaces.PlayerWidget
 import io.github.oxygengs.kimahub.ui.DemoServer
+import io.github.oxygengs.kimahub.work.UpdateCheck
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -78,7 +89,7 @@ import org.robolectric.annotation.GraphicsMode
  * and left again, and that what one page starts arrives at another.
  */
 @HiltAndroidTest
-@UninstallModules(KeyStorageModule::class)
+@UninstallModules(KeyStorageModule::class, UpdateModule::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = HiltTestApplication::class, qualifiers = "w412dp-h892dp-xhdpi")
@@ -98,7 +109,47 @@ class AppTest {
         fun credentialStore(@ApplicationContext context: Context) = CredentialStore(File(context.noBackupFilesDir, "link.bin"), MemorySecretBox())
     }
 
+    /**
+     * GitHub is stood in for as well: the app as it is put together asks for the releases when it comes
+     * into view, and no test may reach the real GitHub. It has nothing newer until a test says so.
+     */
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object GitHubStandIn {
+        @Volatile
+        var releases = "[]"
+        val asked = CopyOnWriteArrayList<RecordedRequest>()
+
+        @Volatile
+        private var github: MockWebServer? = null
+
+        /** A stand-in of its own for every test, as each test has an app of its own. */
+        fun start() {
+            asked.clear()
+            releases = "[]"
+            github = MockWebServer().also {
+                it.dispatcher = object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        asked += request
+                        return MockResponse.Builder().code(200).addHeader("Content-Type", "application/json; charset=utf-8").body(releases).build()
+                    }
+                }
+                it.start()
+            }
+        }
+
+        fun stop() {
+            github?.close()
+            github = null
+        }
+
+        @Provides
+        @Singleton
+        fun releaseFeed() = ReleaseFeed("KimaHub-Android/${BuildConfig.VERSION_NAME}", checkNotNull(github).url("/repos/OxygenGS/kima-hub/releases?per_page=50"))
+    }
+
     @Inject lateinit var sessions: SessionRepository
+    @Inject lateinit var updates: UpdateCheck
     @Inject lateinit var queueStore: QueueStore
     @Inject lateinit var surfaces: HomeSurfaces
     @Inject lateinit var shortcuts: ShortcutInbox
@@ -109,6 +160,7 @@ class AppTest {
 
     @Before
     fun linked() {
+        GitHubStandIn.start()
         hilt.inject()
         // No playback service on a JVM: the screens are told it cannot be reached, as when Android refuses.
         shadowOf(context as Application).declareComponentUnbindable(ComponentName(context, PlaybackService::class.java))
@@ -127,6 +179,7 @@ class AppTest {
         SingletonImageLoader.get(context).shutdown()
         SingletonImageLoader.reset()
         server.close()
+        GitHubStandIn.stop()
     }
 
     private fun string(id: Int, vararg arguments: Any) = context.getString(id, *arguments)
@@ -308,6 +361,54 @@ class AppTest {
         back()
         // The search is as it was left.
         awaitText("Harbour")
+    }
+
+    @Test
+    fun `a newer version of the app is said on home and in the settings, and leads to its page on GitHub`() {
+        awaitText("Your 1990s Mix")
+        // Whether or not the app's own look at its start has run by now: it found nothing newer.
+        assertNull(updates.notice.value)
+        assertTrue(compose.onAllNodesWithText(string(R.string.updates_view)).fetchSemanticsNodes().isEmpty())
+
+        // The next day's look finds a release of the app, among the server's. (The answer is changed first:
+        // a look that the app's start asked for may still be on its way, and then finds the same.)
+        val newer = "99.1.0"
+        GitHubStandIn.releases = """[{"tag_name":"v199.0.0","draft":false,"prerelease":false},{"tag_name":"android-v$newer","draft":false,"prerelease":false,"html_url":"https://elsewhere.example/"}]"""
+        context.getSharedPreferences(UpdateCheck.PREFERENCES, Context.MODE_PRIVATE).edit(commit = true) { clear() }
+        runBlocking { updates.lookIfDue() }
+        val notice = string(R.string.updates_notice, newer)
+        awaitText(notice)
+        picture("app-home-update")
+
+        // What was asked of GitHub carried nothing of the linked device, and the server was not asked.
+        assertTrue(GitHubStandIn.asked.isNotEmpty())
+        GitHubStandIn.asked.forEach { request ->
+            listOf("X-API-Key", "X-Kima-Client", "Authorization", "Cookie").forEach { assertNull(it, request.headers[it]) }
+            assertEquals("/repos/OxygenGS/kima-hub/releases", request.url.encodedPath)
+        }
+        assertTrue(server.requests.none { "releases" in it.url.encodedPath })
+
+        // The settings say it too.
+        compose.onNodeWithContentDescription(string(R.string.nav_settings)).performClick()
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.updates_available, newer)).performScrollTo().assertIsDisplayed()
+        back()
+
+        // From home to the page of the release, in the browser: the address is the app's own, not the answer's.
+        awaitText(notice)
+        compose.onNodeWithText(string(R.string.updates_view)).performClick()
+        awaitGone(notice)
+        val opened = generateSequence { shadowOf(context as Application).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_VIEW }
+        assertEquals("https://github.com/OxygenGS/kima-hub/releases/tag/android-v$newer", opened?.dataString)
+
+        // Put away, and still in the settings.
+        compose.onNodeWithContentDescription(string(R.string.nav_settings)).performClick()
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.updates_available, newer)).performScrollTo().assertIsDisplayed()
+        // Turned off there: nothing is said any more.
+        compose.onNodeWithText(string(R.string.updates_look)).performScrollTo().performClick()
+        awaitGone(string(R.string.updates_available, newer))
+        assertEquals(false, updates.on.value)
     }
 
     /** The app as a shortcut of its icon opens it. */

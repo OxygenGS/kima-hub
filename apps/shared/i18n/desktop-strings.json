@@ -123,11 +123,11 @@
       "es": "Vincula este ordenador a {address} y recibirá una clave propia, que guarda el llavero de este ordenador. Puedes eliminarla de tu cuenta cuando quieras. O inicia sesión en la ventana, como en un navegador."
     },
     "desktop_link_admin_hint": {
-      "en": "A linked computer cannot change the server's administrator settings. Sign in in the window when you need those.",
-      "nl": "Een gekoppelde computer kan de beheerinstellingen van de server niet wijzigen. Log in in het venster als je die nodig hebt.",
-      "de": "Ein verknüpfter Computer kann die Administratoreinstellungen des Servers nicht ändern. Melde dich im Fenster an, wenn du sie brauchst.",
-      "fr": "Un ordinateur associé ne peut pas modifier les paramètres d'administration du serveur. Connectez-vous dans la fenêtre lorsque vous en avez besoin.",
-      "es": "Un ordenador vinculado no puede cambiar los ajustes de administración del servidor. Inicia sesión en la ventana cuando los necesites."
+      "en": "A linked computer can change the server's administrator settings only when an administrator gives it those rights while approving the link in Kima on the web. If your server does not offer that yet, sign in in the window when you need them.",
+      "nl": "Een gekoppelde computer kan de beheerinstellingen van de server alleen wijzigen als een beheerder hem die rechten geeft bij het goedkeuren van de koppeling in Kima op het web. Biedt je server dat nog niet aan, log dan in in het venster als je ze nodig hebt.",
+      "de": "Ein verknüpfter Computer kann die Administratoreinstellungen des Servers nur ändern, wenn ein Administrator ihm diese Rechte beim Bestätigen der Verknüpfung in Kima im Web gibt. Bietet dein Server das noch nicht an, melde dich im Fenster an, wenn du sie brauchst.",
+      "fr": "Un ordinateur associé ne peut modifier les paramètres d'administration du serveur que si un administrateur lui en donne le droit en approuvant l'association dans Kima sur le web. Si votre serveur ne le propose pas encore, connectez-vous dans la fenêtre lorsque vous en avez besoin.",
+      "es": "Un ordenador vinculado solo puede cambiar los ajustes de administración del servidor si un administrador le da esos derechos al aprobar la vinculación en Kima en la web. Si tu servidor aún no lo ofrece, inicia sesión en la ventana cuando los necesites."
     },
     "desktop_link_computer": {
       "en": "Link this computer",

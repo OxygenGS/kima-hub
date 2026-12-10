@@ -29,7 +29,11 @@ const apiKeyDetails = z.object({
     /** What the client using this key says it is ("android", "desktop") and its version; null when it never said. */
     clientType: z.string().nullable(),
     clientVersion: z.string().nullable(),
-    /** "app": a key an installed app obtained for itself, which never has administrator rights. "full": made by hand. */
+    /**
+     * "app": a key an installed app obtained for itself, without administrator rights. "full": a key that
+     * administers when its account does. That is a key made by hand in Settings, or the key of a desktop
+     * app whose link an administrator approved with administrator rights (S27); never a phone's.
+     */
     scope: z.enum(["full", "app"]),
     lastUsed: isoDateTime,
     createdAt: isoDateTime,
@@ -43,6 +47,7 @@ export const clientBootstrap = z.object({
         role,
     }),
     permissions: z.object({
+        /** Whether this request may administer: an administrator's account, and not signed in with an "app" key. */
         admin: z.boolean(),
         requestAlbums: z.boolean(),
         downloadTracks: z.boolean(),

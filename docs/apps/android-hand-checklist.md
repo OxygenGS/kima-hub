@@ -373,6 +373,32 @@ Playing on a speaker or TV (a server of contract level 5, and a Google Cast spea
 - [ ] With a server reached over an address the speaker cannot fetch from (a certificate it does not
       trust, a name only the phone resolves), picking a speaker says so in plain words.
 
+## Updates
+
+These need a release of the app that is newer than the build on the phone. The simplest way: install
+the build before the newest pre-release, or wait for the next one.
+
+- [ ] **Settings > Updates** has the switch **Look for updates**, on, with one sentence under it that
+      reads well in your language.
+- [ ] With a newer release published, open the app with a connection and wait a minute. Home shows a
+      calm bar that names the newer version; **Settings > Updates** says *Version … is available*.
+      No Android notification appears, and nothing is downloaded.
+- [ ] **View on GitHub** opens the browser on the page of exactly that release
+      (`…/releases/tag/android-v<version>`). Back in the app the bar on Home is gone; the settings
+      still say it.
+- [ ] Close the bar with its cross instead: it stays away after the app is closed and opened again.
+- [ ] Turn the switch off: the line about the newer version goes. Turn it on: it is back, at once.
+- [ ] With the switch off from a fresh install (or after clearing the app's storage and turning it
+      off before a minute has passed), a day of use shows no request to `api.github.com`, if you
+      have a way to see the phone's traffic (a DNS log such as Pi-hole or AdGuard Home will do).
+- [ ] With the switch on, that log shows `api.github.com` at most once a day, however often the app
+      is opened.
+- [ ] In aeroplane mode the app opens as always and says nothing about updates; the check comes by
+      itself once there is a connection again.
+- [ ] After installing the newer version, nothing about a newer version is said any more.
+- [ ] Before linking (a fresh install on the first screen) nothing looks different, and the app does
+      not misbehave; after linking, the bar is there if a newer release exists.
+
 ## Unlinking
 
 - [ ] While music plays, remove the phone in the web app's device list. Within a moment the music

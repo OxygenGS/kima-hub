@@ -1,10 +1,11 @@
-import { Router } from "express";
+import { Request, Router } from "express";
 import { logger } from "../utils/logger";
 import { requireAuthOrToken } from "../middleware/auth";
 import { prisma } from "../utils/db";
 import crypto from "crypto";
-import { createApiKey, listApiKeys, revokeApiKey } from "../services/users/apiKeyStore";
-import { approve, deny, waitForAnswer, waitingDevice, waitingPairingNumber } from "../services/users/deviceLinkApproval";
+import { isAdminRequest } from "../middleware/adminRequest";
+import { ApiKeyScope, createApiKey, listApiKeys, parseClientHeader, revokeApiKey } from "../services/users/apiKeyStore";
+import { approve, deny, waitForAnswer, waitingClientType, waitingDevice, waitingPairingNumber } from "../services/users/deviceLinkApproval";
 
 const router = Router();
 
@@ -22,6 +23,29 @@ function cleanDeviceName(raw: unknown): string {
  * linking): the owner's approval is what keeps a link safe, and this number is what makes that approval informed.
  */
 const PAIRING_NUMBER = /^\d{4,6}$/;
+
+/** The one kind of app that may be given administrator rights at approval: the desktop shell. Never a phone. */
+const MAY_ADMINISTER = "desktop";
+
+/**
+ * Whether this approver may let the device waiting on `codeId` administer (S27). All of it must
+ * hold: the request counts as an administrator's (`isAdminRequest`: an administrator's account, and
+ * not signed in with a key an app obtained for itself, so an app can never approve itself or another
+ * app into more than it has); the waiting device said it is the desktop app; and it sent a pairing
+ * number, so that the approval can name the device it is meant for.
+ *
+ * What the device says it is, is its own word. It is not what protects this: the administrator's
+ * explicit choice is, on a page that shows the device's name and pairing number. The check only
+ * keeps the choice from being offered, or honoured, for a phone.
+ */
+function mayGiveAdminRights(req: Pick<Request, "user" | "apiKeyScope">, codeId: string): boolean {
+    return isAdminRequest(req) && waitingClientType(codeId) === MAY_ADMINISTER && waitingPairingNumber(codeId) !== null;
+}
+
+/** The account as the database has it now. The sign-in keeps a copy of it for half a minute. */
+function accountNow(userId: string) {
+    return prisma.user.findUnique({ where: { id: userId }, select: { id: true, username: true, role: true } });
+}
 
 /** The code the signed-in user was shown, or null when it is not theirs or does not exist. */
 function ownedCode(code: string, userId: string) {
@@ -103,6 +127,10 @@ router.post("/verify", async (req, res) => {
             return res.status(400).json({ error: "pairingNumber must be 4 to 6 digits" });
         }
         const pairingNumber: string | null = rawPairingNumber ?? null;
+        // What the app says it is. It only decides whether the owner may be offered to let this device
+        // administer, which is for the desktop app alone.
+        const client = parseClientHeader(req.headers["x-kima-client"]);
+        const clientType = client?.clientType ?? null;
 
         // Find the code
         const linkCode = await prisma.deviceLinkCode.findUnique({
@@ -126,7 +154,7 @@ router.post("/verify", async (req, res) => {
         res.on("close", () => {
             if (!res.writableFinished) appLeft.abort();
         });
-        const outcome = await waitForAnswer(linkCode.id, deviceName, appLeft.signal, pairingNumber);
+        const { outcome, adminRights } = await waitForAnswer(linkCode.id, deviceName, appLeft.signal, pairingNumber, clientType);
         if (outcome === "gone" || appLeft.signal.aborted) return;
         if (outcome === "already-waiting") {
             return res.status(409).json({ error: "A device is already waiting on this code" });
@@ -156,8 +184,20 @@ router.post("/verify", async (req, res) => {
         // Generate an API key for this device. The plaintext value goes back to
         // the device in the response below and is never stored -- the row keeps
         // only a SHA-256 digest.
-        // A device that links itself is an installed app: its key never has administrator rights.
-        const createdApiKey = await createApiKey(linkCode.userId, deviceName, "app");
+        // A device that links itself is an installed app: its key has no administrator rights, unless an
+        // administrator chose at approval to give them to a desktop app (S27). The approve route decided
+        // that the approver may; what can have changed while the request waited is checked again here,
+        // against the database: the account must be an administrator now.
+        let scope: ApiKeyScope = "app";
+        if (adminRights && clientType === MAY_ADMINISTER) {
+            const owner = await accountNow(linkCode.userId);
+            if (owner && isAdminRequest({ user: owner })) scope = "full";
+        }
+        // A key that administers says from its first moment in the device list which app holds it.
+        const createdApiKey = await createApiKey(linkCode.userId, deviceName, scope, scope === "full" ? client : null);
+        if (scope === "full") {
+            logger.info(`Device link: key ${createdApiKey.id} of user ${linkCode.userId} was given administrator rights at approval`);
+        }
         const apiKey = createdApiKey.key;
 
         await prisma.deviceLinkCode.update({
@@ -182,11 +222,42 @@ router.post("/verify", async (req, res) => {
 // POST /device-link/approve/:code - The code's owner lets the waiting device link (requires auth)
 router.post("/approve/:code", requireAuthOrToken, async (req, res) => {
     try {
+        // Optional (S27): the owner's explicit choice that the waiting device may administer. Only the
+        // JSON value `true` asks for it; anything that is not a boolean is a client bug, and is refused
+        // before the waiting device is touched.
+        const asked: unknown = req.body?.adminRights;
+        if (asked !== undefined && typeof asked !== "boolean") {
+            return res.status(400).json({ error: "adminRights must be true or false" });
+        }
+        // Optional (S27): the pairing number the owner was shown. A code holds one request at a time, but
+        // not always the same one: the device the owner looked at can have left and another taken its
+        // place. With the number, the approval is for the device that was on the page, or for none.
+        const seen: unknown = req.body?.pairingNumber;
+        if (seen !== undefined && (typeof seen !== "string" || !PAIRING_NUMBER.test(seen))) {
+            return res.status(400).json({ error: "pairingNumber must be 4 to 6 digits" });
+        }
         const linkCode = await ownedCode(req.params.code, req.user!.id);
-        if (!linkCode || !approve(linkCode.id)) {
+        if (!linkCode) {
             return res.status(404).json({ error: "No device is waiting" });
         }
-        res.json({ success: true });
+        // Giving the rights is decided on the account as it is now, not on the copy the sign-in keeps.
+        const approver = asked === true ? await accountNow(req.user!.id) : null;
+        // From here to `approve` nothing waits for anything, so no other request can change who is held.
+        if (seen !== undefined && waitingDevice(linkCode.id) !== null && seen !== waitingPairingNumber(linkCode.id)) {
+            return res.status(409).json({ error: "Another device is waiting now", code: "WAITING_DEVICE_CHANGED" });
+        }
+        // Asking for more than this approver may give is not an error: the device is linked as it would
+        // have been without the question, and the answer says that the rights were not given. The rights
+        // are only ever given to the device whose number the approver named.
+        const given =
+            approver !== null &&
+            seen !== undefined &&
+            mayGiveAdminRights({ user: approver, apiKeyScope: req.apiKeyScope }, linkCode.id);
+        if (!approve(linkCode.id, given)) {
+            return res.status(404).json({ error: "No device is waiting" });
+        }
+        // A request without the field is answered exactly as before it existed.
+        res.json({ success: true, ...(asked === undefined ? {} : { adminRights: given }) });
     } catch (error) {
         logger.error("Approve device link error:", error);
         res.status(500).json({ error: "Failed to approve device" });
@@ -242,6 +313,9 @@ router.get("/status/:code", requireAuthOrToken, async (req, res) => {
                 expiresAt: linkCode.expiresAt,
                 deviceName,
                 ...(pairingNumber ? { pairingNumber } : {}),
+                // Only present when this approver could let this device administer (S27), so the page
+                // offers the choice exactly when the server would honour it.
+                ...(mayGiveAdminRights(req, linkCode.id) ? { canGrantAdminRights: true } : {}),
             });
         }
 

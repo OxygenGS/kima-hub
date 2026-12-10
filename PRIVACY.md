@@ -41,7 +41,7 @@ An administrator can explicitly enable the **public vibe feed** (`KIMA_PUBLIC_VI
 
 ## The apps
 
-Kima Hub has an Android app and a desktop app ([guides](docs/apps/README.md)). Both are clients of your own server. Neither contains analytics, crash reporting, advertising, an advertising id, Google Play Services, Firebase or a push service, and neither sends anything to me. Both are test versions; this section describes Android app 0.5.0-beta.1 and desktop app 0.1.0-beta.1.
+Kima Hub has an Android app and a desktop app ([guides](docs/apps/README.md)). Both are clients of your own server. Neither contains analytics, crash reporting, advertising, an advertising id, Google Play Services, Firebase or a push service, and neither sends anything to me. Both are test versions; this section describes Android app 0.6.0-beta.1 and desktop app 0.3.0-beta.1.
 
 ### The Android app
 
@@ -54,6 +54,7 @@ Kima Hub has an Android app and a desktop app ([guides](docs/apps/README.md)). B
 - What you downloaded for offline listening: the audio files and their covers.
 - What waits to be sent while there is no connection: likes, plays and playlist changes.
 - Small copies of covers for a car's screen.
+- For the look for updates: whether it is on, when it last asked, which newer version it found and which notice about one you closed.
 
 Android's cloud backup and device-to-device transfer are switched off for all of it. The playback diagnosis under Settings is kept in memory only, names no server, account, key or track, and goes nowhere unless you copy or share it yourself.
 
@@ -67,7 +68,8 @@ Android's cloud backup and device-to-device transfer are switched off for all of
 | A car, a watch and the system | What plays (title, artist, cover), as for any media app. The library as a list to browse goes only to Android Auto, the Google app, Wear OS and the system, each checked by the certificate it is signed with. Covers for them are handed out by the app under names made on the phone; the server's address and the key never leave the app that way |
 | The home screen | The widget and the quick-settings tile show the title, the artist and the cover of what is queued, to whoever can see the screen |
 | Publishers of pictures | Some covers of podcasts and of Release Radar are addresses at their publisher, not on your server. The phone fetches those pictures there directly, as your browser does in the web app. Such a request carries your IP address and the app's name and version, never the key. It only happens when you open those pages |
-| Anyone else | Nothing. The Android app has no update check and contacts neither GitHub nor me |
+| GitHub, for updates | While *Look for updates* is on under Settings (it is on at first), the app asks GitHub for this repository's public list of releases, at most once a day, when you open the app and there is a connection. The request names the app and its version and nothing else: no key, no account, no cookie, and nothing about you or your server. GitHub sees your IP address, as with any visit. The app only reads the answer and tells you when a newer version exists; it downloads and installs nothing. *View on GitHub* opens the release's page in your browser, which is then a visit of your own. Turn the switch off and the app does not contact GitHub |
+| Anyone else | Nothing. The app does not contact me |
 
 Notifications come without a push service: the app asks your server while it is open, and about every half hour in the background if you switch that on.
 

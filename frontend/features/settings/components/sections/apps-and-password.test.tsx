@@ -90,6 +90,8 @@ describe("a key an app obtained for itself", () => {
     const keys = { apiKeys: [
         { id: "1", name: "Pixel", createdAt: "2026-01-01T12:00:00.000Z", lastUsed: null, clientType: "android", clientVersion: "0.3.0", scope: "app" },
         { id: "2", name: "Script", createdAt: "2026-01-01T12:00:00.000Z", lastUsed: null, clientType: null, clientVersion: null, scope: "full" },
+        { id: "3", name: "Study computer", createdAt: "2026-01-01T12:00:00.000Z", lastUsed: null, clientType: "desktop", clientVersion: "0.3.0", scope: "full" },
+        { id: "4", name: "Laptop", createdAt: "2026-01-01T12:00:00.000Z", lastUsed: null, clientType: "desktop", clientVersion: "0.3.0", scope: "app" },
     ] };
     const line = (name: string) =>
         [...host.querySelectorAll("p")].find((p) => p.textContent === name)!.nextElementSibling!.textContent!;
@@ -101,7 +103,10 @@ describe("a key an app obtained for itself", () => {
             await render(<SubsonicSection />);
 
             expect(line("Pixel")).toMatch(/ · No administrator rights$/);
-            expect(line("Script")).not.toMatch(/administrator/);
+            expect(line("Script")).not.toMatch(/administrator/i);
+            // A desktop app an administrator gave the rights when approving its link says so; one without says that.
+            expect(line("Study computer")).toMatch(/^Desktop app 0\.3\.0 · .* · Administrator rights$/);
+            expect(line("Laptop")).toMatch(/ · No administrator rights$/);
         } finally {
             signedIn.role = "user";
         }
@@ -111,7 +116,8 @@ describe("a key an app obtained for itself", () => {
         mocks.get.mockImplementation(async (path: string) => (path === "/api-keys" ? keys : { publicUrl: "https://kima.example" }));
         await render(<SubsonicSection />);
 
-        expect(line("Pixel")).not.toMatch(/administrator/);
+        expect(line("Pixel")).not.toMatch(/administrator/i);
+        expect(line("Study computer")).not.toMatch(/administrator/i);
     });
 });
 

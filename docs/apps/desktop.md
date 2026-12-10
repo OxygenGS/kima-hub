@@ -108,6 +108,17 @@ Starting the app a second time brings the window forward instead of starting a s
 
 Updating by itself could not be tried before a second desktop release existed, so treat it as untested. If an update does not arrive, install the newer file from the releases page over the old one; your servers and sign-in are kept.
 
+## New in 0.3.0-beta.1
+
+**A linked computer can be given administrator rights.** Until now a linked computer was never an administrator, also when your account is one, and the administrator settings failed in its window. From server v1.48.0 or later, an administrator who approves the link of a desktop app sees a switch under the pairing number: **Give this computer administrator rights**. It is off unless you switch it on.
+
+- Switched on, the administrator settings work in that computer's window. **Anyone who can use the Kima Hub app on that computer can then manage the server**: users, settings, the library. Use it for a computer only you use.
+- The choice is made in the web interface, by you, at the moment of approving. The app cannot ask for it, and the switch is not shown for a phone or to an account that is no administrator.
+- Settings → Native Apps and the link page mark such a computer with **Administrator rights**. Removing it there ends its access at once. When your account stops being an administrator, the computer stops being one too.
+- A computer that is already linked keeps the key it has. To give it the rights, sign out in the tray menu and link it again.
+
+Nothing else changed in the app.
+
 ## New in 0.2.0-beta.1
 
 *Nobody has used a linked window with a real server yet, so treat linking as a test feature. Signing in in the window works as in 0.1.0.*
@@ -123,7 +134,7 @@ What to know about linking:
 
 - A linked computer shows in Settings → Native Apps on the server and can be removed there. The app then returns to the question how to sign in, with nothing kept.
 - **Sign out** in the tray menu, or the web interface's own log-out, removes the key on the server and on the computer. If the server cannot be reached at that moment, the app keeps trying.
-- **Administrators:** a linked computer has no administrator rights; administrator settings fail in a linked window. Use "Sign in in the window" or a browser for those.
+- **Administrators:** a linked computer has no administrator rights, and administrator settings fail in a linked window, unless an administrator switched **Give this computer administrator rights** on when approving the link in the web interface (app 0.3.0-beta.1 and server v1.48.0 or later, see above). Without it, use "Sign in in the window" or a browser for those.
 - **Linux without a keyring:** the app says that it cannot keep a key safely and offers only the sign-in in the window.
 - Servers you added with 0.1.0 keep working as they did. The tray menu offers **Link this computer**.
 

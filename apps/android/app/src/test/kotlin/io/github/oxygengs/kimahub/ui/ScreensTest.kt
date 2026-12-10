@@ -3,6 +3,7 @@ package io.github.oxygengs.kimahub.ui
 import android.Manifest
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,11 +14,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -57,6 +61,7 @@ import io.github.oxygengs.kimahub.core.net.testConnections
 import io.github.oxygengs.kimahub.core.offline.GroupKind
 import io.github.oxygengs.kimahub.core.offline.SavedGroupView
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.core.updates.ReleaseFeed
 import io.github.oxygengs.kimahub.player.FlowMode
 import io.github.oxygengs.kimahub.player.PlaybackLog
 import io.github.oxygengs.kimahub.player.PlaybackSettings
@@ -117,9 +122,11 @@ import io.github.oxygengs.kimahub.ui.search.SearchViewModel
 import io.github.oxygengs.kimahub.ui.settings.NotificationCheckViewModel
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsViewModel
+import io.github.oxygengs.kimahub.ui.settings.UpdateViewModel
 import io.github.oxygengs.kimahub.ui.shell.NoConnectionBar
 import io.github.oxygengs.kimahub.ui.theme.KimaTheme
 import io.github.oxygengs.kimahub.work.NotificationCheck
+import io.github.oxygengs.kimahub.work.UpdateCheck
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -127,9 +134,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -208,6 +218,7 @@ class ScreensTest {
         stack.close()
         cache.close()
         servers.forEach { it.close() }
+        github.close()
     }
 
     private fun string(id: Int, vararg arguments: Any) = context.getString(id, *arguments)
@@ -767,10 +778,142 @@ class ScreensTest {
         val model = SettingsViewModel(sessions, settings, listening, PlayerConnection(context), PlaybackLog(), notices, LocalNetworkGate(sdk = 35, granted = { true }), scope)
         val offline = OfflineSettingsViewModel(stack.settings, stack.offline, scope)
         val notificationCheckModel = NotificationCheckViewModel(notificationCheck)
-        show(capabilities) { SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline, notifications = notificationCheckModel) }
+        val updateModel = UpdateViewModel(updateCheck)
+        show(capabilities) {
+            SettingsScreen(onBack = {}, onLicenses = {}, onDiagnosis = {}, viewModel = model, offline = offline, notifications = notificationCheckModel, updates = updateModel)
+        }
     }
 
     private val notificationCheck by lazy { NotificationCheck(context) }
+
+    /** What stands in for GitHub: it has one release of the app that is newer than the app of these tests. */
+    private val github by lazy {
+        MockWebServer().also {
+            repeat(4) { _ -> it.enqueue(MockResponse.Builder().code(200).body("""[{"tag_name":"v1.48.0"},{"tag_name":"android-v0.6.0-beta.2","draft":false,"prerelease":true}]""").build()) }
+            it.start()
+        }
+    }
+    private val updateCheck by lazy { UpdateCheck(context, ReleaseFeed("KimaHub-Android/0.6.0-beta.1", github.url("/releases")), "0.6.0-beta.1") { 1_800_000_000_000L } }
+
+    /** As after the day's look found a newer version. */
+    private fun aNewerVersionWasFound() {
+        assertTrue(runBlocking { updateCheck.lookIfDue() })
+        assertEquals("0.6.0-beta.2", updateCheck.notice.value?.version)
+    }
+
+    private fun openedInTheBrowser(): String? = shadowOf(context as Application).nextStartedActivity?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the settings offer the look for updates, on until it is turned off`() {
+        showSettings()
+        awaitText("contract-listener")
+        val switch = compose.onNodeWithText(string(R.string.updates_look)).performScrollTo()
+        switch.assertIsDisplayed().assertIsOn()
+        compose.onNodeWithText(string(R.string.updates_look_hint), substring = true).assertIsDisplayed()
+        // Nothing was found, so nothing is said.
+        assertTrue(compose.onAllNodesWithText(string(R.string.updates_view)).fetchSemanticsNodes().isEmpty())
+        save("settings-updates")
+
+        switch.performClick()
+        compose.waitUntil(5_000) { !updateCheck.on.value }
+        switch.assertIsOff()
+        switch.performClick()
+        compose.waitUntil(5_000) { updateCheck.on.value }
+        switch.assertIsOn()
+        // The screen itself asks GitHub nothing.
+        assertEquals(0, github.requestCount)
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the settings say which newer version exists, and lead to its page`() {
+        aNewerVersionWasFound()
+        showSettings()
+        awaitText("contract-listener")
+        compose.onNodeWithText(string(R.string.updates_available, "0.6.0-beta.2")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.updates_available_hint)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.updates_view)).performScrollTo().assertIsDisplayed()
+        save("settings-update-available")
+
+        compose.onNodeWithText(string(R.string.updates_view)).performClick()
+        compose.waitForIdle()
+        assertEquals("https://github.com/OxygenGS/kima-hub/releases/tag/android-v0.6.0-beta.2", openedInTheBrowser())
+        // Looked at: the first page need not say it again, and the settings go on saying it.
+        assertNull(updateCheck.notice.value)
+        compose.onNodeWithText(string(R.string.updates_available, "0.6.0-beta.2")).assertIsDisplayed()
+
+        // With the switch off, what was found is not said.
+        compose.onNodeWithText(string(R.string.updates_look)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(string(R.string.updates_available, "0.6.0-beta.2")).fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, github.requestCount)
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$TALL_PHONE")
+    fun `a newer version in the settings, in Dutch`() {
+        aNewerVersionWasFound()
+        showSettings()
+        awaitText("contract-listener")
+        compose.onNodeWithText("Versie 0.6.0-beta.2 is beschikbaar").performScrollTo().assertIsDisplayed()
+        save("settings-update-available-nl")
+    }
+
+    private fun showHomeWithUpdates() {
+        val model = HomeViewModel(listening)
+        show {
+            val update by updateCheck.notice.collectAsState()
+            HomeScreen(
+                player, onArtist = {}, onMix = { _, _ -> }, onLiked = {}, onRadio = {}, onSettings = {}, viewModel = model,
+                update = update,
+                onViewUpdate = {
+                    updateCheck.dismiss(it)
+                    chosen += "view ${it.page}"
+                },
+                onDismissUpdate = updateCheck::dismiss,
+            )
+        }
+        awaitText("Your 1990s Mix")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `home says that a newer version exists until it is put away`() {
+        aNewerVersionWasFound()
+        showHomeWithUpdates()
+        val notice = string(R.string.updates_notice, "0.6.0-beta.2")
+        compose.onNodeWithText(notice).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.updates_view)).assertIsDisplayed()
+        // The rest of the page is as it is without it.
+        compose.onNodeWithText(string(R.string.radio_title)).assertIsDisplayed()
+        save("home-update")
+
+        compose.onNodeWithContentDescription(string(R.string.action_close)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(notice).fetchSemanticsNodes().isEmpty() }
+        assertNull(updateCheck.notice.value)
+        assertEquals("The settings go on saying it", "0.6.0-beta.2", updateCheck.available.value?.version)
+        assertTrue(chosen.isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "nl-$PHONE")
+    fun `the notice on home leads to the page of the release, and is then done, in Dutch`() {
+        aNewerVersionWasFound()
+        showHomeWithUpdates()
+        compose.onNodeWithText("Er is een nieuwere versie van de app: 0.6.0-beta.2").assertIsDisplayed()
+        save("home-update-nl")
+        compose.onNodeWithText(string(R.string.updates_view)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(string(R.string.updates_view)).fetchSemanticsNodes().isEmpty() }
+        assertEquals(listOf("view https://github.com/OxygenGS/kima-hub/releases/tag/android-v0.6.0-beta.2"), chosen)
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `home says nothing about versions when there is nothing newer`() {
+        showHomeWithUpdates()
+        assertTrue(compose.onAllNodesWithText(string(R.string.updates_view)).fetchSemanticsNodes().isEmpty())
+        assertEquals(0, github.requestCount)
+    }
 
     @Test
     @Config(qualifiers = TALL_PHONE)

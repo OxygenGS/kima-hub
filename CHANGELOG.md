@@ -1,5 +1,24 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.0 — release preparation (unpublished)
+
+Kima Hub v1.48.0 lets an administrator give a linked Kima Hub desktop app administrator rights, by an explicit choice at each approval. Existing apps, the web app's own sign-in and Subsonic clients are answered as before. No migrations.
+
+### Added
+- An administrator who approves the link of a Kima Hub desktop app can give that computer administrator rights. The switch is off by default, is never offered for a phone or to a standard user, and cannot be asked for by an app. Settings → Native Apps and the link page mark such a computer with "Administrator rights"; removing it there takes the rights away, and so does the account no longer being an administrator.
+- `POST /api/device-link/approve/:code` accepts the optional fields `adminRights` and `pairingNumber`; a waiting status carries `canGrantAdminRights: true` when the choice would be honoured. A request without the fields is answered exactly as before. The client API level stays 5.
+
+### Changed
+- Approving a link in the web app names the device by its pairing number. If another device took its place, nothing is approved and the page says that another device is waiting (`409`, `WAITING_DEVICE_CHANGED`).
+
+### Apps
+- Desktop `desktop-v0.3.0-beta.1`: the sign-in question says that an administrator can give a linked computer administrator rights when approving in Kima on the web. A computer that is linked already signs out and links again to get them.
+- Android `android-v0.6.0-beta.1`: the app looks for a newer version at most once a day, with a switch under Settings → Updates, and tells you in the app; it never downloads or installs by itself. It asks GitHub and sends nothing about you or your server.
+- Neither app is part of the server image.
+
+### Upgrade
+- No database migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+
 ## OxygenGS fork v1.47.0 — released 2026-12-10
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.47.0` for native AMD64 and ARM64. Kima Hub v1.47.0 puts the answers a remote control reads from the cast routes under the client contract, for the next test version of the Android app. Casting itself is not new; the web app and Subsonic clients send and receive what they did before, with the additions under Changed. No migrations.

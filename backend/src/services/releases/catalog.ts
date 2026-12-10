@@ -101,6 +101,31 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.0
+    {
+        "version": "1.48.0",
+        "title": "Kima Hub 1.48.0 \u2014 Administrator rights for a linked computer",
+        "summary": "An administrator who links the Kima Hub desktop app can now give that computer administrator rights. Phones stay without them, and nothing changes unless you choose it.",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1480.admin",
+                "title": "Give a linked computer administrator rights",
+                "summary": "When you approve the link of the desktop app as an administrator, a switch lets that computer manage the server. It is off by default.",
+                "body": "Until now an installed app could never manage the server, also when your account is an administrator. For the Kima Hub desktop app you can now decide otherwise: when you approve its link in Settings \u2192 Native Apps, a switch gives that computer administrator rights. Anyone who can use the app on that computer can then manage the server, so the switch is off by default. It is never offered for a phone or to a standard user, and an app cannot ask for it by itself. A computer with the rights is marked in the list of linked devices; remove it there to take the rights away. A computer that is linked already has to sign out and link again. This needs desktop app 0.3.0-beta.1.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1480.pairing",
+                "title": "An approval is for the device you saw",
+                "summary": "Approving a link now names the device by its pairing number. If another device took its place, nothing is approved.",
+                "body": "The page where you approve a new device shows its name and a short number that the device shows too. The approval now carries that number. If the device you looked at has left and another one waits in its place, the server approves nothing and the page tells you that another device is waiting.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.47.0
     {
         "version": "1.47.0",

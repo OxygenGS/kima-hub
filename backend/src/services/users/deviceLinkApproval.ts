@@ -9,13 +9,25 @@ export type Outcome = "approved" | "denied" | "no-answer" | "already-waiting" | 
 
 type EndOfWait = "approved" | "denied" | "no-answer";
 
+/** How a held request ended, and what the owner chose with an approval. */
+export interface Answer {
+    outcome: Outcome;
+    /**
+     * The owner asked, at approval, that this device may administer. Only ever true together with
+     * "approved", and only when the route found the approver allowed to give it (routes/deviceLink.ts).
+     */
+    adminRights: boolean;
+}
+
 const WAIT_MS = 45_000;
 
 interface Waiter {
     deviceName: string;
     /** A number the device shows on its own screen, so the owner can tell it from another device using the same code. */
     pairingNumber: string | null;
-    release: (outcome: Outcome) => void;
+    /** What kind of app the device says it is ("desktop", "android"), when it said so. */
+    clientType: string | null;
+    release: (outcome: Outcome, adminRights?: boolean) => void;
 }
 
 const waiting = new Map<string, Waiter>();
@@ -29,35 +41,39 @@ export function waitForAnswer(
     deviceName: string,
     gone: AbortSignal,
     pairingNumber: string | null = null,
-): Promise<Outcome> {
-    if (waiting.has(codeId)) return Promise.resolve("already-waiting");
+    clientType: string | null = null,
+): Promise<Answer> {
+    if (waiting.has(codeId)) return Promise.resolve({ outcome: "already-waiting", adminRights: false });
     return new Promise((resolve) => {
         const timer = setTimeout(() => endWait(codeId, "no-answer"), WAIT_MS);
-        const release = (outcome: Outcome) => {
+        const release = (outcome: Outcome, adminRights = false) => {
             clearTimeout(timer);
             gone.removeEventListener("abort", dropWaiter);
-            resolve(outcome);
+            resolve({ outcome, adminRights: outcome === "approved" && adminRights });
         };
         const dropWaiter = () => {
             waiting.delete(codeId);
             release("gone");
         };
         gone.addEventListener("abort", dropWaiter);
-        waiting.set(codeId, { deviceName, pairingNumber, release });
+        waiting.set(codeId, { deviceName, pairingNumber, clientType, release });
         if (gone.aborted) dropWaiter();
     });
 }
 
-function endWait(codeId: string, outcome: EndOfWait): boolean {
+function endWait(codeId: string, outcome: EndOfWait, adminRights = false): boolean {
     const held = waiting.get(codeId);
     if (!held) return false;
     waiting.delete(codeId);
-    held.release(outcome);
+    held.release(outcome, adminRights);
     return true;
 }
 
-/** Lets the one held request for `codeId` through; false when nothing is held. */
-export const approve = (codeId: string) => endWait(codeId, "approved");
+/**
+ * Lets the one held request for `codeId` through; false when nothing is held. `adminRights` is the
+ * owner's choice that the device may administer; the caller has already decided it may be given.
+ */
+export const approve = (codeId: string, adminRights = false) => endWait(codeId, "approved", adminRights);
 
 /** Refuses the one held request for `codeId`; false when nothing is held. */
 export const deny = (codeId: string) => endWait(codeId, "denied");
@@ -70,4 +86,9 @@ export function waitingDevice(codeId: string): string | null {
 /** The pairing number the waiting device sent, when it sent one. */
 export function waitingPairingNumber(codeId: string): string | null {
     return waiting.get(codeId)?.pairingNumber ?? null;
+}
+
+/** What kind of app the waiting device says it is, when it said so. */
+export function waitingClientType(codeId: string): string | null {
+    return waiting.get(codeId)?.clientType ?? null;
 }

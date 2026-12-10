@@ -33,6 +33,8 @@ class ContractFixturesTest {
     private val readers: Map<String, KSerializer<*>> = mapOf(
         "client.info" to ClientInfoWire.serializer(),
         "client.bootstrap" to BootstrapWire.serializer(),
+        // A desktop app with administrator rights (S27). Never this app; the answer has the same shape.
+        "client.bootstrap.administrator" to BootstrapWire.serializer(),
         "auth.login" to LoginWire.serializer(),
         "auth.login.second-factor" to LoginWire.serializer(),
         "device-link.verify" to DeviceLinkedWire.serializer(),

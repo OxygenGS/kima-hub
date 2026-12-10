@@ -205,8 +205,9 @@ version than the one before; two pre-releases of the same version count as equal
 - **On the phone:** the server's address, a device key of its own (sealed with a key in the Android
   Keystore that cannot be read out), your user name, a cache of the library's lists and covers, the
   queue, your playback choices (the speed of podcasts and of books among them), the places reached
-  in episodes and books until the server has them, and the moment up to which you were told about
-  notifications. Never your password. Signing out removes the key from the phone
+  in episodes and books until the server has them, the moment up to which you were told about
+  notifications, and for the look for updates: whether it is on, when it last asked, which newer
+  version it found and which notice you put away. Never your password. Signing out removes the key from the phone
   and from the server, and clears the caches. Android's backup is switched off for all of it.
 - **To your server:** what any client sends (requests for lists, covers and audio), which track was
   listened to and for how long, and the device's name as you typed it. When you open the list of
@@ -220,10 +221,19 @@ version than the one before; two pre-releases of the same version count as equal
   key never leave the app that way. Unlinking removes the copies.
 - **On the home screen:** the widget and the tile show the title, the artist and the cover of what
   is queued, to whoever can see the screen. Unlinked, they show nothing of it.
-- **To anyone else:** nothing, with one exception. A cover of a podcast, an episode or a Release
+- **To anyone else:** nothing, with two exceptions. A cover of a podcast, an episode or a Release
   Radar entry that the server gives as an address at its publisher is fetched from that address, as
-  a browser showing the web app does; the device key is never sent there. The app has no update
-  check and contacts no other host.
+  a browser showing the web app does; the device key is never sent there. And while **Settings >
+  Updates > Look for updates** is on (it is on at first), the app asks GitHub for this repository's
+  public list of releases (`api.github.com`), at most once a day, when the app is opened and there
+  is a connection. That request has its own HTTP client (`ReleaseFeed` in `:core`), which shares
+  nothing with the server's connection: it carries the app's name and version (`User-Agent`) and
+  nothing else of the app's, so no device key, no `X-Kima-Client`, no cookie, no account and no
+  server address. GitHub sees the phone's IP address, as with any request. The answer is only read:
+  the app downloads and installs nothing, and asks for no permission to. A newer version is said
+  in the settings and once on Home, with a button that opens the release's page in the browser;
+  that address is made by the app from the version, not taken from the answer. With the switch off
+  no request is made. The app contacts no other host.
 - **The camera** is used only while you scan the link code; pictures are read on the phone and kept
   nowhere.
 - **Notifications of the system:** on Android 13 and later the app asks for the permission once,

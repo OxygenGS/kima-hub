@@ -23,3 +23,32 @@ export function openInAppUrl(serverUrl: string, code: string): string {
 export function canOpenInApp(userAgent: string): boolean {
     return /Android/i.test(userAgent);
 }
+
+/**
+ * What an approval sends along. The pairing number names the device the person was looking at, so
+ * the approval is for that one or for none. The choice to give administrator rights is sent only
+ * when the server offered it for this device, and then always as it stands: off unless switched on.
+ * Null when there is nothing to send, which is the request older servers know.
+ */
+export function approvalBody(
+    pairingNumber: string | null,
+    offered: boolean,
+    chosen: boolean,
+): { pairingNumber?: string; adminRights?: boolean } | null {
+    if (!pairingNumber && !offered) return null;
+    return {
+        ...(pairingNumber ? { pairingNumber } : {}),
+        ...(offered ? { adminRights: chosen } : {}),
+    };
+}
+
+/** The apps that link themselves as a device. */
+const INSTALLED_APPS = ["android", "desktop"];
+
+/**
+ * Whether a key in the device list is an installed app's that was given administrator rights. A
+ * key made by hand is not marked: it has always had the rights of its account.
+ */
+export function hasAdminRights(key: { scope?: string | null; clientType?: string | null }): boolean {
+    return key.scope === "full" && !!key.clientType && INSTALLED_APPS.includes(key.clientType);
+}

@@ -1,0 +1,55 @@
+{
+  "name": "client.bootstrap.administrator",
+  "since": 5,
+  "request": {
+    "method": "GET",
+    "auth": "signedIn",
+    "path": "/api/client/bootstrap"
+  },
+  "status": 200,
+  "body": {
+    "product": "kima-hub",
+    "version": "0.0.0",
+    "apiLevel": 5,
+    "minClientApiLevel": 1,
+    "user": {
+      "id": "contract-admin",
+      "username": "contract-administrator",
+      "role": "admin"
+    },
+    "permissions": {
+      "admin": true,
+      "requestAlbums": true,
+      "downloadTracks": true,
+      "keepOffline": true
+    },
+    "apiKey": {
+      "id": "contract-key-3",
+      "name": "Contract computer",
+      "clientType": "desktop",
+      "clientVersion": "0.3.0-beta.1",
+      "scope": "full",
+      "lastUsed": "2026-01-01T12:00:00.000Z",
+      "createdAt": "2026-01-01T12:00:00.000Z"
+    },
+    "settings": {
+      "language": null,
+      "playbackQuality": "original"
+    },
+    "capabilities": {
+      "audiobooks": false,
+      "cast": true,
+      "discover": true,
+      "likes": true,
+      "lyrics": true,
+      "notifications": true,
+      "playbackPosition": true,
+      "podcasts": true,
+      "releaseRadar": false,
+      "vibe": false
+    },
+    "limits": {
+      "maxQueueLength": 10000
+    }
+  }
+}
