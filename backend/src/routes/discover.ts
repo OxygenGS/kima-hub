@@ -24,6 +24,7 @@ import {
 import { distributedLock } from '../utils/distributedLock';
 import { LIBRARY_LOCATION } from "../services/libraryFilters";
 import { withArtistArtwork } from "../services/artwork";
+import { removeArtistsWithoutAlbums } from "../services/orphanArtists";
 
 const router = Router();
 
@@ -1624,28 +1625,8 @@ router.delete("/clear", async (req, res) => {
         }
 
         // Artists left with no albums
-        const orphanedArtists = await prisma.artist.findMany({
-            where: {
-                albums: { none: {} },
-            },
-        });
-
+        const orphanedArtists = await removeArtistsWithoutAlbums(prisma);
         if (orphanedArtists.length > 0) {
-            const orphanIds = orphanedArtists.map((a) => a.id);
-
-            // Delete artist relations first (SimilarArtist records)
-            await prisma.similarArtist.deleteMany({
-                where: {
-                    OR: [
-                        { fromArtistId: { in: orphanIds } },
-                        { toArtistId: { in: orphanIds } },
-                    ],
-                },
-            });
-
-            await prisma.artist.deleteMany({
-                where: { id: { in: orphanIds } },
-            });
             logger.debug(
                 `  Cleaned up ${orphanedArtists.length} orphaned artists`
             );

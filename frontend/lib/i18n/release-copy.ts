@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.1
+    "1.48.1": {
+        "titles": {
+            "Kima Hub 1.48.1 \u2014 A library scan and the daily cleanup no longer collide": "Kima Hub 1.48.1 \u2014 Een bibliotheekscan en de dagelijkse opruiming botsen niet meer"
+        },
+        "summaries": {
+            "A song could be left out of a library scan, or an album dropped from the library until the next scan, when the scan ran at the same moment as the cleanup of artists without albums. That can no longer happen.": "Een nummer kon bij een bibliotheekscan worden overgeslagen, of een album kon tot de volgende scan uit de bibliotheek verdwijnen, als de scan op hetzelfde moment liep als het opruimen van artiesten zonder albums. Dat kan niet meer gebeuren."
+        },
+        "items": {
+            "fork.1481.scanrace": {
+                "title": "Een scan en de opruiming zitten elkaar niet meer in de weg",
+                "summary": "Het eerste album van een nieuwe artiest kon verloren gaan als de opruiming van artiesten zonder albums precies liep op het moment dat een scan het toevoegde. De opruiming wacht nu op de scan, en de scan probeert een bestand opnieuw.",
+                "body": "Kort nadat de server start, eens per dag en aan het einde van elke scan verwijdert Kima Hub artiesten die geen album hebben. Een scan voegt eerst een nieuwe artiest toe en een ogenblik later het album. Liep de opruiming daar precies tussenin, dan meldde de scan een databasefout voor dat nummer en sloeg het over tot de volgende scan; een fractie later kon de opruiming het zojuist toegevoegde album weghalen, ook tot de volgende scan. Je muziekbestanden zijn nooit aangeraakt. De opruiming controleert en verwijdert nu in \u00e9\u00e9n stap die wacht op een scan die aan het schrijven is, en een scan die zijn artiest niet meer vindt, verwerkt het bestand nog een keer. Je hoeft niets te doen; een overgeslagen nummer komt terug bij de volgende scan."
+            }
+        }
+    },
     // release-candidate:1.48.0
     "1.48.0": {
         "titles": {
@@ -1650,6 +1666,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.1
+    "1.48.1": {
+        "titles": {
+            "Kima Hub 1.48.1 \u2014 A library scan and the daily cleanup no longer collide": "Kima Hub 1.48.1 \u2014 Bibliotheksscan und t\u00e4gliche Bereinigung kollidieren nicht mehr"
+        },
+        "summaries": {
+            "A song could be left out of a library scan, or an album dropped from the library until the next scan, when the scan ran at the same moment as the cleanup of artists without albums. That can no longer happen.": "Ein Titel konnte bei einem Bibliotheksscan ausgelassen werden, oder ein Album konnte bis zum n\u00e4chsten Scan aus der Bibliothek verschwinden, wenn der Scan im selben Moment lief wie die Bereinigung von K\u00fcnstlern ohne Alben. Das kann nicht mehr passieren."
+        },
+        "items": {
+            "fork.1481.scanrace": {
+                "title": "Scan und Bereinigung kommen sich nicht mehr in die Quere",
+                "summary": "Das erste Album eines neuen K\u00fcnstlers konnte verloren gehen, wenn die Bereinigung von K\u00fcnstlern ohne Alben genau in dem Moment lief, in dem ein Scan es hinzuf\u00fcgte. Die Bereinigung wartet jetzt auf den Scan, und der Scan versucht eine Datei erneut.",
+                "body": "Kurz nach dem Start des Servers, einmal am Tag und am Ende jedes Scans entfernt Kima Hub K\u00fcnstler, die kein Album haben. Ein Scan legt zuerst den neuen K\u00fcnstler an und einen Augenblick sp\u00e4ter das Album. Lief die Bereinigung genau dazwischen, meldete der Scan f\u00fcr diesen Titel einen Datenbankfehler und lie\u00df ihn bis zum n\u00e4chsten Scan aus; einen Bruchteil sp\u00e4ter konnte die Bereinigung das gerade hinzugef\u00fcgte Album entfernen, ebenfalls bis zum n\u00e4chsten Scan. Deine Musikdateien wurden nie angefasst. Die Bereinigung pr\u00fcft und entfernt jetzt in einem Schritt, der auf einen schreibenden Scan wartet, und ein Scan, der seinen K\u00fcnstler nicht mehr findet, verarbeitet die Datei noch einmal. Du musst nichts tun; ein ausgelassener Titel kommt mit dem n\u00e4chsten Scan zur\u00fcck."
+            }
+        }
+    },
     // release-candidate:1.48.0
     "1.48.0": {
         "titles": {
@@ -2031,6 +2063,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.1
+    "1.48.1": {
+        "titles": {
+            "Kima Hub 1.48.1 \u2014 A library scan and the daily cleanup no longer collide": "Kima Hub 1.48.1 \u2014 L'analyse de la biblioth\u00e8que et le nettoyage quotidien ne se g\u00eanent plus"
+        },
+        "summaries": {
+            "A song could be left out of a library scan, or an album dropped from the library until the next scan, when the scan ran at the same moment as the cleanup of artists without albums. That can no longer happen.": "Un titre pouvait \u00eatre laiss\u00e9 de c\u00f4t\u00e9 lors d'une analyse de la biblioth\u00e8que, ou un album pouvait dispara\u00eetre de la biblioth\u00e8que jusqu'\u00e0 l'analyse suivante, quand l'analyse tournait au m\u00eame moment que le nettoyage des artistes sans album. Cela ne peut plus arriver."
+        },
+        "items": {
+            "fork.1481.scanrace": {
+                "title": "L'analyse et le nettoyage ne se g\u00eanent plus",
+                "summary": "Le premier album d'un nouvel artiste pouvait \u00eatre perdu quand le nettoyage des artistes sans album tournait \u00e0 l'instant pr\u00e9cis o\u00f9 une analyse l'ajoutait. Le nettoyage attend d\u00e9sormais l'analyse, et l'analyse r\u00e9essaie un fichier.",
+                "body": "Peu apr\u00e8s le d\u00e9marrage du serveur, une fois par jour et \u00e0 la fin de chaque analyse, Kima Hub supprime les artistes qui n'ont aucun album. Une analyse ajoute d'abord le nouvel artiste, puis son album un instant plus tard. Quand le nettoyage tombait exactement entre les deux, l'analyse signalait une erreur de base de donn\u00e9es pour ce titre et le laissait de c\u00f4t\u00e9 jusqu'\u00e0 l'analyse suivante ; une fraction de seconde plus tard, le nettoyage pouvait retirer l'album tout juste ajout\u00e9, l\u00e0 aussi jusqu'\u00e0 l'analyse suivante. Vos fichiers musicaux n'ont jamais \u00e9t\u00e9 touch\u00e9s. Le nettoyage v\u00e9rifie et supprime d\u00e9sormais en une seule \u00e9tape qui attend une analyse en cours d'\u00e9criture, et une analyse qui ne trouve plus son artiste traite le fichier une seconde fois. Vous n'avez rien \u00e0 faire ; un titre laiss\u00e9 de c\u00f4t\u00e9 revient \u00e0 l'analyse suivante."
+            }
+        }
+    },
     // release-candidate:1.48.0
     "1.48.0": {
         "titles": {
@@ -2412,6 +2460,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.1
+    "1.48.1": {
+        "titles": {
+            "Kima Hub 1.48.1 \u2014 A library scan and the daily cleanup no longer collide": "Kima Hub 1.48.1 \u2014 El an\u00e1lisis de la biblioteca y la limpieza diaria ya no chocan"
+        },
+        "summaries": {
+            "A song could be left out of a library scan, or an album dropped from the library until the next scan, when the scan ran at the same moment as the cleanup of artists without albums. That can no longer happen.": "Una canci\u00f3n pod\u00eda quedar fuera de un an\u00e1lisis de la biblioteca, o un \u00e1lbum pod\u00eda desaparecer de la biblioteca hasta el siguiente an\u00e1lisis, cuando el an\u00e1lisis coincid\u00eda con la limpieza de artistas sin \u00e1lbumes. Eso ya no puede ocurrir."
+        },
+        "items": {
+            "fork.1481.scanrace": {
+                "title": "El an\u00e1lisis y la limpieza ya no se estorban",
+                "summary": "El primer \u00e1lbum de un artista nuevo pod\u00eda perderse cuando la limpieza de artistas sin \u00e1lbumes se ejecutaba justo en el momento en que un an\u00e1lisis lo a\u00f1ad\u00eda. Ahora la limpieza espera al an\u00e1lisis, y el an\u00e1lisis vuelve a intentar el archivo.",
+                "body": "Poco despu\u00e9s de arrancar el servidor, una vez al d\u00eda y al final de cada an\u00e1lisis, Kima Hub elimina los artistas que no tienen ning\u00fan \u00e1lbum. Un an\u00e1lisis a\u00f1ade primero el artista nuevo y un instante despu\u00e9s su \u00e1lbum. Cuando la limpieza ca\u00eda exactamente en medio, el an\u00e1lisis informaba de un error de base de datos para esa canci\u00f3n y la dejaba fuera hasta el siguiente an\u00e1lisis; una fracci\u00f3n m\u00e1s tarde, la limpieza pod\u00eda quitar el \u00e1lbum reci\u00e9n a\u00f1adido, tambi\u00e9n hasta el siguiente an\u00e1lisis. Tus archivos de m\u00fasica nunca se tocaron. Ahora la limpieza comprueba y elimina en un solo paso que espera a un an\u00e1lisis que est\u00e1 escribiendo, y un an\u00e1lisis que ya no encuentra a su artista procesa el archivo una vez m\u00e1s. No tienes que hacer nada; una canci\u00f3n que qued\u00f3 fuera vuelve con el siguiente an\u00e1lisis."
+            }
+        }
+    },
     // release-candidate:1.48.0
     "1.48.0": {
         "titles": {

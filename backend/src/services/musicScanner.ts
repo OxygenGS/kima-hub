@@ -15,6 +15,7 @@ import {
     sanitizeTagString,
 } from "../utils/artistNormalization";
 import { isMbid, parseCredit, resolveArtist, type ParsedCredit } from "./artistIdentity";
+import { isArtistGoneError, removeArtistsWithoutAlbums } from "./orphanArtists";
 import { normalizeIsrc } from "./recordingMatch";
 import { isGenericAlbumTitle, resolveAlbum } from "./albumIdentity";
 import { backfillAllArtistCounts } from "./artistCountsService";
@@ -241,11 +242,26 @@ export class MusicScannerService {
                         await reopenStagesForChangedFile(existingTrack.id);
                     }
 
-                    await this.processAudioFile(
-                        audioFile,
-                        relativePath,
-                        musicPath
-                    );
+                    try {
+                        await this.processAudioFile(
+                            audioFile,
+                            relativePath,
+                            musicPath
+                        );
+                    } catch (err) {
+                        // A cleanup removed the artist between its creation and
+                        // its first album. Nothing is wrong with the file: once
+                        // more makes the artist anew.
+                        if (!isArtistGoneError(err)) throw err;
+                        logger.debug(
+                            `[Scanner] Artist was removed mid-file, processing again: ${relativePath}`
+                        );
+                        await this.processAudioFile(
+                            audioFile,
+                            relativePath,
+                            musicPath
+                        );
+                    }
                     if (existingTrack) result.tracksUpdated++;
                     else result.tracksAdded++;
                 } catch (err: any) {
@@ -393,26 +409,15 @@ export class MusicScannerService {
         }
 
         // Step 6: Clean up orphaned artists (artists with no albums)
-        const orphanedArtists = await prisma.artist.findMany({
-            where: {
-                albums: { none: {} },
-            },
-            select: { id: true, name: true },
-        });
-
+        const orphanedArtists = await removeArtistsWithoutAlbums(prisma);
         if (orphanedArtists.length > 0) {
             logger.debug(
-                `Removing ${
+                `Removed ${
                     orphanedArtists.length
                 } orphaned artists: ${orphanedArtists
                     .map((a) => a.name)
                     .join(", ")}`
             );
-            await prisma.artist.deleteMany({
-                where: {
-                    id: { in: orphanedArtists.map((a) => a.id) },
-                },
-            });
         }
 
         result.duration = Date.now() - startTime;

@@ -8,6 +8,7 @@
 import { logger } from "../utils/logger";
 import { prisma } from "../utils/db";
 import { LIBRARY_LOCATION } from "../services/libraryFilters";
+import { removeArtistsWithoutAlbums } from "../services/orphanArtists";
 
 interface IntegrityReport {
     expiredExclusions: number;
@@ -301,25 +302,26 @@ export async function runDataIntegrityCheck(): Promise<IntegrityReport> {
             const realArtist = realArtistByNormalizedName.get(tempArtist.normalizedName);
 
             if (realArtist) {
-                // Move all albums from temp artist to real artist
-                await prisma.album.updateMany({
-                    where: { artistId: tempArtist.id },
-                    data: { artistId: realArtist.id },
-                });
-
-                // Delete SimilarArtist relations
-                await prisma.similarArtist.deleteMany({
-                    where: {
-                        OR: [
-                            { fromArtistId: tempArtist.id },
-                            { toArtistId: tempArtist.id },
-                        ],
-                    },
-                });
-
-                // Delete temp artist
-                await prisma.artist.delete({
-                    where: { id: tempArtist.id },
+                // One transaction with the temp artist locked: a scan that is
+                // about to add an album to it waits, then fails and tries again,
+                // instead of losing the album with the artist.
+                await prisma.$transaction(async (tx) => {
+                    await tx.$queryRaw`SELECT id FROM "Artist" WHERE id = ${tempArtist.id} FOR UPDATE`;
+                    await tx.album.updateMany({
+                        where: { artistId: tempArtist.id },
+                        data: { artistId: realArtist.id },
+                    });
+                    await tx.similarArtist.deleteMany({
+                        where: {
+                            OR: [
+                                { fromArtistId: tempArtist.id },
+                                { toArtistId: tempArtist.id },
+                            ],
+                        },
+                    });
+                    await tx.artist.deleteMany({
+                        where: { id: tempArtist.id },
+                    });
                 });
 
                 report.consolidatedArtists++;
@@ -331,34 +333,9 @@ export async function runDataIntegrityCheck(): Promise<IntegrityReport> {
     }
 
     // 8. Clean up orphaned artists (no albums)
-    const orphanedArtists = await prisma.artist.findMany({
-        where: {
-            albums: { none: {} },
-        },
-    });
-
-    if (orphanedArtists.length > 0) {
-        // Delete SimilarArtist relations first
-        await prisma.similarArtist.deleteMany({
-            where: {
-                OR: [
-                    { fromArtistId: { in: orphanedArtists.map((a) => a.id) } },
-                    {
-                        toArtistId: {
-                            in: orphanedArtists.map((a) => a.id),
-                        },
-                    },
-                ],
-            },
-        });
-
-        // Delete orphaned artists
-        await prisma.artist.deleteMany({
-            where: { id: { in: orphanedArtists.map((a) => a.id) } },
-        });
-
-        report.orphanedArtists = orphanedArtists.length;
-    }
+    // Their similar-artist links go with them (cascade).
+    const orphanedArtists = await removeArtistsWithoutAlbums(prisma);
+    report.orphanedArtists = orphanedArtists.length;
 
     // 9. Notifications are news, not history: drop anything older than 30 days
     const thirtyDaysAgo = new Date();
