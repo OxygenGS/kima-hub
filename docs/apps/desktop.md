@@ -28,7 +28,7 @@ The first pre-release, `desktop-v0.1.0-beta.1`, carries no Intel file for macOS.
 
 **None of the builds is signed with a publisher's certificate**, and the macOS build is not notarised by Apple. Your system will say so:
 
-- **Windows.** SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**. Since `0.4.0-beta.1` the installer, in your Windows language, shows the licence (GPL-3.0), asks whether to install for you only (no administrator rights needed) or for everyone on the computer (Windows asks for administrator rights), and lets you choose the folder. It puts Kima Hub in the Start menu and on the desktop and starts it when it is done. Nothing else is installed: no service and nothing that runs in the background besides the app itself. Updates later install over it without asking again, in the same place.
+- **Windows.** SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**. Since `0.5.0-beta.1` the installer, in your Windows language, shows the licence (GPL-3.0) and lets you choose the folder; it suggests `C:\Program Files\Kima Hub`. It installs for everyone on the computer, so Windows asks for administrator rights. It puts Kima Hub in the Start menu and on the desktop and starts it when it is done. Nothing else is installed: no service and nothing that runs in the background besides the app itself. An earlier version in your user folder (AppData) is removed, and your servers and sign-in are kept. Updates install over it in the same place; because it is in Program Files, Windows asks for administrator rights at each update.
 - **macOS.** Open the `.dmg` and drag Kima Hub to Applications. macOS refuses the first start; allow it under **System Settings > Privacy & Security**, then start it again.
 - **Linux.** Make the file executable (`chmod +x kima-hub-desktop-<version>-linux-x86_64.AppImage`) and start it. There is no `.deb` or other package.
 
@@ -107,6 +107,10 @@ Starting the app a second time brings the window forward instead of starting a s
 - **macOS** builds cannot update themselves while they are unsigned. Download the newer `.dmg` and replace the app.
 
 Updating by itself could not be tried before a second desktop release existed, so treat it as untested. If an update does not arrive, install the newer file from the releases page over the old one; your servers and sign-in are kept.
+
+## New in 0.5.0-beta.1
+
+**Installed in Program Files.** The installer now puts Kima Hub in `C:\Program Files\Kima Hub`, for everyone on the computer, instead of in your user folder. Windows asks for administrator rights when installing and at each update. Installing 0.5.0 over an earlier version removes the copy in your user folder; your servers and sign-in stay, as they are kept per user.
 
 ## New in 0.4.0-beta.1
 
