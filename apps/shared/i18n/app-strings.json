@@ -1457,11 +1457,11 @@
       "es": "La versión {version} está disponible"
     },
     "updates_available_hint": {
-      "en": "The app installs nothing by itself. Download the new version from its page on GitHub and open it.",
-      "nl": "De app installeert zelf niets. Download de nieuwe versie van de pagina op GitHub en open die.",
-      "de": "Die App installiert nichts von selbst. Lade die neue Version von ihrer Seite auf GitHub herunter und öffne sie.",
-      "fr": "L'app n'installe rien d'elle-même. Téléchargez la nouvelle version depuis sa page sur GitHub, puis ouvrez-la.",
-      "es": "La app no instala nada por sí sola. Descarga la nueva versión desde su página en GitHub y ábrela."
+      "en": "Kima Hub downloads it from GitHub, checks it and asks Android to install it. Music stops for a moment while the app is replaced.",
+      "nl": "Kima Hub downloadt de nieuwe versie van GitHub, controleert die en vraagt Android om hem te installeren. De muziek stopt even terwijl de app wordt vervangen.",
+      "de": "Kima Hub lädt die neue Version von GitHub herunter, prüft sie und bittet Android, sie zu installieren. Die Musik stoppt kurz, während die App ersetzt wird.",
+      "fr": "Kima Hub télécharge la nouvelle version depuis GitHub, la vérifie et demande à Android de l'installer. La musique s'arrête un instant pendant le remplacement de l'app.",
+      "es": "Kima Hub descarga la nueva versión desde GitHub, la comprueba y pide a Android que la instale. La música se detiene un momento mientras se reemplaza la app."
     },
     "updates_notice": {
       "en": "A newer version of the app is available: {version}",
@@ -1476,6 +1476,111 @@
       "de": "Auf GitHub ansehen",
       "fr": "Voir sur GitHub",
       "es": "Ver en GitHub"
+    },
+    "updates_install": {
+      "en": "Update",
+      "nl": "Bijwerken",
+      "de": "Aktualisieren",
+      "fr": "Mettre à jour",
+      "es": "Actualizar"
+    },
+    "updates_downloading": {
+      "en": "Downloading version {version}…",
+      "nl": "Versie {version} wordt gedownload…",
+      "de": "Version {version} wird heruntergeladen …",
+      "fr": "Téléchargement de la version {version}…",
+      "es": "Descargando la versión {version}…"
+    },
+    "updates_downloading_percent": {
+      "en": "Downloading version {version}: {percent}%",
+      "nl": "Versie {version} wordt gedownload: {percent}%",
+      "de": "Version {version} wird heruntergeladen: {percent} %",
+      "fr": "Téléchargement de la version {version} : {percent} %",
+      "es": "Descargando la versión {version}: {percent} %"
+    },
+    "updates_checking": {
+      "en": "Checking the download…",
+      "nl": "De download wordt gecontroleerd…",
+      "de": "Der Download wird geprüft …",
+      "fr": "Vérification du téléchargement…",
+      "es": "Comprobando la descarga…"
+    },
+    "updates_installing": {
+      "en": "Confirm the installation in the window Android shows.",
+      "nl": "Bevestig de installatie in het venster dat Android toont.",
+      "de": "Bestätige die Installation in dem Fenster, das Android zeigt.",
+      "fr": "Confirmez l'installation dans la fenêtre qu'Android affiche.",
+      "es": "Confirma la instalación en la ventana que muestra Android."
+    },
+    "updates_permission": {
+      "en": "Android asks once whether Kima Hub may install apps. Turn on “Allow from this source” and come back here.",
+      "nl": "Android vraagt één keer of Kima Hub apps mag installeren. Zet “Toestaan van deze bron” aan en kom hier terug.",
+      "de": "Android fragt einmal, ob Kima Hub Apps installieren darf. Schalte „Dieser Quelle vertrauen“ ein und komm hierher zurück.",
+      "fr": "Android demande une fois si Kima Hub peut installer des apps. Activez « Autoriser cette source », puis revenez ici.",
+      "es": "Android pregunta una vez si Kima Hub puede instalar apps. Activa «Permitir de esta fuente» y vuelve aquí."
+    },
+    "updates_permission_open": {
+      "en": "Allow in Android settings",
+      "nl": "Toestaan in de Android-instellingen",
+      "de": "In den Android-Einstellungen erlauben",
+      "fr": "Autoriser dans les paramètres Android",
+      "es": "Permitir en los ajustes de Android"
+    },
+    "updates_cancel": {
+      "en": "Cancel",
+      "nl": "Annuleren",
+      "de": "Abbrechen",
+      "fr": "Annuler",
+      "es": "Cancelar"
+    },
+    "updates_try_again": {
+      "en": "Try again",
+      "nl": "Opnieuw proberen",
+      "de": "Erneut versuchen",
+      "fr": "Réessayer",
+      "es": "Reintentar"
+    },
+    "updates_failed_network": {
+      "en": "The download did not finish. Check the connection and try again.",
+      "nl": "De download is niet afgemaakt. Controleer de verbinding en probeer het opnieuw.",
+      "de": "Der Download wurde nicht abgeschlossen. Prüfe die Verbindung und versuche es erneut.",
+      "fr": "Le téléchargement n'a pas abouti. Vérifiez la connexion et réessayez.",
+      "es": "La descarga no terminó. Comprueba la conexión e inténtalo de nuevo."
+    },
+    "updates_failed_missing": {
+      "en": "This version cannot be downloaded yet. Try again later, or view it on GitHub.",
+      "nl": "Deze versie kan nog niet worden gedownload. Probeer het later opnieuw of bekijk hem op GitHub.",
+      "de": "Diese Version kann noch nicht heruntergeladen werden. Versuche es später erneut oder sieh sie dir auf GitHub an.",
+      "fr": "Cette version ne peut pas encore être téléchargée. Réessayez plus tard ou consultez-la sur GitHub.",
+      "es": "Esta versión aún no se puede descargar. Inténtalo más tarde o consúltala en GitHub."
+    },
+    "updates_failed_damaged": {
+      "en": "The downloaded file did not match its release and was deleted.",
+      "nl": "Het gedownloade bestand kwam niet overeen met de release en is verwijderd.",
+      "de": "Die heruntergeladene Datei passte nicht zu ihrem Release und wurde gelöscht.",
+      "fr": "Le fichier téléchargé ne correspondait pas à sa version publiée et a été supprimé.",
+      "es": "El archivo descargado no coincidía con su versión publicada y se ha eliminado."
+    },
+    "updates_failed_not_this_app": {
+      "en": "The downloaded file is not signed with the same key as this app. It was deleted and not installed.",
+      "nl": "Het gedownloade bestand is niet ondertekend met dezelfde sleutel als deze app. Het is verwijderd en niet geïnstalleerd.",
+      "de": "Die heruntergeladene Datei ist nicht mit demselben Schlüssel signiert wie diese App. Sie wurde gelöscht und nicht installiert.",
+      "fr": "Le fichier téléchargé n'est pas signé avec la même clé que cette app. Il a été supprimé et n'a pas été installé.",
+      "es": "El archivo descargado no está firmado con la misma clave que esta app. Se ha eliminado y no se ha instalado."
+    },
+    "updates_failed_not_newer": {
+      "en": "The downloaded file is an older version than this app. It was not installed.",
+      "nl": "Het gedownloade bestand is een oudere versie dan deze app. Het is niet geïnstalleerd.",
+      "de": "Die heruntergeladene Datei ist eine ältere Version als diese App. Sie wurde nicht installiert.",
+      "fr": "Le fichier téléchargé est une version plus ancienne que cette app. Il n'a pas été installé.",
+      "es": "El archivo descargado es una versión más antigua que esta app. No se ha instalado."
+    },
+    "updates_failed_install": {
+      "en": "Android did not install the update.",
+      "nl": "Android heeft de update niet geïnstalleerd.",
+      "de": "Android hat das Update nicht installiert.",
+      "fr": "Android n'a pas installé la mise à jour.",
+      "es": "Android no ha instalado la actualización."
     },
     "discover_empty": {
       "en": "Nothing in Discover Weekly yet. It is made in Kima on the web.",
