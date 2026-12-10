@@ -3,7 +3,7 @@
  * drawn with text nodes; nothing a server says is ever read as markup.
  */
 import { display } from "../shared/address";
-import type { ChooserApi, ChooserState, FindResult, SettingName } from "../shared/chooser-api";
+import type { ChooserApi, ChooserState, FindResult, LinkOffer, LinkResult, SettingName, SignInNotice } from "../shared/chooser-api";
 import type { ShownCertificate } from "../shared/probe";
 import { fill, type Strings } from "../shared/strings";
 
@@ -18,7 +18,11 @@ type View =
     | { kind: "busy" }
     | { kind: "plain"; address: string; home: boolean }
     | { kind: "certificate"; typed: string; address: string; certificate: ShownCertificate; changed: boolean }
-    | { kind: "unreachable"; address: string };
+    | { kind: "unreachable"; address: string }
+    /** How to sign in on a server: link this computer, or sign in in the window. */
+    | { kind: "signin"; address: string; notice: SignInNotice; offer: LinkOffer }
+    | { kind: "link"; address: string; offer: LinkOffer; code: string; name: string; error: string | null }
+    | { kind: "waiting"; address: string; offer: LinkOffer };
 
 const api = window.kimahub;
 const root = document.getElementById("app") as HTMLElement;
@@ -78,7 +82,7 @@ async function settle(result: FindResult, typed: string): Promise<void> {
     if (result.kind === "found") {
         // The warning about http is given once, when the server is added; not on every return to it.
         const known = state.servers.some((server) => server.address === result.address);
-        if (result.exposure === "encrypted" || known) return open(result.address);
+        if (result.exposure === "encrypted" || known) return arrive(result.address);
         return draw({ kind: "plain", address: result.address, home: result.exposure === "plain-home" });
     }
     if (result.kind === "untrusted" && result.certificate) {
@@ -96,10 +100,76 @@ async function look(typed: string): Promise<void> {
     }
 }
 
-async function open(address: string): Promise<void> {
+/** A server the shell found. One that is known opens as it was left; a new one asks how to sign in. */
+async function arrive(address: string): Promise<void> {
+    if (state.servers.some((server) => server.address === address)) return open(address);
+    return askSignIn(address, null);
+}
+
+async function askSignIn(address: string, notice: SignInNotice): Promise<void> {
     draw({ kind: "busy" });
     try {
-        const result = await api.open(address, accepted);
+        draw({ kind: "signin", address, notice, offer: await api.offer() });
+    } catch {
+        draw({ kind: "form", typed: display(address), error: t.error_unexpected_answer });
+    }
+}
+
+/** The link screen, with a new pairing number each time it is shown. */
+async function askCode(address: string, error: string | null = null, code = "", name = ""): Promise<void> {
+    draw({ kind: "busy" });
+    try {
+        const offer = await api.offer();
+        if (!offer.keychain) return draw({ kind: "signin", address, notice: null, offer });
+        draw({ kind: "link", address, offer, code, name: name || offer.deviceName, error });
+    } catch {
+        draw({ kind: "form", typed: display(address), error: t.error_unexpected_answer });
+    }
+}
+
+function linkMessage(result: LinkResult): string | null {
+    switch (result.kind) {
+        case "cancelled":
+            return null;
+        case "wrong-code":
+            return t.link_wrong_code;
+        case "denied":
+            return t.link_denied;
+        case "code-spent":
+            return t.link_code_spent;
+        case "busy":
+            return t.link_busy;
+        case "no-answer":
+            return t.link_no_answer;
+        case "store-failed":
+            return t.link_store_failed;
+        case "no-keychain":
+            return t.desktop_no_keychain;
+        case "unreachable":
+            return t.error_unreachable;
+        case "server":
+            return messageFor(result.result);
+        default:
+            return t.error_unexpected_answer;
+    }
+}
+
+async function startLink(address: string, offer: LinkOffer, code: string, name: string): Promise<void> {
+    draw({ kind: "waiting", address, offer });
+    let result: LinkResult;
+    try {
+        result = await api.link(address, code, name, accepted);
+    } catch {
+        result = { kind: "unexpected" };
+    }
+    // On success the shell closes this window; anything else is shown on the link screen.
+    if (result.kind !== "linked") await askCode(address, linkMessage(result), code, name);
+}
+
+async function open(address: string, inWindow = false): Promise<void> {
+    draw({ kind: "busy" });
+    try {
+        const result = await api.open(address, accepted, inWindow);
         // On success the shell closes this window; anything else is shown here.
         if (result.kind !== "found") draw({ kind: "form", typed: display(address), error: messageFor(result) });
     } catch {
@@ -152,7 +222,7 @@ function draw(view: View): void {
             for (const server of state.servers) {
                 const openIt = el("button", { class: "open" }, [
                     el("span", { text: server.name || display(server.address) }),
-                    el("small", { text: display(server.address) }),
+                    el("small", { text: server.linked ? `${display(server.address)} · ${t.desktop_linked}` : display(server.address) }),
                 ]);
                 openIt.type = "button";
                 openIt.addEventListener("click", () => void look(display(server.address)));
@@ -172,7 +242,7 @@ function draw(view: View): void {
             ...header(t.http_title),
             el("p", { id: "plain-body", text: body }),
             el("div", { class: "row" }, [
-                button(t.http_continue, view.home ? "primary" : "danger", "continue", () => void open(view.address)),
+                button(t.http_continue, view.home ? "primary" : "danger", "continue", () => void arrive(view.address)),
                 button(t.action_back, "quiet", "back", () => draw({ kind: "form", typed: display(view.address), error: null })),
             ]),
         );
@@ -199,6 +269,56 @@ function draw(view: View): void {
                 }),
                 button(t.action_cancel, "quiet", "cancel", () => draw({ kind: "form", typed: view.typed, error: null })),
             ]),
+        );
+    } else if (view.kind === "signin") {
+        const back = button(t.action_back, "quiet", "back", () => draw({ kind: "form", typed: display(view.address), error: null }));
+        const inWindow = (kind: "primary" | "quiet") => button(t.desktop_use_window, kind, "use-window", () => void open(view.address, true));
+        parts.push(...header(t.desktop_signin_title));
+        if (view.notice) parts.push(el("p", { class: "notice", id: "notice", text: view.notice === "revoked" ? t.link_revoked_notice : t.desktop_key_unreadable }));
+        if (view.offer.keychain) {
+            parts.push(
+                el("p", { id: "signin-body", text: fill(t.desktop_signin_body, { address: display(view.address) }) }),
+                el("p", { class: "hint", text: t.desktop_link_admin_hint }),
+                el("div", { class: "row" }, [button(t.desktop_link_computer, "primary", "link", () => void askCode(view.address)), inWindow("quiet"), back]),
+            );
+        } else {
+            // Said calmly: nothing is wrong, this computer simply has nowhere safe to keep a key.
+            parts.push(el("p", { id: "no-keychain", text: t.desktop_no_keychain }), el("div", { class: "row" }, [inWindow("primary"), back]));
+        }
+    } else if (view.kind === "link") {
+        const code = el("input", { id: "code" });
+        code.type = "text";
+        code.value = view.code;
+        code.autocomplete = "off";
+        code.spellcheck = false;
+        code.maxLength = 12;
+        const name = el("input", { id: "device-name" });
+        name.type = "text";
+        name.value = view.name;
+        name.autocomplete = "off";
+        name.maxLength = 100;
+        const start = () => void startLink(view.address, view.offer, code.value, name.value);
+        const form = el("form", { class: "card" }, [
+            el("label", { class: "field" }, [document.createTextNode(t.link_code), code]),
+            el("label", { class: "field" }, [document.createTextNode(t.link_device_name), name]),
+            ...(view.error ? [el("p", { class: "error", id: "error", text: view.error })] : []),
+            el("div", { class: "row" }, [
+                button(t.link_start, "primary", "start", start),
+                button(t.action_back, "quiet", "back", () => void askSignIn(view.address, null)),
+            ]),
+        ]);
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            start();
+        });
+        parts.push(...header(t.desktop_link_computer), el("p", { text: t.link_intro }), el("p", { class: "hint", text: display(view.address) }), form);
+        queueMicrotask(() => code.focus());
+    } else if (view.kind === "waiting") {
+        parts.push(
+            ...header(t.desktop_link_computer),
+            el("div", { class: "busy", id: "busy" }, [el("div", { class: "spinner" }), el("span", { text: t.link_waiting_for_approval })]),
+            el("p", { class: "pairing", id: "pairing", text: fill(t.link_pairing_number, { number: view.offer.pairingNumber }) }),
+            el("div", { class: "row" }, [button(t.action_cancel, "quiet", "cancel", () => void api.cancel().catch(() => undefined))]),
         );
     } else {
         parts.push(
@@ -230,7 +350,8 @@ void api.state().then((first) => {
     state = first;
     t = first.strings;
     document.documentElement.lang = first.language;
-    if (first.unreachable && first.lookAgain) void retry(first.unreachable);
+    if (first.signIn) void (first.signIn.link ? askCode(first.signIn.address) : askSignIn(first.signIn.address, first.signIn.notice));
+    else if (first.unreachable && first.lookAgain) void retry(first.unreachable);
     else if (first.unreachable) draw({ kind: "unreachable", address: first.unreachable });
     else draw({ kind: "form", typed: "", error: null });
 });

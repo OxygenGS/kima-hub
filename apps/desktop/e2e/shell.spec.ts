@@ -1,5 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { chooser, emptyProfile, firstAlbum, KIMA, launch, openedOutside, savedSettings, seedSettings, selfSigned, signIn, stranger, windowAt } from "./support";
+import { CLIENT_HEADER, clientIdentity, KEY_HEADER, keyState, link, readCode, removeKey, signs, type LinkWire } from "../src/shared/link";
+import { chooser, emptyProfile, firstAlbum, KIMA, launch, LISTENER, openedOutside, savedSettings, seedSettings, selfSigned, signIn, stranger, windowAt } from "./support";
 
 let app: ElectronApplication | null = null;
 
@@ -17,6 +18,8 @@ async function connect(profile: string) {
     // No scheme was typed: https is tried, nothing answers there, http is found and asked about.
     await expect(page.locator("#plain-body")).toContainText(`${KIMA} uses http`);
     await page.click("#continue");
+    // A new server asks how to sign in. These tests sign in in the window, as in a browser.
+    await page.click("#use-window");
     return windowAt(app, KIMA);
 }
 
@@ -53,6 +56,8 @@ test("first run: the chooser explains what is wrong with an address and asks bef
 
     await page.click("#connect");
     await page.click("#continue");
+    await expect(page.locator("h1")).toHaveText("Sign in on this computer");
+    await page.click("#use-window");
     const server = await windowAt(app, KIMA);
     await server.waitForURL((url) => url.pathname.startsWith("/login"));
     expect(savedSettings(profile)).toMatchObject({ servers: [{ address: `${KIMA}/`, name: expect.any(String) }], current: `${KIMA}/` });
@@ -166,6 +171,7 @@ test("a home-made certificate is shown and asked about, remembered, and asked ab
         await page.click("#connect");
         await expect(page.locator("h1")).toHaveText("Do you trust this server?");
         await page.click("#trust");
+        await page.click("#use-window");
         await shows(await windowAt(app, proxy.url));
         expect(savedSettings(profile).servers[0]).toEqual({ address: `${proxy.url}/`, name: expect.any(String), pin: proxy.sha256 });
 
@@ -217,4 +223,71 @@ test("a server that does not answer gets a page with Try again, in the system's 
     await page.locator("#servers .open", { hasText: "Test" }).click();
     await (await windowAt(app, KIMA)).waitForURL((url) => url.pathname.startsWith("/login"));
     expect(savedSettings(profile).current).toBe(`${KIMA}/`);
+});
+
+/** The shell's own requests about a key, sent from here instead of through the engine: the same words on the wire. */
+const plainWire: LinkWire = {
+    async send({ method, url, key, body, waitMillis, signal }) {
+        const timeout = AbortSignal.timeout(waitMillis);
+        const response = await fetch(url, {
+            method,
+            headers: {
+                Accept: "application/json",
+                [CLIENT_HEADER]: clientIdentity("0.0.0-test"),
+                ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+                ...(key ? { [KEY_HEADER]: key } : {}),
+            },
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            redirect: "error",
+            signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
+        });
+        const text = await response.text();
+        let json: unknown = null;
+        try {
+            json = JSON.parse(text);
+        } catch {
+            // The status alone is the answer.
+        }
+        return { status: response.status, json };
+    },
+};
+
+// The test runner gives the application no keychain on Linux, so the window cannot link here. What
+// the shell says to a real server when it links, asks about its key and signs out is tried directly:
+// the rules of `src/shared/link.ts`, against the server's own routes.
+test("linking as the shell does it: a real server gives a key after the approval, the key alone signs in, and signing out removes it", async () => {
+    const server = `${KIMA}/`;
+    const login = await fetch(`${KIMA}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(LISTENER) });
+    const person = { Authorization: `Bearer ${((await login.json()) as { token: string }).token}` };
+    const made = await fetch(`${KIMA}/api/device-link/generate`, { method: "POST", headers: person });
+    const { code } = (await made.json()) as { code: string };
+
+    // A wrong code is told apart from the right one.
+    expect(await link(server, "ZZZZZ9", "Desktop test", "4821", plainWire)).toEqual({ kind: "wrong-code" });
+
+    // Typed in lower case; the shell waits, and the person sees the name and the number before approving.
+    const waiting = link(server, readCode(code.toLowerCase())!, "Desktop test", "4821", plainWire);
+    const status = async () => (await fetch(`${KIMA}/api/device-link/status/${code}`, { headers: person })).json();
+    await expect.poll(status, { timeout: 30_000 }).toMatchObject({ status: "waiting", deviceName: "Desktop test", pairingNumber: "4821" });
+    expect((await fetch(`${KIMA}/api/device-link/approve/${code}`, { method: "POST", headers: person })).status).toBe(200);
+    const outcome = await waiting;
+    if (outcome.kind !== "linked") throw new Error(`Not linked: ${outcome.kind}`);
+    expect(outcome.key).toMatchObject({ username: LISTENER.username, deviceName: "Desktop test" });
+    expect(outcome.key.keyId).not.toBe("");
+
+    // With nothing but the key in its header, the questions the web app asks are answered.
+    const signed = { [KEY_HEADER]: outcome.key.key, [CLIENT_HEADER]: clientIdentity("0.0.0-test") };
+    const me = await fetch(`${KIMA}/api/auth/me`, { headers: signed });
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({ username: LISTENER.username });
+    expect((await fetch(`${KIMA}/api/library/albums?limit=1`, { headers: signed })).status).toBe(200);
+    expect(await keyState(server, outcome.key.key, plainWire)).toBe("valid");
+    expect(signs(`${KIMA}/api/auth/me`, server)).toBe(true);
+
+    // Signing out removes the key from the account; after that the server says no to it, plainly.
+    expect(await removeKey(server, outcome.key.key, plainWire)).toBe("gone");
+    expect(await keyState(server, outcome.key.key, plainWire)).toBe("revoked");
+    expect((await fetch(`${KIMA}/api/auth/me`, { headers: signed })).status).toBe(401);
+    // And a key the server never knew is "revoked" too, not "unknown": the shell would drop it.
+    expect(await keyState(server, "0".repeat(64), plainWire)).toBe("revoked");
 });

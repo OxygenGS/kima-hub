@@ -7,7 +7,7 @@ const ANSWER_MILLIS = 16_000;
 /** A page of any size may answer; a Kima answer is a few hundred bytes. */
 const MOST_BYTES = 64 * 1024;
 
-async function firstBytes(response: Response): Promise<string> {
+export async function firstBytes(response: Response): Promise<string> {
     const reader = response.body?.getReader();
     if (!reader) return "";
     const parts: Uint8Array[] = [];
