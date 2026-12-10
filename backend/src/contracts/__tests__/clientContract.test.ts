@@ -358,6 +358,56 @@ describe("finding the server and signing in", () => {
         expect(body).toMatchObject({ user: { id: IDS.user }, apiKey: { name: "Contract phone" } });
     });
 
+    it("client.bootstrap.administrator: a desktop app an administrator gave administrator rights when approving its link", async () => {
+        await prisma.user.create({
+            data: {
+                id: "contract-admin",
+                username: "contract-administrator",
+                passwordHash: (await prisma.user.findUniqueOrThrow({ where: { id: IDS.user } })).passwordHash,
+                role: "admin",
+            },
+        });
+        const login = await request(app)
+            .post("/api/auth/login")
+            .send({ username: "contract-administrator", password: CONTRACT_PASSWORD });
+        const administrator = { Authorization: `Bearer ${login.body.token}` };
+        const desktop = "desktop; 0.3.0-beta.1; 2";
+        const { body: link } = await request(app).post("/api/device-link/generate").set(administrator);
+        const held = request(app)
+            .post("/api/device-link/verify")
+            .set("X-Kima-Client", desktop)
+            .send({ code: link.code, deviceName: "Contract computer", pairingNumber: "4821" })
+            .then((answer) => answer);
+        await sleep(800);
+        // The administrator's choice, made in the web app: the device asks for nothing.
+        const approved = await request(app)
+            .post(`/api/device-link/approve/${link.code}`)
+            .set(administrator)
+            .send({ adminRights: true, pairingNumber: "4821" });
+        expect(approved.body).toEqual({ success: true, adminRights: true });
+        const linked = await held;
+        expect(linked.status).toBe(200);
+        const computer = { "X-API-Key": linked.body.apiKey, "X-Kima-Client": desktop };
+        // The key remembers what its app says it is at the app's first request, a moment after answering it.
+        await request(app).get("/api/api-keys/current").set(computer);
+        for (let i = 0; i < 100; i++) {
+            if ((await prisma.apiKey.findUniqueOrThrow({ where: { id: linked.body.apiKeyId } })).clientType) break;
+            await sleep(20);
+        }
+
+        const res = await request(app).get("/api/client/bootstrap").set(computer);
+
+        const body = holdToContract("client.bootstrap.administrator", res, {
+            request: { path: "/api/client/bootstrap" },
+            replace: { version: "0.0.0", "apiKey.id": "contract-key-3" },
+        });
+        expect(body).toMatchObject({
+            user: { id: "contract-admin", role: "admin" },
+            permissions: { admin: true },
+            apiKey: { name: "Contract computer", clientType: "desktop", scope: "full" },
+        });
+    });
+
     it("api-keys.current: the key the device is signed in with", async () => {
         const res = await asDevice("/api/api-keys/current");
 

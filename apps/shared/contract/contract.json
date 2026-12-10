@@ -24,6 +24,16 @@
       "schema": "schemas/client.bootstrap.schema.json"
     },
     {
+      "name": "client.bootstrap.administrator",
+      "method": "GET",
+      "path": "/api/client/bootstrap",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/client.bootstrap.administrator.json",
+      "schema": "schemas/client.bootstrap.administrator.schema.json"
+    },
+    {
       "name": "auth.login",
       "method": "POST",
       "path": "/api/auth/login",
