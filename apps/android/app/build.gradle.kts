@@ -10,7 +10,7 @@ plugins {
 
 // The version of a release comes from its tag (the release workflow passes it); a local build is the
 // version that is being worked on.
-val appVersionName = providers.gradleProperty("kimaVersionName").orNull?.takeIf { it.isNotBlank() } ?: "0.6.0-beta.1"
+val appVersionName = providers.gradleProperty("kimaVersionName").orNull?.takeIf { it.isNotBlank() } ?: "0.6.1-beta.1"
 val appVersionCode = Regex("""^(\d+)\.(\d+)\.(\d+)""").find(appVersionName)?.destructured
     ?.let { (major, minor, patch) -> major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt() }
     ?: error("The app version must begin with three numbers, as in 1.2.3: $appVersionName")

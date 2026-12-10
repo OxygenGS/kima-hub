@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.2
+    {
+        "version": "1.48.2",
+        "title": "Kima Hub 1.48.2 \u2014 The vibe map no longer waits for ever",
+        "summary": "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1482.vibemap",
+                "title": "The vibe map no longer waits for tracks that will not be analysed",
+                "summary": "Tracks whose file is gone, and sound vectors whose analysis failed, kept the map waiting with a count that never reached the total. They no longer do.",
+                "body": "The vibe map is drawn once every track that can be analysed has been. It also counted two kinds of track the server never goes back to by itself: a track whose file is no longer in the library, and the sound vector of a track whose analysis failed. With either of those in the library, the page said \"8,213 of 8,250 tracks analysed\" and never moved on. The map now waits only for work the server is still going to do. A track left out appears on the map once its file returns or its analysis succeeds. Nothing needs to be done: the map is drawn within a few minutes of updating.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.1
     {
         "version": "1.48.1",

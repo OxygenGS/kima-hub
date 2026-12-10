@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.2",
+    "title": "Kima Hub 1.48.2 — The vibe map no longer waits for ever",
+    "summary": "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.",
+    "date": "2026-12-10",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1482.vibemap",
+        "title": "The vibe map no longer waits for tracks that will not be analysed",
+        "summary": "Tracks whose file is gone, and sound vectors whose analysis failed, kept the map waiting with a count that never reached the total. They no longer do.",
+        "body": "The vibe map is drawn once every track that can be analysed has been. It also counted two kinds of track the server never goes back to by itself: a track whose file is no longer in the library, and the sound vector of a track whose analysis failed. With either of those in the library, the page said \"8,213 of 8,250 tracks analysed\" and never moved on. The map now waits only for work the server is still going to do. A track left out appears on the map once its file returns or its analysis succeeds. Nothing needs to be done: the map is drawn within a few minutes of updating.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.2 — The vibe map no longer waits for ever": "Kima Hub 1.48.2 — De vibe-kaart wacht niet meer eindeloos"
+    },
+    "summaries": {
+      "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "De vibe-kaart kon dagenlang blijven zeggen dat hij je bibliotheek in kaart bracht, een paar tientallen nummers onder het totaal. Hij wacht nu alleen nog op analyses die de server echt nog gaat doen."
+    },
+    "items": {
+      "fork.1482.vibemap": {
+        "title": "De vibe-kaart wacht niet meer op nummers die niet geanalyseerd worden",
+        "summary": "Nummers waarvan het bestand weg is, en klankvectoren waarvan de analyse mislukte, hielden de kaart tegen met een teller die het totaal nooit haalde. Dat doen ze niet meer.",
+        "body": "De vibe-kaart wordt getekend zodra elk nummer dat geanalyseerd kan worden, geanalyseerd is. Hij telde ook twee soorten nummers mee waar de server zelf nooit meer naar terugkeert: een nummer waarvan het bestand niet meer in de bibliotheek staat, en de klankvector van een nummer waarvan de analyse mislukte. Stond er één daarvan in de bibliotheek, dan zei de pagina \"8.213 van 8.250 nummers geanalyseerd\" en kwam hij niet verder. De kaart wacht nu alleen op werk dat de server nog gaat doen. Een overgeslagen nummer verschijnt op de kaart zodra het bestand terug is of de analyse alsnog lukt. Je hoeft niets te doen: de kaart wordt binnen een paar minuten na het bijwerken getekend."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.2 — The vibe map no longer waits for ever": "Kima Hub 1.48.2 — Die Vibe-Karte wartet nicht mehr endlos"
+    },
+    "summaries": {
+      "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "Die Vibe-Karte konnte tagelang melden, dass sie deine Bibliothek kartiert, ein paar Dutzend Titel unter der Gesamtzahl. Sie wartet jetzt nur noch auf Analysen, die der Server wirklich noch macht."
+    },
+    "items": {
+      "fork.1482.vibemap": {
+        "title": "Die Vibe-Karte wartet nicht mehr auf Titel, die nicht analysiert werden",
+        "summary": "Titel, deren Datei fehlt, und Klangvektoren, deren Analyse fehlschlug, hielten die Karte mit einem Zähler auf, der die Gesamtzahl nie erreichte. Das tun sie nicht mehr.",
+        "body": "Die Vibe-Karte wird gezeichnet, sobald jeder Titel, der analysiert werden kann, analysiert ist. Sie zählte auch zwei Arten von Titeln mit, zu denen der Server von sich aus nie zurückkehrt: einen Titel, dessen Datei nicht mehr in der Bibliothek ist, und den Klangvektor eines Titels, dessen Analyse fehlschlug. War einer davon in der Bibliothek, zeigte die Seite \"8.213 von 8.250 Titeln analysiert\" und kam nicht weiter. Die Karte wartet jetzt nur auf Arbeit, die der Server noch erledigen wird. Ein ausgelassener Titel erscheint auf der Karte, sobald seine Datei zurück ist oder seine Analyse doch gelingt. Du musst nichts tun: Die Karte wird wenige Minuten nach dem Update gezeichnet."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.2 — The vibe map no longer waits for ever": "Kima Hub 1.48.2 — La carte des vibes n'attend plus indéfiniment"
+    },
+    "summaries": {
+      "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "La carte des vibes pouvait indiquer pendant des jours qu'elle cartographiait votre bibliothèque, à quelques dizaines de titres du total. Elle n'attend désormais que les analyses que le serveur va réellement faire."
+    },
+    "items": {
+      "fork.1482.vibemap": {
+        "title": "La carte des vibes n'attend plus des titres qui ne seront pas analysés",
+        "summary": "Les titres dont le fichier a disparu, et les vecteurs sonores dont l'analyse a échoué, bloquaient la carte avec un compteur qui n'atteignait jamais le total. Ce n'est plus le cas.",
+        "body": "La carte des vibes est dessinée dès que chaque titre analysable a été analysé. Elle comptait aussi deux sortes de titres auxquels le serveur ne revient jamais de lui-même : un titre dont le fichier n'est plus dans la bibliothèque, et le vecteur sonore d'un titre dont l'analyse a échoué. S'il y en avait un dans la bibliothèque, la page affichait « 8 213 titres sur 8 250 analysés » et n'avançait plus. La carte n'attend plus que le travail que le serveur va encore faire. Un titre laissé de côté apparaît sur la carte dès que son fichier revient ou que son analyse réussit. Vous n'avez rien à faire : la carte est dessinée quelques minutes après la mise à jour."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.2 — The vibe map no longer waits for ever": "Kima Hub 1.48.2 — El mapa de vibes ya no espera para siempre"
+    },
+    "summaries": {
+      "The vibe map could keep saying it was charting your library for days, a few dozen tracks short of the total. It now waits only for analysis the server is still going to do.": "El mapa de vibes podía decir durante días que estaba trazando tu biblioteca, a unas pocas decenas de canciones del total. Ahora solo espera los análisis que el servidor de verdad va a hacer."
+    },
+    "items": {
+      "fork.1482.vibemap": {
+        "title": "El mapa de vibes ya no espera canciones que no se van a analizar",
+        "summary": "Las canciones cuyo archivo ha desaparecido, y los vectores de sonido cuyo análisis falló, frenaban el mapa con un contador que nunca llegaba al total. Ya no lo hacen.",
+        "body": "El mapa de vibes se dibuja en cuanto se ha analizado cada canción que se puede analizar. También contaba dos tipos de canciones a las que el servidor nunca vuelve por sí solo: una canción cuyo archivo ya no está en la biblioteca, y el vector de sonido de una canción cuyo análisis falló. Si había alguna en la biblioteca, la página decía «8.213 de 8.250 canciones analizadas» y no avanzaba. Ahora el mapa solo espera el trabajo que el servidor todavía va a hacer. Una canción que quedó fuera aparece en el mapa en cuanto vuelve su archivo o su análisis sale bien. No tienes que hacer nada: el mapa se dibuja pocos minutos después de actualizar."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.2 lets the vibe map be drawn when a few tracks will not be analysed. No migrations.\n\n### Fixed\n- The vibe map's first layout, and the \"N of M tracks analysed\" count on its page, waited for work the server never offers: tracks whose file is missing but whose analysis or sound vector was never asked (the scan closes only records that exist), and sound vectors whose analysis failed, for good or until a retry. The map could stay on \"charting your library\" a few dozen tracks short of the total for days. Both now count only present tracks whose analysis, or whose sound vector after a done analysis, is still to be asked or being computed; a track left out is placed on the map when its file returns or its analysis succeeds."
+}

@@ -29,12 +29,18 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import java.io.ByteArrayOutputStream
 
 /**
  * Pictures for a car: what the address of one gives away (nothing), who may open one, and that only a
  * picture the library showed is ever fetched.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CarCoversTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -261,8 +267,71 @@ class CarCoversTest {
         assertFalse(trust.trusted("com.other.media", 10_701, vouched = false))
     }
 
+
+    @Test
+    fun `a wide picture kept by an earlier version is made square when it is opened again`() {
+        val uri = covers.uriFor("cover-kept")!!
+        val name = uri.lastPathSegment!!
+        File(folder.root, "car-covers").apply { mkdirs() }.resolve(name).writeBytes(png(60, 20))
+
+        assertSquareMiddle(read(uri), 20)
+        assertTrue("Nothing was fetched for it", coverRequests().isEmpty())
+    }
     private companion object {
         const val AUTHORITY = "test.covers"
         const val THE_KEY = "the-device-key"
+    }
+
+    private fun png(width: Int, height: Int): ByteArray {
+        val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        // Red at the sides, green in the middle: a square crop keeps only green.
+        for (x in 0 until width) for (y in 0 until height) {
+            val side = if (width >= height) minOf(x, width - 1 - x) < (width - height) / 2 else minOf(y, height - 1 - y) < (height - width) / 2
+            picture.setPixel(x, y, if (side) Color.RED else Color.GREEN)
+        }
+        return ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    private fun assertSquareMiddle(bytes: ByteArray, side: Int) {
+        val picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        assertEquals(side, picture.width)
+        assertEquals(side, picture.height)
+        listOf(0 to 0, side - 1 to side - 1, side / 2 to side / 2).forEach { (x, y) ->
+            val pixel = picture.getPixel(x, y)
+            assertTrue("($x,$y) is from the middle", Color.green(pixel) > 200 && Color.red(pixel) < 60)
+        }
+    }
+
+    @Test
+    fun `a wide picture reaches the car as its square middle, not stretched`() {
+        served.picture = png(60, 20)
+
+        assertSquareMiddle(read(covers.uriFor("cover-wide")!!), 20)
+    }
+
+    @Test
+    fun `a tall picture reaches the car as its square middle, not stretched`() {
+        served.picture = png(20, 60)
+
+        assertSquareMiddle(read(covers.uriFor("cover-tall")!!), 20)
+    }
+
+    @Test
+    fun `a square picture is handed over byte for byte`() {
+        val square = png(30, 30)
+        served.picture = square
+
+        assertArrayEquals(square, read(covers.uriFor("cover-square")!!))
+    }
+
+    @Test
+    fun `a wide cover saved on the device reaches the car square, and the saved file is left as it is`() {
+        val wide = png(60, 20)
+        val saved = folder.newFile("saved-wide").apply { writeBytes(wide) }
+        onDevice["cover-saved-wide"] = saved
+
+        assertSquareMiddle(read(covers.uriFor("cover-saved-wide")!!), 20)
+        assertArrayEquals(wide, saved.readBytes())
+        assertTrue("Nothing was fetched for it", coverRequests().isEmpty())
     }
 }

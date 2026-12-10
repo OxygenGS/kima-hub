@@ -170,7 +170,7 @@ Android Auto hides apps that did not come from Google Play until you tell it oth
 2. Scroll to **Version** at the bottom and tap it about ten times, until it asks whether to turn on developer settings. Confirm.
 3. Open the menu (three dots, top right), choose **Developer settings** and switch on **Unknown sources**.
 
-Kima Hub then appears among the media apps in the car. There is no like button in the car. This part has not been tried in a real car yet.
+Kima Hub then appears among the media apps in the car. There is no like button in the car. Android Auto shows every cover as a square; since `0.6.1-beta.1` the app hands it the square middle of a cover of another shape, as its own screens do, instead of letting the car stretch it.
 
 ### Widget, tile and shortcuts
 
