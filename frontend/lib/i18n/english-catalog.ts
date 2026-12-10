@@ -2754,4 +2754,10 @@ export const english = {
     "Allow {user} to keep music offline in the apps": "Allow {user} to keep music offline in the apps",
     "Keep music offline": "Keep music offline",
     "No administrator rights": "No administrator rights",
+    "Give this computer administrator rights": "Give this computer administrator rights",
+    "Anyone who can use the Kima Hub app on this computer can then manage the server.": "Anyone who can use the Kima Hub app on this computer can then manage the server.",
+    "Administrator rights": "Administrator rights",
+    "Linked without administrator rights": "Linked without administrator rights",
+    "The server did not give this device administrator rights.": "The server did not give this device administrator rights.",
+    "Another device is waiting now": "Another device is waiting now",
 } as const;

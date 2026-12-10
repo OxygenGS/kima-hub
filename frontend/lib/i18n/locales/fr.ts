@@ -2749,4 +2749,10 @@ export const french: Record<TranslationKey, string> = {
     "Allow {user} to keep music offline in the apps": "Autoriser {user} à garder de la musique hors ligne dans les applications",
     "Keep music offline": "Garder la musique hors ligne",
     "No administrator rights": "Sans droits d’administrateur",
+    "Give this computer administrator rights": "Donner à cet ordinateur les droits d’administrateur",
+    "Anyone who can use the Kima Hub app on this computer can then manage the server.": "Toute personne pouvant utiliser l’application Kima Hub sur cet ordinateur pourra alors gérer le serveur.",
+    "Administrator rights": "Droits d’administrateur",
+    "Linked without administrator rights": "Associé sans droits d’administrateur",
+    "The server did not give this device administrator rights.": "Le serveur n’a pas accordé les droits d’administrateur à cet appareil.",
+    "Another device is waiting now": "Un autre appareil est maintenant en attente",
 };

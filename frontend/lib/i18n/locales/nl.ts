@@ -2754,4 +2754,10 @@ export const dutch: Record<TranslationKey, string> = {
     "Allow {user} to keep music offline in the apps": "{user} mag muziek offline bewaren in de apps",
     "Keep music offline": "Muziek offline bewaren",
     "No administrator rights": "Geen beheerdersrechten",
+    "Give this computer administrator rights": "Geef deze computer beheerdersrechten",
+    "Anyone who can use the Kima Hub app on this computer can then manage the server.": "Iedereen die de Kima Hub-app op deze computer kan gebruiken, kan dan de server beheren.",
+    "Administrator rights": "Beheerdersrechten",
+    "Linked without administrator rights": "Gekoppeld zonder beheerdersrechten",
+    "The server did not give this device administrator rights.": "De server heeft dit apparaat geen beheerdersrechten gegeven.",
+    "Another device is waiting now": "Er wacht nu een ander apparaat",
 };

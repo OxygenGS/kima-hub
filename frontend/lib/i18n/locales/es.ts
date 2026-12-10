@@ -2749,4 +2749,10 @@ export const spanish: Record<TranslationKey, string> = {
     "Allow {user} to keep music offline in the apps": "Permitir que {user} guarde música sin conexión en las aplicaciones",
     "Keep music offline": "Guardar música sin conexión",
     "No administrator rights": "Sin derechos de administrador",
+    "Give this computer administrator rights": "Dar derechos de administrador a este ordenador",
+    "Anyone who can use the Kima Hub app on this computer can then manage the server.": "Cualquiera que pueda usar la aplicación Kima Hub en este ordenador podrá entonces administrar el servidor.",
+    "Administrator rights": "Derechos de administrador",
+    "Linked without administrator rights": "Vinculado sin derechos de administrador",
+    "The server did not give this device administrator rights.": "El servidor no ha dado derechos de administrador a este dispositivo.",
+    "Another device is waiting now": "Ahora hay otro dispositivo esperando",
 };

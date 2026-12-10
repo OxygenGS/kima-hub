@@ -10,6 +10,7 @@ import { InlineStatus, StatusType } from "@/components/ui/InlineStatus";
 import { Button } from "@/components/ui/Button";
 import { copyText } from "@/lib/clipboard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { hasAdminRights } from "@/lib/device-link";
 
 interface ApiKey {
     id: string;
@@ -19,7 +20,10 @@ interface ApiKey {
     /** What the app that uses the key says it is, once it has made a request. Older servers and Subsonic clients: none. */
     clientType?: string | null;
     clientVersion?: string | null;
-    /** "app": a key an installed app obtained for itself; it never has administrator rights. Older servers: none. */
+    /**
+     * "app": a key an installed app obtained for itself, without administrator rights. "full": made by hand, or a
+     * desktop app an administrator gave the rights when approving its link. Older servers: none.
+     */
     scope?: "full" | "app";
 }
 
@@ -229,6 +233,8 @@ export function SubsonicSection() {
                                         {key.lastUsed && ` · ${t("Last used")} ${formatDate(key.lastUsed)}`}
                                         {/* Only worth saying to someone who would expect otherwise. */}
                                         {user?.role === "admin" && key.scope === "app" && ` · ${t("No administrator rights")}`}
+                                        {/* And the other way round: an installed app that may administer. */}
+                                        {user?.role === "admin" && hasAdminRights(key) && ` · ${t("Administrator rights")}`}
                                     </p>
                                 </div>
                                 <button

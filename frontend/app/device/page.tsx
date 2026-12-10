@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
@@ -21,12 +21,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { copyText } from "@/lib/clipboard";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translate } from "@/lib/i18n/translations";
-import { canOpenInApp, deviceLinkQrValue, openInAppUrl } from "@/lib/device-link";
+import { approvalBody, canOpenInApp, deviceLinkQrValue, hasAdminRights, openInAppUrl } from "@/lib/device-link";
 
 interface DeviceLinkCode {
     code: string;
@@ -39,12 +40,16 @@ interface LinkedDevice {
     name: string;
     lastUsed: string;
     createdAt: string;
+    /** What the app that uses the key says it is. Older servers: none. */
+    clientType?: string | null;
+    /** "full": the key administers when its account does. Older servers: none. */
+    scope?: "full" | "app";
 }
 
 export default function DeviceLinkPage() {
     const router = useRouter();
     const { t, locale } = useLanguage();
-    const { isAuthenticated, isLoading: authLoading } = useAuth();
+    const { isAuthenticated, isLoading: authLoading, user } = useAuth();
     const [linkCode, setLinkCode] = useState<DeviceLinkCode | null>(null);
     const [isGenerating, setIsGenerating] = useState(false);
     const [timeRemaining, setTimeRemaining] = useState(0);
@@ -58,6 +63,12 @@ export default function DeviceLinkPage() {
     // The number the asking app shows on its own screen, when it sent one.
     const [pairingNumber, setPairingNumber] = useState<string | null>(null);
     const [answering, setAnswering] = useState(false);
+    // The server says whether this approval may give the waiting device administrator rights: only an
+    // administrator is offered it, and only for a desktop app. The choice itself starts off, every time.
+    const [canGrantAdminRights, setCanGrantAdminRights] = useState(false);
+    const [grantAdminRights, setGrantAdminRights] = useState(false);
+    // Which device the choice was made for, so that it never carries over to another one.
+    const shownDevice = useRef<string | null>(null);
 
     useEffect(() => {
         if (!authLoading && !isAuthenticated) {
@@ -89,6 +100,9 @@ export default function DeviceLinkPage() {
         setCodeUsed(false);
         setAskingDevice(null);
         setPairingNumber(null);
+        setCanGrantAdminRights(false);
+        setGrantAdminRights(false);
+        shownDevice.current = null;
 
         try {
             const response = await api.request<DeviceLinkCode>("/device-link/generate", {
@@ -120,13 +134,24 @@ export default function DeviceLinkPage() {
 
         const pollInterval = setInterval(async () => {
             try {
-                const status = await api.request<{ status: string; deviceName?: string; pairingNumber?: string }>(
-                    `/device-link/status/${linkCode.code}`
-                );
+                const status = await api.request<{
+                    status: string;
+                    deviceName?: string;
+                    pairingNumber?: string;
+                    canGrantAdminRights?: boolean;
+                }>(`/device-link/status/${linkCode.code}`);
 
                 // The name is stored untranslated; the fallback is translated when shown.
-                setAskingDevice(status.status === "waiting" ? (status.deviceName ?? "") : null);
-                setPairingNumber(status.status === "waiting" ? (status.pairingNumber ?? null) : null);
+                const waiting = status.status === "waiting";
+                setAskingDevice(waiting ? (status.deviceName ?? "") : null);
+                setPairingNumber(waiting ? (status.pairingNumber ?? null) : null);
+                setCanGrantAdminRights(waiting && status.canGrantAdminRights === true);
+                // Another device, or none: the switch is off again.
+                const device = waiting ? `${status.pairingNumber ?? ""} ${status.deviceName ?? ""}` : null;
+                if (device !== shownDevice.current) {
+                    shownDevice.current = device;
+                    setGrantAdminRights(false);
+                }
                 if (status.status === "used") {
                     setCodeUsed(true);
                     loadDevices();
@@ -144,9 +169,22 @@ export default function DeviceLinkPage() {
         setAnswering(true);
         setError(null);
         try {
-            await api.request(`/device-link/${answer}/${linkCode.code}`, { method: "POST" });
+            // An approval names the device it is for by its number, and carries the choice only when it was offered.
+            const body = answer === "approve" ? approvalBody(pairingNumber, canGrantAdminRights, grantAdminRights) : null;
+            const answered = await api.request<{ adminRights?: boolean }>(`/device-link/${answer}/${linkCode.code}`, {
+                method: "POST",
+                ...(body ? { body: JSON.stringify(body) } : {}),
+            });
+            if (body?.adminRights === true && answered?.adminRights !== true) {
+                notify.info(t("Linked without administrator rights"), {
+                    message: t("The server did not give this device administrator rights."),
+                });
+            }
             setAskingDevice(null);
             setPairingNumber(null);
+            setCanGrantAdminRights(false);
+            setGrantAdminRights(false);
+            shownDevice.current = null;
             if (answer === "deny") {
                 setLinkCode(null);
                 setTimeRemaining(0);
@@ -286,6 +324,25 @@ export default function DeviceLinkPage() {
                                             ) : (
                                                 <p className="text-[var(--text-secondary)] mb-4">{t("Only approve if you entered this code on your device.")}</p>
                                             )}
+                                            {canGrantAdminRights && (
+                                                <div className="mx-auto mb-4 max-w-sm rounded-control border border-hairline bg-surface-2 px-3 py-2 text-left">
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <span id="grant-admin-rights-label" className="text-sm font-medium text-[var(--text-primary)]">
+                                                            {t("Give this computer administrator rights")}
+                                                        </span>
+                                                        <Toggle
+                                                            checked={grantAdminRights}
+                                                            onChange={setGrantAdminRights}
+                                                            disabled={answering}
+                                                            aria-labelledby="grant-admin-rights-label"
+                                                            aria-describedby="grant-admin-rights-hint"
+                                                        />
+                                                    </div>
+                                                    <p id="grant-admin-rights-hint" className="text-xs text-[var(--text-muted)]">
+                                                        {t("Anyone who can use the Kima Hub app on this computer can then manage the server.")}
+                                                    </p>
+                                                </div>
+                                            )}
                                             <div className="flex items-center justify-center gap-3">
                                                 <Button variant="primary" disabled={answering} onClick={() => answerDevice("approve")}>
                                                     {answering ? t("Sending...") : t("Approve")}
@@ -386,6 +443,11 @@ export default function DeviceLinkPage() {
                                                 <div>
                                                     <p className="text-[var(--text-primary)] font-medium">
                                                         {device.name}
+                                                        {user?.role === "admin" && hasAdminRights(device) && (
+                                                            <span className="ml-2 inline-block rounded-pill border border-hairline bg-brand-tint px-2 py-0.5 align-middle text-xs font-medium text-brand-fg">
+                                                                {t("Administrator rights")}
+                                                            </span>
+                                                        )}
                                                     </p>
                                                     <p className="text-[var(--text-muted)] text-sm">
                                                         {t("Last used:")}{" "}
