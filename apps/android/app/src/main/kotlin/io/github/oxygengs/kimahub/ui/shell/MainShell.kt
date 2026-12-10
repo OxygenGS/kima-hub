@@ -137,6 +137,8 @@ import io.github.oxygengs.kimahub.ui.search.SongPathScreen
 import io.github.oxygengs.kimahub.ui.settings.DiagnosisScreen
 import io.github.oxygengs.kimahub.ui.settings.LicensesScreen
 import io.github.oxygengs.kimahub.ui.settings.SettingsScreen
+import io.github.oxygengs.kimahub.ui.settings.UpdateViewModel
+import io.github.oxygengs.kimahub.ui.settings.openReleasePage
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -163,6 +165,7 @@ fun MainShell(
     playlists: PlaylistActionsViewModel = hiltViewModel(),
     offline: OfflineViewModel = hiltViewModel(),
     notifications: NotificationsViewModel = hiltViewModel(),
+    updates: UpdateViewModel = hiltViewModel(),
 ) {
     val playerState by player.state.collectAsStateWithLifecycle()
     val notice by shell.notice.collectAsStateWithLifecycle()
@@ -185,6 +188,7 @@ fun MainShell(
     val capabilities = remember(account) { Capabilities.of(account) }
     val unread by notifications.unread.collectAsStateWithLifecycle()
     val notificationTapped by notifications.tapped.collectAsStateWithLifecycle()
+    val updateNotice by updates.notice.collectAsStateWithLifecycle()
     val trackMenu = remember { TrackMenuState() }
     var addToPlaylist by remember { mutableStateOf<List<Track>?>(null) }
     var namingPlaylist by rememberSaveable { mutableStateOf(false) }
@@ -302,6 +306,12 @@ fun MainShell(
                                 onRadar = { navController.navigate(ReleaseRadarRoute) },
                                 unread = unread,
                                 onNotifications = { navController.navigate(NotificationsRoute) },
+                                update = updateNotice,
+                                onViewUpdate = { update ->
+                                    updates.dismiss(update)
+                                    context.openReleasePage(update)
+                                },
+                                onDismissUpdate = updates::dismiss,
                             )
                         }
                         composable<SearchRoute> {

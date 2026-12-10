@@ -84,6 +84,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     offline: OfflineSettingsViewModel = hiltViewModel(),
     notifications: NotificationCheckViewModel = hiltViewModel(),
+    updates: UpdateViewModel = hiltViewModel(),
 ) {
     val state by viewModel.session.collectAsStateWithLifecycle()
     val session = (state as? SessionState.SignedIn)?.session
@@ -102,6 +103,7 @@ fun SettingsScreen(
                     if (LocalCapabilities.current.notifications) NotificationSection(notifications)
                     BackgroundSection()
                     LanguageSection(session, viewModel)
+                    UpdateSection(updates)
                     AboutSection(session, onLicenses, onDiagnosis)
                     SignOut(viewModel)
                 }

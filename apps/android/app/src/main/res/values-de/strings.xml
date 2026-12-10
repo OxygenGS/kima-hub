@@ -332,6 +332,7 @@
     <string name="settings_sign_out">Abmelden</string>
     <string name="settings_signed_in_as">Angemeldet als</string>
     <string name="settings_streaming_quality">Streaming-Qualität</string>
+    <string name="settings_updates">Updates</string>
     <string name="shortcut_resume">Wiedergabe fortsetzen</string>
     <string name="sign_out_body">Der Schlüssel dieses Geräts wird aus deinem Konto entfernt und alles hier Gespeicherte wird gelöscht.</string>
     <string name="sign_out_title">Auf diesem Gerät abmelden?</string>
@@ -373,6 +374,12 @@
     <string name="track_liked">Gefällt dir</string>
     <string name="track_unavailable">Die Datei dieses Titels fehlt auf dem Server.</string>
     <string name="unknown_artist">Unbekannter Künstler</string>
+    <string name="updates_available">Version %1$s ist verfügbar</string>
+    <string name="updates_available_hint">Die App installiert nichts von selbst. Lade die neue Version von ihrer Seite auf GitHub herunter und öffne sie.</string>
+    <string name="updates_look">Nach Updates suchen</string>
+    <string name="updates_look_hint">Die App fragt einmal am Tag bei GitHub nach, ob es eine neuere Version gibt, und sendet dabei nichts über dich oder deinen Server.</string>
+    <string name="updates_notice">Es gibt eine neuere Version der App: %1$s</string>
+    <string name="updates_view">Auf GitHub ansehen</string>
     <string name="vibe_hint">Beschreibe einen Klang</string>
     <string name="vibe_intro">Beschreibe, was du hören möchtest, etwa „langsames Klavier bei Nacht“, und finde Titel in deiner Bibliothek, die so klingen.</string>
     <string name="vibe_nothing">Noch klingt nichts in deiner Bibliothek wie „%1$s“.</string>

@@ -1428,6 +1428,55 @@
       "fr": "L'app n'est pas autorisée à afficher des notifications. Vous pouvez l'autoriser dans les réglages du système.",
       "es": "La app no puede mostrar notificaciones. Puedes permitirlo en los ajustes del sistema."
     },
+    "settings_updates": {
+      "en": "Updates",
+      "nl": "Updates",
+      "de": "Updates",
+      "fr": "Mises à jour",
+      "es": "Actualizaciones"
+    },
+    "updates_look": {
+      "en": "Look for updates",
+      "nl": "Naar updates zoeken",
+      "de": "Nach Updates suchen",
+      "fr": "Rechercher les mises à jour",
+      "es": "Buscar actualizaciones"
+    },
+    "updates_look_hint": {
+      "en": "Once a day the app asks GitHub whether there is a newer version, and sends nothing about you or your server.",
+      "nl": "De app vraagt één keer per dag aan GitHub of er een nieuwere versie is, en stuurt daarbij niets over jou of je server mee.",
+      "de": "Die App fragt einmal am Tag bei GitHub nach, ob es eine neuere Version gibt, und sendet dabei nichts über dich oder deinen Server.",
+      "fr": "Une fois par jour, l'app demande à GitHub s'il existe une version plus récente, sans rien envoyer sur vous ni sur votre serveur.",
+      "es": "Una vez al día, la app pregunta a GitHub si hay una versión más reciente, y no envía nada sobre ti ni sobre tu servidor."
+    },
+    "updates_available": {
+      "en": "Version {version} is available",
+      "nl": "Versie {version} is beschikbaar",
+      "de": "Version {version} ist verfügbar",
+      "fr": "La version {version} est disponible",
+      "es": "La versión {version} está disponible"
+    },
+    "updates_available_hint": {
+      "en": "The app installs nothing by itself. Download the new version from its page on GitHub and open it.",
+      "nl": "De app installeert zelf niets. Download de nieuwe versie van de pagina op GitHub en open die.",
+      "de": "Die App installiert nichts von selbst. Lade die neue Version von ihrer Seite auf GitHub herunter und öffne sie.",
+      "fr": "L'app n'installe rien d'elle-même. Téléchargez la nouvelle version depuis sa page sur GitHub, puis ouvrez-la.",
+      "es": "La app no instala nada por sí sola. Descarga la nueva versión desde su página en GitHub y ábrela."
+    },
+    "updates_notice": {
+      "en": "A newer version of the app is available: {version}",
+      "nl": "Er is een nieuwere versie van de app: {version}",
+      "de": "Es gibt eine neuere Version der App: {version}",
+      "fr": "Une version plus récente de l'app est disponible : {version}",
+      "es": "Hay una versión más reciente de la app: {version}"
+    },
+    "updates_view": {
+      "en": "View on GitHub",
+      "nl": "Bekijken op GitHub",
+      "de": "Auf GitHub ansehen",
+      "fr": "Voir sur GitHub",
+      "es": "Ver en GitHub"
+    },
     "discover_empty": {
       "en": "Nothing in Discover Weekly yet. It is made in Kima on the web.",
       "nl": "Nog niets in Wekelijkse ontdekkingen. Die worden in Kima op het web gemaakt.",

@@ -48,6 +48,7 @@ import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.model.Artist
 import io.github.oxygengs.kimahub.core.model.Home
+import io.github.oxygengs.kimahub.core.updates.AvailableUpdate
 import io.github.oxygengs.kimahub.ui.common.AlbumTile
 import io.github.oxygengs.kimahub.ui.common.ArtistTile
 import io.github.oxygengs.kimahub.ui.common.Chip
@@ -63,6 +64,7 @@ import io.github.oxygengs.kimahub.ui.library.failureText
 import io.github.oxygengs.kimahub.ui.listen.moodName
 import io.github.oxygengs.kimahub.ui.notifications.NotificationBell
 import io.github.oxygengs.kimahub.ui.player.PlayerViewModel
+import io.github.oxygengs.kimahub.ui.settings.UpdateNotice
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
 import javax.inject.Inject
 
@@ -85,6 +87,9 @@ fun HomeScreen(
     onRadar: () -> Unit = {},
     unread: Int = 0,
     onNotifications: () -> Unit = {},
+    update: AvailableUpdate? = null,
+    onViewUpdate: (AvailableUpdate) -> Unit = {},
+    onDismissUpdate: (AvailableUpdate) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val loaded by viewModel.home.state.collectAsStateWithLifecycle()
@@ -109,6 +114,8 @@ fun HomeScreen(
             val home = loaded.value
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
                 if (home != null && loaded.failure != null && !offline) item { NoticeBar(stringResource(R.string.library_offline)) }
+                // A newer version of the app: said here, and nowhere over the other pages.
+                if (update != null) item { UpdateNotice(update, onView = { onViewUpdate(update) }, onDismiss = { onDismissUpdate(update) }) }
                 item {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (capabilities.vibe) Shortcut(KimaIcons.Flow, stringResource(R.string.flow_title), onClick = { player.startFlow() }, modifier = Modifier.weight(1f))

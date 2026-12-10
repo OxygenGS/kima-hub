@@ -332,6 +332,7 @@
     <string name="settings_sign_out">Uitloggen</string>
     <string name="settings_signed_in_as">Ingelogd als</string>
     <string name="settings_streaming_quality">Streamingkwaliteit</string>
+    <string name="settings_updates">Updates</string>
     <string name="shortcut_resume">Afspelen hervatten</string>
     <string name="sign_out_body">De sleutel van dit apparaat wordt uit je account verwijderd en alles wat hier is bewaard wordt gewist.</string>
     <string name="sign_out_title">Uitloggen op dit apparaat?</string>
@@ -373,6 +374,12 @@
     <string name="track_liked">Hartje gegeven</string>
     <string name="track_unavailable">Het bestand van dit nummer ontbreekt op de server.</string>
     <string name="unknown_artist">Onbekende artiest</string>
+    <string name="updates_available">Versie %1$s is beschikbaar</string>
+    <string name="updates_available_hint">De app installeert zelf niets. Download de nieuwe versie van de pagina op GitHub en open die.</string>
+    <string name="updates_look">Naar updates zoeken</string>
+    <string name="updates_look_hint">De app vraagt één keer per dag aan GitHub of er een nieuwere versie is, en stuurt daarbij niets over jou of je server mee.</string>
+    <string name="updates_notice">Er is een nieuwere versie van de app: %1$s</string>
+    <string name="updates_view">Bekijken op GitHub</string>
     <string name="vibe_hint">Beschrijf een klank</string>
     <string name="vibe_intro">Beschrijf wat je wilt horen, zoals ‘langzame piano in de nacht’, en vind nummers in je bibliotheek die zo klinken.</string>
     <string name="vibe_nothing">Nog niets in je bibliotheek klinkt als ‘%1$s’.</string>
