@@ -125,7 +125,7 @@ exactly as the rest of the app does.
 
 ### Administrator rights for a linked computer
 
-New in `0.3.0`, and it needs a server newer than v1.47.0. Do this with an administrator's account
+New in `0.3.0`, and it needs server v1.48.0 or later. Do this with an administrator's account
 and, for the fourth item, with a standard account as well.
 
 - [ ] The question **Sign in on this computer** says that an administrator can give the rights while

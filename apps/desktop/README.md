@@ -85,7 +85,7 @@ Known limits:
   rights*, off unless switched on. Anyone who can use the app on that computer can then manage the
   server, so it is for a computer only you use. The app asks for nothing and stores nothing about it;
   the server decides at every request, and removing the computer under Settings → Native Apps ends
-  it. The switch needs a server newer than v1.47.0. On an older server, or without the switch,
+  it. The switch needs server v1.48.0 or later. On an older server, or without the switch,
   administrators who need the settings sign out and choose *Sign in in the window*.
 - **Linux without a keyring** (no GNOME Keyring or KWallet running, as in a bare window manager):
   linking is not offered. The same holds when the keyring is locked when the app starts: the app then
