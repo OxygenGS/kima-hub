@@ -73,7 +73,7 @@ input[type="text"] {
     font: inherit;
     font-size: 16px;
     color: var(--text-primary);
-    background: var(--surface2);
+    background: var(--surface-2);
     border: 1px solid var(--border-interactive);
     border-radius: var(--radius-control);
     padding: 12px 14px;
@@ -116,7 +116,7 @@ button.quiet {
 }
 
 button.quiet:hover {
-    background: var(--surface3);
+    background: var(--surface-3);
 }
 
 button.danger {
@@ -140,8 +140,29 @@ button:disabled {
     color: var(--danger-light);
 }
 
+.notice {
+    color: var(--text-primary);
+    background: var(--surface-1);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--brand);
+    border-radius: var(--radius-control);
+    padding: 12px 14px;
+}
+
+.hint {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pairing {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
 .card {
-    background: var(--surface1);
+    background: var(--surface-1);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
     padding: 16px;
@@ -177,7 +198,7 @@ button:disabled {
     flex: 1;
     min-width: 0;
     text-align: left;
-    background: var(--surface1);
+    background: var(--surface-1);
     color: var(--text-primary);
     border-color: var(--border-subtle);
     display: flex;
@@ -186,7 +207,7 @@ button:disabled {
 }
 
 .servers .open:hover {
-    background: var(--surface3);
+    background: var(--surface-3);
 }
 
 .servers .open small {

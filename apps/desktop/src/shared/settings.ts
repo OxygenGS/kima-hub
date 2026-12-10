@@ -1,6 +1,7 @@
 /**
  * What the shell remembers between runs. No password, no session and no key is ever in here: signing
- * in happens in the server's own pages, and their cookies stay in the window's own storage.
+ * in happens in the server's own pages or by linking this computer, and the key of a linked computer
+ * is kept by the system's keychain (see `vault.ts`).
  */
 import { normalize } from "./address";
 
@@ -31,6 +32,13 @@ export interface Settings {
     /** Whether the "keeps running" notice was shown once. */
     toldAboutTray: boolean;
     window: WindowPlace | null;
+    /** Where the mini player was left. */
+    mini: Spot | null;
+}
+
+export interface Spot {
+    x: number;
+    y: number;
 }
 
 export const DEFAULT_WINDOW: WindowPlace = { width: 1280, height: 820, maximized: false };
@@ -39,7 +47,7 @@ export const MIN_HEIGHT = 520;
 const MAX_SERVERS = 20;
 
 export function defaults(): Settings {
-    return { servers: [], current: null, closeToTray: true, startAtLogin: false, checkUpdates: true, toldAboutTray: false, window: null };
+    return { servers: [], current: null, closeToTray: true, startAtLogin: false, checkUpdates: true, toldAboutTray: false, window: null, mini: null };
 }
 
 const PIN = /^[0-9a-f]{64}$/;
@@ -78,6 +86,13 @@ function readWindow(value: unknown): WindowPlace | null {
     return place;
 }
 
+function readSpot(value: unknown): Spot | null {
+    if (typeof value !== "object" || value === null) return null;
+    const { x, y } = value as Record<string, unknown>;
+    const whole = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1_000_000;
+    return whole(x) && whole(y) ? { x: Math.round(x), y: Math.round(y) } : null;
+}
+
 /** Reads a settings file. Whatever is damaged or unknown falls back to the default, piece by piece. */
 export function readSettings(text: string | null): Settings {
     const settings = defaults();
@@ -105,6 +120,7 @@ export function readSettings(text: string | null): Settings {
         if (typeof fields[flag] === "boolean") settings[flag] = fields[flag] as boolean;
     }
     settings.window = readWindow(fields.window);
+    settings.mini = readSpot(fields.mini);
     return settings;
 }
 
@@ -149,4 +165,20 @@ export function placeOnScreens(place: WindowPlace | null, screens: Area[]): Wind
         return across >= 120 && down >= 80 && y >= screen.y - 10;
     });
     return visible ? { ...size, x, y } : size;
+}
+
+export const MINI_WIDTH = 360;
+export const MINI_HEIGHT = 104;
+
+/**
+ * Where the mini player opens: where it was left while all of it is still on a screen, and otherwise
+ * in the bottom right corner of the first screen, clear of the edge.
+ */
+export function placeMini(spot: Spot | null, screens: Area[]): Spot {
+    const fits = (screen: Area, at: Spot) =>
+        at.x >= screen.x && at.y >= screen.y && at.x + MINI_WIDTH <= screen.x + screen.width && at.y + MINI_HEIGHT <= screen.y + screen.height;
+    if (spot && screens.some((screen) => fits(screen, spot))) return spot;
+    const first = screens[0];
+    if (!first) return { x: 0, y: 0 };
+    return { x: Math.max(first.x, first.x + first.width - MINI_WIDTH - 24), y: Math.max(first.y, first.y + first.height - MINI_HEIGHT - 24) };
 }

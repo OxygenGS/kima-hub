@@ -1,5 +1,5 @@
 /** The keys a browser gives for free and a bare window does not. */
-export type Shortcut = "reload" | "hard-reload" | "zoom-in" | "zoom-out" | "zoom-reset" | "fullscreen" | "back" | "forward";
+export type Shortcut = "reload" | "hard-reload" | "zoom-in" | "zoom-out" | "zoom-reset" | "fullscreen" | "back" | "forward" | "mini";
 
 export interface Keys {
     type: string;
@@ -20,6 +20,8 @@ export function shortcutFor(input: Keys, mac: boolean): Shortcut | null {
         return null;
     }
     if (command && !input.alt) {
+        // The mini player: Ctrl+Shift+M, or Cmd+Shift+M on a Mac. A plain M stays the page's own (mute).
+        if (key === "m") return input.shift ? "mini" : null;
         if (key === "r") return input.shift ? "hard-reload" : "reload";
         if (key === "=" || key === "+") return "zoom-in";
         if (key === "-") return "zoom-out";
