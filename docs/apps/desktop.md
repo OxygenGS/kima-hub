@@ -110,7 +110,7 @@ Updating by itself could not be tried before a second desktop release existed, s
 
 ## New in 0.2.0-beta.1
 
-*0.2.0-beta.1 is built but not released yet; this section describes what it adds. Nobody has used a linked window with a real server yet, so treat linking as a test feature.*
+*Nobody has used a linked window with a real server yet, so treat linking as a test feature. Signing in in the window works as in 0.1.0.*
 
 ### Linking this computer
 
