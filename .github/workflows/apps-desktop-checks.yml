@@ -91,24 +91,43 @@ jobs:
                   KIMAHUB_EXECUTABLE: ${{ github.workspace }}/apps/desktop/${{ matrix.executable }}
               run: ${{ matrix.run }} npx playwright test e2e/smoke.spec.ts --trace off
 
-            # The installer asks where and for whom to install, but an update runs it without questions
-            # (silently, as the updater does): that must still install, for the user only, and uninstall.
-            - name: The installer installs and uninstalls without questions, as an update runs it
+            # The installer puts the app in Program Files, for everyone on the computer, and an update runs
+            # it without questions (silently, as the updater does). Before 0.5.0 it installed for the user
+            # only, in AppData: installing over such an install must move it, not leave a second copy.
+            - name: The installer replaces an install in AppData with one in Program Files, without questions
               if: runner.os == 'Windows'
               shell: pwsh
               run: |
+                  $uninstallKeys = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+                  function Find-Entry($root) {
+                      Get-ItemProperty "${root}:\$uninstallKeys", "${root}:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+                          Where-Object { $_.DisplayName -like 'Kima Hub*' } | Select-Object -First 1
+                  }
+                  function Folder-Of($entry) { Split-Path -Parent ($entry.UninstallString -replace '^"([^"]+)".*$', '$1') }
+
+                  # The last release that installed for the user only.
+                  $old = Join-Path $env:RUNNER_TEMP 'kima-hub-desktop-0.4.0-beta.1.exe'
+                  Invoke-WebRequest 'https://github.com/OxygenGS/kima-hub/releases/download/desktop-v0.4.0-beta.1/kima-hub-desktop-0.4.0-beta.1-windows-x64.exe' -OutFile $old
+                  Start-Process -FilePath $old -ArgumentList '/S' -Wait
+                  $before = Find-Entry 'HKCU'
+                  if (-not $before) { throw 'The earlier release did not install for this user' }
+                  $oldExe = Join-Path (Folder-Of $before) 'Kima Hub.exe'
+                  if (-not (Test-Path $oldExe)) { throw "The earlier release is not at $oldExe" }
+
+                  # This build over it.
                   $installer = Get-ChildItem release\*.exe | Select-Object -First 1
                   Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
-                  $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like 'Kima Hub*' } | Select-Object -First 1
-                  if (-not $entry) { throw 'The silent install registered nothing for this user' }
-                  # The uninstaller sits in the folder the app was installed to.
-                  $uninstall = $entry.UninstallString -replace '^"([^"]+)".*$', '$1'
-                  $folder = Split-Path -Parent $uninstall
+                  $entry = Find-Entry 'HKLM'
+                  if (-not $entry) { throw 'The silent install registered nothing for the computer' }
+                  $folder = Folder-Of $entry
                   $exe = Join-Path $folder 'Kima Hub.exe'
                   if (-not (Test-Path $exe)) { throw "Not installed: $exe" }
-                  if (-not $folder.StartsWith($env:LOCALAPPDATA, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Not installed for this user only: $folder" }
-                  Write-Output "Installed for this user at $folder"
-                  Start-Process -FilePath $uninstall -ArgumentList '/S', '/currentuser' -Wait
+                  if (-not $folder.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Not installed in Program Files: $folder" }
+                  Write-Output "Installed for everyone at $folder"
+                  if (Find-Entry 'HKCU') { throw 'The install for the user only is still registered next to it' }
+                  if (Test-Path $oldExe) { throw "The install for the user only was left behind at $oldExe" }
+
+                  Start-Process -FilePath (Join-Path $folder ((Split-Path -Leaf ($entry.UninstallString -replace '^"([^"]+)".*$', '$1')))) -ArgumentList '/S', '/allusers' -Wait
                   # The uninstaller hands over to a copy of itself, so its end is waited for here.
                   for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
                   if (Test-Path $exe) { throw 'The silent uninstall left the app behind' }

@@ -17,12 +17,12 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 
 - [ ] Download `kima-hub-desktop-<version>-windows-x64.exe`. Windows warns that it does not know the
       publisher (the builds are not signed): **More info → Run anyway**.
-- [ ] From `0.4.0-beta.1`: the installer speaks your Windows language, shows the GPL-3.0 licence,
-      asks *only for me* or *anyone using this computer*, and lets you change the folder.
-- [ ] *Only for me* finishes without asking for administrator rights; *anyone* asks for them once.
-      Either way Kima Hub starts at the end and is on the desktop.
-- [ ] Installed over an earlier version (which installed itself for you only), your servers and
-      sign-in are kept.
+- [ ] From `0.5.0-beta.1`: the installer speaks your Windows language, shows the GPL-3.0 licence,
+      suggests `C:\Program Files\Kima Hub` and lets you change it. Windows asks for administrator
+      rights once. Kima Hub starts at the end and is on the desktop and in the Start menu.
+- [ ] Installed over an earlier version (which installed itself in AppData), your servers and
+      sign-in are kept, and Settings > Apps lists Kima Hub once.
+- [ ] An update by itself asks for administrator rights once, then restarts as the newer version.
 - [ ] Kima Hub is in the Start menu, with the Kima icon.
 
 ## Choosing the server
