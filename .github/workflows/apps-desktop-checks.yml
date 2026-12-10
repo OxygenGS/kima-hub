@@ -101,10 +101,13 @@ jobs:
                   Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
                   $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like 'Kima Hub*' } | Select-Object -First 1
                   if (-not $entry) { throw 'The silent install registered nothing for this user' }
-                  $exe = Join-Path $entry.InstallLocation 'Kima Hub.exe'
-                  if (-not (Test-Path $exe)) { throw "Not installed: $exe" }
-                  Write-Output "Installed for this user at $($entry.InstallLocation)"
+                  # The uninstaller sits in the folder the app was installed to.
                   $uninstall = $entry.UninstallString -replace '^"([^"]+)".*$', '$1'
+                  $folder = Split-Path -Parent $uninstall
+                  $exe = Join-Path $folder 'Kima Hub.exe'
+                  if (-not (Test-Path $exe)) { throw "Not installed: $exe" }
+                  if (-not $folder.StartsWith($env:LOCALAPPDATA)) { throw "Not installed for this user only: $folder" }
+                  Write-Output "Installed for this user at $folder"
                   Start-Process -FilePath $uninstall -ArgumentList '/S', '/currentuser' -Wait
                   # The uninstaller hands over to a copy of itself, so its end is waited for here.
                   for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
