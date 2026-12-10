@@ -72,6 +72,54 @@ class Library(
         return tracksFrom(position, limit)
     }
 
+    /**
+     * A stretch of the list of all albums for something that asks by position instead of scrolling: the
+     * car. See [stretch].
+     */
+    suspend fun albumsStretch(offset: Int, limit: Int): List<Album> =
+        stretch(ALBUMS, Album.serializer(), offset, limit) { api, size, from -> api.albums(size, from).albums.map { it.toAlbum() } }
+
+    /** A stretch of the list of all artists; see [stretch]. */
+    suspend fun artistsStretch(offset: Int, limit: Int): List<Artist> =
+        stretch(ARTISTS, Artist.serializer(), offset, limit) { api, size, from -> api.artists(size, from).artists.map { it.toArtist() } }
+
+    /**
+     * The entries [offset] until [offset] + [limit] of a long list. When the list was read a moment ago
+     * and the cache holds the stretch, it comes from there. Otherwise the server is asked, at most
+     * [STRETCH_REQUEST] entries per request; when it cannot be reached, what the cache has of the stretch
+     * is the answer. Nothing is written: the cache stays what the screens made of it.
+     */
+    private suspend fun <T> stretch(
+        list: String,
+        serializer: KSerializer<T>,
+        offset: Int,
+        limit: Int,
+        fetch: suspend (KimaApi, Int, Int) -> List<T>,
+    ): List<T> {
+        if (offset < 0 || limit <= 0) return emptyList()
+        suspend fun held(): List<T> = withContext(Dispatchers.IO) {
+            cache.lists().slice(list, offset, limit).mapNotNull { runCatching { KimaJson.decodeFromString(serializer, it.json) }.getOrNull() }
+        }
+        val state = withContext(Dispatchers.IO) { cache.lists().state(list) }
+        if (state != null && now() - state.refreshedAt in 0 until LIST_FRESH_MILLIS) {
+            val cached = held()
+            if (cached.size == limit || offset + cached.size >= state.total) return cached
+        }
+        val fetched = ArrayList<T>()
+        while (fetched.size < limit) {
+            val size = minOf(STRETCH_REQUEST, limit - fetched.size)
+            when (val answer = ask { fetch(it, size, offset + fetched.size) }) {
+                is Outcome.Ok -> {
+                    fetched += answer.value
+                    if (answer.value.size < size) return fetched
+                }
+                // Part of it is better than nothing only when it came from the server in one piece.
+                is Outcome.Failed -> return fetched.ifEmpty { held() }
+            }
+        }
+        return fetched
+    }
+
     fun artist(id: String, force: Boolean = false): Flow<Loaded<ArtistDetail>> =
         documents.load("artist/$id", ArtistDetail.serializer(), PAGE_FRESH_MILLIS, force) { ask { it.artistOverview(id) }.map { it.toArtistDetail() } }
 
@@ -183,6 +231,9 @@ class Library(
     companion object {
         private const val PLAYLISTS = "playlists"
         private const val ADD_AT_ONCE = 1000
+
+        /** The most the server gives of a long list in one answer. */
+        private const val STRETCH_REQUEST = 100
         const val ARTISTS = "artists"
         const val ALBUMS = "albums"
         const val TRACKS = "tracks"

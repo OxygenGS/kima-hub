@@ -27,6 +27,7 @@ import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.SleepTimer
 import io.github.oxygengs.kimahub.ui.DemoServer
 import io.github.oxygengs.kimahub.ui.OfflineStack
+import io.github.oxygengs.kimahub.ui.castFor
 import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.common.TrackDownload
 import io.github.oxygengs.kimahub.ui.detail.AlbumViewModel
@@ -117,10 +118,14 @@ class OfflineModelsTest {
     private fun playlist(id: String = "long") =
         PlaylistViewModel(library, notices, stack.offline, stack.outbox, stack.connectivity, SavedStateHandle(mapOf("id" to id))).also { models += it }
 
-    private fun player() = PlayerViewModel(
-        PlayerConnection(context), library, Listening(caches.first(), { connection.api }), Likes(caches.first(), { connection.api }), SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity,
-        PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "player.preferences_pb") }, scope),
-    ).also { models += it }
+    private fun player(): PlayerViewModel {
+        val phone = PlayerConnection(context)
+        return PlayerViewModel(
+            phone, library, Listening(caches.first(), { connection.api }), Likes(caches.first(), { connection.api }), SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity,
+            PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "player.preferences_pb") }, scope),
+            castFor(connection, phone, notices, scope),
+        ).also { models += it }
+    }
 
     private fun AlbumViewModel.loaded() = await("the album") { album.state.value.value != null && !album.state.value.refreshing }
 

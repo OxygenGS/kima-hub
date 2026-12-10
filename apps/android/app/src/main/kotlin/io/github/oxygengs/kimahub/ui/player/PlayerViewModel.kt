@@ -4,15 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.cast.CastController
+import io.github.oxygengs.kimahub.cast.Casting
+import io.github.oxygengs.kimahub.cast.SpeakerList
 import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.Likes
 import io.github.oxygengs.kimahub.core.data.Listening
 import io.github.oxygengs.kimahub.core.data.Loaded
 import io.github.oxygengs.kimahub.core.model.AudiobookDetail
+import io.github.oxygengs.kimahub.core.model.CastState
 import io.github.oxygengs.kimahub.core.model.Chapter
 import io.github.oxygengs.kimahub.core.model.Episode
 import io.github.oxygengs.kimahub.core.model.FlowChoice
 import io.github.oxygengs.kimahub.core.model.Lyrics
+import io.github.oxygengs.kimahub.core.model.Speaker
 import io.github.oxygengs.kimahub.core.model.SpokenIds
 import io.github.oxygengs.kimahub.core.model.Station
 import io.github.oxygengs.kimahub.core.model.Track
@@ -32,6 +37,7 @@ import io.github.oxygengs.kimahub.player.toQueueTrack
 import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.common.playsNow
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -68,8 +74,25 @@ class PlayerViewModel @Inject constructor(
     private val offline: Offline,
     private val connectivity: Connectivity,
     private val settings: PlaybackSettings,
+    private val cast: CastController,
 ) : ViewModel() {
-    val state: StateFlow<PlayerState> = connection.state
+    /**
+     * What plays. While a speaker plays for the account that is what the speaker does: this device's own
+     * player is paused then, and every button here is the speaker's.
+     */
+    val state: StateFlow<PlayerState> = combine(connection.state, cast.casting) { own, casting -> casting?.over(own) ?: own }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, cast.casting.value?.over(connection.state.value) ?: connection.state.value)
+
+    /** The speaker that plays for the account, if one does. */
+    val casting: StateFlow<Casting?> = cast.casting
+
+    val speakers: StateFlow<SpeakerList?> = cast.speakers
+
+    /** The id of the speaker that is being reached. */
+    val castStarting: StateFlow<String?> = cast.starting
+
+    /** Why what was last asked of a speaker did not happen. */
+    val castMessage: StateFlow<Int?> = cast.message
 
     /**
      * How fast what is playing is listened to: the speed chosen for podcasts while an episode plays, the
@@ -109,6 +132,9 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun disconnect() = connection.disconnect()
+
+    /** Goes on with what was playing, as the shortcut of the app's icon asks. */
+    fun resume() = connection.resume()
 
     /**
      * What of [tracks] can be played now: those whose file exists on the server and, while there is no
@@ -309,13 +335,34 @@ class PlayerViewModel @Inject constructor(
 
     fun sleepRemainingMillis(): Long? = sleepTimer.remainingMillis()
 
-    fun togglePlay() = connection.togglePlay()
+    private val onSpeaker: Boolean get() = cast.casting.value != null
 
-    fun next() = connection.next()
+    fun togglePlay() = if (onSpeaker) cast.toggle() else connection.togglePlay()
 
-    fun previous() = connection.previous()
+    fun next() = if (onSpeaker) cast.next() else connection.next()
 
-    fun seekTo(positionMillis: Long) = connection.seekTo(positionMillis)
+    fun previous() = if (onSpeaker) cast.previous() else connection.previous()
+
+    fun seekTo(positionMillis: Long) = if (onSpeaker) cast.seekTo(positionMillis / 1000.0) else connection.seekTo(positionMillis)
+
+    /** The app is on screen ([on]) or not: a speaker is only followed while it is. */
+    fun watchCast(on: Boolean, supported: Boolean = true) = cast.watch(on, supported)
+
+    /** The sheet with the speakers opens. */
+    fun openSpeakers() = cast.open()
+
+    fun searchSpeakers() = cast.search()
+
+    /** Hands the queue to [speaker], from where it is playing. */
+    fun castTo(speaker: Speaker) = cast.castTo(speaker)
+
+    fun stopCasting() = cast.stop()
+
+    /** Ends the cast and goes on here, from where the speaker was. */
+    fun playHere() = cast.takeBack()
+
+    /** [level] from 0 to 1. */
+    fun setSpeakerVolume(level: Double) = cast.volume(level)
 
     fun jumpTo(index: Int) = connection.jumpTo(index)
 
@@ -323,7 +370,7 @@ class PlayerViewModel @Inject constructor(
 
     fun cycleRepeat() = connection.cycleRepeat()
 
-    fun positionMillis(): Long = connection.positionMillis()
+    fun positionMillis(): Long = cast.positionMillis() ?: connection.positionMillis()
 
     /** Ten seconds back in an episode or a book. */
     fun skipBack() = connection.skipBack()
@@ -353,4 +400,23 @@ class PlayerViewModel @Inject constructor(
             }
         }
     }
+}
+
+/**
+ * [own], the state of this device's player, as the screens show it while a speaker plays: the speaker's
+ * track when the queue here has it, whether the speaker plays, and the length and the buttons that go
+ * with it.
+ */
+internal fun Casting.over(own: PlayerState): PlayerState {
+    val track = status.track
+    val at = track?.let { playing -> own.queue.indices.filter { own.queue[it].id == playing.id }.minByOrNull { abs(it - own.index) } }
+    return own.copy(
+        index = at ?: own.index,
+        isPlaying = status.sounding,
+        isLoading = status.state == CastState.Connecting || status.state == CastState.Buffering,
+        durationMillis = track?.let { (it.durationSeconds * 1000).toLong() }?.takeIf { it > 0 } ?: own.durationMillis,
+        hasPrevious = true,
+        hasNext = status.hasNext,
+        failed = false,
+    )
 }

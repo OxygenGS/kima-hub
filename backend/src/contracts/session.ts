@@ -56,6 +56,11 @@ export const clientBootstrap = z.object({
     }),
     capabilities: z.object({
         audiobooks: z.boolean(),
+        /**
+         * The server can play on Google Cast speakers and TVs. Always true: casting has no switch, and
+         * whether a speaker is in reach is what `GET /api/cast/devices` says. The name is older than
+         * the cast routes' place in the contract, so an app offers casting only from level 5 on.
+         */
         cast: z.boolean(),
         /** Since level 4: Discover Weekly can be read (`GET /api/discover/current`). */
         discover: z.boolean().optional(),

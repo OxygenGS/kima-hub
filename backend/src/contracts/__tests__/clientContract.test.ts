@@ -5,7 +5,8 @@
 //
 // Only the outside world is replaced: Lidarr, Deezer, iTunes, a podcast's feed, the picture lookups for
 // albums the library does not own, the analyser that turns words into a sound, and the download an album
-// request starts. Audiobookshelf is a small server the tests start themselves.
+// request starts. Audiobookshelf is a small server the tests start themselves, and so is the speaker that is
+// cast to; looking for speakers on the network is replaced, so no real device is ever asked anything.
 
 jest.mock("../../config", () => {
     const actual = jest.requireActual("../../config");
@@ -93,6 +94,20 @@ jest.mock("../../services/featureDetection", () => {
         },
     };
 });
+// Which speakers are on the network is the outside world: what an mDNS question would be answered, and
+// what answers on the Cast port of a home network. Empty until the cast tests say otherwise.
+const mockNetwork: { announced: unknown[]; answering: unknown[] } = { announced: [], answering: [] };
+jest.mock("../../services/cast/castDiscovery", () => ({
+    ...jest.requireActual("../../services/cast/castDiscovery"),
+    discoverCastDevices: async () => mockNetwork.announced,
+}));
+jest.mock("../../services/cast/castScan", () => ({
+    ...jest.requireActual("../../services/cast/castScan"),
+    // Only the network the request pointed to is looked at, as in the real thing.
+    scanHomeNetworks: async (prefixes: string[]) => (prefixes.includes("192.168.1") ? mockNetwork.answering : []),
+    scanCommonHomeNetworks: async () => [],
+    castDeviceName: async () => null,
+}));
 jest.mock("../../utils/logger", () => ({
     logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
@@ -137,6 +152,16 @@ import {
     wipePodcasts,
     wipeSoundLibrary,
 } from "../../__tests__/helpers/contractPhase5";
+import {
+    ANNOUNCED_SPEAKERS,
+    ANSWERING_SPEAKERS,
+    PHASE6,
+    FakeCastSpeaker,
+    closedPort,
+    seedSpeakers,
+    speakerAnswersAt,
+    wipeSpeakers,
+} from "../../__tests__/helpers/contractPhase6";
 import { holdToContract, keepManifest, keepOnlyKnownFiles, keepSchema, promisesOf } from "../../__tests__/helpers/contractFiles";
 import { CLIENT_CONTRACT, ContractName } from "..";
 import { CLIENT_API_LEVEL, MIN_CLIENT_API_LEVEL } from "../apiLevel";
@@ -158,6 +183,9 @@ import audiobooksRoutes from "../../routes/audiobooks";
 import notificationsRoutes from "../../routes/notifications";
 import discoverRoutes from "../../routes/discover";
 import releasesRoutes from "../../routes/releases";
+import castRoutes from "../../routes/cast";
+import { forgetScannedHosts } from "../../services/cast/castDevices";
+import { endAllCastSessions } from "../../services/cast/castSessions";
 import { redisClient } from "../../utils/redis";
 import { rssParserService } from "../../services/rss-parser";
 import { featureDetection } from "../../services/featureDetection";
@@ -187,6 +215,7 @@ app.use("/api/audiobooks", audiobooksRoutes);
 app.use("/api/notifications", notificationsRoutes);
 app.use("/api/discover", discoverRoutes);
 app.use("/api/releases", releasesRoutes);
+app.use("/api/cast", castRoutes);
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -1422,6 +1451,263 @@ describe("finding music by its sound", () => {
 
         const same = await request(app).post("/api/vibe/path").set(device).send({ startTrackId: first, endTrackId: first });
         expect(same.status).toBe(400);
+    });
+});
+
+describe("casting to a speaker", () => {
+    const speaker = new FakeCastSpeaker();
+    const mediaUrlSetting = process.env.CAST_MEDIA_URL;
+    const play = (body: object) => request(app).post("/api/cast/play").set(device).send(body);
+    const control = (body: object) => request(app).post("/api/cast/control").set(device).send(body);
+    const status = async () => (await asDevice("/api/cast/status")).body;
+    const until = async (reached: (now: { active: boolean; state: string }) => boolean) => {
+        for (let tries = 0; tries < 250; tries++) {
+            if (reached(await status())) return;
+            await sleep(20);
+        }
+        throw new Error("The cast status never got there");
+    };
+    // The second track is the one with a file; the first is known to the library but its file is gone.
+    const queue = {
+        deviceId: PHASE6.speaker,
+        trackIds: ["contract-track-3", IDS.track, "contract-track-2"],
+        startIndex: 1,
+        position: 0.5,
+        mediaBase: PHASE6.mediaBase,
+    };
+
+    beforeAll(async () => {
+        delete process.env.CAST_MEDIA_URL;
+        endAllCastSessions();
+        forgetScannedHosts();
+        await wipeSpeakers();
+        await speaker.listen();
+    });
+    afterAll(async () => {
+        endAllCastSessions();
+        await speaker.close();
+        await wipeSpeakers();
+        mockNetwork.announced = [];
+        mockNetwork.answering = [];
+        if (mediaUrlSetting !== undefined) process.env.CAST_MEDIA_URL = mediaUrlSetting;
+    });
+
+    it("cast.devices.none: nothing was added and nothing was found, which is an empty list and not an error", async () => {
+        const url = "/api/cast/devices";
+
+        expect(holdToContract("cast.devices.none", await asDevice(url), { request: { path: url } })).toEqual({ devices: [] });
+    });
+
+    it("cast.devices: the added speaker first, then what was found on the network the app says it is on", async () => {
+        await seedSpeakers();
+        mockNetwork.announced = ANNOUNCED_SPEAKERS;
+        mockNetwork.answering = ANSWERING_SPEAKERS;
+        const url = `/api/cast/devices?refresh=1&near=${PHASE6.near}`;
+
+        const body = holdToContract("cast.devices", await asDevice(url), { request: { path: url } }) as {
+            devices: { id: string; name: string; source: string }[];
+        };
+
+        expect(body.devices.map((entry) => [entry.id, entry.name, entry.source])).toEqual([
+            [PHASE6.speaker, PHASE6.speakerName, "added"],
+            ["mdns:0123456789abcdef0123456789abcdef", "Living Room TV", "found"],
+            ["lan:192.168.1.20", "Soundbar", "found"],
+            // A speaker that does not tell its name is named after its address.
+            ["lan:192.168.1.21", "Speaker 192.168.1.21", "found"],
+        ]);
+        // Without `near`, and from an address that is no home network, that network is not looked at.
+        const elsewhere = (await asDevice("/api/cast/devices")).body.devices.map((entry: { id: string }) => entry.id);
+        expect(elsewhere).toEqual([PHASE6.speaker, "mdns:0123456789abcdef0123456789abcdef"]);
+    });
+
+    it("cast.status.idle: nothing is being cast", async () => {
+        const url = "/api/cast/status";
+
+        expect(holdToContract("cast.status.idle", await asDevice(url), { request: { path: url } })).toMatchObject({
+            active: false,
+            state: "ENDED",
+            device: null,
+            track: null,
+            error: null,
+        });
+    });
+
+    it("cast.play.invalid: a request the route does not take, with a code that says so", async () => {
+        const body = { ...queue, trackIds: [] };
+
+        holdToContract("cast.play.invalid", await play(body), { request: { path: "/api/cast/play", body } });
+        // The most a cast takes is 1000 tracks, however long the account's queue may be.
+        const tooMany = await play({ ...queue, trackIds: Array.from({ length: 1001 }, () => IDS.track), startIndex: 0 });
+        expect([tooMany.status, tooMany.body.code]).toEqual([400, "CAST_INVALID_REQUEST"]);
+        const noAddress = await play({ ...queue, mediaBase: "ftp://192.168.1.10/music" });
+        expect([noAddress.status, noAddress.body.code]).toEqual([400, "CAST_INVALID_MEDIA_ADDRESS"]);
+        expect(speaker.received).toEqual([]);
+    });
+
+    it("cast.play.device-gone: a speaker the server does not know (any more)", async () => {
+        // An address no search has found is not a speaker, whatever the id says.
+        const body = { ...queue, deviceId: "lan:192.168.1.77" };
+
+        holdToContract("cast.play.device-gone", await play(body), { request: { path: "/api/cast/play", body } });
+    });
+
+    it("cast.play.nothing-castable: none of the tracks has a file, so the speaker is never asked", async () => {
+        // The speaker's address still leads nowhere: an attempt to reach it would not answer like this.
+        const body = { ...queue, trackIds: ["contract-track-3", "no-such-track"], startIndex: 0 };
+
+        const refused = holdToContract("cast.play.nothing-castable", await play(body), { request: { path: "/api/cast/play", body } });
+
+        expect(refused).toEqual({ error: "None of these songs can be cast", code: "CAST_NOTHING_CASTABLE" });
+    });
+
+    it("cast.play.unreachable: the speaker is switched off", async () => {
+        await speakerAnswersAt(await closedPort());
+
+        const refused = holdToContract("cast.play.unreachable", await play(queue), { request: { path: "/api/cast/play", body: queue } });
+
+        expect(refused).toEqual({
+            error: "Could not reach Kitchen. Check that it is on and on the same network as Kima.",
+            code: "CAST_UNREACHABLE",
+        });
+        expect(await status()).toMatchObject({ active: false, error: null });
+    });
+
+    it("cast.play: the queue goes to the speaker, which fetches the audio itself with a ticket of its own", async () => {
+        await speakerAnswersAt(speaker.port);
+
+        const body = holdToContract("cast.play", await play(queue), { request: { path: "/api/cast/play", body: queue } });
+
+        // The track whose file is gone was left out, so the start track is first of two.
+        expect(body).toMatchObject({
+            active: true,
+            device: { id: PHASE6.speaker, name: PHASE6.speakerName },
+            state: "BUFFERING",
+            index: 0,
+            queueLength: 2,
+            track: { id: IDS.track, title: "Daybreak", artist: "Aurora Fields", album: "First Light", coverUrl: `native:${COVER_FILE}` },
+            position: 0.5,
+            volume: 0.4,
+        });
+        const [load] = speaker.asked("LOAD");
+        expect(load.currentTime).toBe(0.5);
+        expect(load.queueData.items.map((item: { media: { customData: { trackId: string } } }) => item.media.customData.trackId)).toEqual([
+            IDS.track,
+            "contract-track-2",
+        ]);
+        // What the speaker was given works without a key, and only for audio and pictures.
+        const { contentUrl, contentType, metadata } = load.queueData.items[0].media;
+        expect(contentUrl.startsWith(`${PHASE6.mediaBase}/api/library/tracks/${IDS.track}/stream?quality=original&token=`)).toBe(true);
+        expect(contentType).toBe("audio/wav");
+        const audio = await request(app).get(contentUrl.slice(PHASE6.mediaBase.length));
+        expect([audio.status, audio.headers["content-type"]]).toEqual([200, "audio/wav"]);
+        const picture = await request(app).get(metadata.images[0].url.slice(PHASE6.mediaBase.length));
+        expect([picture.status, picture.headers["content-type"]]).toEqual([200, "image/png"]);
+        const ticket = new URL(contentUrl).searchParams.get("token");
+        expect((await request(app).get(`/api/cast/status?token=${ticket}`)).status).toBe(401);
+    });
+
+    it("cast.status: what the speaker plays, the same for every device of the account", async () => {
+        speaker.report("PLAYING", 12);
+        await until((now) => now.state === "PLAYING");
+        const url = "/api/cast/status";
+        const res = await asDevice(url);
+
+        // While it plays the place moves on with the clock, so the example holds the place the speaker named.
+        expect(res.body.position).toBeGreaterThanOrEqual(12);
+        expect(res.body.position).toBeLessThan(14);
+        expect(holdToContract("cast.status", res, { request: { path: url }, replace: { position: 12 } })).toMatchObject({
+            active: true,
+            state: "PLAYING",
+            track: { id: IDS.track },
+        });
+        // The owner's browser is another remote for the same session.
+        expect((await request(app).get(url).set(browser)).body).toMatchObject({ active: true, device: { id: PHASE6.speaker } });
+    });
+
+    it("cast.control: a command is carried out by the speaker, and the answer is the status after it", async () => {
+        const body = { action: "pause" };
+
+        expect(holdToContract("cast.control", await control(body), { request: { path: "/api/cast/control", body } })).toMatchObject({
+            state: "PAUSED",
+            position: 12,
+        });
+        expect((await control({ action: "next" })).body).toMatchObject({ index: 1, track: { id: "contract-track-2", title: "Fields (Morning Version)" }, position: 0 });
+        expect((await control({ action: "seek", value: 30 })).body).toMatchObject({ index: 1, position: 30 });
+        expect((await control({ action: "previous" })).body).toMatchObject({ index: 1, position: 0 });
+        expect((await control({ action: "previous" })).body).toMatchObject({ index: 0, track: { id: IDS.track } });
+        expect((await control({ action: "volume", value: 0.25 })).body).toMatchObject({ volume: 0.25 });
+        // A level outside 0 to 1 is brought back into it.
+        expect((await control({ action: "volume", value: 7 })).body).toMatchObject({ volume: 1 });
+        expect((await control({ action: "play" })).body).toMatchObject({ state: "PLAYING" });
+    });
+
+    it("cast.control.invalid: a seek without a place is refused before the speaker hears of it", async () => {
+        const before = speaker.received.length;
+        const body = { action: "seek" };
+
+        const refused = holdToContract("cast.control.invalid", await control(body), { request: { path: "/api/cast/control", body } });
+
+        expect(refused).toEqual({ error: "Invalid position", code: "CAST_INVALID_REQUEST" });
+        for (const wrong of [{ action: "seek", value: -1 }, { action: "volume" }, { action: "explode" }, { action: "pause", extra: true }]) {
+            const res = await control(wrong);
+            expect([res.status, res.body.code]).toEqual([400, "CAST_INVALID_REQUEST"]);
+        }
+        expect(speaker.received.length).toBe(before);
+        expect(await status()).toMatchObject({ active: true, state: "PLAYING" });
+    });
+
+    it("cast.stop: the speaker is told to stop, and stopping twice is the same answer", async () => {
+        const url = "/api/cast/stop";
+
+        const body = holdToContract("cast.stop", await request(app).post(url).set(device), { request: { path: url } });
+
+        expect(body).toMatchObject({ active: false, state: "ENDED", device: null, track: null, position: 0, error: null });
+        expect(speaker.asked("STOP")).toHaveLength(1);
+        const again = await request(app).post(url).set(device);
+        expect([again.status, again.body.active]).toEqual([200, false]);
+        expect(speaker.asked("STOP")).toHaveLength(1);
+    });
+
+    it("cast.control.not-casting: a command without a session, answered with the status as it is", async () => {
+        const body = { action: "pause" };
+
+        const refused = holdToContract("cast.control.not-casting", await control(body), { request: { path: "/api/cast/control", body } });
+
+        expect(refused).toMatchObject({ error: "Nothing is being cast", code: "CAST_NOT_ACTIVE", status: { active: false } });
+    });
+
+    it("cast.status.ended: the speaker ended the session itself, and the status says why until the next play or stop", async () => {
+        expect((await play(queue)).status).toBe(200);
+        speaker.stopOnTheSpeaker();
+        await until((now) => !now.active);
+        const url = "/api/cast/status";
+
+        expect(holdToContract("cast.status.ended", await asDevice(url), { request: { path: url } })).toMatchObject({
+            active: false,
+            state: "ENDED",
+            error: "Casting was stopped on the speaker",
+        });
+        await request(app).post("/api/cast/stop").set(device);
+        expect(await status()).toMatchObject({ active: false, error: null });
+    });
+
+    it("keeps one account's session out of reach of another", async () => {
+        expect((await play(queue)).status).toBe(200);
+        const other = await prisma.user.create({
+            data: { username: "contract-other-listener", passwordHash: (await prisma.user.findUniqueOrThrow({ where: { id: IDS.user } })).passwordHash },
+        });
+        const login = await request(app).post("/api/auth/login").send({ username: other.username, password: CONTRACT_PASSWORD });
+        const stranger = { Authorization: `Bearer ${login.body.token}` };
+
+        expect((await request(app).get("/api/cast/status").set(stranger)).body).toMatchObject({ active: false, device: null });
+        const refused = await request(app).post("/api/cast/control").set(stranger).send({ action: "pause" });
+        expect([refused.status, refused.body.code]).toEqual([409, "CAST_NOT_ACTIVE"]);
+        await request(app).post("/api/cast/stop").set(stranger);
+        expect(await status()).toMatchObject({ active: true });
+        // Adding and removing speakers is for an administrator, and never for an app's own key.
+        expect((await request(app).post("/api/cast/devices").set(device).send({ host: "192.168.1.60" })).status).toBe(403);
+        expect((await request(app).delete(`/api/cast/devices/${PHASE6.speaker}`).set(device)).status).toBe(403);
+        await request(app).post("/api/cast/stop").set(device);
     });
 });
 

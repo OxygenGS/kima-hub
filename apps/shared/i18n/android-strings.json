@@ -37,6 +37,16 @@
   "audiobooks_continue": "Continue Listening",
   "audiobooks_empty": "Add audiobooks to your Audiobookshelf library to get started",
   "audiobooks_title": "Audiobooks",
+  "cast_button": "Play on a speaker or TV",
+  "cast_load_failed": "Could not load speakers.",
+  "cast_no_answer": "The speaker did not respond",
+  "cast_none": "No speakers found. Check that the speaker is on and on the same network as this device.",
+  "cast_not_started": "Casting did not start.",
+  "cast_search": "Search for speakers",
+  "cast_searching": "Looking for speakers on your network…",
+  "cast_stop": "Stop casting",
+  "cast_title": "Speakers and TVs",
+  "cast_volume": "Speaker volume",
   "discover_title": "Discover Weekly",
   "field_password": "Password",
   "field_username": "Username",
@@ -118,6 +128,7 @@
   "settings_playback": "Playback",
   "settings_signed_in_as": "Signed in as",
   "settings_streaming_quality": "Streaming quality",
+  "shortcut_resume": "Resume playback",
   "sleep_cancel": "Cancel Timer",
   "sleep_title": "Sleep timer",
   "song_path_from_here": "Song Path from here",
@@ -134,5 +145,6 @@
   "station_favorites_hint": "Most played",
   "toggle_off": "Off",
   "toggle_on": "On",
-  "unknown_artist": "Unknown Artist"
+  "unknown_artist": "Unknown Artist",
+  "widget_nothing_playing": "Nothing playing"
 }

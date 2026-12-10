@@ -9,6 +9,10 @@ import io.github.oxygengs.kimahub.core.contract.ArtistWire
 import io.github.oxygengs.kimahub.core.contract.AudiobookListWire
 import io.github.oxygengs.kimahub.core.contract.AudiobookWire
 import io.github.oxygengs.kimahub.core.contract.BootstrapWire
+import io.github.oxygengs.kimahub.core.contract.CastControlRequest
+import io.github.oxygengs.kimahub.core.contract.CastDevicesWire
+import io.github.oxygengs.kimahub.core.contract.CastPlayRequest
+import io.github.oxygengs.kimahub.core.contract.CastStatusWire
 import io.github.oxygengs.kimahub.core.contract.CreateKeyRequest
 import io.github.oxygengs.kimahub.core.contract.CreatePlaylistRequest
 import io.github.oxygengs.kimahub.core.contract.DecadesWire
@@ -331,6 +335,33 @@ interface KimaApi {
     /** `403` for an account that may not request albums. */
     @POST("api/releases/download/{albumMbid}")
     suspend fun requestRelease(@Path("albumMbid") albumMbid: String, @Body body: ReleaseRequest): ReleaseStartedWire
+
+    /**
+     * The speakers and TVs the server can play on. It looks on the network while it answers, which can
+     * take a good part of a minute; [refresh] `1` looks again, and [near] is this device's own address on
+     * the Wi-Fi, which tells the server which network to look at. An empty list is not an error.
+     */
+    @Headers("$READ_TIMEOUT_HEADER: 40")
+    @GET("api/cast/devices")
+    suspend fun castDevices(@Query("refresh") refresh: String? = null, @Query("near") near: String? = null): CastDevicesWire
+
+    @GET("api/cast/status")
+    suspend fun castStatus(): CastStatusWire
+
+    /** Replaces whatever is being cast for the account. The speaker is reached while the server answers. */
+    @Headers("$READ_TIMEOUT_HEADER: 50")
+    @POST("api/cast/play")
+    suspend fun castPlay(@Body body: CastPlayRequest): CastStatusWire
+
+    /** `409` with the status as it is when the speaker did not carry the command out, or nothing is cast. */
+    @Headers("$READ_TIMEOUT_HEADER: 20")
+    @POST("api/cast/control")
+    suspend fun castControl(@Body body: CastControlRequest): CastStatusWire
+
+    /** Also answers when nothing was being cast. */
+    @Headers("$READ_TIMEOUT_HEADER: 20")
+    @POST("api/cast/stop")
+    suspend fun castStop(): CastStatusWire
 
     companion object {
         /** Read by the client and removed before the request leaves: seconds to wait for this one answer. */

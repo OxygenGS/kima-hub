@@ -1,0 +1,25 @@
+{
+  "name": "cast.play.device-gone",
+  "since": 5,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/cast/play",
+    "body": {
+      "deviceId": "lan:192.168.1.77",
+      "trackIds": [
+        "contract-track-3",
+        "contract-track-1",
+        "contract-track-2"
+      ],
+      "startIndex": 1,
+      "position": 0.5,
+      "mediaBase": "http://192.168.1.10:3030"
+    }
+  },
+  "status": 404,
+  "body": {
+    "error": "This speaker is no longer available",
+    "code": "CAST_DEVICE_NOT_FOUND"
+  }
+}

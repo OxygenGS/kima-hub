@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.oxygengs.kimahub.InviteInbox
+import io.github.oxygengs.kimahub.ShortcutInbox
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.core.session.SessionState
 import io.github.oxygengs.kimahub.ui.common.LocalNetworkGate
@@ -25,7 +26,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class RootViewModel @Inject constructor(sessions: SessionRepository, invites: InviteInbox, val localNetwork: LocalNetworkGate) : ViewModel() {
+class RootViewModel @Inject constructor(
+    sessions: SessionRepository,
+    invites: InviteInbox,
+    val localNetwork: LocalNetworkGate,
+    shortcuts: ShortcutInbox = ShortcutInbox(),
+) : ViewModel() {
     val state: StateFlow<SessionState> = sessions.state
 
     init {
@@ -33,6 +39,12 @@ class RootViewModel @Inject constructor(sessions: SessionRepository, invites: In
         viewModelScope.launch {
             combine(sessions.state, invites.invite) { state, invite -> state is SessionState.SignedIn && invite != null }
                 .collect { stale -> if (stale) invites.take() }
+        }
+        // A shortcut of the app's icon on a device that is not linked leads to the page to link it, and
+        // is not carried out later, when the device has been linked.
+        viewModelScope.launch {
+            combine(sessions.state, shortcuts.shortcut) { state, shortcut -> state is SessionState.SignedOut && shortcut != null }
+                .collect { stale -> if (stale) shortcuts.take() }
         }
     }
 }

@@ -1532,6 +1532,83 @@
       "de": "Anderes Ende wählen",
       "fr": "Choisir une autre fin",
       "es": "Elegir otro final"
+    },
+    "car_not_linked": {
+      "en": "Open Kima Hub on your phone and link it to your server",
+      "nl": "Open Kima Hub op je telefoon en koppel het aan je server",
+      "de": "Öffne Kima Hub auf deinem Handy und verknüpfe es mit deinem Server",
+      "fr": "Ouvrez Kima Hub sur votre téléphone et associez-le à votre serveur",
+      "es": "Abre Kima Hub en tu teléfono y vincúlalo a tu servidor"
+    },
+    "widget_description": {
+      "en": "What is playing, with play, pause and skip",
+      "nl": "Wat er speelt, met afspelen, pauzeren en overslaan",
+      "de": "Was gerade läuft, mit Wiedergabe, Pause und Überspringen",
+      "fr": "Ce qui est en cours de lecture, avec lecture, pause et saut",
+      "es": "Lo que suena, con reproducir, pausar y saltar"
+    },
+    "cast_playing_on": {
+      "en": "Playing on {speaker}",
+      "nl": "Speelt op {speaker}",
+      "de": "Läuft auf {speaker}",
+      "fr": "En lecture sur {speaker}",
+      "es": "Sonando en {speaker}"
+    },
+    "cast_take_back": {
+      "en": "Play on this device",
+      "nl": "Afspelen op dit apparaat",
+      "de": "Auf diesem Gerät abspielen",
+      "fr": "Lire sur cet appareil",
+      "es": "Reproducir en este dispositivo"
+    },
+    "cast_speaker_gone": {
+      "en": "This speaker is no longer available.",
+      "nl": "Deze speaker is niet meer beschikbaar.",
+      "de": "Dieser Lautsprecher ist nicht mehr verfügbar.",
+      "fr": "Cette enceinte n'est plus disponible.",
+      "es": "Este altavoz ya no está disponible."
+    },
+    "cast_nothing_castable": {
+      "en": "None of these songs can be played on a speaker.",
+      "nl": "Geen van deze nummers kan op een speaker worden afgespeeld.",
+      "de": "Keiner dieser Titel kann auf einem Lautsprecher abgespielt werden.",
+      "fr": "Aucun de ces titres ne peut être lu sur une enceinte.",
+      "es": "Ninguna de estas canciones se puede reproducir en un altavoz."
+    },
+    "cast_speaker_refused": {
+      "en": "The speaker could not fetch the music from your server. It needs an address it can reach, with a certificate it trusts.",
+      "nl": "De speaker kon de muziek niet ophalen bij je server. Daarvoor is een adres nodig dat de speaker kan bereiken, met een certificaat dat hij vertrouwt.",
+      "de": "Der Lautsprecher konnte die Musik nicht von deinem Server abrufen. Er braucht eine Adresse, die er erreichen kann, mit einem Zertifikat, dem er vertraut.",
+      "fr": "L'enceinte n'a pas pu récupérer la musique sur votre serveur. Il lui faut une adresse qu'elle peut joindre, avec un certificat auquel elle fait confiance.",
+      "es": "El altavoz no pudo obtener la música de tu servidor. Necesita una dirección a la que pueda llegar, con un certificado en el que confíe."
+    },
+    "cast_speaker_unreachable": {
+      "en": "The speaker could not be reached. Check that it is on and on the same network as your server.",
+      "nl": "De speaker kon niet worden bereikt. Controleer of hij aan staat en in hetzelfde netwerk zit als je server.",
+      "de": "Der Lautsprecher war nicht erreichbar. Prüfe, ob er eingeschaltet und im selben Netzwerk wie dein Server ist.",
+      "fr": "L'enceinte est injoignable. Vérifiez qu'elle est allumée et sur le même réseau que votre serveur.",
+      "es": "No se pudo conectar con el altavoz. Comprueba que está encendido y en la misma red que tu servidor."
+    },
+    "cast_ended_on_speaker": {
+      "en": "Casting was stopped on the speaker.",
+      "nl": "Het casten is op de speaker gestopt.",
+      "de": "Das Streamen wurde am Lautsprecher beendet.",
+      "fr": "La diffusion a été arrêtée sur l'enceinte.",
+      "es": "La transmisión se detuvo en el altavoz."
+    },
+    "cast_ended": {
+      "en": "Casting has ended.",
+      "nl": "Het casten is gestopt.",
+      "de": "Das Streamen wurde beendet.",
+      "fr": "La diffusion est terminée.",
+      "es": "La transmisión ha terminado."
+    },
+    "cast_server_silent": {
+      "en": "The server cannot be reached. The speaker may still be playing.",
+      "nl": "De server is niet bereikbaar. De speaker speelt misschien nog.",
+      "de": "Der Server ist nicht erreichbar. Der Lautsprecher spielt möglicherweise weiter.",
+      "fr": "Le serveur est injoignable. L'enceinte continue peut-être de jouer.",
+      "es": "No se puede conectar con el servidor. Puede que el altavoz siga sonando."
     }
   },
   "plurals": {

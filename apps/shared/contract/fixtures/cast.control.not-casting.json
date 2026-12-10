@@ -1,0 +1,29 @@
+{
+  "name": "cast.control.not-casting",
+  "since": 5,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/cast/control",
+    "body": {
+      "action": "pause"
+    }
+  },
+  "status": 409,
+  "body": {
+    "error": "Nothing is being cast",
+    "code": "CAST_NOT_ACTIVE",
+    "status": {
+      "active": false,
+      "device": null,
+      "state": "ENDED",
+      "index": 0,
+      "queueLength": 0,
+      "track": null,
+      "position": 0,
+      "volume": null,
+      "muted": false,
+      "error": null
+    }
+  }
+}

@@ -32,6 +32,8 @@ data class Capabilities(
     val requestReleases: Boolean = false,
     /** Podcasts are there and this account may keep an episode on the device. */
     val keepEpisodes: Boolean = false,
+    /** What contract level 5 brought: playing on a speaker or a TV through the server. */
+    val cast: Boolean = false,
 ) {
     companion object {
         fun of(account: Account) = Capabilities(
@@ -48,6 +50,7 @@ data class Capabilities(
             releaseRadar = account.supportsReleaseRadar,
             requestReleases = account.canRequestReleases,
             keepEpisodes = account.canKeepEpisodes,
+            cast = account.supportsCast,
         )
     }
 }

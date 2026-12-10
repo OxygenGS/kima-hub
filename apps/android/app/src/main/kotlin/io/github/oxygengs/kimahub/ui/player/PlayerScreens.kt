@@ -85,6 +85,7 @@ import io.github.oxygengs.kimahub.ui.common.ErrorText
 import io.github.oxygengs.kimahub.ui.common.Leading
 import io.github.oxygengs.kimahub.ui.common.LoadingBox
 import io.github.oxygengs.kimahub.ui.common.LocalCapabilities
+import io.github.oxygengs.kimahub.ui.common.LocalOffline
 import io.github.oxygengs.kimahub.ui.common.LocalLikedIds
 import io.github.oxygengs.kimahub.ui.common.LocalTrackMenu
 import io.github.oxygengs.kimahub.ui.common.LocalWideLayout
@@ -107,7 +108,9 @@ internal fun rememberPosition(state: PlayerState, player: PlayerViewModel, moved
     val whole = state.isSpoken
     fun read() = if (whole) player.wholePositionMillis() else player.positionMillis()
     var position by remember { mutableLongStateOf(read()) }
-    LaunchedEffect(state.isPlaying, state.index, state.current?.id, state.connected, moved, whole) {
+    // A speaker says where it is each time the server is asked: the bar follows that too.
+    val heard = player.casting.collectAsStateWithLifecycle().value?.heardAtMillis
+    LaunchedEffect(state.isPlaying, state.index, state.current?.id, state.connected, moved, whole, heard) {
         position = read()
         while (isActive && state.isPlaying) {
             delay(500)
@@ -215,6 +218,11 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
     val wide = LocalWideLayout.current
     var panel by rememberSaveable { mutableStateOf(Panel.Playing) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
+    var speakersOpen by rememberSaveable { mutableStateOf(false) }
+    val openSpeakers = {
+        player.openSpeakers()
+        speakersOpen = true
+    }
     val spoken = state.isSpoken
     val hasChapters = spoken && state.chapters.isNotEmpty()
     // A panel that belongs to the other kind of listening (the queue while a book plays) is simply not there.
@@ -275,7 +283,7 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
             }
         } else if (wide) {
             Row(Modifier.fillMaxSize()) {
-                NowPlaying(state, player, onAlbum, lyrics = false, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, modifier = Modifier.weight(1f).fillMaxHeight())
+                NowPlaying(state, player, onAlbum, lyrics = false, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, onSpeakers = openSpeakers, modifier = Modifier.weight(1f).fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
                     if (lyricsOn) {
                         Text(
@@ -292,10 +300,12 @@ fun PlayerScreen(state: PlayerState, player: PlayerViewModel, onClose: () -> Uni
         } else if (panel == Panel.Queue) {
             QueueList(state, player, titled = false, modifier = Modifier.fillMaxSize())
         } else {
-            NowPlaying(state, player, onAlbum, lyrics = lyricsOn, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, modifier = Modifier.fillMaxSize())
+            NowPlaying(state, player, onAlbum, lyrics = lyricsOn, lyricsOn = lyricsOn, onLyrics = toggleLyrics, onSleep = { sleepOpen = true }, onSpeakers = openSpeakers, modifier = Modifier.fillMaxSize())
         }
     }
     if (sleepOpen) SleepDialog(state, player, onDismiss = { sleepOpen = false })
+    // Only music is cast: the sheet goes when an episode or a book takes over.
+    if (speakersOpen && !spoken) SpeakerSheet(player, onDismiss = { speakersOpen = false })
 }
 
 /**
@@ -311,9 +321,11 @@ private fun NowPlaying(
     lyricsOn: Boolean,
     onLyrics: () -> Unit,
     onSleep: () -> Unit,
+    onSpeakers: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val track = state.current ?: return
+    val casting by player.casting.collectAsStateWithLifecycle()
     Column(modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (lyrics) {
@@ -340,11 +352,17 @@ private fun NowPlaying(
                 Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (state.failed) ErrorText(stringResource(R.string.player_failed))
+            casting?.let { PlayingOnSpeaker(it, track, player, onSpeakers) }
             Spacer(Modifier.height(4.dp))
             SeekBar(state, player)
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                ModeButton(KimaIcons.Shuffle, stringResource(R.string.action_shuffle), active = state.shuffle, onClick = player::toggleShuffle)
+                // A speaker plays the queue in the order it was given: no shuffle and no repeat to set there.
+                if (casting == null) {
+                    ModeButton(KimaIcons.Shuffle, stringResource(R.string.action_shuffle), active = state.shuffle, onClick = player::toggleShuffle)
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
                 IconButton(onClick = player::previous, enabled = state.hasPrevious, modifier = Modifier.size(56.dp)) {
                     Icon(KimaIcons.Previous, contentDescription = stringResource(R.string.action_previous), modifier = Modifier.size(36.dp))
                 }
@@ -352,21 +370,25 @@ private fun NowPlaying(
                 IconButton(onClick = player::next, enabled = state.hasNext, modifier = Modifier.size(56.dp)) {
                     Icon(KimaIcons.Next, contentDescription = stringResource(R.string.action_next), modifier = Modifier.size(36.dp))
                 }
-                ModeButton(
-                    icon = if (state.repeat == Repeat.One) KimaIcons.RepeatOne else KimaIcons.Repeat,
-                    label = stringResource(
-                        when (state.repeat) {
-                            Repeat.Off -> R.string.player_repeat_off
-                            Repeat.All -> R.string.player_repeat_all
-                            Repeat.One -> R.string.player_repeat_one
-                        },
-                    ),
-                    active = state.repeat != Repeat.Off,
-                    onClick = player::cycleRepeat,
-                )
+                if (casting == null) {
+                    ModeButton(
+                        icon = if (state.repeat == Repeat.One) KimaIcons.RepeatOne else KimaIcons.Repeat,
+                        label = stringResource(
+                            when (state.repeat) {
+                                Repeat.Off -> R.string.player_repeat_off
+                                Repeat.All -> R.string.player_repeat_all
+                                Repeat.One -> R.string.player_repeat_one
+                            },
+                        ),
+                        active = state.repeat != Repeat.Off,
+                        onClick = player::cycleRepeat,
+                    )
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
             }
             FlowBar(track, player)
-            TrackActions(track, player, lyricsOn, onLyrics, onSleep)
+            TrackActions(track, player, lyricsOn, onLyrics, onSleep, onSpeakers, casting != null)
             Spacer(Modifier.height(8.dp))
         }
     }
@@ -393,8 +415,19 @@ private fun FlowBar(track: QueueTrack, player: PlayerViewModel) {
 
 /** Under the play buttons: the heart, the words of the song, the sleep timer, and the menu of this track. */
 @Composable
-private fun TrackActions(track: QueueTrack, player: PlayerViewModel, lyricsOn: Boolean, onLyrics: () -> Unit, onSleep: () -> Unit) {
+private fun TrackActions(
+    track: QueueTrack,
+    player: PlayerViewModel,
+    lyricsOn: Boolean,
+    onLyrics: () -> Unit,
+    onSleep: () -> Unit,
+    onSpeakers: () -> Unit,
+    onSpeaker: Boolean,
+) {
     val capabilities = LocalCapabilities.current
+    // A speaker is the server's to play on: without the server in reach there is none to pick. One that
+    // plays already stays in reach of its button, whatever the connection does.
+    val castOffered = capabilities.cast && (onSpeaker || !LocalOffline.current)
     val liked = track.id in LocalLikedIds.current
     val sleep by player.sleep.collectAsStateWithLifecycle()
     val menu = LocalTrackMenu.current
@@ -410,6 +443,7 @@ private fun TrackActions(track: QueueTrack, player: PlayerViewModel, lyricsOn: B
         }
         if (capabilities.lyrics) ModeButton(KimaIcons.Lyrics, stringResource(R.string.player_lyrics), active = lyricsOn, onClick = onLyrics)
         ModeButton(KimaIcons.Sleep, stringResource(R.string.sleep_title), active = sleep != null, onClick = onSleep)
+        if (castOffered) ModeButton(KimaIcons.Cast, stringResource(R.string.cast_button), active = onSpeaker, onClick = onSpeakers)
         IconButton(onClick = { menu.open(track.toTrack()) }, modifier = Modifier.size(48.dp)) {
             Icon(KimaIcons.More, contentDescription = stringResource(R.string.player_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

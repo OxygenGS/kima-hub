@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What this app is to a car: something that plays media. Android Auto reads the library and the
+     player through the playback service. -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

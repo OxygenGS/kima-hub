@@ -44,10 +44,14 @@ class FakeKima : Closeable {
     @Volatile
     var placeAnswer: Int? = null
 
+    /** Further routes a test adds, asked before the ones below; null passes the request on. */
+    val others = CopyOnWriteArrayList<(RecordedRequest) -> MockResponse?>()
+
     init {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 requests += request
+                others.firstNotNullOfOrNull { it(request) }?.let { return it }
                 val path = request.url.encodedPath
                 val stream = Regex("^/api/library/tracks/([^/]+)/stream$").find(path)
                 val episode = Regex("^/api/podcasts/([^/]+)/episodes/([^/]+)/stream$").find(path)

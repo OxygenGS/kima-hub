@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.core.di
 
 import android.content.Context
 import android.os.StatFs
+import android.os.SystemClock
 import android.os.storage.StorageManager
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
@@ -15,6 +16,7 @@ import io.github.oxygengs.kimahub.core.auth.CredentialStore
 import io.github.oxygengs.kimahub.core.auth.DeviceLinker
 import io.github.oxygengs.kimahub.core.auth.PasswordSignIn
 import io.github.oxygengs.kimahub.core.data.Audiobooks
+import io.github.oxygengs.kimahub.core.data.Cast
 import io.github.oxygengs.kimahub.core.data.Discovery
 import io.github.oxygengs.kimahub.core.data.Library
 import io.github.oxygengs.kimahub.core.data.LibraryCache
@@ -232,6 +234,19 @@ object CoreModule {
     @Singleton
     fun discovery(cache: LibraryCache, sessions: Provider<SessionRepository>) =
         Discovery(cache, { sessions.get().current?.connection?.api }, { sessions.get().current?.account?.value })
+
+    @Provides
+    @Singleton
+    fun cast(sessions: Provider<SessionRepository>) = Cast(
+        api = { sessions.get().current?.connection?.api },
+        // The address this device reaches the server at is the one the speaker is told to fetch from.
+        mediaBase = { sessions.get().current?.connection?.address?.display },
+        clock = SystemClock::elapsedRealtime,
+    )
+
+    @Provides
+    @IntoSet
+    fun castCleanup(cast: Cast): SessionCleanup = cast
 
     private const val OFFLINE_FOLDER = "offline"
 }

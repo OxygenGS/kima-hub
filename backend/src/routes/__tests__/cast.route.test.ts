@@ -12,12 +12,13 @@ jest.mock("../../services/cast/castDevices", () => ({
 const mockStart = jest.fn();
 const mockControl = jest.fn();
 const mockStop = jest.fn();
+const mockStatus = jest.fn(() => ({ active: false, state: "ENDED" }));
 jest.mock("../../services/cast/castSessions", () => ({
     ...jest.requireActual("../../services/cast/castSessions"),
     startCast: (...a: unknown[]) => mockStart(...a),
     controlCast: (...a: unknown[]) => mockControl(...a),
     stopCast: (...a: unknown[]) => mockStop(...a),
-    castStatus: () => ({ active: false, state: "ENDED" }),
+    castStatus: () => mockStatus(),
 }));
 jest.mock("../../middleware/auth", () => ({
     requireAuth: (req: any, res: any, next: any) => {
@@ -107,4 +108,71 @@ it("passes the requester's and forwarded addresses and the opened address as hom
     await request(app).get("/api/cast/devices?near=192.168.1.10").set({ "x-test-user": "u1", "x-forwarded-for": "192.168.1.23, 172.17.0.1" }).expect(200);
     const hints = mockList.mock.calls[0][1] as string[];
     expect(hints).toEqual(expect.arrayContaining(["192.168.1.23", "172.17.0.1", "192.168.1.10"]));
+});
+
+describe("refusals say why with a code, next to the sentence the web app shows (S25)", () => {
+    const body = { deviceId: "d1", trackIds: ["t1"], mediaBase: "https://music.example" };
+    const play = (send: object) => request(app).post("/api/cast/play").set("x-test-user", "u1").send(send);
+    const control = (send: object) => request(app).post("/api/cast/control").set("x-test-user", "u1").send(send);
+
+    it("names a wrong request, a wrong media address and an unknown speaker", async () => {
+        expect((await play({ deviceId: "d1" }).expect(400)).body).toEqual({ error: "Invalid cast request", code: "CAST_INVALID_REQUEST" });
+        expect((await play({ ...body, mediaBase: "file:///etc" }).expect(400)).body).toEqual({ error: "Invalid media address", code: "CAST_INVALID_MEDIA_ADDRESS" });
+        mockFind.mockResolvedValue(null);
+        expect((await play(body).expect(404)).body).toEqual({ error: "This speaker is no longer available", code: "CAST_DEVICE_NOT_FOUND" });
+        expect(mockStart).not.toHaveBeenCalled();
+    });
+
+    it("tells apart the three ways a cast does not start, all of them a 502 as before", async () => {
+        mockFind.mockResolvedValue(speaker);
+        mockStart.mockRejectedValue(new Error("None of these songs can be cast"));
+        expect((await play(body).expect(502)).body).toEqual({ error: "None of these songs can be cast", code: "CAST_NOTHING_CASTABLE" });
+        mockStart.mockRejectedValue(new Error("The speaker refused the request (LOAD_FAILED)"));
+        expect((await play(body).expect(502)).body).toEqual({ error: "The speaker refused the request (LOAD_FAILED)", code: "CAST_SPEAKER_REFUSED" });
+        mockStart.mockRejectedValue(new Error("Timed out connecting to the speaker"));
+        expect((await play(body).expect(502)).body).toEqual({ error: "Timed out connecting to the speaker", code: "CAST_UNREACHABLE" });
+        mockStart.mockRejectedValue(new Error("read ECONNRESET"));
+        expect((await play(body).expect(502)).body.code).toBe("CAST_UNREACHABLE");
+    });
+
+    it("tells a command for no session apart from one the speaker did not carry out", async () => {
+        mockControl.mockRejectedValue(new Error("Nothing is being cast"));
+        expect((await control({ action: "pause" }).expect(409)).body).toEqual({
+            error: "Nothing is being cast",
+            code: "CAST_NOT_ACTIVE",
+            status: { active: false, state: "ENDED" },
+        });
+        mockStatus.mockReturnValueOnce({ active: true, state: "PLAYING" });
+        mockControl.mockRejectedValue(new Error("The speaker did not answer PAUSE"));
+        expect((await control({ action: "pause" }).expect(409)).body).toEqual({
+            error: "The speaker did not answer PAUSE",
+            code: "CAST_COMMAND_FAILED",
+            status: { active: true, state: "PLAYING" },
+        });
+    });
+});
+
+describe("a seek without a place and a volume without a level are wrong requests (S26)", () => {
+    const control = (send: object) => request(app).post("/api/cast/control").set("x-test-user", "u1").send(send);
+
+    it("refuses them with 400 and does not ask the speaker", async () => {
+        expect((await control({ action: "seek" }).expect(400)).body).toEqual({ error: "Invalid position", code: "CAST_INVALID_REQUEST" });
+        expect((await control({ action: "seek", value: -5 }).expect(400)).body).toEqual({ error: "Invalid position", code: "CAST_INVALID_REQUEST" });
+        expect((await control({ action: "volume" }).expect(400)).body).toEqual({ error: "Invalid volume", code: "CAST_INVALID_REQUEST" });
+        expect((await control({ action: "seek", value: "12" }).expect(400)).body.code).toBe("CAST_INVALID_REQUEST");
+        expect(mockControl).not.toHaveBeenCalled();
+    });
+
+    it("passes on what the web player sends: a place in seconds, a level from 0 to 1, and the four buttons without a value", async () => {
+        mockControl.mockResolvedValue({ active: true, state: "PLAYING" });
+        await control({ action: "seek", value: 0 }).expect(200);
+        await control({ action: "seek", value: 187 }).expect(200);
+        await control({ action: "volume", value: 0 }).expect(200);
+        await control({ action: "volume", value: 0.35 }).expect(200);
+        for (const action of ["play", "pause", "next", "previous"]) await control({ action }).expect(200);
+        expect(mockControl.mock.calls).toEqual([
+            ["u1", "seek", 0], ["u1", "seek", 187], ["u1", "volume", 0], ["u1", "volume", 0.35],
+            ["u1", "play", undefined], ["u1", "pause", undefined], ["u1", "next", undefined], ["u1", "previous", undefined],
+        ]);
+    });
 });

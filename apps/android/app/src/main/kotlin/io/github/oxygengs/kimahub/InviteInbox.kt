@@ -34,3 +34,28 @@ class NotificationTaps @Inject constructor() {
     /** True once for each tap. */
     fun take(): Boolean = waiting.value.also { waiting.value = false }
 }
+
+/** What a long press on the app's icon offers. */
+enum class AppShortcut(val action: String) {
+    Resume("io.github.oxygengs.kimahub.shortcut.RESUME"),
+    Search("io.github.oxygengs.kimahub.shortcut.SEARCH"),
+    Downloads("io.github.oxygengs.kimahub.shortcut.DOWNLOADS");
+
+    companion object {
+        fun of(action: String?): AppShortcut? = entries.firstOrNull { it.action == action }
+    }
+}
+
+/** A shortcut that opened the app, waiting for the screens to carry it out. Only the last one counts. */
+@Singleton
+class ShortcutInbox @Inject constructor() {
+    private val waiting = MutableStateFlow<AppShortcut?>(null)
+    val shortcut: StateFlow<AppShortcut?> = waiting.asStateFlow()
+
+    fun offer(shortcut: AppShortcut) {
+        waiting.value = shortcut
+    }
+
+    /** Hands out the shortcut once. */
+    fun take(): AppShortcut? = waiting.value.also { waiting.value = null }
+}

@@ -167,7 +167,9 @@ class ScreensTest {
     private val likes = Likes(cache, { connection.api })
     private val notices = Notices()
     private val stack by lazy { OfflineStack(context, folder.root, scope) { connection } }
-    private val player by lazy { PlayerViewModel(PlayerConnection(context), library, listening, likes, SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity, playbackSettings) }
+    private val phone by lazy { PlayerConnection(context) }
+    private val castController by lazy { castFor(connection, phone, notices, scope) }
+    private val player by lazy { PlayerViewModel(phone, library, listening, likes, SleepTimer(), FlowMode(), notices, stack.offline, stack.connectivity, playbackSettings, castController) }
     private val playbackSettings by lazy { PlaybackSettings(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "player.preferences_pb") }, scope) }
     private val sessions by lazy {
         SessionRepository(CredentialStore(File(folder.root, "link.bin"), MemorySecretBox()), testConnections(), { emptySet() }, scope).also { runBlocking { it.start() } }

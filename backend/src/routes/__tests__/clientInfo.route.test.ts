@@ -108,6 +108,17 @@ describe("GET /api/client/bootstrap", () => {
         expect(res.headers["cache-control"]).toBe("private, no-store");
     });
 
+    it("offers casting on every server and to every account: it has no switch and no permission", async () => {
+        const listener = await user({ canRequestAlbums: false, canDownloadTracks: false, canKeepOffline: false });
+        const key = await createApiKey(listener.id, "Pixel 8");
+
+        const res = await request(app).get("/api/client/bootstrap").set("X-API-Key", key.key);
+
+        expect(res.body.capabilities.cast).toBe(true);
+        // The cast routes are under the contract from this level on; the flag alone is older.
+        expect(res.body.apiLevel).toBeGreaterThanOrEqual(5);
+    });
+
     it("offers Release Radar only while a Lidarr is configured", async () => {
         const owner = await user();
         const key = await createApiKey(owner.id, "Pixel 8");

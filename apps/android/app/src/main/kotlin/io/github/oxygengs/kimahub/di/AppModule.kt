@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.di
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import coil3.ImageLoader
 import coil3.disk.DiskCache
@@ -16,15 +17,32 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.oxygengs.kimahub.AppLanguage
 import io.github.oxygengs.kimahub.BuildConfig
+import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.cast.CastController
+import io.github.oxygengs.kimahub.cast.ConnectedPhonePlayer
+import io.github.oxygengs.kimahub.cast.PhonePlayer
+import io.github.oxygengs.kimahub.cast.WifiAddress
+import io.github.oxygengs.kimahub.core.contract.PlayRequest
+import io.github.oxygengs.kimahub.core.data.Cast
+import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.net.ClientIdentity
+import io.github.oxygengs.kimahub.core.net.Failure
+import io.github.oxygengs.kimahub.core.net.Outcome
+import io.github.oxygengs.kimahub.core.net.attempt
+import io.github.oxygengs.kimahub.core.offline.Outbox
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.player.BrowseLabel
+import io.github.oxygengs.kimahub.player.BrowseLabels
+import io.github.oxygengs.kimahub.player.PlayerConnection
+import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
 import io.github.oxygengs.kimahub.ui.connect.DeviceNameSource
 import io.github.oxygengs.kimahub.ui.connect.PreferencesConnectMemory
 import io.github.oxygengs.kimahub.work.NotificationCheck
 import javax.inject.Provider
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -69,6 +87,69 @@ object AppModule {
     @Provides
     @IntoSet
     fun notificationCheckCleanup(check: NotificationCheck): SessionCleanup = check
+
+    /**
+     * The words of the library as a car shows it, in the language of the app. Asked for each time: the
+     * language can change while the playback service runs.
+     */
+    @Provides
+    @Singleton
+    fun browseLabels(@ApplicationContext context: Context) = BrowseLabels { label ->
+        AppLanguage.wrap(context).getString(
+            when (label) {
+                BrowseLabel.Home -> R.string.nav_home
+                BrowseLabel.Library -> R.string.nav_library
+                BrowseLabel.Playlists -> R.string.library_playlists
+                BrowseLabel.Albums -> R.string.library_albums
+                BrowseLabel.Artists -> R.string.library_artists
+                BrowseLabel.Downloads -> R.string.offline_downloads
+                BrowseLabel.Podcasts -> R.string.podcasts_title
+                BrowseLabel.Audiobooks -> R.string.audiobooks_title
+                BrowseLabel.Liked -> R.string.liked_title
+                BrowseLabel.Continue -> R.string.action_continue
+                BrowseLabel.RecentlyPlayed -> R.string.home_recently_played
+                BrowseLabel.Mixes -> R.string.home_made_for_you
+                BrowseLabel.ContinueListening -> R.string.audiobooks_continue
+                BrowseLabel.Tracks -> R.string.library_tracks
+                BrowseLabel.NotLinked -> R.string.car_not_linked
+            },
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun phonePlayer(connection: PlayerConnection): PhonePlayer = ConnectedPhonePlayer(connection)
+
+    /**
+     * What a speaker played is told to the server the way a play on this device is: at once, and kept
+     * for later when the server cannot be reached just then.
+     */
+    @Provides
+    @Singleton
+    fun castController(
+        @ApplicationContext context: Context,
+        cast: Cast,
+        phone: PhonePlayer,
+        notices: Notices,
+        sessions: Provider<SessionRepository>,
+        outbox: Outbox,
+        @AppScope scope: CoroutineScope,
+    ) = CastController(
+        cast = cast, phone = phone, notices = notices, scope = scope, clock = SystemClock::elapsedRealtime,
+        near = { WifiAddress.of(context) },
+        reportPlay = { listened, endedAt ->
+            val api = sessions.get().current?.connection?.api
+            if (api != null) {
+                val answer = attempt { api.reportPlay(PlayRequest(listened.trackId, listened.seconds)) }
+                if (answer is Outcome.Failed && answer.failure is Failure.Unreachable) outbox.playLater(listened.trackId, listened.seconds, endedAt)
+            }
+        },
+    )
+
+    /** Nothing of the account's cast is followed once the link is gone. */
+    @Provides
+    @IntoSet
+    fun castControllerCleanup(controller: CastController): SessionCleanup = controller
 
     @Provides
     @Singleton

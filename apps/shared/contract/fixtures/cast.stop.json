@@ -1,0 +1,22 @@
+{
+  "name": "cast.stop",
+  "since": 5,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/cast/stop"
+  },
+  "status": 200,
+  "body": {
+    "active": false,
+    "device": null,
+    "state": "ENDED",
+    "index": 0,
+    "queueLength": 0,
+    "track": null,
+    "position": 0,
+    "volume": null,
+    "muted": false,
+    "error": null
+  }
+}

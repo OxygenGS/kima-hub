@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's own dark card, in the app's colours whatever the home screen looks like. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/kima_widget" />
+    <corners android:radius="20dp" />
+</shape>

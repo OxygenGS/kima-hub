@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.model.Chapter
 import io.github.oxygengs.kimahub.core.model.Episode
@@ -47,6 +48,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,9 +62,19 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SpokenScreensTest : ScreenHarness() {
-    private fun podcastModel(id: String = "pod0") = PodcastViewModel(podcasts, places, stack.offline, notices, SavedStateHandle(mapOf("id" to id)))
+    private val models = mutableListOf<ViewModel>()
 
-    private fun bookModel(id: String = "bk0") = AudiobookViewModel(audiobooks, places, notices, SavedStateHandle(mapOf("id" to id)))
+    private fun podcastModel(id: String = "pod0") = PodcastViewModel(podcasts, places, stack.offline, notices, SavedStateHandle(mapOf("id" to id))).also { models += it }
+
+    private fun bookModel(id: String = "bk0") = AudiobookViewModel(audiobooks, places, notices, SavedStateHandle(mapOf("id" to id))).also { models += it }
+
+    /**
+     * These pages bring in the places that wait on the device, which they read from the database, each
+     * time something changes. That is over before the test's database closes (this runs before the
+     * harness clears up): a page that read on would fail the test with a closed database.
+     */
+    @After
+    fun finishModels() = models.forEach { it.finish() }
 
     // Podcasts
 

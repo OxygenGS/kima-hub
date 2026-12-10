@@ -1,6 +1,6 @@
 {
   "product": "kima-hub",
-  "apiLevel": 4,
+  "apiLevel": 5,
   "minClientApiLevel": 1,
   "answers": [
     {
@@ -942,6 +942,146 @@
       "since": 4,
       "fixture": "fixtures/releases.download.refused.json",
       "schema": "schemas/releases.download.refused.schema.json"
+    },
+    {
+      "name": "cast.devices",
+      "method": "GET",
+      "path": "/api/cast/devices",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.devices.json",
+      "schema": "schemas/cast.devices.schema.json"
+    },
+    {
+      "name": "cast.devices.none",
+      "method": "GET",
+      "path": "/api/cast/devices",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.devices.none.json",
+      "schema": "schemas/cast.devices.none.schema.json"
+    },
+    {
+      "name": "cast.status.idle",
+      "method": "GET",
+      "path": "/api/cast/status",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.status.idle.json",
+      "schema": "schemas/cast.status.idle.schema.json"
+    },
+    {
+      "name": "cast.play",
+      "method": "POST",
+      "path": "/api/cast/play",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.play.json",
+      "schema": "schemas/cast.play.schema.json"
+    },
+    {
+      "name": "cast.play.invalid",
+      "method": "POST",
+      "path": "/api/cast/play",
+      "auth": "signedIn",
+      "status": 400,
+      "since": 5,
+      "fixture": "fixtures/cast.play.invalid.json",
+      "schema": "schemas/cast.play.invalid.schema.json"
+    },
+    {
+      "name": "cast.play.device-gone",
+      "method": "POST",
+      "path": "/api/cast/play",
+      "auth": "signedIn",
+      "status": 404,
+      "since": 5,
+      "fixture": "fixtures/cast.play.device-gone.json",
+      "schema": "schemas/cast.play.device-gone.schema.json"
+    },
+    {
+      "name": "cast.play.nothing-castable",
+      "method": "POST",
+      "path": "/api/cast/play",
+      "auth": "signedIn",
+      "status": 502,
+      "since": 5,
+      "fixture": "fixtures/cast.play.nothing-castable.json",
+      "schema": "schemas/cast.play.nothing-castable.schema.json"
+    },
+    {
+      "name": "cast.play.unreachable",
+      "method": "POST",
+      "path": "/api/cast/play",
+      "auth": "signedIn",
+      "status": 502,
+      "since": 5,
+      "fixture": "fixtures/cast.play.unreachable.json",
+      "schema": "schemas/cast.play.unreachable.schema.json"
+    },
+    {
+      "name": "cast.status",
+      "method": "GET",
+      "path": "/api/cast/status",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.status.json",
+      "schema": "schemas/cast.status.schema.json"
+    },
+    {
+      "name": "cast.control",
+      "method": "POST",
+      "path": "/api/cast/control",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.control.json",
+      "schema": "schemas/cast.control.schema.json"
+    },
+    {
+      "name": "cast.control.invalid",
+      "method": "POST",
+      "path": "/api/cast/control",
+      "auth": "signedIn",
+      "status": 400,
+      "since": 5,
+      "fixture": "fixtures/cast.control.invalid.json",
+      "schema": "schemas/cast.control.invalid.schema.json"
+    },
+    {
+      "name": "cast.control.not-casting",
+      "method": "POST",
+      "path": "/api/cast/control",
+      "auth": "signedIn",
+      "status": 409,
+      "since": 5,
+      "fixture": "fixtures/cast.control.not-casting.json",
+      "schema": "schemas/cast.control.not-casting.schema.json"
+    },
+    {
+      "name": "cast.stop",
+      "method": "POST",
+      "path": "/api/cast/stop",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.stop.json",
+      "schema": "schemas/cast.stop.schema.json"
+    },
+    {
+      "name": "cast.status.ended",
+      "method": "GET",
+      "path": "/api/cast/status",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 5,
+      "fixture": "fixtures/cast.status.ended.json",
+      "schema": "schemas/cast.status.ended.schema.json"
     },
     {
       "name": "error.not-signed-in",

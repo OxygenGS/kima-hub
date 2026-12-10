@@ -3,7 +3,9 @@ package io.github.oxygengs.kimahub.ui.shell
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.oxygengs.kimahub.AppShortcut
 import io.github.oxygengs.kimahub.R
+import io.github.oxygengs.kimahub.ShortcutInbox
 import io.github.oxygengs.kimahub.core.net.Compat
 import io.github.oxygengs.kimahub.core.net.ProbeResult
 import io.github.oxygengs.kimahub.core.net.ServerCertificate
@@ -47,7 +49,14 @@ class ShellViewModel @Inject constructor(
     private val probe: ServerProbe,
     private val localNetwork: LocalNetworkGate,
     notices: Notices,
+    private val shortcuts: ShortcutInbox = ShortcutInbox(),
 ) : ViewModel() {
+    /** A shortcut of the app's icon opened the app, and waits to be carried out. */
+    val shortcut: StateFlow<AppShortcut?> = shortcuts.shortcut
+
+    /** Hands out the shortcut once. */
+    fun takeShortcut(): AppShortcut? = shortcuts.take()
+
     /** Short messages from wherever something was just done, for the bottom of the screen. */
     val messages: SharedFlow<Message> = notices.messages
 

@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import io.github.oxygengs.kimahub.core.di.AppScope
 import io.github.oxygengs.kimahub.core.session.SessionRepository
+import io.github.oxygengs.kimahub.surfaces.HomeSurfaces
 import io.github.oxygengs.kimahub.work.OfflineKeeper
 import javax.inject.Inject
 import javax.inject.Provider
@@ -18,6 +19,7 @@ class KimaHubApp : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var sessions: SessionRepository
     @Inject lateinit var imageLoader: Provider<ImageLoader>
     @Inject lateinit var offlineKeeper: OfflineKeeper
+    @Inject lateinit var surfaces: HomeSurfaces
 
     @Inject
     @AppScope
@@ -29,6 +31,8 @@ class KimaHubApp : Application(), SingletonImageLoader.Factory {
         scope.launch { sessions.start() }
         // Downloads, and what was done without a connection, are looked after from here on.
         offlineKeeper.start(this)
+        // The widget on the home screen follows the player from here on.
+        surfaces.start()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader.get()

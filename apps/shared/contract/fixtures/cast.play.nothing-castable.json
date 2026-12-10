@@ -1,0 +1,24 @@
+{
+  "name": "cast.play.nothing-castable",
+  "since": 5,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/cast/play",
+    "body": {
+      "deviceId": "contract-speaker-1",
+      "trackIds": [
+        "contract-track-3",
+        "no-such-track"
+      ],
+      "startIndex": 0,
+      "position": 0.5,
+      "mediaBase": "http://192.168.1.10:3030"
+    }
+  },
+  "status": 502,
+  "body": {
+    "error": "None of these songs can be cast",
+    "code": "CAST_NOTHING_CASTABLE"
+  }
+}
