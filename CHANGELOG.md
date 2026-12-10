@@ -1,11 +1,12 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.2 — release preparation (unpublished)
+## OxygenGS fork v1.48.2 — released 2026-12-10
 
-Kima Hub v1.48.2 lets the vibe map be drawn when a few tracks will not be analysed. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.2` for native AMD64 and ARM64. Kima Hub v1.48.2 lets the vibe map be drawn when a few tracks will not be analysed. No migrations.
 
 ### Fixed
 - The vibe map's first layout, and the "N of M tracks analysed" count on its page, waited for work the server never offers: tracks whose file is missing but whose analysis or sound vector was never asked (the scan closes only records that exist), and sound vectors whose analysis failed, for good or until a retry. The map could stay on "charting your library" a few dozen tracks short of the total for days. Both now count only present tracks whose analysis, or whose sound vector after a done analysis, is still to be asked or being computed; a track left out is placed on the map when its file returns or its analysis succeeds.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/48540191654), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48547377509) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48547414637) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.1; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.48.1 — released 2026-12-10
 
