@@ -41,7 +41,7 @@ An administrator can explicitly enable the **public vibe feed** (`KIMA_PUBLIC_VI
 
 ## The apps
 
-Kima Hub has an Android app and a desktop app ([guides](docs/apps/README.md)). Both are clients of your own server. Neither contains analytics, crash reporting, advertising, an advertising id, Google Play Services, Firebase or a push service, and neither sends anything to me. Both are test versions; this section describes Android app 0.6.0-beta.1 and desktop app 0.1.0-beta.1.
+Kima Hub has an Android app and a desktop app ([guides](docs/apps/README.md)). Both are clients of your own server. Neither contains analytics, crash reporting, advertising, an advertising id, Google Play Services, Firebase or a push service, and neither sends anything to me. Both are test versions; this section describes Android app 0.6.0-beta.1 and desktop app 0.3.0-beta.1.
 
 ### The Android app
 

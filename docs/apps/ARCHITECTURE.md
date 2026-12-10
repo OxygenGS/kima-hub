@@ -373,7 +373,7 @@ Kima is built for home networks, so the app must accept `http://` on a LAN, and 
 
 ### 5.6 Privacy
 
-Kima has no telemetry ([PRIVACY.md](../../PRIVACY.md)), and the apps keep that: no analytics, no crash reporting service, no advertising id, no Google Play Services, no Firebase. The apps contact the user's server and nothing else, with two exceptions. The desktop app's update check against GitHub Releases is optional and can be turned off; the Android app has no update check. And a cover of a podcast, an episode or a Release Radar entry that the server gives as an address at its publisher is fetched from there by the Android app, as a browser showing the web app does, without the device key. `PRIVACY.md` gains a section about the apps in the phase that ships them.
+Kima has no telemetry ([PRIVACY.md](../../PRIVACY.md)), and the apps keep that: no analytics, no crash reporting service, no advertising id, no Google Play Services, no Firebase. The apps contact the user's server and nothing else, with two exceptions. Both apps ask GitHub Releases whether a newer version exists, at most once a day, without the device key or anything about the user or the server; each has a switch to turn it off (the Android app since `0.6.0-beta.1`). And a cover of a podcast, an episode or a Release Radar entry that the server gives as an address at its publisher is fetched from there by the Android app, as a browser showing the web app does, without the device key. `PRIVACY.md` gains a section about the apps in the phase that ships them.
 
 ---
 
@@ -442,7 +442,7 @@ Signing keys are the one thing only the maintainer can provide. Decided: the mai
 
 ### 6.6 Updates and distribution
 
-- **Android.** GitHub Releases is the channel, with stable file names so Obtainium can follow it. The plan was a check for a newer release at most daily, with a switch; it is not built: the app never contacts GitHub, and an update is installed by hand or followed with a tool such as Obtainium. The Play Store and F-Droid are not planned. One consequence to explain in the user guide: Android Auto shows media apps from the Play Store without ceremony, but hides sideloaded ones until the user enables "Unknown sources" in Android Auto's hidden developer settings.
+- **Android.** GitHub Releases is the channel, with stable file names so Obtainium can follow it. Since `0.6.0-beta.1` the app looks for a newer release at most once a day, when it is opened, with a switch under Settings → Updates that is on by default. It only tells: a line in Settings and a bar on Home that can be closed, with a button that opens the release page in the browser. It never downloads or installs, and asks for no permission to. A tool such as Obtainium still works. The Play Store and F-Droid are not planned. One consequence to explain in the user guide: Android Auto shows media apps from the Play Store without ceremony, but hides sideloaded ones until the user enables "Unknown sources" in Android Auto's hidden developer settings.
 - **Desktop.** The shell updates itself from GitHub Releases, on Windows and Linux AppImage from the start, on macOS once signed. It also follows Electron releases: a dependency bot proposes each one and CI's smoke test gates it.
 - **Versions.** Each app has its own version, independent of the server's. What ties them together is `apiLevel`, not the number.
 
@@ -928,7 +928,7 @@ Where the work left the plan:
 2. **Linking is offered, not forced.** The sign-in in the window stays: it is what works without a keychain, and a device key is an app key, to which the server refuses the administrator routes. An administrator who links sees the administrator settings fail; the choice says so. (Since S27 and desktop `0.3.0-beta.1` an administrator can give a linked computer the rights when approving; see [5.5](#55-user-permissions).)
 3. **Offline downloads on desktop are not built.** The plan called them optional; they need a bridge in the web app, which is stable and was left alone.
 4. **The shortcut of the mini player is not system-wide**, so that it cannot clash with other programs.
-5. **The Android update check of decision 13 is still not built** ([6.6](#66-updates-and-distribution)); the guide says so.
+5. **The Android update check of decision 13 was still not built** when phase 7 ended; it followed on the same day in app `0.6.0-beta.1` ([6.6](#66-updates-and-distribution)).
 
 Writing the guides showed where earlier documents were wrong, and these are corrected: the Android app fetches a cover that lives at a publisher from there ([5.6](#56-privacy)); it asks for the notification permission the first time something plays or is downloaded, not only for the background check; signing out keeps the server's address to fill in the first screen; and the published `desktop-v0.1.0-beta.1` has no macOS build for Intel.
 

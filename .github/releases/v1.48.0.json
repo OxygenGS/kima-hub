@@ -1,0 +1,107 @@
+{
+  "release": {
+    "version": "1.48.0",
+    "title": "Kima Hub 1.48.0 — Administrator rights for a linked computer",
+    "summary": "An administrator who links the Kima Hub desktop app can now give that computer administrator rights. Phones stay without them, and nothing changes unless you choose it.",
+    "date": "2026-12-10",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1480.admin",
+        "title": "Give a linked computer administrator rights",
+        "summary": "When you approve the link of the desktop app as an administrator, a switch lets that computer manage the server. It is off by default.",
+        "body": "Until now an installed app could never manage the server, also when your account is an administrator. For the Kima Hub desktop app you can now decide otherwise: when you approve its link in Settings → Native Apps, a switch gives that computer administrator rights. Anyone who can use the app on that computer can then manage the server, so the switch is off by default. It is never offered for a phone or to a standard user, and an app cannot ask for it by itself. A computer with the rights is marked in the list of linked devices; remove it there to take the rights away. A computer that is linked already has to sign out and link again. This needs desktop app 0.3.0-beta.1.",
+        "links": []
+      },
+      {
+        "kind": "note",
+        "key": "fork.1480.pairing",
+        "title": "An approval is for the device you saw",
+        "summary": "Approving a link now names the device by its pairing number. If another device took its place, nothing is approved.",
+        "body": "The page where you approve a new device shows its name and a short number that the device shows too. The approval now carries that number. If the device you looked at has left and another one waits in its place, the server approves nothing and the page tells you that another device is waiting.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.0 — Administrator rights for a linked computer": "Kima Hub 1.48.0 — Beheerdersrechten voor een gekoppelde computer"
+    },
+    "summaries": {
+      "An administrator who links the Kima Hub desktop app can now give that computer administrator rights. Phones stay without them, and nothing changes unless you choose it.": "Een beheerder die de Kima Hub-desktop-app koppelt, kan die computer nu beheerdersrechten geven. Telefoons blijven zonder, en er verandert niets tenzij je ervoor kiest."
+    },
+    "items": {
+      "fork.1480.admin": {
+        "title": "Geef een gekoppelde computer beheerdersrechten",
+        "summary": "Als je als beheerder de koppeling van de desktop-app goedkeurt, kun je die computer met een schakelaar de server laten beheren. Die staat standaard uit.",
+        "body": "Tot nu toe kon een geïnstalleerde app de server nooit beheren, ook niet als je account beheerder is. Voor de Kima Hub-desktop-app kun je nu anders beslissen: als je de koppeling goedkeurt in Instellingen → Externe apps, geeft een schakelaar die computer beheerdersrechten. Iedereen die de app op die computer kan gebruiken, kan dan de server beheren; daarom staat de schakelaar standaard uit. Hij wordt nooit aangeboden voor een telefoon of aan een gewone gebruiker, en een app kan er niet zelf om vragen. Een computer met de rechten is gemarkeerd in de lijst met gekoppelde apparaten; verwijder hem daar om de rechten in te trekken. Een computer die al gekoppeld is, moet zich afmelden en opnieuw koppelen. Hiervoor is desktop-app 0.3.0-beta.1 nodig."
+      },
+      "fork.1480.pairing": {
+        "title": "Een goedkeuring geldt voor het apparaat dat je zag",
+        "summary": "Bij het goedkeuren van een koppeling wordt het apparaat nu aangewezen met zijn koppelnummer. Heeft een ander apparaat zijn plek ingenomen, dan wordt er niets goedgekeurd.",
+        "body": "De pagina waar je een nieuw apparaat goedkeurt, toont de naam en een kort nummer dat het apparaat ook laat zien. De goedkeuring bevat nu dat nummer. Is het apparaat waar je naar keek weg en wacht er een ander op zijn plek, dan keurt de server niets goed en meldt de pagina dat er een ander apparaat wacht."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.0 — Administrator rights for a linked computer": "Kima Hub 1.48.0 — Administratorrechte für einen verknüpften Computer"
+    },
+    "summaries": {
+      "An administrator who links the Kima Hub desktop app can now give that computer administrator rights. Phones stay without them, and nothing changes unless you choose it.": "Ein Administrator, der die Kima-Hub-Desktop-App verknüpft, kann diesem Computer jetzt Administratorrechte geben. Telefone bleiben ohne, und nichts ändert sich, solange du es nicht wählst."
+    },
+    "items": {
+      "fork.1480.admin": {
+        "title": "Einem verknüpften Computer Administratorrechte geben",
+        "summary": "Wenn du als Administrator die Verknüpfung der Desktop-App bestätigst, lässt ein Schalter diesen Computer den Server verwalten. Er ist standardmäßig aus.",
+        "body": "Bisher konnte eine installierte App den Server nie verwalten, auch wenn dein Konto Administrator ist. Für die Kima-Hub-Desktop-App kannst du jetzt anders entscheiden: Wenn du ihre Verknüpfung unter Einstellungen → Native Apps bestätigst, gibt ein Schalter diesem Computer Administratorrechte. Jeder, der die App auf diesem Computer benutzen kann, kann dann den Server verwalten; deshalb ist der Schalter standardmäßig aus. Er wird nie für ein Telefon oder einem normalen Benutzer angeboten, und eine App kann nicht selbst darum bitten. Ein Computer mit den Rechten ist in der Liste der verknüpften Geräte markiert; entferne ihn dort, um die Rechte zu entziehen. Ein bereits verknüpfter Computer muss sich abmelden und neu verknüpfen. Dafür ist die Desktop-App 0.3.0-beta.1 nötig."
+      },
+      "fork.1480.pairing": {
+        "title": "Eine Bestätigung gilt für das Gerät, das du gesehen hast",
+        "summary": "Beim Bestätigen einer Verknüpfung wird das Gerät jetzt mit seiner Kopplungsnummer benannt. Hat ein anderes Gerät seinen Platz eingenommen, wird nichts bestätigt.",
+        "body": "Die Seite, auf der du ein neues Gerät bestätigst, zeigt seinen Namen und eine kurze Nummer, die auch das Gerät anzeigt. Die Bestätigung enthält jetzt diese Nummer. Ist das Gerät, das du gesehen hast, weg und wartet ein anderes an seiner Stelle, bestätigt der Server nichts, und die Seite meldet, dass ein anderes Gerät wartet."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.0 — Administrator rights for a linked computer": "Kima Hub 1.48.0 — Droits d’administrateur pour un ordinateur associé"
+    },
+    "summaries": {
+      "An administrator who links the Kima Hub desktop app can now give that computer administrator rights. Phones stay without them, and nothing changes unless you choose it.": "Un administrateur qui associe l’application de bureau Kima Hub peut désormais donner à cet ordinateur les droits d’administrateur. Les téléphones restent sans, et rien ne change tant que vous ne le choisissez pas."
+    },
+    "items": {
+      "fork.1480.admin": {
+        "title": "Donner les droits d’administrateur à un ordinateur associé",
+        "summary": "Quand vous approuvez l’association de l’application de bureau en tant qu’administrateur, un interrupteur permet à cet ordinateur de gérer le serveur. Il est désactivé par défaut.",
+        "body": "Jusqu’ici, une application installée ne pouvait jamais gérer le serveur, même si votre compte est administrateur. Pour l’application de bureau Kima Hub, vous pouvez maintenant en décider autrement : quand vous approuvez son association dans Paramètres → Applications externes, un interrupteur donne à cet ordinateur les droits d’administrateur. Toute personne pouvant utiliser l’application sur cet ordinateur pourra alors gérer le serveur ; l’interrupteur est donc désactivé par défaut. Il n’est jamais proposé pour un téléphone ni à un utilisateur standard, et une application ne peut pas le demander elle-même. Un ordinateur qui a ces droits est signalé dans la liste des appareils associés ; retirez-le de cette liste pour lui retirer les droits. Un ordinateur déjà associé doit se déconnecter et être associé de nouveau. Il faut l’application de bureau 0.3.0-beta.1."
+      },
+      "fork.1480.pairing": {
+        "title": "Une approbation vaut pour l’appareil que vous avez vu",
+        "summary": "L’approbation d’une association désigne maintenant l’appareil par son numéro d’association. Si un autre appareil a pris sa place, rien n’est approuvé.",
+        "body": "La page où vous approuvez un nouvel appareil affiche son nom et un court numéro que l’appareil affiche aussi. L’approbation contient maintenant ce numéro. Si l’appareil que vous regardiez est parti et qu’un autre attend à sa place, le serveur n’approuve rien et la page indique qu’un autre appareil est en attente."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.0 — Administrator rights for a linked computer": "Kima Hub 1.48.0 — Derechos de administrador para un ordenador vinculado"
+    },
+    "summaries": {
+      "An administrator who links the Kima Hub desktop app can now give that computer administrator rights. Phones stay without them, and nothing changes unless you choose it.": "Un administrador que vincula la aplicación de escritorio de Kima Hub puede dar ahora derechos de administrador a ese ordenador. Los teléfonos siguen sin ellos, y nada cambia si no lo eliges."
+    },
+    "items": {
+      "fork.1480.admin": {
+        "title": "Dar derechos de administrador a un ordenador vinculado",
+        "summary": "Cuando apruebas la vinculación de la aplicación de escritorio como administrador, un interruptor permite que ese ordenador administre el servidor. Está desactivado de forma predeterminada.",
+        "body": "Hasta ahora una aplicación instalada nunca podía administrar el servidor, aunque tu cuenta fuera de administrador. Para la aplicación de escritorio de Kima Hub ahora puedes decidir otra cosa: cuando apruebas su vinculación en Ajustes → Apps nativas, un interruptor da derechos de administrador a ese ordenador. Cualquiera que pueda usar la aplicación en ese ordenador podrá entonces administrar el servidor; por eso el interruptor está desactivado de forma predeterminada. Nunca se ofrece para un teléfono ni a un usuario estándar, y una aplicación no puede pedirlo por sí misma. Un ordenador con los derechos aparece marcado en la lista de dispositivos vinculados; quítalo de ahí para retirarle los derechos. Un ordenador que ya está vinculado tiene que cerrar sesión y vincularse de nuevo. Hace falta la aplicación de escritorio 0.3.0-beta.1."
+      },
+      "fork.1480.pairing": {
+        "title": "Una aprobación vale para el dispositivo que viste",
+        "summary": "Al aprobar una vinculación, el dispositivo se indica ahora con su número de emparejamiento. Si otro dispositivo ha ocupado su lugar, no se aprueba nada.",
+        "body": "La página donde apruebas un dispositivo nuevo muestra su nombre y un número corto que el dispositivo también muestra. La aprobación incluye ahora ese número. Si el dispositivo que mirabas se ha ido y otro espera en su lugar, el servidor no aprueba nada y la página avisa de que hay otro dispositivo esperando."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.0 lets an administrator give a linked Kima Hub desktop app administrator rights, by an explicit choice at each approval. Existing apps, the web app's own sign-in and Subsonic clients are answered as before. No migrations.\n\n### Added\n- An administrator who approves the link of a Kima Hub desktop app can give that computer administrator rights. The switch is off by default, is never offered for a phone or to a standard user, and cannot be asked for by an app. Settings → Native Apps and the link page mark such a computer with \"Administrator rights\"; removing it there takes the rights away, and so does the account no longer being an administrator.\n- `POST /api/device-link/approve/:code` accepts the optional fields `adminRights` and `pairingNumber`; a waiting status carries `canGrantAdminRights: true` when the choice would be honoured. A request without the fields is answered exactly as before. The client API level stays 5.\n\n### Changed\n- Approving a link in the web app names the device by its pairing number. If another device took its place, nothing is approved and the page says that another device is waiting (`409`, `WAITING_DEVICE_CHANGED`).\n\n### Apps\n- Desktop `desktop-v0.3.0-beta.1`: the sign-in question says that an administrator can give a linked computer administrator rights when approving in Kima on the web. A computer that is linked already signs out and links again to get them.\n- Android `android-v0.6.0-beta.1`: the app looks for a newer version at most once a day, with a switch under Settings → Updates, and tells you in the app; it never downloads or installs by itself. It asks GitHub and sends nothing about you or your server.\n- Neither app is part of the server image.\n\n### Upgrade\n- No database migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`."
+}
