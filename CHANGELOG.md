@@ -1,5 +1,22 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.47.0 — release preparation (unpublished)
+
+Kima Hub v1.47.0 puts the answers a remote control reads from the cast routes under the client contract, for the next test version of the Android app. Casting itself is not new; the web app and Subsonic clients send and receive what they did before, with the additions under Changed. No migrations.
+
+### Added
+- Client API level 5: 14 answers of `GET /api/cast/devices`, `POST /api/cast/play`, `GET /api/cast/status`, `POST /api/cast/control` and `POST /api/cast/stop` are part of the client contract, each with a schema, a test against the real route and an example.
+
+### Changed
+- Every refusal of `cast/play` and `cast/control` carries a `code` next to its sentence (`CAST_INVALID_REQUEST`, `CAST_INVALID_MEDIA_ADDRESS`, `CAST_DEVICE_NOT_FOUND`, `CAST_NOTHING_CASTABLE`, `CAST_SPEAKER_REFUSED`, `CAST_UNREACHABLE`, `CAST_NOT_ACTIVE`, `CAST_COMMAND_FAILED`). The status codes and sentences are unchanged.
+- `POST /api/cast/control` answers `400` for a `seek` or `volume` without a value. The web app always sends one.
+
+### Android app
+- `android-v0.5.0-beta.1` is published on GitHub Releases as a signed pre-release: the library in Android Auto with voice search, a home-screen widget, a quick-settings tile, app shortcuts, and playing on a Cast speaker through the server. The speaker needs this server version; everything else works with older servers. It is not part of the server image.
+
+### Upgrade
+- No database migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`.
+
 ## OxygenGS fork v1.46.0 — released 2026-12-09
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.46.0` for native AMD64 and ARM64. Kima Hub v1.46.0 puts the answers an installed app reads for podcasts, audiobooks, notifications, search by sound, Discover Weekly and Release Radar under the client contract, for the next test version of the Android app. The routes existed for the web app; the web app and Subsonic clients send and receive what they did before, with the one exception under Changed. No migrations.
