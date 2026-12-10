@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.1
+    {
+        "version": "1.48.1",
+        "title": "Kima Hub 1.48.1 \u2014 A library scan and the daily cleanup no longer collide",
+        "summary": "A song could be left out of a library scan, or an album dropped from the library until the next scan, when the scan ran at the same moment as the cleanup of artists without albums. That can no longer happen.",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1481.scanrace",
+                "title": "A scan and the cleanup no longer get in each other's way",
+                "summary": "A new artist's first album could be lost when the cleanup of artists without albums ran at the very moment a scan was adding it. The cleanup now waits for the scan, and the scan tries a file again.",
+                "body": "Shortly after the server starts, once a day, and at the end of each scan, Kima Hub removes artists that have no album. A scan adds a new artist first and its album a moment later. When the cleanup ran exactly in between, the scan reported a database error for that song and left it out until the next scan; a fraction later, the cleanup could remove the album that had just been added, also until the next scan. Your music files were never touched. The cleanup now checks and removes in one step that waits for a scan that is writing, and a scan that finds its artist gone processes the file once more. Nothing needs to be done; a song that was left out comes back with the next scan.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.0
     {
         "version": "1.48.0",
