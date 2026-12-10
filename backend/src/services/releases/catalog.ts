@@ -101,6 +101,31 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.47.0
+    {
+        "version": "1.47.0",
+        "title": "Kima Hub 1.47.0 \u2014 Play on a speaker from the Android app",
+        "summary": "The server now gives the Android app what it needs to play on a Cast speaker and to control it. Casting from the web app works as before.",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1470.apps",
+                "title": "Android Auto, a widget and speakers in the Android app",
+                "summary": "The next test version of the Android app works in a car, has a widget for the home screen and can play on a Cast speaker. Playing on a speaker needs this server version.",
+                "body": "The new test version of the Kima Hub app for Android (android-v0.5.0-beta.1, on the project's releases page) shows your library in Android Auto, with search by voice. It adds a widget for the home screen, a tile in the quick settings and shortcuts on the app's icon. It can also hand the music to a Cast speaker on your network, control it, and take the music back to the phone. As in the web app, the server plays on the speaker, so the music goes on when the phone sleeps. The car and the widget work with any server; the speaker button appears only when the server runs this version or later.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1470.cast",
+                "title": "Clearer answers when casting fails",
+                "summary": "When a speaker cannot be reached or cannot play, the server now says which of the reasons it was, so an app can explain it in your language.",
+                "body": "Each refusal to start or control a cast now carries a short code next to its sentence: the speaker is gone, the speaker cannot be reached, nothing in the queue can be played on a speaker, and so on. A seek or a volume change without a value is refused instead of being guessed. Casting from the web app works as before.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.46.0
     {
         "version": "1.46.0",

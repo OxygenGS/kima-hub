@@ -1,0 +1,107 @@
+{
+  "release": {
+    "version": "1.47.0",
+    "title": "Kima Hub 1.47.0 — Play on a speaker from the Android app",
+    "summary": "The server now gives the Android app what it needs to play on a Cast speaker and to control it. Casting from the web app works as before.",
+    "date": "2026-12-10",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1470.apps",
+        "title": "Android Auto, a widget and speakers in the Android app",
+        "summary": "The next test version of the Android app works in a car, has a widget for the home screen and can play on a Cast speaker. Playing on a speaker needs this server version.",
+        "body": "The new test version of the Kima Hub app for Android (android-v0.5.0-beta.1, on the project's releases page) shows your library in Android Auto, with search by voice. It adds a widget for the home screen, a tile in the quick settings and shortcuts on the app's icon. It can also hand the music to a Cast speaker on your network, control it, and take the music back to the phone. As in the web app, the server plays on the speaker, so the music goes on when the phone sleeps. The car and the widget work with any server; the speaker button appears only when the server runs this version or later.",
+        "links": []
+      },
+      {
+        "kind": "note",
+        "key": "fork.1470.cast",
+        "title": "Clearer answers when casting fails",
+        "summary": "When a speaker cannot be reached or cannot play, the server now says which of the reasons it was, so an app can explain it in your language.",
+        "body": "Each refusal to start or control a cast now carries a short code next to its sentence: the speaker is gone, the speaker cannot be reached, nothing in the queue can be played on a speaker, and so on. A seek or a volume change without a value is refused instead of being guessed. Casting from the web app works as before.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.47.0 — Play on a speaker from the Android app": "Kima Hub 1.47.0 — Afspelen op een speaker vanuit de Android-app"
+    },
+    "summaries": {
+      "The server now gives the Android app what it needs to play on a Cast speaker and to control it. Casting from the web app works as before.": "De server geeft de Android-app nu wat die nodig heeft om op een Cast-speaker af te spelen en die te bedienen. Casten vanuit de webapp werkt zoals voorheen."
+    },
+    "items": {
+      "fork.1470.apps": {
+        "title": "Android Auto, een widget en speakers in de Android-app",
+        "summary": "De volgende testversie van de Android-app werkt in de auto, heeft een widget voor het startscherm en kan op een Cast-speaker afspelen. Voor afspelen op een speaker is deze serverversie nodig.",
+        "body": "De nieuwe testversie van de Kima Hub-app voor Android (android-v0.5.0-beta.1, op de releasepagina van het project) toont je bibliotheek in Android Auto, met zoeken via spraak. Er komt een widget voor het startscherm bij, een tegel in de snelle instellingen en snelkoppelingen op het app-pictogram. De app kan de muziek ook overdragen aan een Cast-speaker in je netwerk, die bedienen en de muziek weer terughalen naar de telefoon. Net als in de webapp speelt de server op de speaker af, dus de muziek gaat door als de telefoon in slaap valt. De auto en de widget werken met elke server; de speakerknop verschijnt alleen als de server deze versie of nieuwer draait."
+      },
+      "fork.1470.cast": {
+        "title": "Duidelijkere antwoorden als casten mislukt",
+        "summary": "Als een speaker niet bereikbaar is of niet kan afspelen, zegt de server nu welke reden het was, zodat een app het in jouw taal kan uitleggen.",
+        "body": "Elke weigering om een cast te starten of te bedienen heeft nu een korte code naast de zin: de speaker is weg, de speaker is niet bereikbaar, niets in de wachtrij kan op een speaker worden afgespeeld, enzovoort. Spoelen of het volume wijzigen zonder waarde wordt geweigerd in plaats van geraden. Casten vanuit de webapp werkt zoals voorheen."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.47.0 — Play on a speaker from the Android app": "Kima Hub 1.47.0 — Wiedergabe auf einem Lautsprecher aus der Android-App"
+    },
+    "summaries": {
+      "The server now gives the Android app what it needs to play on a Cast speaker and to control it. Casting from the web app works as before.": "Der Server gibt der Android-App jetzt, was sie braucht, um auf einem Cast-Lautsprecher abzuspielen und ihn zu steuern. Das Casten aus der Web-App funktioniert wie bisher."
+    },
+    "items": {
+      "fork.1470.apps": {
+        "title": "Android Auto, ein Widget und Lautsprecher in der Android-App",
+        "summary": "Die nächste Testversion der Android-App funktioniert im Auto, hat ein Widget für den Startbildschirm und kann auf einem Cast-Lautsprecher abspielen. Für die Wiedergabe auf einem Lautsprecher ist diese Serverversion nötig.",
+        "body": "Die neue Testversion der Kima-Hub-App für Android (android-v0.5.0-beta.1, auf der Release-Seite des Projekts) zeigt deine Bibliothek in Android Auto, mit Sprachsuche. Dazu kommen ein Widget für den Startbildschirm, eine Kachel in den Schnelleinstellungen und Verknüpfungen am App-Symbol. Die App kann die Musik außerdem an einen Cast-Lautsprecher in deinem Netzwerk übergeben, ihn steuern und die Musik aufs Telefon zurückholen. Wie in der Web-App spielt der Server auf dem Lautsprecher ab, die Musik läuft also weiter, wenn das Telefon schläft. Das Auto und das Widget funktionieren mit jedem Server; die Lautsprecher-Taste erscheint nur, wenn der Server diese Version oder eine neuere ausführt."
+      },
+      "fork.1470.cast": {
+        "title": "Klarere Antworten, wenn das Casten fehlschlägt",
+        "summary": "Wenn ein Lautsprecher nicht erreichbar ist oder nicht abspielen kann, sagt der Server jetzt, welcher Grund es war, damit eine App es in deiner Sprache erklären kann.",
+        "body": "Jede Ablehnung, einen Cast zu starten oder zu steuern, trägt jetzt neben ihrem Satz einen kurzen Code: Der Lautsprecher ist weg, der Lautsprecher ist nicht erreichbar, nichts in der Warteschlange kann auf einem Lautsprecher abgespielt werden, und so weiter. Ein Sprung oder eine Lautstärkeänderung ohne Wert wird abgelehnt statt geraten. Das Casten aus der Web-App funktioniert wie bisher."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.47.0 — Play on a speaker from the Android app": "Kima Hub 1.47.0 — Lire sur une enceinte depuis l’application Android"
+    },
+    "summaries": {
+      "The server now gives the Android app what it needs to play on a Cast speaker and to control it. Casting from the web app works as before.": "Le serveur fournit désormais à l’application Android ce qu’il lui faut pour lire sur une enceinte Cast et la commander. La diffusion depuis l’application web fonctionne comme avant."
+    },
+    "items": {
+      "fork.1470.apps": {
+        "title": "Android Auto, un widget et des enceintes dans l’application Android",
+        "summary": "La prochaine version de test de l’application Android fonctionne en voiture, propose un widget pour l’écran d’accueil et peut lire sur une enceinte Cast. La lecture sur une enceinte a besoin de cette version du serveur.",
+        "body": "La nouvelle version de test de l’application Kima Hub pour Android (android-v0.5.0-beta.1, sur la page des versions du projet) affiche votre bibliothèque dans Android Auto, avec la recherche vocale. Elle ajoute un widget pour l’écran d’accueil, une tuile dans les réglages rapides et des raccourcis sur l’icône de l’application. Elle peut aussi confier la musique à une enceinte Cast de votre réseau, la commander et reprendre la musique sur le téléphone. Comme dans l’application web, c’est le serveur qui lit sur l’enceinte : la musique continue quand le téléphone se met en veille. La voiture et le widget fonctionnent avec n’importe quel serveur ; le bouton d’enceinte n’apparaît que si le serveur exécute cette version ou une version ultérieure."
+      },
+      "fork.1470.cast": {
+        "title": "Des réponses plus claires quand la diffusion échoue",
+        "summary": "Quand une enceinte est injoignable ou ne peut pas lire, le serveur indique maintenant de quelle raison il s’agit, pour qu’une application puisse l’expliquer dans votre langue.",
+        "body": "Chaque refus de démarrer ou de commander une diffusion porte maintenant un code court à côté de sa phrase : l’enceinte a disparu, l’enceinte est injoignable, rien dans la file d’attente ne peut être lu sur une enceinte, etc. Un déplacement ou un changement de volume sans valeur est refusé au lieu d’être deviné. La diffusion depuis l’application web fonctionne comme avant."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.47.0 — Play on a speaker from the Android app": "Kima Hub 1.47.0 — Reproducir en un altavoz desde la aplicación para Android"
+    },
+    "summaries": {
+      "The server now gives the Android app what it needs to play on a Cast speaker and to control it. Casting from the web app works as before.": "El servidor da ahora a la aplicación para Android lo que necesita para reproducir en un altavoz Cast y controlarlo. Enviar desde la aplicación web funciona como antes."
+    },
+    "items": {
+      "fork.1470.apps": {
+        "title": "Android Auto, un widget y altavoces en la aplicación para Android",
+        "summary": "La próxima versión de prueba de la aplicación para Android funciona en el coche, tiene un widget para la pantalla de inicio y puede reproducir en un altavoz Cast. Reproducir en un altavoz necesita esta versión del servidor.",
+        "body": "La nueva versión de prueba de la aplicación Kima Hub para Android (android-v0.5.0-beta.1, en la página de versiones del proyecto) muestra tu biblioteca en Android Auto, con búsqueda por voz. Añade un widget para la pantalla de inicio, un mosaico en los ajustes rápidos y accesos directos en el icono de la aplicación. También puede pasar la música a un altavoz Cast de tu red, controlarlo y devolver la música al teléfono. Como en la aplicación web, es el servidor el que reproduce en el altavoz, así que la música sigue cuando el teléfono se duerme. El coche y el widget funcionan con cualquier servidor; el botón del altavoz solo aparece si el servidor ejecuta esta versión o una posterior."
+      },
+      "fork.1470.cast": {
+        "title": "Respuestas más claras cuando falla el envío",
+        "summary": "Cuando no se puede llegar a un altavoz o este no puede reproducir, el servidor dice ahora cuál fue el motivo, para que una aplicación pueda explicarlo en tu idioma.",
+        "body": "Cada negativa a iniciar o controlar un envío lleva ahora un código corto junto a su frase: el altavoz ya no está, no se puede llegar al altavoz, nada de la cola se puede reproducir en un altavoz, etcétera. Un salto o un cambio de volumen sin valor se rechaza en lugar de adivinarse. Enviar desde la aplicación web funciona como antes."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.47.0 puts the answers a remote control reads from the cast routes under the client contract, for the next test version of the Android app. Casting itself is not new; the web app and Subsonic clients send and receive what they did before, with the additions under Changed. No migrations.\n\n### Added\n- Client API level 5: 14 answers of `GET /api/cast/devices`, `POST /api/cast/play`, `GET /api/cast/status`, `POST /api/cast/control` and `POST /api/cast/stop` are part of the client contract, each with a schema, a test against the real route and an example.\n\n### Changed\n- Every refusal of `cast/play` and `cast/control` carries a `code` next to its sentence (`CAST_INVALID_REQUEST`, `CAST_INVALID_MEDIA_ADDRESS`, `CAST_DEVICE_NOT_FOUND`, `CAST_NOTHING_CASTABLE`, `CAST_SPEAKER_REFUSED`, `CAST_UNREACHABLE`, `CAST_NOT_ACTIVE`, `CAST_COMMAND_FAILED`). The status codes and sentences are unchanged.\n- `POST /api/cast/control` answers `400` for a `seek` or `volume` without a value. The web app always sends one.\n\n### Android app\n- `android-v0.5.0-beta.1` is published on GitHub Releases as a signed pre-release: the library in Android Auto with voice search, a home-screen widget, a quick-settings tile, app shortcuts, and playing on a Cast speaker through the server. The speaker needs this server version; everything else works with older servers. It is not part of the server image.\n\n### Upgrade\n- No database migrations. Preserve the complete `/data` volume and media mounts as usual before updating; see `docs/safe-aio-updates.md`."
+}
