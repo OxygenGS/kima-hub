@@ -197,6 +197,17 @@ Subscribe to podcasts, resume episodes and connect your Audiobookshelf library. 
 
 Use responsive desktop and mobile layouts, install Kima as a PWA through a compatible browser, or use the dedicated television-browser layout. No separate native Kima mobile application is required.
 
+### Apps
+
+Kima works fully in a browser. For those who want an installed app there are two, both **pre-release test versions** and both clients of the server you already run:
+
+| App | What it is | Guide |
+| :--- | :--- | :--- |
+| **Kima Hub for Android** | A native app that links to your server as a device and plays your library in the background, offline, in Android Auto and on a speaker. Published as a signed APK. | [Android guide](docs/apps/android.md) |
+| **Kima Hub for desktop** | Your server's web interface in its own window on Windows, macOS and Linux, with a tray icon and media keys. The builds are unsigned; macOS and Linux are previews. | [Desktop guide](docs/apps/desktop.md) |
+
+Downloads are on the [releases page](https://github.com/OxygenGS/kima-hub/releases), under names that start with `android-v` and `desktop-v`. What the apps store and send is in the [privacy policy](PRIVACY.md#the-apps).
+
 <table>
 <tr>
 <td width="33%" align="center"><img src="assets/screenshots/mobile-home.png" alt="Phone: Home with the mini player and the tab bar" width="100%" /></td>
@@ -285,6 +296,7 @@ Use a versioned image, restrict unnecessary public exposure, keep the host and r
 | [User permissions](docs/user-permissions.md) | [Optional GPU acceleration](docs/gpu.md) |
 | [Branding](docs/instance-branding.md) | [Development](docs/development.md) |
 | [Changelog](CHANGELOG.md) | [Upstream compatibility](docs/upstream-compatibility.md) |
+| [Android and desktop apps](docs/apps/README.md) | [Privacy](PRIVACY.md) |
 
 ## Contributing and license
 

@@ -39,6 +39,78 @@ One consequence of Kima being software you run: if you host it for family, frien
 
 An administrator can explicitly enable the **public vibe feed** (`KIMA_PUBLIC_VIBE`) with a bearer token and a selected account. If enabled, requests bearing that token can access the configured user's library-map and live-listening data. This feature is off by default. Only enable it for a recipient and network you trust, and keep its token private.
 
+## The apps
+
+Kima Hub has an Android app and a desktop app ([guides](docs/apps/README.md)). Both are clients of your own server. Neither contains analytics, crash reporting, advertising, an advertising id, Google Play Services, Firebase or a push service, and neither sends anything to me. Both are test versions; this section describes Android app 0.5.0-beta.1 and desktop app 0.1.0-beta.1.
+
+### The Android app
+
+**What it stores on the phone**, all of it in the app's own storage, which other apps cannot read:
+
+- The server's address, your user name and the device's name.
+- A key of its own for your server. It is saved encrypted, with a key that lives in the Android Keystore and cannot be read out. Your password is never stored: with the password sign-in it is used once to obtain that key.
+- The fingerprint of a certificate you accepted, if your server uses one of its own.
+- A cache of the library's lists and covers, the queue, your settings, and the listening positions in episodes and books until the server has them.
+- What you downloaded for offline listening: the audio files and their covers.
+- What waits to be sent while there is no connection: likes, plays and playlist changes.
+- Small copies of covers for a car's screen.
+
+Android's cloud backup and device-to-device transfer are switched off for all of it. The playback diagnosis under Settings is kept in memory only, names no server, account, key or track, and goes nowhere unless you copy or share it yourself.
+
+**What it sends, and to whom:**
+
+| To | What |
+|---|---|
+| Your server | What any client sends: requests for lists, covers and audio, which track you listened to and for how long, likes and playlist changes, the place in an episode or a book, and the device's name as you typed it. Each request also names the app and its version, which the server shows in your list of linked devices |
+| Your server, for speakers | When you open the list of speakers: the phone's own address on the Wi-Fi (only an address of a home network, and nothing on mobile data or through a VPN), so the server looks for speakers on that network. When you pick one: the address the phone reaches the server at |
+| The speaker or TV | Nothing from the phone. The server plays to the speaker, and the speaker fetches the audio from the server |
+| A car, a watch and the system | What plays (title, artist, cover), as for any media app. The library as a list to browse goes only to Android Auto, the Google app, Wear OS and the system, each checked by the certificate it is signed with. Covers for them are handed out by the app under names made on the phone; the server's address and the key never leave the app that way |
+| The home screen | The widget and the quick-settings tile show the title, the artist and the cover of what is queued, to whoever can see the screen |
+| Publishers of pictures | Some covers of podcasts and of Release Radar are addresses at their publisher, not on your server. The phone fetches those pictures there directly, as your browser does in the web app. Such a request carries your IP address and the app's name and version, never the key. It only happens when you open those pages |
+| Anyone else | Nothing. The Android app has no update check and contacts neither GitHub nor me |
+
+Notifications come without a push service: the app asks your server while it is open, and about every half hour in the background if you switch that on.
+
+**The permissions it requests**, as the published app declares them:
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | To talk to your server |
+| `ACCESS_NETWORK_STATE` | To know whether there is a network, and whether it is paid by use |
+| `ACCESS_LOCAL_NETWORK` | From Android 17 on, to reach a server on your home network. Asked only when the server's address is one there |
+| `CAMERA` | Only to scan the QR code when linking. Asked when you choose to scan; pictures are read on the phone and kept nowhere. Typing the code works without it |
+| `POST_NOTIFICATIONS` | On Android 13 and later, for the playback controls, the progress of a download and news from your server. Asked once; playing and downloading work without it |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | To keep playing while the app is not on screen |
+| `FOREGROUND_SERVICE_DATA_SYNC` | To keep downloading while the app is not on screen |
+| `WAKE_LOCK` | To keep the phone awake enough to play and to finish background work |
+| `RECEIVE_BOOT_COMPLETED` | Added by the background-work library, so that downloads and what waits to be sent go on after a restart of the phone |
+| `io.github.oxygengs.kimahub.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | An internal marker a system library adds. Only the app itself can hold it, and it gives access to nothing |
+
+The app also declares that it may see whether four Google apps are installed (Android Auto, Wear OS, the Google app and the car assistant), to check their signature before one may browse the library. It asks for no location, contacts, microphone, Bluetooth or shared-storage permission.
+
+**Removing everything.** Settings > Sign out removes the key from your account on the server and deletes the key, the caches, the queue and the downloads from the phone; only the address of the server stays, to fill in the first screen. If the server cannot be reached at that moment, the key is kept, still encrypted, until the app has been able to remove it on the server. Revoking the device in the web app (Settings > Native Apps) has the same effect on the phone at its next request. Uninstalling the app, or clearing its storage in Android's settings, removes everything from the phone, but not the key on the server: sign out first, or revoke the device afterwards.
+
+### The desktop app
+
+<!-- TODO phase 7 desktop: 0.2.0-beta.1 adds a sign-in kept in the system's keychain and a mini player; describe what it stores here. -->
+
+The desktop app shows your server's web interface in its own window, so what this page says about your browser holds for it as well, the album art from public CDNs included.
+
+**What it stores on the computer**, in its own profile folder:
+
+- A settings file: the servers you used (address, the name the server gave itself and, if you accepted one, the fingerprint of its certificate), which server to open, three switches and the window's size and place. No password, session or key is in it.
+- What your server's pages keep, exactly as in a browser: the sign-in and the web app's own data and cache. You sign in in the server's own pages; the app never sees or stores your password.
+
+**What it sends, and to whom:**
+
+- **Your server:** what the web app sends from a browser.
+- **GitHub, for updates:** on Windows and for the Linux AppImage, while *Look for updates automatically* is on (it is on at first), the app asks GitHub for this repository's list of releases shortly after it starts and every six hours, and downloads a newer build from there. Nothing about you or your server is in that request; GitHub sees your IP address, as with any download. Turn the switch off and the app does not contact GitHub. The macOS build does not look for updates.
+- **Anyone else:** nothing from the app itself. A link to another site opens in your normal browser.
+
+Your server's pages get no access to the computer: they may go full screen and copy to the clipboard, and are refused the camera, the microphone, location and everything else without a question.
+
+**Removing everything.** *Remove* on a server in the chooser takes it off the list and deletes what its pages kept, the sign-in included. Uninstalling the app leaves the profile folder behind; delete it to remove the rest ([where it is](docs/apps/desktop.md#uninstalling)).
+
 ## Scope
 
 This policy describes the current OxygenGS fork, not speculative future features. The fork has no maintainer-operated music-account service or built-in telemetry collection. Users of a self-hosted instance control its backups, integrations, account access, network exposure and optional data sharing. For security concerns use [SECURITY.md](SECURITY.md); GitHub Issues may be disabled.
