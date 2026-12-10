@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { fill, type TranslationKey } from "@/lib/i18n/translations";
 
 import { useState, useEffect, useRef } from "react";
 import { SettingsSection, SettingsRow, SettingsToggle } from "../ui";
@@ -217,6 +218,21 @@ function WorkerSliderRow({ label, description, config, isLoading, setWorkers }: 
     );
 }
 
+/** A failure's code in words; a code without a label is shown as it is. */
+const FAILURE_CODE_LABELS: Record<string, TranslationKey> = {
+    INCONCLUSIVE: "Will be tried again",
+    DAMAGED: "Damaged file",
+    UNSUPPORTED: "Format not supported",
+    MULTICANNEL: "More than two channels",
+    ACOUSTID_REJECTED: "Refused by AcoustID",
+};
+
+export function failureCodeLabel(code: string | null, t: (label: TranslationKey) => string): string {
+    if (!code) return "";
+    const label = FAILURE_CODE_LABELS[code];
+    return label ? t(label) : code;
+}
+
 function EnrichmentFailuresList({ active = false }: { active?: boolean }) {
     const { t } = useLanguage();
     const { data, isLoading } = useQuery({
@@ -238,7 +254,7 @@ function EnrichmentFailuresList({ active = false }: { active?: boolean }) {
                         <span className="text-[var(--text-secondary)] truncate block">{f.entityName || f.entityId}</span>
                         <span className="text-danger-light/50 text-micro">{f.errorMessage || t("Unknown error")}</span>
                     </div>
-                    <span className="text-[var(--text-muted)] text-micro ml-2 shrink-0">{f.errorCode}</span>
+                    <span className="text-[var(--text-muted)] text-micro ml-2 shrink-0">{failureCodeLabel(f.errorCode, t)}</span>
                 </div>
             ))}
         </div>
@@ -863,7 +879,7 @@ export function CacheSection({ settings, onUpdate }: CacheSectionProps) {
                                     className="flex items-center gap-2 text-xs tabular-nums text-danger-light/70 hover:brightness-125 transition-colors"
                                 >
                                     <AlertTriangle className="w-3 h-3" />
-                                    {showInlineFailures ? t("Hide") : t("Show")} {t("Failures")} ({totalFailures})
+                                    {fill(t(showInlineFailures ? "Hide failures ({count})" : "Show failures ({count})"), { count: totalFailures })}
                                     <ChevronDown className={`w-3 h-3 transition-transform ${showInlineFailures ? "rotate-180" : ""}`} />
                                 </button>
                                 {showInlineFailures && <EnrichmentFailuresList active={enrichmentActive} />}

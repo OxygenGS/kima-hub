@@ -1,5 +1,13 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.3 — release preparation (unpublished)
+
+Kima Hub v1.48.3 makes the enrichment failures readable and stops asking AcoustID again for a request it refused. No migrations.
+
+### Fixed
+- An AcoustID lookup that AcoustID refused with HTTP 400 (for example an invalid fingerprint) was recorded as a retryable failure with the message `400` and asked again at every retry. It is now closed as `ACOUSTID_REJECTED` with AcoustID's own reason and error code; "Retry what didn't work" reopens it. Other AcoustID HTTP errors stay retryable and now name their status and reason.
+- Settings → Library enrichment shows a failure's code in words in the interface language (INCONCLUSIVE, DAMAGED, UNSUPPORTED, MULTICANNEL, ACOUSTID_REJECTED); other codes are shown as before. The buttons that open the failure list and the corrupt-track details were built from two separate words ("Weergeven Fouten") and are now one phrase per language ("Fouten tonen").
+
 ## OxygenGS fork v1.48.2 — released 2026-12-10
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.2` for native AMD64 and ARM64. Kima Hub v1.48.2 lets the vibe map be drawn when a few tracks will not be analysed. No migrations.

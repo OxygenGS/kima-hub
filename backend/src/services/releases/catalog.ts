@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.3
+    {
+        "version": "1.48.3",
+        "title": "Kima Hub 1.48.3 \u2014 Clearer enrichment failures",
+        "summary": "The failures under Library enrichment say what went wrong in words, in your language, and a song AcoustID refuses is no longer asked again and again.",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1483.failures",
+                "title": "Clearer enrichment failures",
+                "summary": "The list of failures in Settings says why something failed in words, and a request AcoustID refuses is closed instead of retried for ever.",
+                "body": "Under Settings \u2192 Library enrichment, the list of failures showed codes such as INCONCLUSIVE and, for songs AcoustID would not look up, only the number 400. The code is now shown in words in your language (for example \"Will be tried again\" or \"Damaged file\"), and a song AcoustID refuses now shows AcoustID's own reason, such as an invalid fingerprint. Such a song was asked again at every retry, with the same answer; it is now closed straight away, and \"Retry what didn't work\" asks once more. The button that opens the list now reads naturally in every language. Songs whose file is not found disappear from the list once a library scan has seen that the file is gone.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.2
     {
         "version": "1.48.2",

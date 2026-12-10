@@ -66,7 +66,7 @@ export function CorruptTracksSection() {
                             ) : (
                                 <ChevronDown className="w-3 h-3" />
                             )}
-                            {expanded ? t("Hide") : t("Show")} details
+                            {t(expanded ? "Hide details" : "Show details")}
                         </button>
 
                         {expanded && (

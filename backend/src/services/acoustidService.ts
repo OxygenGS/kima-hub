@@ -186,8 +186,23 @@ class AcoustIDService {
                     { reason: "rate-limited", error: String(message) }
                 );
             }
-            logger.debug(`[AcoustID] Lookup failed: ${message}`);
-            return transient("REQUEST_FAILED", String(message));
+            // AcoustID says in its body what it did not accept ({"status":"error","error":{"code":3,
+            // "message":"invalid fingerprint"}}); the bare status code says nothing to a person.
+            const status: number | undefined = error?.response?.status;
+            const said = error?.response?.data?.error;
+            const reason =
+                typeof said?.message === "string" && said.message.trim()
+                    ? `${said.message.trim()}${said.code !== undefined ? ` (AcoustID error ${said.code})` : ""}`
+                    : null;
+            if (status === 400) {
+                // A refused request is refused again when asked again: the same fingerprint, duration and
+                // key go out each time. Closed now instead of retried; "Retry failed" asks once more.
+                logger.debug(`[AcoustID] Request refused: ${reason ?? "HTTP 400"}`);
+                return permanent("ACOUSTID_REJECTED", `AcoustID refused the request: ${reason ?? "HTTP 400"}`);
+            }
+            const detail = status !== undefined ? `HTTP ${status}${reason ? `: ${reason}` : ""}` : String(error?.message ?? error);
+            logger.debug(`[AcoustID] Lookup failed: ${detail}`);
+            return transient("REQUEST_FAILED", detail);
         }
     }
 
