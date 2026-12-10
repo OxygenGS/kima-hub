@@ -106,7 +106,7 @@ jobs:
                   $folder = Split-Path -Parent $uninstall
                   $exe = Join-Path $folder 'Kima Hub.exe'
                   if (-not (Test-Path $exe)) { throw "Not installed: $exe" }
-                  if (-not $folder.StartsWith($env:LOCALAPPDATA)) { throw "Not installed for this user only: $folder" }
+                  if (-not $folder.StartsWith($env:LOCALAPPDATA, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Not installed for this user only: $folder" }
                   Write-Output "Installed for this user at $folder"
                   Start-Process -FilePath $uninstall -ArgumentList '/S', '/currentuser' -Wait
                   # The uninstaller hands over to a copy of itself, so its end is waited for here.
