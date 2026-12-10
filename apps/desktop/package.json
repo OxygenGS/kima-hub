@@ -1,7 +1,7 @@
 {
   "name": "kima-hub-desktop",
   "productName": "Kima Hub",
-  "version": "0.3.0-beta.1",
+  "version": "0.4.0-beta.1",
   "description": "Kima Hub for desktop: your own Kima server in its own window",
   "license": "GPL-3.0",
   "private": true,
@@ -71,8 +71,24 @@
       "icon": "resources/icon.png"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "license": "dist/license.txt",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kima Hub",
+      "runAfterFinish": true,
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": false,
+      "installerLanguages": [
+        "en_US",
+        "nl_NL",
+        "de_DE",
+        "fr_FR",
+        "es_ES"
+      ],
       "deleteAppDataOnUninstall": false
     },
     "linux": {
