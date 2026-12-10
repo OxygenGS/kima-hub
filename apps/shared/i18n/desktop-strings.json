@@ -6,7 +6,10 @@
     "error_app_too_old", "error_unexpected_answer",
     "http_title", "http_home_body", "http_internet_body", "http_continue",
     "cert_title", "cert_body", "cert_changed_body", "cert_fingerprint", "cert_valid_until", "cert_names",
-    "cert_trust", "cert_unreadable", "link_other_server", "notice_unreachable"
+    "cert_trust", "cert_unreadable", "link_other_server", "notice_unreachable",
+    "link_intro", "link_code", "link_device_name", "link_start", "link_pairing_number", "link_waiting_for_approval",
+    "link_wrong_code", "link_denied", "link_code_spent", "link_busy", "link_no_answer", "link_store_failed",
+    "link_revoked_notice", "settings_sign_out", "sign_out_title", "sign_out_body"
   ],
   "web": {
     "action_back": "Back",
@@ -16,15 +19,17 @@
     "action_pause": "Pause",
     "action_next": "Next",
     "action_previous": "Previous",
-    "action_retry": "Try again"
+    "action_retry": "Try again",
+    "action_close": "Close",
+    "mini_nothing": "Nothing playing"
   },
   "strings": {
     "desktop_connect_intro": {
-      "en": "Enter the address of your Kima Hub server. After that you sign in as you do in a browser.",
-      "nl": "Vul het adres van je Kima Hub-server in. Daarna log je in zoals in een browser.",
-      "de": "Gib die Adresse deines Kima-Hub-Servers ein. Danach meldest du dich an wie im Browser.",
-      "fr": "Saisissez l'adresse de votre serveur Kima Hub. Vous vous connectez ensuite comme dans un navigateur.",
-      "es": "Introduce la dirección de tu servidor Kima Hub. Después inicias sesión como en un navegador."
+      "en": "Enter the address of your Kima Hub server. After that you link this computer, or sign in as you do in a browser.",
+      "nl": "Vul het adres van je Kima Hub-server in. Daarna koppel je deze computer, of log je in zoals in een browser.",
+      "de": "Gib die Adresse deines Kima-Hub-Servers ein. Danach verknüpfst du diesen Computer oder meldest dich an wie im Browser.",
+      "fr": "Saisissez l'adresse de votre serveur Kima Hub. Vous associez ensuite cet ordinateur, ou vous vous connectez comme dans un navigateur.",
+      "es": "Introduce la dirección de tu servidor Kima Hub. Después vinculas este ordenador o inicias sesión como en un navegador."
     },
     "desktop_connect": {
       "en": "Connect",
@@ -102,6 +107,76 @@
       "de": "Version {version}",
       "fr": "Version {version}",
       "es": "Versión {version}"
+    },
+    "desktop_signin_title": {
+      "en": "Sign in on this computer",
+      "nl": "Inloggen op deze computer",
+      "de": "Auf diesem Computer anmelden",
+      "fr": "Se connecter sur cet ordinateur",
+      "es": "Iniciar sesión en este ordenador"
+    },
+    "desktop_signin_body": {
+      "en": "Link this computer to {address} and it gets a key of its own, kept by this computer's keychain. You can remove it from your account at any time. Or sign in in the window, as you do in a browser.",
+      "nl": "Koppel deze computer aan {address} en hij krijgt een eigen sleutel, die de sleutelbos van deze computer bewaart. Je kunt hem altijd uit je account verwijderen. Of log in in het venster, zoals in een browser.",
+      "de": "Verknüpfe diesen Computer mit {address}, und er erhält einen eigenen Schlüssel, den der Schlüsselbund dieses Computers aufbewahrt. Du kannst ihn jederzeit aus deinem Konto entfernen. Oder melde dich im Fenster an wie im Browser.",
+      "fr": "Associez cet ordinateur à {address} et il reçoit sa propre clé, conservée par le trousseau de cet ordinateur. Vous pouvez la retirer de votre compte à tout moment. Ou connectez-vous dans la fenêtre, comme dans un navigateur.",
+      "es": "Vincula este ordenador a {address} y recibirá una clave propia, que guarda el llavero de este ordenador. Puedes eliminarla de tu cuenta cuando quieras. O inicia sesión en la ventana, como en un navegador."
+    },
+    "desktop_link_admin_hint": {
+      "en": "A linked computer cannot change the server's administrator settings. Sign in in the window when you need those.",
+      "nl": "Een gekoppelde computer kan de beheerinstellingen van de server niet wijzigen. Log in in het venster als je die nodig hebt.",
+      "de": "Ein verknüpfter Computer kann die Administratoreinstellungen des Servers nicht ändern. Melde dich im Fenster an, wenn du sie brauchst.",
+      "fr": "Un ordinateur associé ne peut pas modifier les paramètres d'administration du serveur. Connectez-vous dans la fenêtre lorsque vous en avez besoin.",
+      "es": "Un ordenador vinculado no puede cambiar los ajustes de administración del servidor. Inicia sesión en la ventana cuando los necesites."
+    },
+    "desktop_link_computer": {
+      "en": "Link this computer",
+      "nl": "Deze computer koppelen",
+      "de": "Diesen Computer verknüpfen",
+      "fr": "Associer cet ordinateur",
+      "es": "Vincular este ordenador"
+    },
+    "desktop_use_window": {
+      "en": "Sign in in the window",
+      "nl": "Inloggen in het venster",
+      "de": "Im Fenster anmelden",
+      "fr": "Se connecter dans la fenêtre",
+      "es": "Iniciar sesión en la ventana"
+    },
+    "desktop_no_keychain": {
+      "en": "This computer has no keychain that Kima Hub can use, so a key cannot be kept safely here. You sign in in the window, as you do in a browser.",
+      "nl": "Deze computer heeft geen sleutelbos die Kima Hub kan gebruiken, dus een sleutel kan hier niet veilig worden bewaard. Je logt in in het venster, zoals in een browser.",
+      "de": "Dieser Computer hat keinen Schlüsselbund, den Kima Hub nutzen kann, daher lässt sich hier kein Schlüssel sicher aufbewahren. Du meldest dich im Fenster an wie im Browser.",
+      "fr": "Cet ordinateur n'a pas de trousseau que Kima Hub peut utiliser ; une clé ne peut donc pas y être conservée en lieu sûr. Vous vous connectez dans la fenêtre, comme dans un navigateur.",
+      "es": "Este ordenador no tiene un llavero que Kima Hub pueda usar, así que aquí no se puede guardar una clave de forma segura. Inicias sesión en la ventana, como en un navegador."
+    },
+    "desktop_key_unreadable": {
+      "en": "The key for this server could not be read from this computer's keychain. If the keychain is locked, unlock it and start Kima Hub again. Otherwise link this computer again.",
+      "nl": "De sleutel voor deze server kon niet uit de sleutelbos van deze computer worden gelezen. Is de sleutelbos vergrendeld, ontgrendel hem dan en start Kima Hub opnieuw. Koppel anders deze computer opnieuw.",
+      "de": "Der Schlüssel für diesen Server konnte nicht aus dem Schlüsselbund dieses Computers gelesen werden. Ist der Schlüsselbund gesperrt, entsperre ihn und starte Kima Hub neu. Verknüpfe sonst diesen Computer erneut.",
+      "fr": "La clé de ce serveur n'a pas pu être lue dans le trousseau de cet ordinateur. Si le trousseau est verrouillé, déverrouillez-le et relancez Kima Hub. Sinon, associez de nouveau cet ordinateur.",
+      "es": "No se pudo leer la clave de este servidor en el llavero de este ordenador. Si el llavero está bloqueado, desbloquéalo y vuelve a abrir Kima Hub. Si no, vincula de nuevo este ordenador."
+    },
+    "desktop_linked": {
+      "en": "Linked",
+      "nl": "Gekoppeld",
+      "de": "Verknüpft",
+      "fr": "Associé",
+      "es": "Vinculado"
+    },
+    "desktop_linked_as": {
+      "en": "Linked as {username}",
+      "nl": "Gekoppeld als {username}",
+      "de": "Verknüpft als {username}",
+      "fr": "Associé en tant que {username}",
+      "es": "Vinculado como {username}"
+    },
+    "desktop_mini_player": {
+      "en": "Mini player",
+      "nl": "Minispeler",
+      "de": "Miniplayer",
+      "fr": "Mini-lecteur",
+      "es": "Minirreproductor"
     }
   }
 }

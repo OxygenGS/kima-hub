@@ -1,4 +1,4 @@
-// Bundles the three parts of the shell: the main process, the two preload scripts, and the chooser page.
+// Bundles the parts of the shell: the main process, the three preload scripts, the chooser page and the mini player.
 import { build } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,13 +11,15 @@ fs.mkdirSync(out, { recursive: true });
 
 const common = { bundle: true, sourcemap: false, logLevel: "warning", target: "es2022" };
 await build({ ...common, entryPoints: [path.join(root, "src/main/main.ts")], outfile: path.join(out, "main.js"), platform: "node", format: "cjs", external: ["electron"] });
-for (const name of ["page", "chooser"]) {
+for (const name of ["page", "chooser", "mini"]) {
     await build({ ...common, entryPoints: [path.join(root, `src/preload/${name}.ts`)], outfile: path.join(out, `preload-${name}.js`), platform: "node", format: "cjs", external: ["electron"] });
 }
 await build({ ...common, entryPoints: [path.join(root, "src/chooser/chooser.ts")], outfile: path.join(out, "chooser.js"), platform: "browser", format: "iife" });
 for (const file of ["chooser.html", "chooser.css"]) fs.copyFileSync(path.join(root, "src/chooser", file), path.join(out, file));
+await build({ ...common, entryPoints: [path.join(root, "src/mini/mini.ts")], outfile: path.join(out, "mini.js"), platform: "browser", format: "iife" });
+for (const file of ["mini.html", "mini.css"]) fs.copyFileSync(path.join(root, "src/mini", file), path.join(out, file));
 
-// The chooser wears Kima's colours and typeface, read from where the web app's are kept.
+// The chooser and the mini player wear Kima's colours and typeface, read from where the web app's are kept.
 const tokens = JSON.parse(fs.readFileSync(path.join(root, "../shared/design/tokens.json"), "utf8"));
 const rgba = ({ hex, alpha }) => {
     const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));

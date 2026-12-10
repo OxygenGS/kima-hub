@@ -1,0 +1,166 @@
+@font-face {
+    font-family: "Montserrat";
+    src: url("montserrat-latin.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+body {
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+}
+
+/* The whole window is the handle it is moved by; what can be pressed is taken out of that. */
+main {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border-strong);
+    -webkit-app-region: drag;
+}
+
+button {
+    -webkit-app-region: no-drag;
+    font: inherit;
+    color: var(--text-primary);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-control);
+    padding: 0;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background-color var(--motion), color var(--motion);
+}
+
+button:focus-visible {
+    outline: 2px solid var(--brand-light);
+    outline-offset: 1px;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+#cover {
+    flex: none;
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
+    overflow: hidden;
+}
+
+#cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    -webkit-user-drag: none;
+}
+
+#cover img.logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    opacity: 0.7;
+}
+
+.middle {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.text {
+    min-width: 0;
+    padding-right: 20px;
+}
+
+#title,
+#artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#artist {
+    color: var(--text-secondary);
+}
+
+.buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.buttons button {
+    width: 34px;
+    height: 34px;
+}
+
+.buttons button:hover:not(:disabled) {
+    background: var(--surface-3);
+}
+
+.buttons #toggle {
+    background: var(--brand);
+    color: var(--on-brand);
+    border-radius: 50%;
+}
+
+.buttons #toggle:hover:not(:disabled) {
+    background: var(--brand-hover);
+}
+
+svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    display: block;
+}
+
+#close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    color: var(--text-muted);
+}
+
+#close:hover {
+    color: var(--text-primary);
+    background: var(--surface-3);
+}
+
+#close svg {
+    width: 12px;
+    height: 12px;
+}
