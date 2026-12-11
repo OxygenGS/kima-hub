@@ -48,11 +48,15 @@ async function verifySubsonicPassword(
 
     return singleFlight<PasswordOutcome>(key, async () => {
         if (!subsonicGuesses.take(username)) return "limited";
-        if (!user) {
-            await bcrypt.compare(plainPassword, DUMMY_HASH);
-            return "invalid";
+        let matches: boolean;
+        try {
+            matches = await bcrypt.compare(plainPassword, user ? user.passwordHash : DUMMY_HASH);
+        } catch (err) {
+            // A server fault while checking is no wrong guess: it must not count toward the tries that lock an account.
+            subsonicGuesses.giveBack(username);
+            throw err;
         }
-        if (!(await bcrypt.compare(plainPassword, user.passwordHash))) return "invalid";
+        if (!user || !matches) return "invalid";
         subsonicGuesses.giveBack(username);
         rememberVerified(key, user.id);
         return "valid";

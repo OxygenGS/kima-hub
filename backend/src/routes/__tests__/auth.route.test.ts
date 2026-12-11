@@ -177,6 +177,32 @@ describe('POST /auth/login', () => {
 
 // ── POST /auth/refresh ────────────────────────────────────────────────────────
 
+describe('POST /auth/login when the server itself fails', () => {
+    it('does not count a server fault as a wrong try', async () => {
+        const app = createTestApp();
+        const username = 'fault-user';
+        (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+            id: 'u-fault', username, role: 'user', tokenVersion: 0,
+            passwordHash: await hashedPassword('right-password'),
+            twoFactorEnabled: false, twoFactorSecret: null,
+        });
+        const compare = jest.spyOn(bcrypt, 'compare').mockImplementation(async () => {
+            throw new Error('bcrypt unavailable');
+        });
+        try {
+            // More faults than the 20 wrong tries that lock an account for 15 minutes.
+            for (let i = 0; i < 25; i++) {
+                const res = await request(app).post('/auth/login').send({ username, password: 'right-password' });
+                expect(res.status).toBe(500);
+            }
+        } finally {
+            compare.mockRestore();
+        }
+        const res = await request(app).post('/auth/login').send({ username, password: 'right-password' });
+        expect(res.status).toBe(200);
+    });
+});
+
 describe('POST /auth/refresh', () => {
     let app: express.Application;
 
