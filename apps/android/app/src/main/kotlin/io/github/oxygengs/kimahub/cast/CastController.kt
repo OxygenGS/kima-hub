@@ -20,9 +20,11 @@ import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.ui.common.Notices
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -36,32 +38,45 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
-/** What casting asks of this device's own player. */
+/**
+ * What casting asks of this device's own player. Casting does its work off the main thread, and the
+ * player may only be touched on it: what touches the player suspends, and sees to the thread itself.
+ */
 interface PhonePlayer {
     val state: StateFlow<PlayerState>
 
-    fun positionMillis(): Long
+    suspend fun positionMillis(): Long
 
-    fun pause()
+    suspend fun pause()
 
     /** See [PlayerConnection.moveTo]: the place of the entry in the queue, or null when it has none. */
-    fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int?
+    suspend fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int?
 
     /** Plays [track] alone, from [positionMillis]: what a speaker played that the queue here does not have. */
-    fun playAlone(track: QueueTrack, positionMillis: Long)
+    suspend fun playAlone(track: QueueTrack, positionMillis: Long)
 }
 
-class ConnectedPhonePlayer(private val connection: PlayerConnection) : PhonePlayer {
+/**
+ * The player of the screens. It is a media controller, which throws when it is asked anything on
+ * another thread than the one it was made on, the main thread: every call goes there.
+ */
+class ConnectedPhonePlayer(
+    private val connection: PlayerConnection,
+    private val playerThread: CoroutineContext = Dispatchers.Main.immediate,
+) : PhonePlayer {
     override val state: StateFlow<PlayerState> get() = connection.state
 
-    override fun positionMillis(): Long = connection.positionMillis()
+    override suspend fun positionMillis(): Long = withContext(playerThread) { connection.positionMillis() }
 
-    override fun pause() = connection.pause()
+    override suspend fun pause() = withContext(playerThread) { connection.pause() }
 
-    override fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int? = connection.moveTo(trackId, positionMillis, play)
+    override suspend fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int? =
+        withContext(playerThread) { connection.moveTo(trackId, positionMillis, play) }
 
-    override fun playAlone(track: QueueTrack, positionMillis: Long) = connection.play(listOf(track), startPositionMillis = positionMillis)
+    override suspend fun playAlone(track: QueueTrack, positionMillis: Long) =
+        withContext(playerThread) { connection.play(listOf(track), startPositionMillis = positionMillis) }
 }
 
 /** A speaker is playing for the account. [heardAtMillis] is when [status] was read, on the controller's clock. */
@@ -392,7 +407,7 @@ class CastController(
      * (the web app handed the speaker another queue) is played by itself when the music is taken back,
      * so that it does not simply stop; otherwise the queue here is left as it is.
      */
-    private fun settle(place: CastReading, play: Boolean) {
+    private suspend fun settle(place: CastReading, play: Boolean) {
         val track = place.status.track ?: return
         val seconds = if (play) place.status.positionSeconds else place.status.positionAfter(clock() - place.atMillis)
         val millis = (seconds * 1000).toLong()
@@ -497,7 +512,7 @@ class CastController(
      * player here goes to that track, paused, when its queue has it. A play button outside the app is
      * then still the speaker's, and not a new queue.
      */
-    private fun follow(before: CastStatus?, now: CastStatus) {
+    private suspend fun follow(before: CastStatus?, now: CastStatus) {
         val track = now.track?.id ?: return
         // A queue that was played to its end is not gone back into.
         if (now.finished || (before?.active == true && before.track?.id == track)) return

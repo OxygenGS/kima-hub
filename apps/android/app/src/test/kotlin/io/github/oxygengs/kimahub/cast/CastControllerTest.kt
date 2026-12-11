@@ -97,14 +97,14 @@ class CastControllerTest {
         val pauses = AtomicInteger()
         val moves = CopyOnWriteArrayList<Triple<String, Long, Boolean>>()
 
-        override fun positionMillis() = position
+        override suspend fun positionMillis() = position
 
-        override fun pause() {
+        override suspend fun pause() {
             pauses.incrementAndGet()
             state.update { it.copy(isPlaying = false) }
         }
 
-        override fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int? {
+        override suspend fun moveTo(trackId: String, positionMillis: Long, play: Boolean): Int? {
             val index = state.value.queue.indexOfFirst { it.id == trackId }
             if (index < 0) return null
             moves += Triple(trackId, positionMillis, play)
@@ -115,7 +115,7 @@ class CastControllerTest {
 
         val alone = CopyOnWriteArrayList<Pair<QueueTrack, Long>>()
 
-        override fun playAlone(track: QueueTrack, positionMillis: Long) {
+        override suspend fun playAlone(track: QueueTrack, positionMillis: Long) {
             alone += track to positionMillis
             position = positionMillis
             state.value = PlayerState(connected = true, queue = listOf(track), index = 0, isPlaying = true)
@@ -320,7 +320,7 @@ class CastControllerTest {
 
         // Once it is silent and the app is looked at again, it is the speaker's remote.
         controller.watch(false)
-        phone.pause()
+        runBlocking { phone.pause() }
         controller.watch(true)
         await("the cast being taken up") { controller.casting.value?.status?.track?.id == "t3" }
         assertEquals(emptyList<Int>(), told)
