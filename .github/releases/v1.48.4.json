@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.4",
+    "title": "Kima Hub 1.48.4 — Large files, podcast feeds and safer defaults",
+    "summary": "Songs over 2 GiB now appear in your library, a podcast feed with a wrong figure no longer loses new episodes, and a server fault no longer counts as a wrong password.",
+    "date": "2026-12-11",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1484.fixes",
+        "title": "Large files, podcast feeds and safer defaults",
+        "summary": "Very large songs are filed, podcast feeds with a wrong figure still deliver new episodes, and sign-in and setup defaults are safer.",
+        "body": "A song file over 2 GiB, such as a long hi-res WAV or DSF, was listed as a scan error and never appeared; it is now filed at the next library scan. The first start after this update changes how file sizes are stored, which can take a moment on a large library.\n\nA podcast feed that lists a wrong size, length, episode number or date no longer stops that show's new episodes being stored; the wrong figure counts as unknown.\n\nA server fault while your password is checked, on the web or in a Subsonic app, no longer counts as one of the 20 wrong tries that lock an account for 15 minutes.\n\nFor administrators: an empty ALLOWED_ORIGINS setting now counts as not set instead of refusing every page, and the example docker-compose.yml no longer opens its Postgres and Redis to the whole network.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.4 — Large files, podcast feeds and safer defaults": "Kima Hub 1.48.4 — Grote bestanden, podcastfeeds en veiligere standaardinstellingen"
+    },
+    "summaries": {
+      "Songs over 2 GiB now appear in your library, a podcast feed with a wrong figure no longer loses new episodes, and a server fault no longer counts as a wrong password.": "Nummers boven 2 GiB verschijnen nu in je bibliotheek, een podcastfeed met een fout getal verliest geen nieuwe afleveringen meer, en een serverfout telt niet meer als fout wachtwoord."
+    },
+    "items": {
+      "fork.1484.fixes": {
+        "title": "Grote bestanden, podcastfeeds en veiligere standaardinstellingen",
+        "summary": "Zeer grote nummers worden opgenomen, podcastfeeds met een fout getal leveren nog steeds nieuwe afleveringen, en inloggen en de standaardinstellingen zijn veiliger.",
+        "body": "Een muziekbestand boven 2 GiB, zoals een lange hi-res WAV of DSF, stond als scanfout in de lijst en verscheen nooit; het wordt nu bij de volgende bibliotheekscan opgenomen. De eerste start na deze update wijzigt hoe bestandsgroottes worden opgeslagen, wat bij een grote bibliotheek even kan duren.\n\nEen podcastfeed die een verkeerde grootte, lengte, afleveringsnummer of datum vermeldt, houdt de nieuwe afleveringen van die show niet meer tegen; het foute getal telt als onbekend.\n\nEen serverfout terwijl je wachtwoord wordt gecontroleerd, op het web of in een Subsonic-app, telt niet meer als een van de 20 foute pogingen die een account 15 minuten blokkeren.\n\nVoor beheerders: een lege ALLOWED_ORIGINS-instelling telt nu als niet ingesteld in plaats van elke pagina te weigeren, en het voorbeeld docker-compose.yml zet Postgres en Redis niet meer open voor het hele netwerk."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.4 — Large files, podcast feeds and safer defaults": "Kima Hub 1.48.4 — Große Dateien, Podcast-Feeds und sicherere Voreinstellungen"
+    },
+    "summaries": {
+      "Songs over 2 GiB now appear in your library, a podcast feed with a wrong figure no longer loses new episodes, and a server fault no longer counts as a wrong password.": "Titel über 2 GiB erscheinen jetzt in deiner Bibliothek, ein Podcast-Feed mit einer falschen Angabe verliert keine neuen Folgen mehr, und ein Serverfehler zählt nicht mehr als falsches Passwort."
+    },
+    "items": {
+      "fork.1484.fixes": {
+        "title": "Große Dateien, Podcast-Feeds und sicherere Voreinstellungen",
+        "summary": "Sehr große Titel werden aufgenommen, Podcast-Feeds mit einer falschen Angabe liefern weiterhin neue Folgen, und Anmeldung und Voreinstellungen sind sicherer.",
+        "body": "Eine Musikdatei über 2 GiB, etwa eine lange Hi-Res-WAV oder DSF, wurde als Scanfehler gelistet und erschien nie; sie wird jetzt beim nächsten Bibliotheksscan aufgenommen. Der erste Start nach diesem Update ändert, wie Dateigrößen gespeichert werden, was bei einer großen Bibliothek einen Moment dauern kann.\n\nEin Podcast-Feed mit einer falschen Größe, Länge, Folgennummer oder einem falschen Datum verhindert nicht mehr, dass die neuen Folgen dieser Sendung gespeichert werden; die falsche Angabe gilt als unbekannt.\n\nEin Serverfehler während der Prüfung deines Passworts, im Web oder in einer Subsonic-App, zählt nicht mehr als einer der 20 Fehlversuche, die ein Konto für 15 Minuten sperren.\n\nFür Administratoren: Eine leere ALLOWED_ORIGINS-Einstellung gilt jetzt als nicht gesetzt, statt jede Seite abzulehnen, und die Beispieldatei docker-compose.yml öffnet Postgres und Redis nicht mehr für das ganze Netzwerk."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.4 — Large files, podcast feeds and safer defaults": "Kima Hub 1.48.4 — Gros fichiers, flux de podcasts et réglages par défaut plus sûrs"
+    },
+    "summaries": {
+      "Songs over 2 GiB now appear in your library, a podcast feed with a wrong figure no longer loses new episodes, and a server fault no longer counts as a wrong password.": "Les titres de plus de 2 Gio apparaissent désormais dans votre bibliothèque, un flux de podcast contenant une valeur erronée ne perd plus de nouveaux épisodes, et une erreur du serveur ne compte plus comme un mauvais mot de passe."
+    },
+    "items": {
+      "fork.1484.fixes": {
+        "title": "Gros fichiers, flux de podcasts et réglages par défaut plus sûrs",
+        "summary": "Les très gros titres sont ajoutés, les flux de podcasts contenant une valeur erronée livrent toujours leurs nouveaux épisodes, et la connexion et les réglages par défaut sont plus sûrs.",
+        "body": "Un fichier musical de plus de 2 Gio, comme un long WAV ou DSF haute résolution, était signalé comme erreur d'analyse et n'apparaissait jamais ; il est désormais ajouté lors de la prochaine analyse de la bibliothèque. Le premier démarrage après cette mise à jour modifie la façon dont les tailles de fichiers sont enregistrées, ce qui peut prendre un moment sur une grande bibliothèque.\n\nUn flux de podcast qui indique une taille, une durée, un numéro d'épisode ou une date erronés n'empêche plus l'enregistrement des nouveaux épisodes de cette émission ; la valeur erronée est considérée comme inconnue.\n\nUne erreur du serveur pendant la vérification de votre mot de passe, sur le web ou dans une application Subsonic, ne compte plus parmi les 20 tentatives erronées qui bloquent un compte pendant 15 minutes.\n\nPour les administrateurs : un réglage ALLOWED_ORIGINS vide est désormais considéré comme non défini au lieu de refuser toutes les pages, et l'exemple docker-compose.yml n'expose plus Postgres et Redis à tout le réseau."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.4 — Large files, podcast feeds and safer defaults": "Kima Hub 1.48.4 — Archivos grandes, feeds de podcasts y ajustes predeterminados más seguros"
+    },
+    "summaries": {
+      "Songs over 2 GiB now appear in your library, a podcast feed with a wrong figure no longer loses new episodes, and a server fault no longer counts as a wrong password.": "Las canciones de más de 2 GiB ya aparecen en tu biblioteca, un feed de podcast con un dato erróneo ya no pierde episodios nuevos, y un fallo del servidor ya no cuenta como contraseña incorrecta."
+    },
+    "items": {
+      "fork.1484.fixes": {
+        "title": "Archivos grandes, feeds de podcasts y ajustes predeterminados más seguros",
+        "summary": "Las canciones muy grandes se añaden, los feeds de podcasts con un dato erróneo siguen entregando episodios nuevos, y el inicio de sesión y los ajustes predeterminados son más seguros.",
+        "body": "Un archivo de música de más de 2 GiB, como un WAV o DSF largo de alta resolución, figuraba como error de escaneo y nunca aparecía; ahora se añade en el próximo escaneo de la biblioteca. El primer inicio tras esta actualización cambia cómo se guardan los tamaños de archivo, lo que puede tardar un momento en una biblioteca grande.\n\nUn feed de podcast que indica un tamaño, una duración, un número de episodio o una fecha erróneos ya no impide guardar los episodios nuevos de ese programa; el dato erróneo cuenta como desconocido.\n\nUn fallo del servidor mientras se comprueba tu contraseña, en la web o en una aplicación Subsonic, ya no cuenta como uno de los 20 intentos fallidos que bloquean una cuenta durante 15 minutos.\n\nPara administradores: un ajuste ALLOWED_ORIGINS vacío ahora cuenta como no definido en lugar de rechazar todas las páginas, y el ejemplo docker-compose.yml ya no expone Postgres y Redis a toda la red."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.4 takes six small fixes from upstream Kima v1.13.1, rebuilt on the fork's own code. **One migration:** `20261211100000_file_size_bigint` changes `Track.fileSize`, `PodcastEpisode.fileSize` and `TrackDjCue.sourceSize` to `BIGINT`. It rewrites the `Track` table once at the first start, which can take a moment on a large library; keep a cold `/data` backup before updating.\n\n### Fixed\n- A song file over 2 GiB (a long hi-res WAV or DSF) failed its insert because its size was stored 32-bit, so it was listed as a scan error and never appeared. Sizes are now stored 64-bit; Subsonic `size` and every API answer still carry a plain number.\n- A podcast feed that lists a wrong size, length, episode number, season or date no longer stops that show's new episodes being stored; the figure counts as unknown. A length with fractions of a second (`2400.5`) is read, and a stray NUL or broken character in a feed no longer reaches the database.\n- A server fault while a password is checked, on the web or in a Subsonic app, no longer counts as one of the 20 wrong tries that lock an account for 15 minutes.\n- A blank `ALLOWED_ORIGINS=` counts as unset. It used to become an allowlist nothing could match, so every page that sent an Origin header was refused.\n\n### Security\n- The example `docker-compose.yml` publishes Postgres (default password `changeme`) and Redis (no password) on `127.0.0.1` only. To reach them from another machine, remove the `127.0.0.1:` prefix and set a strong `POSTGRES_PASSWORD`. The all-in-one image is not affected.\n- DOMPurify 3.5.1 and fast-xml-parser 5.12.1."
+}

@@ -1,6 +1,6 @@
 {
   "name": "kima-backend",
-  "version": "1.48.3",
+  "version": "1.48.4",
   "description": "Kima backend API server",
   "license": "GPL-3.0",
   "repository": {
