@@ -138,9 +138,13 @@ test("a page gets nothing from the shell, and can go nowhere but its own server"
         expect(framed).not.toBe("loaded");
 
         // The engine itself is asked to load the address, as a redirect or a compromised page might.
+        // The refused load never shows, so the page is still at /login: wait for the shell's own
+        // load of the server, or the page is checked while that load replaces it.
+        const back = page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() && frame.url().startsWith(KIMA) });
         await app!.evaluate(({ BrowserWindow }, url) => BrowserWindow.getAllWindows()[0]!.webContents.loadURL(`${url}/direct`).catch(() => undefined), other.url);
         expect(other.hits()).toBe(0);
         // And the window finds its way back to the server by itself.
+        await back;
         await page.waitForURL((url) => url.href.startsWith(KIMA) && url.pathname.startsWith("/login"));
         expect(app!.windows()).toHaveLength(1);
 
