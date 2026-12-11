@@ -100,13 +100,17 @@ Starting the app a second time brings the window forward instead of starting a s
 
 ## Updates
 
-**Windows (the installer) and Linux (the AppImage)** update themselves. Half a minute after it starts and every six hours after that, the app asks GitHub for this project's list of releases. When there is a newer `desktop-v…` release it downloads it, checks it against the release's own metadata and installs it the next time you quit. The tray menu then also offers **Restart to update to …**.
+**Windows (the installer) and Linux (the AppImage)** update themselves. Half a minute after it starts and every six hours after that, the app asks GitHub for this project's list of releases. When there is a newer `desktop-v…` release it downloads it, checks it against the release's own metadata and installs it the next time you quit. Since `0.5.1-beta.1` a notification then says the update is ready; click it to restart and update at once. The tray menu also offers **Restart to update to …**.
 
 - A pre-release follows pre-releases and final versions; a final version follows only final versions.
 - **Look for updates automatically** in the tray menu turns this off. The app then contacts nobody but your server, and you update by installing a newer file yourself.
 - **macOS** builds cannot update themselves while they are unsigned. Download the newer `.dmg` and replace the app.
 
-Updating by itself could not be tried before a second desktop release existed, so treat it as untested. If an update does not arrive, install the newer file from the releases page over the old one; your servers and sign-in are kept.
+On Windows, the update from `0.4.0-beta.1` to `0.5.0-beta.1` has been seen to work on a real computer, including the move to Program Files. If an update does not arrive, install the newer file from the releases page over the old one; your servers and sign-in are kept.
+
+## New in 0.5.1-beta.1
+
+**The app says when an update is ready.** Once an update has been downloaded, a notification says so. Click it to restart and update now; otherwise it installs when you quit, as before. Earlier versions only added an item to the tray menu, which was easy to miss.
 
 ## New in 0.5.0-beta.1
 

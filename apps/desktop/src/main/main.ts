@@ -699,12 +699,21 @@ async function lookForUpdate(): Promise<void> {
         autoUpdater.on("update-downloaded", (info) => {
             readyUpdate = info.version;
             buildTray();
+            tellUpdateReady(info.version);
         });
         autoUpdater.on("error", () => undefined);
         await autoUpdater.checkForUpdates();
     } catch (error) {
         console.error("Looking for an update failed:", error instanceof Error ? error.message : error);
     }
+}
+
+/** The tray item alone goes unseen: say once, out loud, that the update is waiting. */
+function tellUpdateReady(version: string): void {
+    if (!Notification.isSupported()) return;
+    const note = new Notification({ title: "Kima Hub", body: fill(text.desktop_update_ready_note, { version }) });
+    note.on("click", () => void restartToUpdate());
+    note.show();
 }
 
 async function restartToUpdate(): Promise<void> {
