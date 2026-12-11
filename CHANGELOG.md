@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.4 — release preparation (unpublished)
+## OxygenGS fork v1.48.4 — released 2026-12-11
 
-Kima Hub v1.48.4 takes six small fixes from upstream Kima v1.13.1, rebuilt on the fork's own code. **One migration:** `20261211100000_file_size_bigint` changes `Track.fileSize`, `PodcastEpisode.fileSize` and `TrackDjCue.sourceSize` to `BIGINT`. It rewrites the `Track` table once at the first start, which can take a moment on a large library; keep a cold `/data` backup before updating.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.4` for native AMD64 and ARM64. Kima Hub v1.48.4 takes six small fixes from upstream Kima v1.13.1, rebuilt on the fork's own code. **One migration:** `20261211100000_file_size_bigint` changes `Track.fileSize`, `PodcastEpisode.fileSize` and `TrackDjCue.sourceSize` to `BIGINT`. It rewrites the `Track` table once at the first start, which can take a moment on a large library; keep a cold `/data` backup before updating.
 
 ### Fixed
 - A song file over 2 GiB (a long hi-res WAV or DSF) failed its insert because its size was stored 32-bit, so it was listed as a scan error and never appeared. Sizes are now stored 64-bit; Subsonic `size` and every API answer still carry a plain number.
@@ -13,6 +13,7 @@ Kima Hub v1.48.4 takes six small fixes from upstream Kima v1.13.1, rebuilt on th
 ### Security
 - The example `docker-compose.yml` publishes Postgres (default password `changeme`) and Redis (no password) on `127.0.0.1` only. To reach them from another machine, remove the `127.0.0.1:` prefix and set a strong `POSTGRES_PASSWORD`. The all-in-one image is not affected.
 - DOMPurify 3.5.1 and fast-xml-parser 5.12.1.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/48790301883), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48793883910) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48793921825) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.3; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.48.3 — released 2026-12-10
 
