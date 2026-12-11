@@ -117,8 +117,10 @@ services:
             POSTGRES_DB: ${POSTGRES_DB:-kima}
         volumes:
             - postgres_data:/var/lib/postgresql/data
+        # Published on this machine only: the default password is "changeme". To reach
+        # Postgres from another machine, remove "127.0.0.1:" and set a strong POSTGRES_PASSWORD.
         ports:
-            - "${POSTGRES_PORT:-5432}:5432"
+            - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
         restart: unless-stopped
         healthcheck:
             # IMPORTANT:
@@ -137,8 +139,10 @@ services:
     redis:
         image: redis:7-alpine
         container_name: kima_redis
+        # Published on this machine only: this Redis has no password. Remove "127.0.0.1:"
+        # only on a network you trust.
         ports:
-            - "${REDIS_PORT:-6379}:6379"
+            - "127.0.0.1:${REDIS_PORT:-6379}:6379"
         restart: unless-stopped
         healthcheck:
             test: ["CMD", "redis-cli", "ping"]
