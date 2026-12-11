@@ -44,10 +44,11 @@ jobs:
                       target: --win nsis
                       executable: release/win-unpacked/Kima Hub.exe
                       run: ""
+                    # On an Intel Mac, as the release does: GitHub's Apple Silicon machines are often not to be had.
                     - name: macOS
-                      os: macos-15
-                      target: --mac dmg --arm64
-                      executable: release/mac-arm64/Kima Hub.app/Contents/MacOS/Kima Hub
+                      os: macos-15-intel
+                      target: --mac dmg --x64
+                      executable: release/mac/Kima Hub.app/Contents/MacOS/Kima Hub
                       run: ""
         defaults:
             run:
