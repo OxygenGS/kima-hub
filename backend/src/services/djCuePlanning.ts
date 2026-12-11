@@ -26,13 +26,14 @@ export type DjCueProfile = z.infer<typeof Profile>;
 interface CueRow {
     filePath: string;
     fileModified: Date;
-    fileSize: number;
+    /** Bytes, 64-bit: a file can pass 2 GiB. */
+    fileSize: bigint;
     analyzedAt: Date | null;
     analysisStatus: string;
     djCue: {
         sourcePath: string;
         sourceModified: Date;
-        sourceSize: number;
+        sourceSize: bigint;
         sourceAnalyzedAt: Date;
         profile: unknown;
     } | null;

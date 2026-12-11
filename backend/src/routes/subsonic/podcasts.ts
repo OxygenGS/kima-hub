@@ -15,7 +15,7 @@ function mapPodcastEpisode(episode: {
     duration: number;
     publishedAt: Date;
     createdAt?: Date;
-    fileSize?: number | null;
+    fileSize?: bigint | number | null;
     mimeType: string | null;
     podcastTitle?: string;
 }) {
@@ -38,7 +38,7 @@ function mapPodcastEpisode(episode: {
         "@_created": episode.createdAt?.toISOString() || undefined,
         "@_duration": episode.duration || 0,
         "@_status": "completed",
-        "@_size": episode.fileSize ?? undefined,
+        "@_size": episode.fileSize == null ? undefined : Number(episode.fileSize),
         "@_contentType": contentType,
         "@_suffix": suffix,
         "@_isVideo": false,

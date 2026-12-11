@@ -651,7 +651,7 @@ model PodcastEpisode {
   season         Int?
   imageUrl       String?
   localCoverPath String?
-  fileSize       Int?
+  fileSize       BigInt?
   mimeType       String?                  @default("audio/mpeg")
   createdAt      DateTime                 @default(now())
   searchVector   Unsupported("tsvector")?
@@ -885,7 +885,7 @@ model Track {
   manualAlbumId               String?
   manualAlbum                 Album?                   @relation("ManuallyAssignedTrackAlbum", fields: [manualAlbumId], references: [id], onDelete: SetNull)
   fileModified                DateTime
-  fileSize                    Int
+  fileSize                    BigInt
   bpm                         Float?
   beatsCount                  Int?
   key                         String?
@@ -1003,7 +1003,7 @@ model TrackDjCue {
   trackId          String   @id
   sourcePath       String
   sourceModified   DateTime
-  sourceSize       Int
+  sourceSize       BigInt
   sourceAnalyzedAt DateTime
   profile          Json
   track            Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)

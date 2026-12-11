@@ -217,7 +217,7 @@ searchRouter.all("/getRandomSongs.view", wrap(async (req, res) => {
         discNumber: number | null;
         duration: number | null;
         mime: string | null;
-        fileSize: number | null;
+        fileSize: bigint | number | null;
         filePath: string | null;
         albumId: string;
         albumTitle: string;
@@ -283,7 +283,7 @@ searchRouter.all("/getSongsByGenre.view", wrap(async (req, res) => {
         discNumber: number | null;
         duration: number | null;
         mime: string | null;
-        fileSize: number | null;
+        fileSize: bigint | number | null;
         filePath: string | null;
         albumId: string;
         albumTitle: string;
@@ -380,7 +380,7 @@ searchRouter.all("/getTopSongs.view", wrap(async (req, res) => {
         discNumber: number | null;
         duration: number | null;
         mime: string | null;
-        fileSize: number | null;
+        fileSize: bigint | number | null;
         filePath: string | null;
         albumId: string;
         albumTitle: string;
@@ -498,7 +498,7 @@ searchRouter.all(["/getSimilarSongs2.view", "/getSimilarSongs.view"], wrap(async
         discNumber: number | null;
         duration: number | null;
         mime: string | null;
-        fileSize: number | null;
+        fileSize: bigint | number | null;
         filePath: string | null;
         albumId: string;
         albumTitle: string;

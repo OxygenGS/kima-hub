@@ -79,7 +79,7 @@ test("release UI fixture creates both owned albums and current DJ cues on the re
         });
         expect(owned).toEqual({ artistId, rgMbid, source: "import" });
         expect(album.tracks.map((track) => ({
-            id: track.id, duration: track.duration, filePath: track.filePath, fileSize: track.fileSize,
+            id: track.id, duration: track.duration, filePath: track.filePath, fileSize: Number(track.fileSize),
         }))).toEqual(["one", "two", "three"].map((suffix) => ({
             id: `ci-ui-track-${suffix}`, duration: 120,
             filePath: `ci-release-ui/${suffix}.wav`, fileSize,
@@ -94,7 +94,7 @@ test("release UI fixture creates both owned albums and current DJ cues on the re
         expect(djAlbum.tracks.map(track => track.id)).toEqual(["ci-dj-timing-one", "ci-dj-timing-two"]);
         for (const [i, track] of djAlbum.tracks.entries()) {
             expect(track.duration).toBe(48);
-            expect(track.fileSize).toBe(djFileSize);
+            expect(Number(track.fileSize)).toBe(djFileSize);
             expect(track.analysisStatus).toBe("completed");
             expect(track.djCue).toMatchObject({
                 sourcePath: track.filePath, sourceModified: track.fileModified,

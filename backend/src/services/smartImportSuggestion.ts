@@ -87,7 +87,7 @@ export async function getSmartImportSuggestion(
         trackId: imported.id,
         albumId: imported.album.id,
         fileModified: imported.fileModified.toISOString(),
-        fileSize: imported.fileSize,
+        fileSize: Number(imported.fileSize),
         title: imported.title,
         artist: imported.album.artist.name,
         album: imported.album.title,
