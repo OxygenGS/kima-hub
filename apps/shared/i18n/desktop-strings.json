@@ -94,6 +94,13 @@
       "fr": "Redémarrer pour passer à la version {version}",
       "es": "Reiniciar para actualizar a {version}"
     },
+    "desktop_update_ready_note": {
+      "en": "Kima Hub {version} is ready. Click here to restart and update now, or it installs when you quit.",
+      "nl": "Kima Hub {version} staat klaar. Klik hier om nu te herstarten en bij te werken, of hij wordt geïnstalleerd als je afsluit.",
+      "de": "Kima Hub {version} ist bereit. Klicke hier, um jetzt neu zu starten und zu aktualisieren, oder es wird beim Beenden installiert.",
+      "fr": "Kima Hub {version} est prêt. Cliquez ici pour redémarrer et mettre à jour maintenant, sinon la mise à jour s'installe quand vous quittez.",
+      "es": "Kima Hub {version} está listo. Haz clic aquí para reiniciar y actualizar ahora, o se instalará cuando salgas."
+    },
     "desktop_still_running": {
       "en": "Kima Hub keeps running here. Use Quit to stop it.",
       "nl": "Kima Hub blijft hier actief. Kies Afsluiten om te stoppen.",

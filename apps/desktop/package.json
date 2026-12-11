@@ -1,7 +1,7 @@
 {
   "name": "kima-hub-desktop",
   "productName": "Kima Hub",
-  "version": "0.5.0-beta.1",
+  "version": "0.5.1-beta.1",
   "description": "Kima Hub for desktop: your own Kima server in its own window",
   "license": "GPL-3.0",
   "private": true,

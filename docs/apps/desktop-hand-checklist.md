@@ -23,6 +23,8 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 - [ ] Installed over an earlier version (which installed itself in AppData), your servers and
       sign-in are kept, and Settings > Apps lists Kima Hub once.
 - [ ] An update by itself asks for administrator rights once, then restarts as the newer version.
+- [ ] From `0.5.1-beta.1`: once an update is downloaded, a notification says it is ready. Clicking it
+      restarts the app as the newer version.
 - [ ] Kima Hub is in the Start menu, with the Kima icon.
 
 ## Choosing the server
