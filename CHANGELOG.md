@@ -1,5 +1,19 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.4 — release preparation (unpublished)
+
+Kima Hub v1.48.4 takes six small fixes from upstream Kima v1.13.1, rebuilt on the fork's own code. **One migration:** `20261211100000_file_size_bigint` changes `Track.fileSize`, `PodcastEpisode.fileSize` and `TrackDjCue.sourceSize` to `BIGINT`. It rewrites the `Track` table once at the first start, which can take a moment on a large library; keep a cold `/data` backup before updating.
+
+### Fixed
+- A song file over 2 GiB (a long hi-res WAV or DSF) failed its insert because its size was stored 32-bit, so it was listed as a scan error and never appeared. Sizes are now stored 64-bit; Subsonic `size` and every API answer still carry a plain number.
+- A podcast feed that lists a wrong size, length, episode number, season or date no longer stops that show's new episodes being stored; the figure counts as unknown. A length with fractions of a second (`2400.5`) is read, and a stray NUL or broken character in a feed no longer reaches the database.
+- A server fault while a password is checked, on the web or in a Subsonic app, no longer counts as one of the 20 wrong tries that lock an account for 15 minutes.
+- A blank `ALLOWED_ORIGINS=` counts as unset. It used to become an allowlist nothing could match, so every page that sent an Origin header was refused.
+
+### Security
+- The example `docker-compose.yml` publishes Postgres (default password `changeme`) and Redis (no password) on `127.0.0.1` only. To reach them from another machine, remove the `127.0.0.1:` prefix and set a strong `POSTGRES_PASSWORD`. The all-in-one image is not affected.
+- DOMPurify 3.5.1 and fast-xml-parser 5.12.1.
+
 ## OxygenGS fork v1.48.3 — released 2026-12-10
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.3` for native AMD64 and ARM64. Kima Hub v1.48.3 makes the enrichment failures readable and stops asking AcoustID again for a request it refused. No migrations.

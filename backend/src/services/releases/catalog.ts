@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.4
+    {
+        "version": "1.48.4",
+        "title": "Kima Hub 1.48.4 \u2014 Large files, podcast feeds and safer defaults",
+        "summary": "Songs over 2 GiB now appear in your library, a podcast feed with a wrong figure no longer loses new episodes, and a server fault no longer counts as a wrong password.",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1484.fixes",
+                "title": "Large files, podcast feeds and safer defaults",
+                "summary": "Very large songs are filed, podcast feeds with a wrong figure still deliver new episodes, and sign-in and setup defaults are safer.",
+                "body": "A song file over 2 GiB, such as a long hi-res WAV or DSF, was listed as a scan error and never appeared; it is now filed at the next library scan. The first start after this update changes how file sizes are stored, which can take a moment on a large library.\n\nA podcast feed that lists a wrong size, length, episode number or date no longer stops that show's new episodes being stored; the wrong figure counts as unknown.\n\nA server fault while your password is checked, on the web or in a Subsonic app, no longer counts as one of the 20 wrong tries that lock an account for 15 minutes.\n\nFor administrators: an empty ALLOWED_ORIGINS setting now counts as not set instead of refusing every page, and the example docker-compose.yml no longer opens its Postgres and Redis to the whole network.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.3
     {
         "version": "1.48.3",
