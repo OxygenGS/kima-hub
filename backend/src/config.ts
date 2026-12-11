@@ -7,6 +7,7 @@ import packageJson from "../package.json";
 dotenv.config();
 
 // Validate critical environment variables on startup
+import { readAllowedOrigins } from "./utils/allowedOrigins";
 const envSchema = z.object({
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
     REDIS_URL: z.string().min(1, "REDIS_URL is required"),
@@ -115,9 +116,7 @@ export const config = {
 
     publicVibe: readPublicVibe(),
 
-    allowedOrigins:
-        process.env.ALLOWED_ORIGINS?.split(",").map((o) => o.trim()) ||
-        (process.env.NODE_ENV === "development" ? true : []),
+    allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS, process.env.NODE_ENV),
 
     // TCP keepalive idle delay. The OS reaps dead peers through failed probes
     // without cutting a paused audio stream, which an inactivity timeout would.
