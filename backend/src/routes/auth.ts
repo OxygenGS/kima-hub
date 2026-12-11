@@ -40,6 +40,8 @@ const decrypt2FASecret = decrypt;
 
 // POST /auth/login
 router.post("/login", async (req, res) => {
+    // The username whose try this request holds: set when the try is taken, cleared once it is given back.
+    let heldTry: string | null = null;
     try {
         logger.debug(`[AUTH] Login attempt for user: ${req.body?.username}`);
         const { username, password, token } = loginSchema.parse(req.body);
@@ -49,6 +51,7 @@ router.post("/login", async (req, res) => {
         if (!webLoginGuesses.take(username)) {
             return res.status(429).json({ error: "Too many login attempts, please try again in 15 minutes." });
         }
+        heldTry = username;
 
         // Timing-safe: always run bcrypt to prevent username enumeration
         const dummyHash = "$2b$10$invalidhashfortimingsafety.00000000000000000000";
@@ -63,6 +66,7 @@ router.post("/login", async (req, res) => {
         if (user.twoFactorEnabled && user.twoFactorSecret) {
             if (!token) {
                 webLoginGuesses.giveBack(username);
+                heldTry = null;
                 return res.status(200).json({
                     requires2FA: true,
                     message: "2FA token required",
@@ -125,6 +129,7 @@ router.post("/login", async (req, res) => {
         }
 
         webLoginGuesses.giveBack(username);
+        heldTry = null;
 
         // Generate JWT tokens
         const jwtToken = generateToken({
@@ -153,6 +158,8 @@ router.post("/login", async (req, res) => {
                 .status(400)
                 .json({ error: "Invalid request", details: err.issues });
         }
+        // A server fault while checking is no wrong guess: it must not count toward the 20 tries that lock an account.
+        if (heldTry !== null) webLoginGuesses.giveBack(heldTry);
         logger.error("Login error:", err);
         res.status(500).json({ error: "Internal error" });
     }

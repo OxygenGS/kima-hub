@@ -71,7 +71,7 @@ async function validateCachedFile(episodeId: string): Promise<string | null> {
                     select: { fileSize: true },
                 });
                 if (episode?.fileSize && episode.fileSize > 0) {
-                    const expected = episode.fileSize;
+                    const expected = Number(episode.fileSize);
                     const actual = stats.size;
                     const variance = Math.abs(actual - expected) / expected;
                     if (variance > SIZE_TOLERANCE) {
@@ -227,7 +227,7 @@ async function performDownload(
                     where: { id: episodeId },
                     select: { fileSize: true },
                 });
-                const existing = episode?.fileSize || 0;
+                const existing = Number(episode?.fileSize ?? 0);
                 if (!existing) {
                     await prisma.podcastEpisode.update({
                         where: { id: episodeId },
@@ -253,7 +253,7 @@ async function performDownload(
                     select: { fileSize: true },
                 });
                 if (episode?.fileSize && episode.fileSize > 0) {
-                    expectedBytes = episode.fileSize;
+                    expectedBytes = Number(episode.fileSize);
                 }
             } catch (err) {
                 logger.warn(`[PODCAST-DL] Could not fetch episode fileSize: ${(err as Error).message}`);

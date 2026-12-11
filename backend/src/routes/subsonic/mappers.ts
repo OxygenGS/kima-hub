@@ -38,7 +38,8 @@ export type TrackRow = {
     duration: number | null;
     filePath?: string | null;
     mime: string | null;
-    fileSize: number | null;
+    /** Bytes. 64-bit in the database (a file can pass 2 GiB); raw queries hand it over as a bigint. */
+    fileSize: bigint | number | null;
 };
 
 export function mapArtist(a: ArtistRow) {
@@ -103,7 +104,7 @@ export function mapSong(
         "@_track": track.trackNo || undefined,
         "@_discNumber": track.discNumber ?? undefined,
         "@_year": album.year || undefined,
-        "@_size": track.fileSize ?? undefined,
+        "@_size": track.fileSize == null ? undefined : Number(track.fileSize),
         "@_contentType": contentType,
         "@_suffix": fileMime ? path.extname(track.filePath!).slice(1).toLowerCase() : mimeToSuffix(contentType),
         "@_albumId": album.id,

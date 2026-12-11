@@ -27,6 +27,17 @@ export const prisma = new PrismaClient({
     },
 });
 
+// A file's size is a bigint (a file can pass 2 GiB), which JSON refuses. Any row sent or cached whole writes it as
+// a number, exact to 8 PiB; code that reads the size converts it itself.
+declare global {
+    interface BigInt {
+        toJSON(): number;
+    }
+}
+BigInt.prototype.toJSON = function (this: bigint) {
+    return Number(this);
+};
+
 // Tests load this module once per file; the Jest teardown closes the pool.
 if (process.env.NODE_ENV === "test") {
     (globalThis as { __kimaTestPrisma?: PrismaClient }).__kimaTestPrisma = prisma;

@@ -1277,7 +1277,8 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
         logger.debug(`   Streaming from RSS: ${episode.audioUrl}`);
 
         // Get file size first for proper range handling
-        let fileSize = episode.fileSize;
+        // Bytes as a number: the database holds 64 bits, and a number is exact far past any real file.
+        let fileSize = episode.fileSize == null ? null : Number(episode.fileSize);
         if (!fileSize) {
             try {
                 const headResponse = await safeAxiosHead(episode.audioUrl, { timeout: 10000 });

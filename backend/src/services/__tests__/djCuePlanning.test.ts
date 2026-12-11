@@ -8,15 +8,15 @@ const profile = (head = edge(), tail = edge()): DjCueProfile => ({ version: 1, h
 const at = new Date("2026-01-01T00:00:00Z");
 const analyzed = new Date("2026-01-02T00:00:00Z");
 const row = () => ({
-    filePath: "synthetic.flac", fileModified: at, fileSize: 1000, analyzedAt: analyzed, analysisStatus: "completed",
-    djCue: { sourcePath: "synthetic.flac", sourceModified: at, sourceSize: 1000, sourceAnalyzedAt: analyzed, profile: profile() },
+    filePath: "synthetic.flac", fileModified: at, fileSize: 1000n, analyzedAt: analyzed, analysisStatus: "completed",
+    djCue: { sourcePath: "synthetic.flac", sourceModified: at, sourceSize: 1000n, sourceAnalyzedAt: analyzed, profile: profile() },
 });
 
 describe("measured DJ edge metadata", () => {
     it("keeps only the current validated measurement", () => {
         expect(currentDjCue(row())).toEqual(profile());
         for (const patch of [
-            { analysisStatus: "pending" }, { filePath: "renamed.flac" }, { fileSize: 1001 },
+            { analysisStatus: "pending" }, { filePath: "renamed.flac" }, { fileSize: 1001n },
             { analyzedAt: new Date(analyzed.getTime() + 1) }, { analyzedAt: null },
             { fileModified: new Date(at.getTime() + 1) }, { djCue: null },
         ]) expect(currentDjCue({ ...row(), ...patch })).toBeNull();
@@ -101,7 +101,7 @@ describe("Auto-DJ transition plan", () => {
     it("defaults to a 4 s fade without silence skipping for a missing or stale cue", () => {
         expect(planAutoTransition(null, null, 200, 200))
             .toEqual({ fadeSeconds: 4, outroSilenceSeconds: 0, introSilenceSeconds: 0 });
-        const stale = { ...row(), fileSize: 1 };
+        const stale = { ...row(), fileSize: 1n };
         expect(planAutoTransition(currentDjCue(stale), currentDjCue(stale), 200, 200))
             .toEqual({ fadeSeconds: 4, outroSilenceSeconds: 0, introSilenceSeconds: 0 });
         // A tail that is silent throughout has no usable outro.
