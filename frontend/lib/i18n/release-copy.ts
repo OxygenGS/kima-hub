@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.5
+    "1.48.5": {
+        "titles": {
+            "Kima Hub 1.48.5 \u2014 Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 \u2014 Casten: het juiste volume, en een andere afspeellijst speelt door"
+        },
+        "summaries": {
+            "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Tijdens het casten toont de volumeschuif het echte volume van de speaker in plaats van vol open, en een andere afspeellijst kiezen speelt door op dezelfde speaker in plaats van het casten te stoppen."
+        },
+        "items": {
+            "fork.1485.fixes": {
+                "title": "Casten: het juiste volume, en een andere afspeellijst speelt door",
+                "summary": "De volumeschuif toont wat de speaker echt doet, en een andere afspeellijst stopt het casten niet meer.",
+                "body": "Tijdens het casten stond de volumeschuif altijd vol open, wat het volume van de speaker ook was. De schuif toont nu het echte volume van de speaker, in de webapp en in de Android-app.\n\nWie tijdens het casten een andere afspeellijst of een ander album koos, moest daarna opnieuw de speaker kiezen: het casten stopte. De speaker krijgt de nieuwe nummers nu terwijl hij blijft spelen.\n\nAndroid-app 0.7.2-beta.1 hoort hierbij: tijdens het casten regelen de volumeknoppen van de telefoon het volume van de speaker, en de melding en het vergrendelscherm tonen wat de speaker speelt."
+            }
+        }
+    },
     // release-candidate:1.48.4
     "1.48.4": {
         "titles": {
@@ -1714,6 +1730,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.5
+    "1.48.5": {
+        "titles": {
+            "Kima Hub 1.48.5 \u2014 Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 \u2014 Streamen: die richtige Lautst\u00e4rke, und eine andere Playlist spielt weiter"
+        },
+        "summaries": {
+            "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Beim Streamen zeigt der Lautst\u00e4rkeregler die tats\u00e4chliche Lautst\u00e4rke des Lautsprechers statt voll aufgedreht, und eine andere Playlist spielt auf demselben Lautsprecher weiter, statt das Streamen zu beenden."
+        },
+        "items": {
+            "fork.1485.fixes": {
+                "title": "Streamen: die richtige Lautst\u00e4rke, und eine andere Playlist spielt weiter",
+                "summary": "Der Lautst\u00e4rkeregler zeigt, was der Lautsprecher wirklich tut, und eine andere Playlist beendet das Streamen nicht mehr.",
+                "body": "Beim Streamen stand der Lautst\u00e4rkeregler immer auf voll, egal wie laut der Lautsprecher war. Der Regler zeigt jetzt die tats\u00e4chliche Lautst\u00e4rke des Lautsprechers, in der Web-App und in der Android-App.\n\nWer beim Streamen eine andere Playlist oder ein anderes Album w\u00e4hlte, musste danach den Lautsprecher neu ausw\u00e4hlen: Das Streamen wurde beendet. Der Lautsprecher bekommt die neuen Titel jetzt, w\u00e4hrend er weiterspielt.\n\nDazu geh\u00f6rt die Android-App 0.7.2-beta.1: Beim Streamen regeln die Lautst\u00e4rketasten des Telefons die Lautst\u00e4rke des Lautsprechers, und die Benachrichtigung und der Sperrbildschirm zeigen, was der Lautsprecher spielt."
+            }
+        }
+    },
     // release-candidate:1.48.4
     "1.48.4": {
         "titles": {
@@ -2159,6 +2191,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.5
+    "1.48.5": {
+        "titles": {
+            "Kima Hub 1.48.5 \u2014 Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 \u2014 Diffusion : le bon volume, et une autre playlist continue"
+        },
+        "summaries": {
+            "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Pendant la diffusion, le curseur de volume affiche le volume r\u00e9el de l'enceinte au lieu du maximum, et choisir une autre playlist continue sur la m\u00eame enceinte au lieu d'arr\u00eater la diffusion."
+        },
+        "items": {
+            "fork.1485.fixes": {
+                "title": "Diffusion : le bon volume, et une autre playlist continue",
+                "summary": "Le curseur de volume montre ce que fait r\u00e9ellement l'enceinte, et une autre playlist n'arr\u00eate plus la diffusion.",
+                "body": "Pendant la diffusion, le curseur de volume \u00e9tait toujours au maximum, quel que soit le volume de l'enceinte. Il affiche d\u00e9sormais le volume r\u00e9el de l'enceinte, dans l'application web et dans l'application Android.\n\nChoisir une autre playlist ou un autre album pendant la diffusion obligeait \u00e0 res\u00e9lectionner l'enceinte : la diffusion s'arr\u00eatait. L'enceinte re\u00e7oit d\u00e9sormais les nouveaux titres tout en continuant \u00e0 jouer.\n\nL'application Android 0.7.2-beta.1 va de pair : pendant la diffusion, les touches de volume du t\u00e9l\u00e9phone r\u00e8glent le volume de l'enceinte, et la notification et l'\u00e9cran de verrouillage affichent ce que joue l'enceinte."
+            }
+        }
+    },
     // release-candidate:1.48.4
     "1.48.4": {
         "titles": {
@@ -2604,6 +2652,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.5
+    "1.48.5": {
+        "titles": {
+            "Kima Hub 1.48.5 \u2014 Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 \u2014 Transmisi\u00f3n: el volumen correcto, y otra lista sigue sonando"
+        },
+        "summaries": {
+            "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Al transmitir, el control de volumen muestra el volumen real del altavoz en lugar del m\u00e1ximo, y elegir otra lista sigue sonando en el mismo altavoz en lugar de terminar la transmisi\u00f3n."
+        },
+        "items": {
+            "fork.1485.fixes": {
+                "title": "Transmisi\u00f3n: el volumen correcto, y otra lista sigue sonando",
+                "summary": "El control de volumen muestra lo que hace realmente el altavoz, y otra lista ya no detiene la transmisi\u00f3n.",
+                "body": "Al transmitir, el control de volumen estaba siempre al m\u00e1ximo, fuera cual fuera el volumen del altavoz. Ahora muestra el volumen real del altavoz, en la aplicaci\u00f3n web y en la aplicaci\u00f3n Android.\n\nQuien eleg\u00eda otra lista u otro \u00e1lbum mientras transmit\u00eda ten\u00eda que volver a seleccionar el altavoz: la transmisi\u00f3n se deten\u00eda. Ahora el altavoz recibe las canciones nuevas mientras sigue sonando.\n\nLa aplicaci\u00f3n Android 0.7.2-beta.1 lo acompa\u00f1a: al transmitir, las teclas de volumen del tel\u00e9fono regulan el volumen del altavoz, y la notificaci\u00f3n y la pantalla de bloqueo muestran lo que suena en el altavoz."
+            }
+        }
+    },
     // release-candidate:1.48.4
     "1.48.4": {
         "titles": {
