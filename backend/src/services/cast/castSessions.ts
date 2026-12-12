@@ -236,10 +236,8 @@ class CastSession {
             this.position = status.currentTime;
             this.positionAt = Date.now();
         }
-        if (status.volume && typeof status.volume.level === "number") {
-            this.volume = status.volume.level;
-            this.muted = !!status.volume.muted;
-        }
+        // The volume in a media status is that of the stream inside the player app, which stays at 1.
+        // What is heard and what the volume command sets is the speaker's own, in the receiver status.
         switch (status.playerState) {
             case "PLAYING": this.state = "PLAYING"; break;
             case "PAUSED": this.state = "PAUSED"; break;

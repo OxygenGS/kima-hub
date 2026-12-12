@@ -347,7 +347,7 @@ class CastControllerTest {
     }
 
     @Test
-    fun `what the web app started is found when the app comes on screen, and followed only while it is on screen`() {
+    fun `what the web app started is found when the app comes on screen, and followed less often once it has left`() {
         casting = playing(track = "t3", position = 10.0, index = 2)
         speakerAccepts()
         phone.state.update { it.copy(isPlaying = false) }
@@ -358,12 +358,18 @@ class CastControllerTest {
         await("being followed") { statusAsked() >= soFar + 3 }
         assertEquals(CastState.Playing, controller.casting.value?.status?.state)
 
+        // Off screen the notification and the lock screen still show the speaker: it is asked on, five times less often.
         controller.watch(false)
         Thread.sleep(150)
         val afterLeaving = statusAsked()
-        Thread.sleep(300)
-        assertEquals("Nobody looks: nothing is asked", afterLeaving, statusAsked())
-        assertNotNull("What was known stays known", controller.casting.value)
+        await("being followed off screen") { statusAsked() > afterLeaving }
+        Thread.sleep(600)
+        assertTrue("Asked ${statusAsked() - afterLeaving} times in well under a second", statusAsked() - afterLeaving <= 6)
+        assertNotNull(controller.casting.value)
+
+        // What the speaker does meanwhile is taken in.
+        casting = playing(track = "t3", state = "PAUSED", position = 30.0, index = 2)
+        await("the pause being seen") { controller.casting.value?.status?.state == CastState.Paused }
     }
 
     @Test
@@ -412,6 +418,29 @@ class CastControllerTest {
         await("volume") { actions().lastOrNull() == """{"action":"volume","value":0.35}""" }
         assertEquals(before + 1, actions().size)
         assertEquals("The device's own player was not touched again", 1, phone.pauses.get())
+    }
+
+    @Test
+    fun `a volume key goes a step up or down from where the volume is, and a key that is held goes on from press to press`() {
+        assertNull("Nothing is cast: the key is the device's own", controller.stepVolume(1))
+        castingOnKitchen()
+        casting = playing()
+        await("the speaker playing") { controller.casting.value?.status?.state == CastState.Playing }
+        fun actions() = sent("/api/cast/control").map { it.toString() }
+        assertEquals(0.4, controller.volumeLevel())
+
+        // Two presses before the first has reached the speaker, which still says 0.4.
+        assertEquals(0.45, controller.stepVolume(1))
+        assertEquals(0.5, controller.stepVolume(1))
+        assertEquals(0.5, controller.volumeLevel())
+        await("the volume being set") { actions().lastOrNull() == """{"action":"volume","value":0.5}""" }
+        assertEquals("Only where the key ended was sent", 1, actions().size)
+
+        // The stand-in speaker goes on saying 0.4: once it has been told, its word counts again.
+        await("the speaker's own word") { controller.volumeLevel() == 0.4 }
+        assertEquals(0.35, controller.stepVolume(-1))
+        repeat(10) { controller.stepVolume(-1) }
+        assertEquals("Never below nothing", 0.0, controller.volumeLevel())
     }
 
     @Test
@@ -748,24 +777,38 @@ class CastControllerTest {
     }
 
     @Test
-    fun `while nobody looks nothing is counted as heard`() {
+    fun `what sounded while nothing was heard from the speaker is not counted as heard`() {
         castingOnKitchen()
         casting = playing(track = "t2", position = 43.0)
         await("playing") { controller.casting.value?.status?.state == CastState.Playing }
         val began = now
         now = began + 10_000
-        controller.watch(false)
-        Thread.sleep(150)
+        await("being asked") { controller.casting.value?.heardAtMillis == now }
 
-        // An hour later the app is looked at again, and the same track happens to play.
+        // The device slept for an hour, and the same track happens to play when it is asked again.
         now = began + 3_600_000
-        controller.watch(true)
         await("being asked again") { controller.casting.value?.heardAtMillis == now }
         now += 5_000
         controller.stop()
 
         await("the play") { reported.isNotEmpty() }
         assertEquals(Listened("t2", 15), reported.single())
+    }
+
+    @Test
+    fun `off screen what the speaker plays is still counted as heard`() {
+        castingOnKitchen()
+        casting = playing(track = "t2", position = 43.0)
+        await("playing") { controller.casting.value?.status?.state == CastState.Playing }
+        val began = now
+        controller.watch(false)
+        now = began + 30_000
+        await("being asked off screen") { controller.casting.value?.heardAtMillis == now }
+        now += 20_000
+        controller.stop()
+
+        await("the play") { reported.isNotEmpty() }
+        assertEquals(Listened("t2", 50), reported.single())
     }
 
     // --- Unlinking ---

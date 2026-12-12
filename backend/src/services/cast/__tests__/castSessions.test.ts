@@ -65,7 +65,8 @@ class FakeSpeaker {
         const item = this.items[this.current];
         return {
             type: "MEDIA_STATUS", requestId,
-            status: [{ mediaSessionId: 9, playerState: this.state, currentTime: 12, currentItemId: this.current + 1, media: item?.media }],
+            // As a real speaker does: the stream's own volume, always full, beside the speaker's in the receiver status.
+            status: [{ mediaSessionId: 9, playerState: this.state, currentTime: 12, currentItemId: this.current + 1, media: item?.media, volume: { level: 1, muted: false } }],
         };
     }
 
@@ -157,7 +158,8 @@ it("launches the media receiver and loads the queue from the current song with t
     expect(first.contentType).toBe("audio/mpeg"); // .m4a goes as the 320 kbps MP3
     expect(load.data.queueData.items[1].media.contentUrl).toContain("quality=original");
     expect(load.data.queueData.items[1].media.contentType).toBe("audio/flac");
-    expect(status).toMatchObject({ active: true, state: "PLAYING", index: 1, device: { name: "Soundbar" }, track: { id: "t1" } });
+    // The speaker's own volume, not the stream's, which is always full.
+    expect(status).toMatchObject({ active: true, state: "PLAYING", index: 1, device: { name: "Soundbar" }, track: { id: "t1" }, volume: 0.4 });
 });
 
 it("follows the speaker through the queue and controls it", async () => {
@@ -175,6 +177,8 @@ it("follows the speaker through the queue and controls it", async () => {
     await controlCast("u1", "previous");
     expect(speaker.received.at(-1)?.data).toMatchObject({ type: "SEEK", currentTime: 0, mediaSessionId: 9 });
     expect((await controlCast("u1", "volume", 0.7)).volume).toBe(0.7);
+    // What the player says next does not put the volume back to full.
+    expect((await controlCast("u1", "pause")).volume).toBe(0.7);
 });
 
 it("appends the next window before the speaker runs out, with fresh tickets", async () => {

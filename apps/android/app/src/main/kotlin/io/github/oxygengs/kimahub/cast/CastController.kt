@@ -16,12 +16,15 @@ import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.player.ListenClock
 import io.github.oxygengs.kimahub.player.Listened
 import io.github.oxygengs.kimahub.player.MediaKind
+import io.github.oxygengs.kimahub.player.OnSpeaker
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
+import io.github.oxygengs.kimahub.player.Playing
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.ui.common.Notices
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,12 +32,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,12 +66,21 @@ interface PhonePlayer {
 /**
  * The player of the screens. It is a media controller, which throws when it is asked anything on
  * another thread than the one it was made on, the main thread: every call goes there.
+ *
+ * While a speaker plays, the media session shows the speaker, and so does the controller: "playing"
+ * there is the speaker's. Whether this device's own player was started is what [itself] says, which
+ * hears it from the player in the service.
  */
 class ConnectedPhonePlayer(
     private val connection: PlayerConnection,
+    itself: StateFlow<Playing>,
+    scope: CoroutineScope,
     private val playerThread: CoroutineContext = Dispatchers.Main.immediate,
 ) : PhonePlayer {
-    override val state: StateFlow<PlayerState> get() = connection.state
+    override val state: StateFlow<PlayerState> = combine(connection.state, itself) { seen, own -> seen.itself(own) }
+        .stateIn(scope, SharingStarted.Eagerly, connection.state.value.itself(itself.value))
+
+    private fun PlayerState.itself(own: Playing) = if (isPlaying && !own.isPlaying) copy(isPlaying = false) else this
 
     override suspend fun positionMillis(): Long = withContext(playerThread) { connection.positionMillis() }
 
@@ -105,7 +119,8 @@ sealed interface SpeakerList {
  * listener asks, follows what the speaker does, and sees to it that the device does not play as well.
  *
  * - The status is asked every two seconds while a speaker plays for the account and the app is on
- *   screen, less often while the server does not answer, and once when the app comes on screen.
+ *   screen, every ten seconds while it is not (the notification and the lock screen show the speaker
+ *   too), less often while the server does not answer, and once when the app comes on screen.
  * - This device is the speaker's remote when it handed the queue over itself, or when it finds a cast
  *   that was started elsewhere (the web app) while its own player is silent. A device that is playing
  *   for itself is left alone by a cast somebody else started.
@@ -184,6 +199,12 @@ class CastController(
     private var searchJob: Job? = null
     private var volumeJob: Job? = null
 
+    /** Which asking of a volume is the last one, and the level it asks for until the speaker has it. */
+    @Volatile
+    private var volumeAsking: Any? = null
+    @Volatile
+    private var wantedVolume: Double? = null
+
     private data class Handed(val ids: List<String>, val index: Int)
 
     private fun PlayerState.handed() = Handed(queue.map { it.id }, index)
@@ -193,9 +214,9 @@ class CastController(
             combine(cast.reading, silent, engaged) { reading, quiet, remote -> if (remote) reading?.toCasting(quiet) else null }.collect { mutableCasting.value = it }
         }
         scope.launch {
-            combine(watching, cast.reading.map { it?.status?.active == true }.distinctUntilChanged(), engaged) { on, active, remote -> on && active && remote }
+            combine(watching, cast.reading.map { it?.status?.active == true }.distinctUntilChanged(), engaged) { on, active, remote -> if (active && remote) on else null }
                 .distinctUntilChanged()
-                .collectLatest { follow -> if (follow) poll() else pausedWatching() }
+                .collectLatest { looking -> if (looking != null) poll(if (looking) pollMillis else pollMillis * UNSEEN_POLL_FACTOR) else stoppedFollowing() }
         }
         scope.launch {
             // Dealt with apart from this watch: while the speaker is being told, the next press is not missed.
@@ -209,8 +230,8 @@ class CastController(
         return Casting(id, status.speakerName.orEmpty(), status, atMillis, quiet)
     }
 
-    private suspend fun poll() {
-        var wait = pollMillis
+    private suspend fun poll(every: Long) {
+        var wait = every
         while (true) {
             delay(wait)
             // Asked apart from this loop: the answer that ends the loop ("nothing is cast any more") is
@@ -218,12 +239,12 @@ class CastController(
             val asking = scope.async { heard(cast.refresh()) }
             val answer = asking.await()
             // A server that does not answer is asked less and less often, and at once again when it does.
-            wait = if (answer is CastAnswer.Failed) (wait * 2).coerceAtMost(pollMillis * SLOWEST_POLL_FACTOR) else pollMillis
+            wait = if (answer is CastAnswer.Failed) (wait * 2).coerceAtMost(every * SLOWEST_POLL_FACTOR) else every
         }
     }
 
-    /** Nobody looks, or nothing is cast: what the speaker plays from here on is not counted as heard. */
-    private suspend fun pausedWatching() = turns.withLock {
+    /** Nothing is cast, or not with this device as the remote: what a speaker plays from here on is not counted as heard. */
+    private suspend fun stoppedFollowing() = turns.withLock {
         val status = last?.status ?: return@withLock
         if (status.active && engaged.value) listened.onPlayingChanged(false, status.track?.id, clock())
     }
@@ -326,6 +347,11 @@ class CastController(
     /** Play or pause on the speaker. */
     fun toggle() = command { status -> if (status.sounding) CastCommand.Pause else CastCommand.Play }
 
+    /** A play or a pause that says which it is: a button on a headset or in a car. */
+    fun play() = command { CastCommand.Play }
+
+    fun pause() = command { CastCommand.Pause }
+
     fun next() = command { CastCommand.Next }
 
     fun previous() = command { CastCommand.Previous }
@@ -343,11 +369,38 @@ class CastController(
     /** [level] from 0 to 1. A finger that moves sends its last place, not every place on the way. */
     fun volume(level: Double) {
         if (mutableCasting.value == null) return
+        val wanted = level.coerceIn(0.0, 1.0)
+        wantedVolume = wanted
         volumeJob?.cancel()
+        val asking = Any()
+        volumeAsking = asking
         volumeJob = scope.launch {
-            delay(volumeSettleMillis)
-            told(heard(cast.volume(level)), inSheet = true)
+            try {
+                delay(volumeSettleMillis)
+                told(heard(cast.volume(wanted)), inSheet = true)
+            } finally {
+                // The speaker has it, or will not: from here on its own word counts again.
+                if (volumeAsking === asking) wantedVolume = null
+            }
         }
+    }
+
+    /** The speaker's volume from 0 to 1, or what it is being set to; null when none plays or it has not said. */
+    fun volumeLevel(): Double? {
+        val status = mutableCasting.value?.status ?: return null
+        return wantedVolume ?: status.volume
+    }
+
+    /**
+     * A volume key was pressed: [steps] up, or down when negative, from where the volume is or is being
+     * set to, so that a key that is held goes on from press to press. Answers the level that is asked
+     * for; null when there is no volume to set.
+     */
+    fun stepVolume(steps: Int): Double? {
+        val from = volumeLevel() ?: return null
+        val to = (((from + steps * VOLUME_STEP) * 100).roundToInt() / 100.0).coerceIn(0.0, 1.0)
+        volume(to)
+        return to
     }
 
     /** Says why a command did nothing. */
@@ -482,6 +535,8 @@ class CastController(
             }
             engaged.value = remote
 
+            // Not heard from for a long while (the device slept): what sounded meanwhile is not known, and not counted.
+            if (wasRemote && before != null && reading.atMillis - before.atMillis > UNHEARD_MILLIS) listened.onPlayingChanged(false, before.status.track?.id, before.atMillis)
             if (wasRemote || remote) count(before?.status?.takeIf { wasRemote }, status, reading.atMillis)
             if (remote && !own && !ending) follow(before?.status?.takeIf { wasRemote }, status)
             if (wasRemote && !remote && !ending) {
@@ -574,6 +629,7 @@ class CastController(
     override suspend fun clear() {
         searchJob?.cancel()
         volumeJob?.cancel()
+        wantedVolume = null
         turns.withLock {
             last = null
             engaged.value = false
@@ -593,6 +649,15 @@ class CastController(
 
         /** While the server does not answer it is asked less and less often, down to every sixteen seconds. */
         const val SLOWEST_POLL_FACTOR = 8
+
+        /** While the app is not on screen the speaker is still followed, for the notification and the lock screen, five times less often. */
+        const val UNSEEN_POLL_FACTOR = 5
+
+        /** Longer than this without an answer, and what the speaker did meanwhile is not counted as heard. */
+        const val UNHEARD_MILLIS = 60_000L
         const val VOLUME_SETTLE_MILLIS = 250L
+
+        /** What one press of a volume key changes: a twentieth of the whole. */
+        const val VOLUME_STEP = 1.0 / OnSpeaker.VOLUME_STEPS
     }
 }

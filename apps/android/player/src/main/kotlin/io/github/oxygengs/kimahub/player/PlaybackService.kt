@@ -41,6 +41,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
@@ -73,6 +74,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var tree: BrowseTree
     @Inject lateinit var nowPlaying: NowPlaying
     @Inject lateinit var callers: Callers
+    @Inject lateinit var speakerLink: SpeakerLink
 
     @Inject
     @AppScope
@@ -131,8 +133,11 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(nowPlaying)
         nowPlaying.tell(player)
         // The session sees the player through a wrapper that turns previous and next into ten seconds
-        // back and thirty forward while an episode or a book plays. The engine keeps the player itself.
-        val builder = MediaLibrarySession.Builder(this, SpokenSessionPlayer(player), Callback())
+        // back and thirty forward while an episode or a book plays, and through one that shows a
+        // speaker in the player's place while one plays for the account. The engine keeps the player itself.
+        val seen = SpeakerSessionPlayer(SpokenSessionPlayer(player), remote = { speakerLink.remote }, fromOwnScreens = ::askedByOwnScreens)
+        scope.launch { speakerLink.speaker.collect(seen::show) }
+        val builder = MediaLibrarySession.Builder(this, seen, Callback())
             // Artwork for the notification is fetched by the app itself, with the key in a header.
             .setBitmapLoader(CacheBitmapLoader(DataSourceBitmapLoader.Builder(this).setExecutorService(artworkLoader).setDataSourceFactory(source.factory()).build()))
         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
@@ -161,6 +166,12 @@ class PlaybackService : MediaLibraryService() {
         scope.cancel()
         artworkLoader.shutdown()
         super.onDestroy()
+    }
+
+    /** Whether what the session is asked right now comes from the app's own screens, and not from its notification. */
+    private fun askedByOwnScreens(): Boolean {
+        val asking = session?.controllerForCurrentRequest ?: return false
+        return asking.uid == Process.myUid() && asking.connectionHints.getBoolean(PlayerCommands.HINT_OWN_SCREENS, false)
     }
 
     /** The device's link. Loading starts on a background thread, which may wait a moment for the stored key to be read. */

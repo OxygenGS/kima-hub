@@ -27,6 +27,9 @@ object PlayerCommands {
     val PLAY_NEXT_IN_ORDER = SessionCommand("io.github.oxygengs.kimahub.PLAY_NEXT_IN_ORDER", Bundle.EMPTY)
     const val ARG_START = "start"
     const val ARG_COUNT = "count"
+
+    /** Set on the link the app's own screens make to the service. */
+    const val HINT_OWN_SCREENS = "io.github.oxygengs.kimahub.OWN_SCREENS"
 }
 
 /** What the screens show of the player. */
@@ -95,7 +98,10 @@ class PlayerConnection(private val context: Context, private val log: PlaybackLo
     fun connect() {
         if (pending != null) return
         log.note("screens: reaching for the player")
-        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java))).buildAsync()
+        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java)))
+            // The service tells the app's own screens from its notification by this, while a speaker plays.
+            .setConnectionHints(Bundle().apply { putBoolean(PlayerCommands.HINT_OWN_SCREENS, true) })
+            .buildAsync()
         pending = future
         future.addListener({
             if (pending !== future) return@addListener

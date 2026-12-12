@@ -21,6 +21,7 @@ import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.cast.CastController
 import io.github.oxygengs.kimahub.cast.ConnectedPhonePlayer
 import io.github.oxygengs.kimahub.cast.PhonePlayer
+import io.github.oxygengs.kimahub.cast.SpeakerSession
 import io.github.oxygengs.kimahub.cast.WifiAddress
 import io.github.oxygengs.kimahub.core.contract.PlayRequest
 import io.github.oxygengs.kimahub.core.data.Cast
@@ -34,6 +35,8 @@ import io.github.oxygengs.kimahub.core.session.SessionCleanup
 import io.github.oxygengs.kimahub.core.session.SessionRepository
 import io.github.oxygengs.kimahub.player.BrowseLabel
 import io.github.oxygengs.kimahub.player.BrowseLabels
+import io.github.oxygengs.kimahub.player.NowPlaying
+import io.github.oxygengs.kimahub.player.SpeakerLink
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
@@ -118,7 +121,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun phonePlayer(connection: PlayerConnection): PhonePlayer = ConnectedPhonePlayer(connection)
+    fun phonePlayer(connection: PlayerConnection, nowPlaying: NowPlaying, @AppScope scope: CoroutineScope): PhonePlayer = ConnectedPhonePlayer(connection, nowPlaying.state, scope)
 
     /**
      * What a speaker played is told to the server the way a play on this device is: at once, and kept
@@ -145,6 +148,10 @@ object AppModule {
             }
         },
     )
+
+    @Provides
+    @Singleton
+    fun speakerSession(controller: CastController, link: SpeakerLink, @AppScope scope: CoroutineScope) = SpeakerSession(controller, link, scope)
 
     /** Nothing of the account's cast is followed once the link is gone. */
     @Provides

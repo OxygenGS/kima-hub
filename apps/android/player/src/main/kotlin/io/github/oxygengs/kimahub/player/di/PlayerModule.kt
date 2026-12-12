@@ -31,6 +31,7 @@ import io.github.oxygengs.kimahub.player.PlaybackLog
 import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerSignals
+import io.github.oxygengs.kimahub.player.SpeakerLink
 import io.github.oxygengs.kimahub.player.QueueStore
 import io.github.oxygengs.kimahub.player.SleepTimer
 import java.io.File
@@ -61,6 +62,10 @@ object PlayerModule {
     @Provides
     @Singleton
     fun nowPlaying(store: QueueStore) = NowPlaying(store)
+
+    @Provides
+    @Singleton
+    fun speakerLink() = SpeakerLink()
 
     /** After the queue itself was forgotten, so that nothing of it is read back. */
     @Provides
