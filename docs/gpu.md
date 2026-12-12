@@ -26,7 +26,7 @@ docker run -d --gpus all \
   -p 3030:3030 \
   -v /path/to/your/music:/music \
   -v kima_data:/data \
-  ghcr.io/oxygengs/kima-hub:v1.48.4
+  ghcr.io/oxygengs/kima-hub:v1.48.5
 ```
 
 The `--device` lines keep the card available after the host reloads its services (`systemctl daemon-reload`). Without them, on hosts where systemd manages Docker's control groups, anything the container starts afterwards cannot open the card. NVIDIA describes this in its [troubleshooting notes](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/troubleshooting.html).
