@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import io.github.oxygengs.kimahub.player.PlaybackLog
 import io.github.oxygengs.kimahub.player.PlayerConnection
+import io.github.oxygengs.kimahub.player.Playing
 import io.github.oxygengs.kimahub.player.QueueTrack
 import io.github.oxygengs.kimahub.ui.withoutPlaybackService
 import java.util.concurrent.CopyOnWriteArrayList
@@ -12,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -38,10 +40,11 @@ class ConnectedPhonePlayerTest {
         0L
     })
     private val connection = PlayerConnection(context, log)
-    private val phone = ConnectedPhonePlayer(connection)
 
     /** As the app's own scope, which casting runs in. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val itself = MutableStateFlow(Playing())
+    private val phone = ConnectedPhonePlayer(connection, itself, scope)
 
     @Before
     fun noService() = withoutPlaybackService()

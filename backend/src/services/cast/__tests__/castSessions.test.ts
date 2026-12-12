@@ -65,7 +65,8 @@ class FakeSpeaker {
         const item = this.items[this.current];
         return {
             type: "MEDIA_STATUS", requestId,
-            status: [{ mediaSessionId: 9, playerState: this.state, currentTime: 12, currentItemId: this.current + 1, media: item?.media }],
+            // As a real speaker does: the stream's own volume, always full, beside the speaker's in the receiver status.
+            status: [{ mediaSessionId: 9, playerState: this.state, currentTime: 12, currentItemId: this.current + 1, media: item?.media, volume: { level: 1, muted: false } }],
         };
     }
 
@@ -99,6 +100,11 @@ class FakeSpeaker {
     advance(n = 1) {
         this.current += n;
         for (const s of this.sockets) this.send(s, NS.media, "web-7", "sender-kima", this.mediaStatus());
+    }
+
+    /** The speaker says something of its own accord. */
+    say(data: Json) {
+        for (const s of this.sockets) this.send(s, NS.media, "web-7", "sender-kima", data);
     }
 
     close() {
@@ -157,7 +163,8 @@ it("launches the media receiver and loads the queue from the current song with t
     expect(first.contentType).toBe("audio/mpeg"); // .m4a goes as the 320 kbps MP3
     expect(load.data.queueData.items[1].media.contentUrl).toContain("quality=original");
     expect(load.data.queueData.items[1].media.contentType).toBe("audio/flac");
-    expect(status).toMatchObject({ active: true, state: "PLAYING", index: 1, device: { name: "Soundbar" }, track: { id: "t1" } });
+    // The speaker's own volume, not the stream's, which is always full.
+    expect(status).toMatchObject({ active: true, state: "PLAYING", index: 1, device: { name: "Soundbar" }, track: { id: "t1" }, volume: 0.4 });
 });
 
 it("follows the speaker through the queue and controls it", async () => {
@@ -175,6 +182,8 @@ it("follows the speaker through the queue and controls it", async () => {
     await controlCast("u1", "previous");
     expect(speaker.received.at(-1)?.data).toMatchObject({ type: "SEEK", currentTime: 0, mediaSessionId: 9 });
     expect((await controlCast("u1", "volume", 0.7)).volume).toBe(0.7);
+    // What the player says next does not put the volume back to full.
+    expect((await controlCast("u1", "pause")).volume).toBe(0.7);
 });
 
 it("appends the next window before the speaker runs out, with fresh tickets", async () => {
@@ -245,6 +254,39 @@ it("tells the previous speaker to stop when the person casts somewhere else", as
         endAllCastSessions();
         await other.close();
     }
+});
+
+it("gives the speaker that is playing a new queue without stopping it (another playlist while casting)", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(4));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 30, mediaBase: "https://kima.test" });
+    await controlCast("u1", "volume", 0.7);
+
+    // The speaker's id is looked up anew for every cast: the same speaker may come as another object.
+    const status = await startCast({ userId: "u1", device: { ...device() }, trackIds: ["t3", "t2", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+
+    expect(speaker.received.filter((m) => m.data.type === "LAUNCH")).toHaveLength(1);
+    expect(speaker.received.some((m) => m.data.type === "STOP")).toBe(false);
+    const loads = speaker.received.filter((m) => m.data.type === "LOAD");
+    expect(loads).toHaveLength(2);
+    expect(loads[1].destination).toBe("web-7");
+    expect(loads[1].data.currentTime).toBe(0);
+    expect(loads[1].data.queueData.items.map((i: any) => i.media.customData.trackId)).toEqual(["t3", "t2", "t1"]);
+    expect(status).toMatchObject({ active: true, state: "PLAYING", index: 0, queueLength: 3, track: { id: "t3" }, volume: 0.7 });
+    // The new queue is followed like the first.
+    speaker.advance();
+    await wait(50);
+    expect(castStatus("u1").track?.id).toBe("t2");
+    expect((await controlCast("u1", "next")).track?.id).toBe("t1");
+});
+
+it("does not take the song a new one interrupts for the end of the queue", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+
+    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "IDLE", idleReason: "INTERRUPTED" }] });
+    await wait(50);
+
+    expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING" });
 });
 
 it("resumes the start song at its position even when earlier songs cannot be cast", async () => {
