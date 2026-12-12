@@ -1,13 +1,14 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.5 — release preparation (unpublished)
+## OxygenGS fork v1.48.5 — released 2026-12-12
 
-Kima Hub v1.48.5 fixes two faults in casting to a speaker. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.5` for native AMD64 and ARM64. Kima Hub v1.48.5 fixes two faults in casting to a speaker. No migrations.
 
 ### Fixed
 - The volume of a cast was reported as 1 whatever the speaker's volume was, so the slider in the web app and the Android app stood at full. The volume in a Cast `MEDIA_STATUS` is the stream's own, which stays at 1; it overwrote the speaker's volume from `RECEIVER_STATUS`. Only the receiver status is read now.
 - Starting another queue on the speaker that is already playing for the same person (another playlist or album picked while casting) stopped the player app on the speaker and launched it again, which left seconds in which nothing was cast and could fail, ending the cast. The speaker is now given the new queue on the session it has; it is started anew only when that fails or another speaker was picked. An `IDLE` status with reason `INTERRUPTED` is no longer read as the end of the queue.
 - Android app 0.7.2-beta.1: while a speaker plays, the app's media session shows the speaker instead of the phone's own paused player. The notification, the lock screen and the system's media controls follow the speaker, their buttons steer it, and the phone's volume keys set the speaker's volume.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/48967947267), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/48970069664) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/48970086458) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.4; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.48.4 — released 2026-12-11
 
