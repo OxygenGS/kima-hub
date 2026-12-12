@@ -539,7 +539,9 @@ class CastController(
             if (wasRemote && before != null && reading.atMillis - before.atMillis > UNHEARD_MILLIS) listened.onPlayingChanged(false, before.status.track?.id, before.atMillis)
             if (wasRemote || remote) count(before?.status?.takeIf { wasRemote }, status, reading.atMillis)
             if (remote && !own && !ending) follow(before?.status?.takeIf { wasRemote }, status)
-            if (wasRemote && !remote && !ending) {
+            // While this device hands the speaker another queue, an older server stops the speaker first and
+            // says for a moment that nothing is cast: that is not the cast ending.
+            if (wasRemote && !remote && !ending && !own) {
                 over = before
                 clearSentence = status.endedBySpeaker
                 notices.tell(if (status.endedBySpeaker) R.string.cast_ended_on_speaker else R.string.cast_ended)

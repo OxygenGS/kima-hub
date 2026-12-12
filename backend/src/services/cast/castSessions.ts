@@ -102,15 +102,17 @@ class CastSession {
     muted = false;
     error: string | null = null;
     private appending = false;
-    /** The first LOAD has been answered; until then the speaker's window is not known. */
+    /** The last LOAD has been answered; until then the speaker's window is not known. */
     private loaded = false;
+    /** Counts the queues this speaker was given, so that work on an earlier one is told apart. */
+    private generation = 0;
 
     constructor(
         readonly userId: string,
         readonly device: CastDevice,
-        readonly tracks: QueueTrack[],
+        public tracks: QueueTrack[],
         startIndex: number,
-        readonly mediaBase: string,
+        public mediaBase: string,
         private readonly onEnd: (session: CastSession) => void,
     ) {
         this.conn = new CastConnection(device.host, device.port);
@@ -130,8 +132,34 @@ class CastSession {
         this.readReceiverStatus(launched);
         if (!this.transportId) throw new Error("The speaker did not start the media player");
         this.conn.connectTo(this.transportId);
-        const items = await this.buildItems(this.index, this.windowEnd(this.index));
-        this.loadedUntil = this.index + items.length;
+        await this.load(startSeconds);
+    }
+
+    /**
+     * Another queue for the speaker that is playing already (another playlist was picked while casting).
+     * The player app on the speaker stays as it is and is given the new songs: stopping it and starting
+     * it again takes seconds, leaves a moment in which nothing is cast, and fails on some speakers.
+     */
+    async replaceQueue(tracks: QueueTrack[], startIndex: number, startSeconds: number, mediaBase: string) {
+        if (this.state === "ENDED" || !this.transportId) throw new Error("The speaker is not playing");
+        this.generation++;
+        this.tracks = tracks;
+        this.mediaBase = mediaBase;
+        this.index = startIndex;
+        this.windowStart = startIndex;
+        this.loadedUntil = startIndex;
+        this.error = null;
+        this.state = "BUFFERING";
+        await this.load(startSeconds);
+    }
+
+    private async load(startSeconds: number) {
+        if (!this.transportId) throw new Error("The speaker did not start the media player");
+        const generation = this.generation;
+        const index = this.index;
+        // What the speaker says of the songs it is leaving is not about this queue.
+        this.loaded = false;
+        const items = await this.buildItems(index, this.windowEnd(index));
         const loaded = await this.conn.request(NS.media, this.transportId, {
             type: "LOAD",
             media: items[0].media,
@@ -139,6 +167,9 @@ class CastSession {
             currentTime: Math.max(0, startSeconds),
             queueData: { items, startIndex: 0, repeatMode: "REPEAT_OFF" },
         });
+        // Replaced again while the speaker was loading: the newer queue is the one that counts.
+        if (generation !== this.generation) return;
+        this.loadedUntil = index + items.length;
         this.loaded = true;
         this.readMediaStatus(loaded);
     }
@@ -196,7 +227,8 @@ class CastSession {
         if (namespace === NS.receiver && data.type === "RECEIVER_STATUS") {
             this.readReceiverStatus(data);
         } else if (namespace === NS.media && data.type === "MEDIA_STATUS") {
-            this.readMediaStatus(data);
+            // While a queue is being loaded the speaker still reports on the one before it.
+            if (this.loaded) this.readMediaStatus(data);
         } else if (namespace === NS.connection && data.type === "CLOSE" && sourceId === this.transportId) {
             this.finish("The speaker closed the player");
         }
@@ -244,6 +276,8 @@ class CastSession {
             case "BUFFERING": case "LOADING": this.state = "BUFFERING"; break;
             case "IDLE":
                 if (status.idleReason === "ERROR") this.error = "The speaker could not play this song";
+                // Interrupted: another song is being loaded in its place, which is not the end of the cast.
+                if (status.idleReason === "INTERRUPTED") break;
                 if (status.idleReason === "FINISHED" && this.index >= this.tracks.length - 1) this.state = "IDLE";
                 else if (status.idleReason) this.state = "IDLE";
                 break;
@@ -254,12 +288,14 @@ class CastSession {
     private async appendWindow() {
         if (!this.loaded || this.appending || !this.transportId || this.mediaSessionId === null) return;
         this.appending = true;
+        const generation = this.generation;
         try {
             const from = this.loadedUntil;
             const to = this.windowEnd(from);
             const items = await this.buildItems(from, to);
+            if (generation !== this.generation) return;
             await this.conn.request(NS.media, this.transportId, { type: "QUEUE_INSERT", mediaSessionId: this.mediaSessionId, items });
-            this.loadedUntil = to;
+            if (generation === this.generation) this.loadedUntil = to;
         } catch (err) {
             logger.warn(`[Cast] Could not add the next songs on ${this.device.name}: ${(err as Error).message}`);
         } finally {
@@ -412,6 +448,19 @@ export async function startCast(options: {
     // The person's previous speaker is told to stop: closing the connection
     // alone leaves it playing the rest of its loaded songs, out of reach.
     const previous = sessions.get(options.userId);
+    // The same speaker again, with other songs: it keeps playing and is given the new queue.
+    if (previous && previous.device.host === options.device.host && previous.device.port === options.device.port && previous.state !== "ENDED") {
+        try {
+            await previous.replaceQueue(tracks, index, startSeconds, options.mediaBase);
+            if (sessions.get(options.userId) === previous) {
+                lastErrors.delete(options.userId);
+                return previous.view();
+            }
+        } catch (err) {
+            // Started anew below, as for a speaker that was not playing.
+            logger.warn(`[Cast] Could not give ${previous.device.name} a new queue, starting it again: ${(err as Error).message}`);
+        }
+    }
     if (previous) await previous.stop(STOP_WAIT_MS);
     for (const other of sessions.values()) {
         if (other.device.host === options.device.host) other.finish("Another person started casting to this speaker");
