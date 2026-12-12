@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.5",
+    "title": "Kima Hub 1.48.5 — Casting: the right volume, and another playlist plays on",
+    "summary": "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.",
+    "date": "2026-12-12",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1485.fixes",
+        "title": "Casting: the right volume, and another playlist plays on",
+        "summary": "The volume slider shows what the speaker really does, and another playlist no longer ends the cast.",
+        "body": "While casting, the volume slider always stood at full, whatever the speaker's volume was. It now shows the speaker's real volume, in the web app and in the Android app.\n\nPicking another playlist or album while casting meant choosing the speaker again: the cast ended. The speaker is now given the new songs while it keeps playing.\n\nAndroid app 0.7.2-beta.1 goes with this: while casting, the phone's volume keys set the speaker's volume, and the notification and the lock screen show what the speaker plays.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.5 — Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 — Casten: het juiste volume, en een andere afspeellijst speelt door"
+    },
+    "summaries": {
+      "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Tijdens het casten toont de volumeschuif het echte volume van de speaker in plaats van vol open, en een andere afspeellijst kiezen speelt door op dezelfde speaker in plaats van het casten te stoppen."
+    },
+    "items": {
+      "fork.1485.fixes": {
+        "title": "Casten: het juiste volume, en een andere afspeellijst speelt door",
+        "summary": "De volumeschuif toont wat de speaker echt doet, en een andere afspeellijst stopt het casten niet meer.",
+        "body": "Tijdens het casten stond de volumeschuif altijd vol open, wat het volume van de speaker ook was. De schuif toont nu het echte volume van de speaker, in de webapp en in de Android-app.\n\nWie tijdens het casten een andere afspeellijst of een ander album koos, moest daarna opnieuw de speaker kiezen: het casten stopte. De speaker krijgt de nieuwe nummers nu terwijl hij blijft spelen.\n\nAndroid-app 0.7.2-beta.1 hoort hierbij: tijdens het casten regelen de volumeknoppen van de telefoon het volume van de speaker, en de melding en het vergrendelscherm tonen wat de speaker speelt."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.5 — Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 — Streamen: die richtige Lautstärke, und eine andere Playlist spielt weiter"
+    },
+    "summaries": {
+      "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Beim Streamen zeigt der Lautstärkeregler die tatsächliche Lautstärke des Lautsprechers statt voll aufgedreht, und eine andere Playlist spielt auf demselben Lautsprecher weiter, statt das Streamen zu beenden."
+    },
+    "items": {
+      "fork.1485.fixes": {
+        "title": "Streamen: die richtige Lautstärke, und eine andere Playlist spielt weiter",
+        "summary": "Der Lautstärkeregler zeigt, was der Lautsprecher wirklich tut, und eine andere Playlist beendet das Streamen nicht mehr.",
+        "body": "Beim Streamen stand der Lautstärkeregler immer auf voll, egal wie laut der Lautsprecher war. Der Regler zeigt jetzt die tatsächliche Lautstärke des Lautsprechers, in der Web-App und in der Android-App.\n\nWer beim Streamen eine andere Playlist oder ein anderes Album wählte, musste danach den Lautsprecher neu auswählen: Das Streamen wurde beendet. Der Lautsprecher bekommt die neuen Titel jetzt, während er weiterspielt.\n\nDazu gehört die Android-App 0.7.2-beta.1: Beim Streamen regeln die Lautstärketasten des Telefons die Lautstärke des Lautsprechers, und die Benachrichtigung und der Sperrbildschirm zeigen, was der Lautsprecher spielt."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.5 — Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 — Diffusion : le bon volume, et une autre playlist continue"
+    },
+    "summaries": {
+      "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Pendant la diffusion, le curseur de volume affiche le volume réel de l'enceinte au lieu du maximum, et choisir une autre playlist continue sur la même enceinte au lieu d'arrêter la diffusion."
+    },
+    "items": {
+      "fork.1485.fixes": {
+        "title": "Diffusion : le bon volume, et une autre playlist continue",
+        "summary": "Le curseur de volume montre ce que fait réellement l'enceinte, et une autre playlist n'arrête plus la diffusion.",
+        "body": "Pendant la diffusion, le curseur de volume était toujours au maximum, quel que soit le volume de l'enceinte. Il affiche désormais le volume réel de l'enceinte, dans l'application web et dans l'application Android.\n\nChoisir une autre playlist ou un autre album pendant la diffusion obligeait à resélectionner l'enceinte : la diffusion s'arrêtait. L'enceinte reçoit désormais les nouveaux titres tout en continuant à jouer.\n\nL'application Android 0.7.2-beta.1 va de pair : pendant la diffusion, les touches de volume du téléphone règlent le volume de l'enceinte, et la notification et l'écran de verrouillage affichent ce que joue l'enceinte."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.5 — Casting: the right volume, and another playlist plays on": "Kima Hub 1.48.5 — Transmisión: el volumen correcto, y otra lista sigue sonando"
+    },
+    "summaries": {
+      "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.": "Al transmitir, el control de volumen muestra el volumen real del altavoz en lugar del máximo, y elegir otra lista sigue sonando en el mismo altavoz en lugar de terminar la transmisión."
+    },
+    "items": {
+      "fork.1485.fixes": {
+        "title": "Transmisión: el volumen correcto, y otra lista sigue sonando",
+        "summary": "El control de volumen muestra lo que hace realmente el altavoz, y otra lista ya no detiene la transmisión.",
+        "body": "Al transmitir, el control de volumen estaba siempre al máximo, fuera cual fuera el volumen del altavoz. Ahora muestra el volumen real del altavoz, en la aplicación web y en la aplicación Android.\n\nQuien elegía otra lista u otro álbum mientras transmitía tenía que volver a seleccionar el altavoz: la transmisión se detenía. Ahora el altavoz recibe las canciones nuevas mientras sigue sonando.\n\nLa aplicación Android 0.7.2-beta.1 lo acompaña: al transmitir, las teclas de volumen del teléfono regulan el volumen del altavoz, y la notificación y la pantalla de bloqueo muestran lo que suena en el altavoz."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.5 fixes two faults in casting to a speaker. No migrations.\n\n### Fixed\n- The volume of a cast was reported as 1 whatever the speaker's volume was, so the slider in the web app and the Android app stood at full. The volume in a Cast `MEDIA_STATUS` is the stream's own, which stays at 1; it overwrote the speaker's volume from `RECEIVER_STATUS`. Only the receiver status is read now.\n- Starting another queue on the speaker that is already playing for the same person (another playlist or album picked while casting) stopped the player app on the speaker and launched it again, which left seconds in which nothing was cast and could fail, ending the cast. The speaker is now given the new queue on the session it has; it is started anew only when that fails or another speaker was picked. An `IDLE` status with reason `INTERRUPTED` is no longer read as the end of the queue.\n- Android app 0.7.2-beta.1: while a speaker plays, the app's media session shows the speaker instead of the phone's own paused player. The notification, the lock screen and the system's media controls follow the speaker, their buttons steer it, and the phone's volume keys set the speaker's volume."
+}

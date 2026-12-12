@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.5
+    {
+        "version": "1.48.5",
+        "title": "Kima Hub 1.48.5 \u2014 Casting: the right volume, and another playlist plays on",
+        "summary": "While casting, the volume slider shows the speaker's real volume instead of full, and picking another playlist plays on the same speaker instead of ending the cast.",
+        "date": "2026-12-12",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1485.fixes",
+                "title": "Casting: the right volume, and another playlist plays on",
+                "summary": "The volume slider shows what the speaker really does, and another playlist no longer ends the cast.",
+                "body": "While casting, the volume slider always stood at full, whatever the speaker's volume was. It now shows the speaker's real volume, in the web app and in the Android app.\n\nPicking another playlist or album while casting meant choosing the speaker again: the cast ended. The speaker is now given the new songs while it keeps playing.\n\nAndroid app 0.7.2-beta.1 goes with this: while casting, the phone's volume keys set the speaker's volume, and the notification and the lock screen show what the speaker plays.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.4
     {
         "version": "1.48.4",
