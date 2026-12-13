@@ -83,6 +83,7 @@ class PlaybackService : MediaLibraryService() {
     private val scope = MainScope()
     private val artworkLoader = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private var session: MediaLibrarySession? = null
+    private var awakeForSpeaker: AwakeForSpeaker? = null
 
     /** Also read by the thread that loads the audio, to know whether waiting for a connection is any use. */
     @Volatile
@@ -136,7 +137,14 @@ class PlaybackService : MediaLibraryService() {
         // back and thirty forward while an episode or a book plays, and through one that shows a
         // speaker in the player's place while one plays for the account. The engine keeps the player itself.
         val seen = SpeakerSessionPlayer(SpokenSessionPlayer(player), remote = { speakerLink.remote }, fromOwnScreens = ::askedByOwnScreens)
-        scope.launch { speakerLink.speaker.collect(seen::show) }
+        // While the speaker plays, the device stays awake behind a locked screen, so the volume keys reach it.
+        val awake = AwakeForSpeaker(this).also { awakeForSpeaker = it }
+        scope.launch {
+            speakerLink.speaker.collect {
+                seen.show(it)
+                awake.show(it)
+            }
+        }
         val builder = MediaLibrarySession.Builder(this, seen, Callback())
             // Artwork for the notification is fetched by the app itself, with the key in a header.
             .setBitmapLoader(CacheBitmapLoader(DataSourceBitmapLoader.Builder(this).setExecutorService(artworkLoader).setDataSourceFactory(source.factory()).build()))
@@ -157,6 +165,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         log.note("service: stopped")
         engine?.detach()
+        awakeForSpeaker?.release()
         nowPlaying.stopped()
         session?.run {
             player.release()
