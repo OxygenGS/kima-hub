@@ -80,6 +80,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setLevelling(on) }
     }
 
+    fun setCastVolumeStep(step: Int) {
+        viewModelScope.launch { settings.setCastVolumeStep(step) }
+    }
+
     /**
      * Removes this device's key from the account and everything saved here. It runs to its end even
      * though this screen disappears the moment the link is gone.

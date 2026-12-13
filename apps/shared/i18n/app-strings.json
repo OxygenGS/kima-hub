@@ -504,6 +504,20 @@
       "fr": "Lit les titres forts moins fort, pour que tout ait à peu près le même volume.",
       "es": "Reproduce las canciones fuertes más bajo, para que todo suene más o menos igual de alto."
     },
+    "settings_cast_volume_step": {
+      "en": "Volume keys while casting",
+      "nl": "Volumeknoppen tijdens casten",
+      "de": "Lautstärketasten beim Streamen",
+      "fr": "Touches de volume pendant la diffusion",
+      "es": "Teclas de volumen al transmitir"
+    },
+    "settings_cast_volume_step_value": {
+      "en": "{percent}% per press",
+      "nl": "{percent}% per druk",
+      "de": "{percent} % pro Tastendruck",
+      "fr": "{percent} % par appui",
+      "es": "{percent} % por pulsación"
+    },
     "settings_battery": {
       "en": "Keep playing in the background",
       "nl": "Blijven afspelen op de achtergrond",

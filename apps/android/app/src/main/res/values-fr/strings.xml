@@ -307,6 +307,8 @@
     <string name="settings_battery_body">Certains téléphones arrêtent les applications pour économiser la batterie, et la musique avec. Si la lecture s\'arrête quand l\'écran est éteint, autorisez Kima Hub à fonctionner sans restriction de batterie.</string>
     <string name="settings_battery_ok">Kima Hub n\'est pas restreint sur cet appareil.</string>
     <string name="settings_battery_open">Ouvrir les paramètres de batterie</string>
+    <string name="settings_cast_volume_step">Touches de volume pendant la diffusion</string>
+    <string name="settings_cast_volume_step_value">%1$s %% par appui</string>
     <string name="settings_connection_encrypted">Connexion chiffrée</string>
     <string name="settings_connection_pinned">Chiffrée, avec le certificat que vous avez accepté</string>
     <string name="settings_connection_plain">Non chiffrée (http)</string>

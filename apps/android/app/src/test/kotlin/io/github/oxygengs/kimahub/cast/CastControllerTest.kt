@@ -56,6 +56,10 @@ class CastControllerTest {
     @Volatile
     private var now = 0L
 
+    /** What the person chose for one press of a volume key, in hundredths. */
+    @Volatile
+    private var volumeStep = 5
+
     /** What the stand-in server says is being cast. */
     @Volatile
     private var casting: String = nothing()
@@ -64,7 +68,7 @@ class CastControllerTest {
     private val controller by lazy {
         CastController(
             cast = cast, phone = phone, notices = notices, scope = scope, clock = { now }, near = { "192.168.1.10" },
-            reportPlay = { listened, _ -> reported += listened }, random = Random(7), pollMillis = 40, volumeSettleMillis = 60,
+            reportPlay = { listened, _ -> reported += listened }, random = Random(7), pollMillis = 40, volumeSettleMillis = 60, volumeStep = { volumeStep },
         )
     }
 
@@ -439,6 +443,10 @@ class CastControllerTest {
         // The stand-in speaker goes on saying 0.4: once it has been told, its word counts again.
         await("the speaker's own word") { controller.volumeLevel() == 0.4 }
         assertEquals(0.35, controller.stepVolume(-1))
+        // The person chose smaller steps: the next press goes by that.
+        volumeStep = 1
+        assertEquals(0.34, controller.stepVolume(-1))
+        volumeStep = 10
         repeat(10) { controller.stepVolume(-1) }
         assertEquals("Never below nothing", 0.0, controller.volumeLevel())
     }

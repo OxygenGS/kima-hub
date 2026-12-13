@@ -60,6 +60,7 @@ import io.github.oxygengs.kimahub.AppLanguage
 import io.github.oxygengs.kimahub.BuildConfig
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.model.Quality
+import io.github.oxygengs.kimahub.player.CastVolumeStep
 import io.github.oxygengs.kimahub.core.session.Session
 import io.github.oxygengs.kimahub.core.session.SessionState
 import io.github.oxygengs.kimahub.core.theme.KimaTokens
@@ -296,6 +297,8 @@ private fun PlaybackSection(session: Session, viewModel: SettingsViewModel) {
     val wifiTitle = stringResource(R.string.settings_quality_wifi)
     val mobileTitle = stringResource(R.string.settings_quality_mobile)
     val sameAsWifi = stringResource(R.string.quality_same_as_wifi)
+    val stepTitle = stringResource(R.string.settings_cast_volume_step)
+    val steps = CastVolumeStep.choices.map { Choice(it, stringResource(R.string.settings_cast_volume_step_value, it)) }
 
     Section(stringResource(R.string.settings_playback)) {
         Text(stringResource(R.string.settings_streaming_quality), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
@@ -304,6 +307,10 @@ private fun PlaybackSection(session: Session, viewModel: SettingsViewModel) {
         SwitchRow(stringResource(R.string.settings_levelling), stringResource(R.string.settings_levelling_hint), preferences.levelling, viewModel::setLevelling)
         if ("playbackPosition" in account.capabilities) {
             SwitchRow(stringResource(R.string.settings_follow_devices), stringResource(R.string.settings_follow_devices_hint), preferences.followDevices, viewModel::setFollowDevices)
+        }
+        // How far one press of a volume key moves a speaker's volume: only where the server can cast.
+        if (account.supportsCast) {
+            ChoiceRow(stepTitle, stringResource(R.string.settings_cast_volume_step_value, preferences.castVolumeStep), onClick = { asking = STEP })
         }
     }
     when (asking) {
@@ -315,11 +322,13 @@ private fun PlaybackSection(session: Session, viewModel: SettingsViewModel) {
             onChoose = viewModel::setQualityMobile,
             onDismiss = { asking = null },
         )
+        STEP -> ChoiceDialog(stepTitle, steps, preferences.castVolumeStep, onChoose = viewModel::setCastVolumeStep, onDismiss = { asking = null })
     }
 }
 
 private const val WIFI = "wifi"
 private const val MOBILE = "mobile"
+private const val STEP = "step"
 
 private fun Context.isUnrestricted(): Boolean =
     runCatching { getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) }.getOrDefault(false)

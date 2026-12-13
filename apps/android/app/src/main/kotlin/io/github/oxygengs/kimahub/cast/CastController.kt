@@ -13,10 +13,10 @@ import io.github.oxygengs.kimahub.core.model.Speaker
 import io.github.oxygengs.kimahub.core.net.Failure
 import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.core.session.SessionCleanup
+import io.github.oxygengs.kimahub.player.CastVolumeStep
 import io.github.oxygengs.kimahub.player.ListenClock
 import io.github.oxygengs.kimahub.player.Listened
 import io.github.oxygengs.kimahub.player.MediaKind
-import io.github.oxygengs.kimahub.player.OnSpeaker
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.Playing
@@ -146,6 +146,8 @@ class CastController(
     private val random: Random = Random.Default,
     private val pollMillis: Long = POLL_MILLIS,
     private val volumeSettleMillis: Long = VOLUME_SETTLE_MILLIS,
+    /** What one press of a volume key changes, in hundredths of the whole: the person's own choice. */
+    private val volumeStep: () -> Int = { CastVolumeStep.DEFAULT },
 ) : SessionCleanup {
     private val silent = MutableStateFlow(false)
     private val mutableCasting = MutableStateFlow<Casting?>(null)
@@ -398,7 +400,7 @@ class CastController(
      */
     fun stepVolume(steps: Int): Double? {
         val from = volumeLevel() ?: return null
-        val to = (((from + steps * VOLUME_STEP) * 100).roundToInt() / 100.0).coerceIn(0.0, 1.0)
+        val to = (((from * 100).roundToInt() + steps * volumeStep()) / 100.0).coerceIn(0.0, 1.0)
         volume(to)
         return to
     }
@@ -658,8 +660,5 @@ class CastController(
         /** Longer than this without an answer, and what the speaker did meanwhile is not counted as heard. */
         const val UNHEARD_MILLIS = 60_000L
         const val VOLUME_SETTLE_MILLIS = 250L
-
-        /** What one press of a volume key changes: a twentieth of the whole. */
-        const val VOLUME_STEP = 1.0 / OnSpeaker.VOLUME_STEPS
     }
 }

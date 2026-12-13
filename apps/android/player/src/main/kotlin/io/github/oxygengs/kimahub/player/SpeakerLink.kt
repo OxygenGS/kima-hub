@@ -21,8 +21,8 @@ data class OnSpeaker(
     val volume: Int?,
 ) {
     companion object {
-        /** The steps of the speaker's volume: one press of a volume key is one of them. */
-        const val VOLUME_STEPS = 20
+        /** The steps of the speaker's volume, as the system's volume panel shows them: hundredths of the whole. */
+        const val VOLUME_STEPS = 100
     }
 }
 

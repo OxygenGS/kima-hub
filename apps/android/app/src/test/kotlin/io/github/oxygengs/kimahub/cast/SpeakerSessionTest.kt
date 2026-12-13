@@ -19,7 +19,7 @@ class SpeakerSessionTest {
     @Test
     fun `a speaker that plays is shown playing, at its place and with its volume in steps`() {
         assertEquals(
-            OnSpeaker(trackId = "t2", sounding = true, playing = true, positionMillis = 16_500, atMillis = 9_000, durationMillis = 242_000, volume = 8),
+            OnSpeaker(trackId = "t2", sounding = true, playing = true, positionMillis = 16_500, atMillis = 9_000, durationMillis = 242_000, volume = 40),
             casting(CastState.Playing).onSpeaker(0.4),
         )
     }
@@ -34,8 +34,8 @@ class SpeakerSessionTest {
 
     @Test
     fun `the volume is the one that is being set, and none while the speaker has not said it`() {
-        assertEquals(11, casting(CastState.Playing).onSpeaker(0.55).volume)
+        assertEquals(55, casting(CastState.Playing).onSpeaker(0.55).volume)
         assertNull(casting(CastState.Playing, volume = null).onSpeaker(null).volume)
-        assertEquals(listOf(0, 1, 20, 20), listOf(0.0, 0.03, 1.0, 1.4).map(SpeakerSession::steps))
+        assertEquals(listOf(0, 3, 100, 100), listOf(0.0, 0.03, 1.0, 1.4).map(SpeakerSession::steps))
     }
 }

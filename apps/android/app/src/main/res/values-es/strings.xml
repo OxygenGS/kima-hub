@@ -307,6 +307,8 @@
     <string name="settings_battery_body">Algunos teléfonos detienen aplicaciones para ahorrar batería, y con ellas la música. Si la reproducción se detiene con la pantalla apagada, permite que Kima Hub funcione sin restricciones de batería.</string>
     <string name="settings_battery_ok">Kima Hub no está restringido en este dispositivo.</string>
     <string name="settings_battery_open">Abrir ajustes de batería</string>
+    <string name="settings_cast_volume_step">Teclas de volumen al transmitir</string>
+    <string name="settings_cast_volume_step_value">%1$s %% por pulsación</string>
     <string name="settings_connection_encrypted">Conexión cifrada</string>
     <string name="settings_connection_pinned">Cifrada, con el certificado que aceptaste</string>
     <string name="settings_connection_plain">Sin cifrar (http)</string>
