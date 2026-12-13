@@ -307,6 +307,8 @@
     <string name="settings_battery_body">Manche Telefone beenden Apps, um Akku zu sparen, und damit auch die Musik. Wenn die Wiedergabe bei ausgeschaltetem Bildschirm stoppt, erlaube Kima Hub, ohne Akkubeschränkungen zu laufen.</string>
     <string name="settings_battery_ok">Kima Hub ist auf diesem Gerät nicht eingeschränkt.</string>
     <string name="settings_battery_open">Akku-Einstellungen öffnen</string>
+    <string name="settings_cast_volume_step">Lautstärketasten beim Streamen</string>
+    <string name="settings_cast_volume_step_value">%1$s %% pro Tastendruck</string>
     <string name="settings_connection_encrypted">Verschlüsselte Verbindung</string>
     <string name="settings_connection_pinned">Verschlüsselt, mit dem von dir akzeptierten Zertifikat</string>
     <string name="settings_connection_plain">Nicht verschlüsselt (http)</string>

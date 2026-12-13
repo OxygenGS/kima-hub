@@ -307,6 +307,8 @@
     <string name="settings_battery_body">Sommige telefoons stoppen apps om de batterij te sparen, en daarmee ook de muziek. Stopt het afspelen als het scherm uit is, sta Kima Hub dan toe om zonder batterijbeperkingen te draaien.</string>
     <string name="settings_battery_ok">Kima Hub wordt op dit apparaat niet beperkt.</string>
     <string name="settings_battery_open">Batterij-instellingen openen</string>
+    <string name="settings_cast_volume_step">Volumeknoppen tijdens casten</string>
+    <string name="settings_cast_volume_step_value">%1$s%% per druk</string>
     <string name="settings_connection_encrypted">Versleutelde verbinding</string>
     <string name="settings_connection_pinned">Versleuteld, met het certificaat dat je hebt geaccepteerd</string>
     <string name="settings_connection_plain">Niet versleuteld (http)</string>

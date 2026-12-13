@@ -307,6 +307,8 @@
     <string name="settings_battery_body">Some phones stop apps to save battery, and the music with them. If playback stops while the screen is off, allow Kima Hub to run without battery restrictions.</string>
     <string name="settings_battery_ok">Kima Hub is not restricted on this device.</string>
     <string name="settings_battery_open">Open battery settings</string>
+    <string name="settings_cast_volume_step">Volume keys while casting</string>
+    <string name="settings_cast_volume_step_value">%1$s%% per press</string>
     <string name="settings_connection_encrypted">Encrypted connection</string>
     <string name="settings_connection_pinned">Encrypted, with the certificate you accepted</string>
     <string name="settings_connection_plain">Not encrypted (http)</string>

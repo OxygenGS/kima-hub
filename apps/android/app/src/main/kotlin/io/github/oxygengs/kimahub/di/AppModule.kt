@@ -37,6 +37,7 @@ import io.github.oxygengs.kimahub.player.BrowseLabel
 import io.github.oxygengs.kimahub.player.BrowseLabels
 import io.github.oxygengs.kimahub.player.NowPlaying
 import io.github.oxygengs.kimahub.player.SpeakerLink
+import io.github.oxygengs.kimahub.player.PlaybackSettings
 import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.ui.common.Notices
 import io.github.oxygengs.kimahub.ui.connect.ConnectMemory
@@ -136,10 +137,12 @@ object AppModule {
         notices: Notices,
         sessions: Provider<SessionRepository>,
         outbox: Outbox,
+        settings: PlaybackSettings,
         @AppScope scope: CoroutineScope,
     ) = CastController(
         cast = cast, phone = phone, notices = notices, scope = scope, clock = SystemClock::elapsedRealtime,
         near = { WifiAddress.of(context) },
+        volumeStep = { settings.preferences.value.castVolumeStep },
         reportPlay = { listened, endedAt ->
             val api = sessions.get().current?.connection?.api
             if (api != null) {

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.oxygengs.kimahub.core.model.Quality
 import kotlinx.coroutines.CoroutineScope
@@ -26,9 +27,21 @@ data class PlaybackPreferences(
     val podcastSpeed: Float = 1f,
     /** How fast audiobooks play: remembered apart from podcasts, which people often hear faster. */
     val bookSpeed: Float = 1f,
+    /** What one press of a volume key changes of a speaker's volume while casting, in hundredths of the whole. */
+    val castVolumeStep: Int = CastVolumeStep.DEFAULT,
 ) {
     /** The choice for the connection the device is on; null when the account's setting decides. */
     fun qualityOn(metered: Boolean): Quality? = if (metered) qualityMobile ?: quality else quality
+}
+
+/** What one press of a volume key can change of a speaker's volume, in hundredths of the whole. */
+object CastVolumeStep {
+    const val DEFAULT = 2
+
+    val choices: List<Int> = listOf(1, 2, 5, 10)
+
+    /** [step] when it is one of the [choices]; the usual one for nothing or nonsense. */
+    fun usable(step: Int?): Int = step?.takeIf { it in choices } ?: DEFAULT
 }
 
 /** The speeds an episode or a book can be listened at. The voice keeps its pitch at every one of them. */
@@ -57,6 +70,7 @@ class PlaybackSettings(private val store: DataStore<Preferences>, scope: Corouti
                 followDevices = it[FOLLOW_DEVICES] ?: true,
                 podcastSpeed = PlaybackSpeed.usable(it[PODCAST_SPEED]),
                 bookSpeed = PlaybackSpeed.usable(it[BOOK_SPEED]),
+                castVolumeStep = CastVolumeStep.usable(it[CAST_VOLUME_STEP]),
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, PlaybackPreferences())
@@ -86,6 +100,10 @@ class PlaybackSettings(private val store: DataStore<Preferences>, scope: Corouti
         store.edit { it[BOOK_SPEED] = PlaybackSpeed.usable(speed) }
     }
 
+    suspend fun setCastVolumeStep(step: Int) {
+        store.edit { it[CAST_VOLUME_STEP] = CastVolumeStep.usable(step) }
+    }
+
     suspend fun clear() {
         store.edit { it.clear() }
     }
@@ -97,5 +115,6 @@ class PlaybackSettings(private val store: DataStore<Preferences>, scope: Corouti
         val FOLLOW_DEVICES = booleanPreferencesKey("followDevices")
         val PODCAST_SPEED = floatPreferencesKey("podcastSpeed")
         val BOOK_SPEED = floatPreferencesKey("bookSpeed")
+        val CAST_VOLUME_STEP = intPreferencesKey("castVolumeStep")
     }
 }
