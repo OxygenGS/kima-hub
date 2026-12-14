@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.7
+    "1.48.7": {
+        "titles": {
+            "Kima Hub 1.48.7 \u2014 Previous works on a speaker": "Kima Hub 1.48.7 \u2014 Vorige werkt op een speaker"
+        },
+        "summaries": {
+            "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Tijdens casten gaat Vorige naar het nummer v\u00f3\u00f3r het nummer waarmee je begon, en twee lijsten snel na elkaar kiezen start de speaker niet meer opnieuw met de verkeerde lijst."
+        },
+        "items": {
+            "fork.1487.cast": {
+                "title": "Vorige werkt op een speaker",
+                "summary": "Vorige bereikt het nummer v\u00f3\u00f3r het nummer waarmee het casten begon.",
+                "body": "Als je midden in een lijst begon met casten, startte Vorige alleen hetzelfde nummer opnieuw. Vorige gaat nu naar het nummer ervoor, en de lijst speelt vanaf daar verder.\n\nAls je tijdens het casten snel na elkaar twee lijsten koos, stopte de speaker en begon hij opnieuw met de eerste van de twee. De speaker blijft nu spelen en neemt de lijst die je als laatste koos."
+            }
+        }
+    },
     // release-candidate:1.48.6
     "1.48.6": {
         "titles": {
@@ -1746,6 +1762,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.7
+    "1.48.7": {
+        "titles": {
+            "Kima Hub 1.48.7 \u2014 Previous works on a speaker": "Kima Hub 1.48.7 \u2014 Zur\u00fcck funktioniert auf einem Lautsprecher"
+        },
+        "summaries": {
+            "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Beim Casten springt Zur\u00fcck zum Titel vor dem, mit dem du begonnen hast, und zwei schnell nacheinander gew\u00e4hlte Listen starten den Lautsprecher nicht mehr mit der falschen neu."
+        },
+        "items": {
+            "fork.1487.cast": {
+                "title": "Zur\u00fcck funktioniert auf einem Lautsprecher",
+                "summary": "Zur\u00fcck erreicht den Titel vor dem, mit dem das Casten begann.",
+                "body": "Wenn du mitten in einer Liste mit dem Casten begonnen hast, startete Zur\u00fcck nur denselben Titel neu. Zur\u00fcck springt jetzt zum Titel davor, und die Liste l\u00e4uft von dort weiter.\n\nWenn du beim Casten schnell nacheinander zwei Listen gew\u00e4hlt hast, stoppte der Lautsprecher und begann neu mit der ersten der beiden. Er spielt jetzt weiter und \u00fcbernimmt die Liste, die du zuletzt gew\u00e4hlt hast."
+            }
+        }
+    },
     // release-candidate:1.48.6
     "1.48.6": {
         "titles": {
@@ -2223,6 +2255,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.7
+    "1.48.7": {
+        "titles": {
+            "Kima Hub 1.48.7 \u2014 Previous works on a speaker": "Kima Hub 1.48.7 \u2014 Pr\u00e9c\u00e9dent fonctionne sur une enceinte"
+        },
+        "summaries": {
+            "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Pendant la diffusion, Pr\u00e9c\u00e9dent revient au titre situ\u00e9 avant celui par lequel vous avez commenc\u00e9, et choisir deux listes coup sur coup ne relance plus l'enceinte avec la mauvaise."
+        },
+        "items": {
+            "fork.1487.cast": {
+                "title": "Pr\u00e9c\u00e9dent fonctionne sur une enceinte",
+                "summary": "Pr\u00e9c\u00e9dent atteint le titre situ\u00e9 avant celui par lequel la diffusion a commenc\u00e9.",
+                "body": "Quand vous lanciez la diffusion au milieu d'une liste, Pr\u00e9c\u00e9dent ne faisait que relancer le m\u00eame titre. Pr\u00e9c\u00e9dent revient d\u00e9sormais au titre d'avant, et la liste continue \u00e0 partir de l\u00e0.\n\nQuand vous choisissiez deux listes coup sur coup pendant la diffusion, l'enceinte s'arr\u00eatait puis red\u00e9marrait avec la premi\u00e8re des deux. Elle continue d\u00e9sormais de jouer et prend la liste choisie en dernier."
+            }
+        }
+    },
     // release-candidate:1.48.6
     "1.48.6": {
         "titles": {
@@ -2700,6 +2748,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.7
+    "1.48.7": {
+        "titles": {
+            "Kima Hub 1.48.7 \u2014 Previous works on a speaker": "Kima Hub 1.48.7 \u2014 Anterior funciona en un altavoz"
+        },
+        "summaries": {
+            "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Mientras transmites, Anterior va a la canci\u00f3n previa a aquella con la que empezaste, y elegir dos listas seguidas ya no reinicia el altavoz con la equivocada."
+        },
+        "items": {
+            "fork.1487.cast": {
+                "title": "Anterior funciona en un altavoz",
+                "summary": "Anterior llega a la canci\u00f3n previa a aquella con la que empez\u00f3 la transmisi\u00f3n.",
+                "body": "Cuando empezabas a transmitir en mitad de una lista, Anterior solo volv\u00eda a iniciar la misma canci\u00f3n. Ahora va a la canci\u00f3n previa, y la lista sigue desde ah\u00ed.\n\nCuando eleg\u00edas dos listas seguidas mientras transmit\u00edas, el altavoz se deten\u00eda y volv\u00eda a empezar con la primera de las dos. Ahora sigue sonando y toma la lista que elegiste en \u00faltimo lugar."
+            }
+        }
+    },
     // release-candidate:1.48.6
     "1.48.6": {
         "titles": {
