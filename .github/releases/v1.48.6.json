@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.6",
+    "title": "Kima Hub 1.48.6 — An imported playlist is there at once",
+    "summary": "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.",
+    "date": "2026-12-14",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1486.import",
+        "title": "An imported playlist is there at once",
+        "summary": "The playlist appears when the import starts and fills up while the downloads run.",
+        "body": "An imported playlist used to appear only after the last missing song had been downloaded, which could take a long time for a long list.\n\nThe playlist now appears as soon as the import starts. The songs you already have are in it at once. Songs that still have to come are shown as waiting, at their own place in the list, and take that place when their download is in.\n\nYou get one notification when the import is done. If you cancel an import, the playlist stays when it already holds songs.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.6 — An imported playlist is there at once": "Kima Hub 1.48.6 — Een geïmporteerde afspeellijst staat er meteen"
+    },
+    "summaries": {
+      "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Een afspeellijst die je via een link importeert verschijnt zodra de import start, met de nummers die je al hebt, en vult zich aan terwijl de ontbrekende nummers worden gedownload."
+    },
+    "items": {
+      "fork.1486.import": {
+        "title": "Een geïmporteerde afspeellijst staat er meteen",
+        "summary": "De afspeellijst verschijnt bij de start van de import en vult zich aan terwijl de downloads lopen.",
+        "body": "Een geïmporteerde afspeellijst verscheen pas nadat het laatste ontbrekende nummer was gedownload. Bij een lange lijst kon dat lang duren.\n\nDe afspeellijst verschijnt nu zodra de import start. De nummers die je al hebt staan er meteen in. Nummers die nog moeten komen staan als wachtend op hun eigen plek in de lijst, en nemen die plek in zodra hun download binnen is.\n\nJe krijgt één melding als de import klaar is. Annuleer je een import, dan blijft de afspeellijst staan als er al nummers in zitten."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.6 — An imported playlist is there at once": "Kima Hub 1.48.6 — Eine importierte Playlist ist sofort da"
+    },
+    "summaries": {
+      "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Eine per Link importierte Playlist erscheint, sobald der Import startet, mit den Titeln, die du schon hast, und füllt sich, während die fehlenden Titel heruntergeladen werden."
+    },
+    "items": {
+      "fork.1486.import": {
+        "title": "Eine importierte Playlist ist sofort da",
+        "summary": "Die Playlist erscheint beim Start des Imports und füllt sich, während die Downloads laufen.",
+        "body": "Eine importierte Playlist erschien erst, nachdem der letzte fehlende Titel heruntergeladen war. Bei einer langen Liste konnte das lange dauern.\n\nDie Playlist erscheint jetzt, sobald der Import startet. Die Titel, die du schon hast, sind sofort darin. Titel, die noch kommen müssen, stehen als wartend an ihrem eigenen Platz in der Liste und nehmen diesen Platz ein, sobald ihr Download da ist.\n\nDu bekommst eine Benachrichtigung, wenn der Import fertig ist. Wenn du einen Import abbrichst, bleibt die Playlist bestehen, sofern sie schon Titel enthält."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.6 — An imported playlist is there at once": "Kima Hub 1.48.6 — Une playlist importée est là tout de suite"
+    },
+    "summaries": {
+      "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Une playlist importée par lien apparaît dès le début de l'import, avec les titres que vous avez déjà, et se complète pendant le téléchargement des titres manquants."
+    },
+    "items": {
+      "fork.1486.import": {
+        "title": "Une playlist importée est là tout de suite",
+        "summary": "La playlist apparaît au début de l'import et se complète pendant les téléchargements.",
+        "body": "Une playlist importée n'apparaissait qu'après le téléchargement du dernier titre manquant. Pour une longue liste, cela pouvait prendre longtemps.\n\nLa playlist apparaît désormais dès le début de l'import. Les titres que vous avez déjà y figurent tout de suite. Les titres encore à venir sont affichés en attente, à leur place dans la liste, et prennent cette place dès que leur téléchargement est terminé.\n\nVous recevez une seule notification quand l'import est terminé. Si vous annulez un import, la playlist est conservée lorsqu'elle contient déjà des titres."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.6 — An imported playlist is there at once": "Kima Hub 1.48.6 — Una lista importada aparece al instante"
+    },
+    "summaries": {
+      "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Una lista que importas con un enlace aparece en cuanto empieza la importación, con las canciones que ya tienes, y se completa mientras se descargan las que faltan."
+    },
+    "items": {
+      "fork.1486.import": {
+        "title": "Una lista importada aparece al instante",
+        "summary": "La lista aparece al empezar la importación y se completa mientras avanzan las descargas.",
+        "body": "Una lista importada solo aparecía después de descargarse la última canción que faltaba. Con una lista larga, eso podía tardar mucho.\n\nAhora la lista aparece en cuanto empieza la importación. Las canciones que ya tienes están en ella desde el principio. Las que aún tienen que llegar se muestran en espera, en su lugar de la lista, y ocupan ese lugar cuando termina su descarga.\n\nRecibes una sola notificación cuando termina la importación. Si cancelas una importación, la lista se conserva cuando ya contiene canciones."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.6 makes an imported playlist appear at the start of its import instead of after the last download. No migrations.\n\n### Changed\n- A playlist imported by link (Spotify, Deezer and the other supported sources) that has songs to download is created before the downloads start. The tracks the library already holds are in it at their source position; every other track waits as a pending row at its own position.\n- While an import downloads, it asks for a library scan at most once every two minutes, so finished downloads join the playlist without waiting for the last one. A pending track that a scan finds takes the place its row held instead of going to the end of the playlist; this also holds for playlists imported earlier.\n- The build after the last download finishes that same playlist. Cancelling an import keeps a playlist that holds tracks and removes an empty one, and a playlist deleted during its import is not recreated. A playlist whose import is still running gets no \"Playlist Updated\" notification per scan.\n- Web: the import screen and the Imports tab link to the playlist while the import runs."
+}
