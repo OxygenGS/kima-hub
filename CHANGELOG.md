@@ -1,14 +1,15 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.6 — release preparation (unpublished)
+## OxygenGS fork v1.48.6 — released 2026-12-14
 
-Kima Hub v1.48.6 makes an imported playlist appear at the start of its import instead of after the last download. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.6` for native AMD64 and ARM64. Kima Hub v1.48.6 makes an imported playlist appear at the start of its import instead of after the last download. No migrations.
 
 ### Changed
 - A playlist imported by link (Spotify, Deezer and the other supported sources) that has songs to download is created before the downloads start. The tracks the library already holds are in it at their source position; every other track waits as a pending row at its own position.
 - While an import downloads, it asks for a library scan at most once every two minutes, so finished downloads join the playlist without waiting for the last one. A pending track that a scan finds takes the place its row held instead of going to the end of the playlist; this also holds for playlists imported earlier.
 - The build after the last download finishes that same playlist. Cancelling an import keeps a playlist that holds tracks and removes an empty one, and a playlist deleted during its import is not recreated. A playlist whose import is still running gets no "Playlist Updated" notification per scan.
 - Web: the import screen and the Imports tab link to the playlist while the import runs.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/49379147496), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/49383994469) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/49384054394) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.5; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.48.5 — released 2026-12-12
 
