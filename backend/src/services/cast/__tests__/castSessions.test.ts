@@ -29,6 +29,8 @@ class FakeSpeaker {
     appRunning = false;
     sockets: tls.TLSSocket[] = [];
     respond = true;
+    holdLoads = false;
+    heldLoad: { socket: tls.TLSSocket; from: string; requestId: number } | null = null;
 
     async listen(key: Buffer, cert: Buffer) {
         this.server = tls.createServer({ key, cert }, (socket) => {
@@ -92,8 +94,23 @@ class FakeSpeaker {
             } else if (d.type === "PLAY") {
                 this.state = "PLAYING";
             }
+            if (d.type === "LOAD" && this.holdLoads) {
+                // A speaker that is still loading when the next LOAD comes cancels the one before it.
+                const held = this.heldLoad;
+                this.heldLoad = { socket, from, requestId: d.requestId };
+                if (held) this.send(held.socket, ns, "web-7", held.from, { type: "LOAD_CANCELLED", requestId: held.requestId });
+                return;
+            }
             this.send(socket, ns, "web-7", from, this.mediaStatus(d.requestId));
         }
+    }
+
+    /** Answers the LOAD that is still waiting. */
+    finishLoad() {
+        const held = this.heldLoad;
+        this.heldLoad = null;
+        this.holdLoads = false;
+        if (held) this.send(held.socket, NS.media, "web-7", held.from, this.mediaStatus(held.requestId));
     }
 
     /** The speaker moves to another song on its own (the previous one finished). */
@@ -311,4 +328,63 @@ it("keeps a window of long songs short enough for its stream tickets", async () 
     await startCast({ userId: "u1", device: device(), trackIds: tracks(5).map((t) => t.id), startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
     const load = speaker.received.find((m) => m.data.type === "LOAD")!;
     expect(load.data.queueData.items).toHaveLength(1);
+});
+
+it("goes to the song before the one the cast started at", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(4));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1", "t2", "t3"], startIndex: 2, startSeconds: 0, mediaBase: "https://kima.test" });
+    // The speaker holds t2 and t3 only, and the song has just begun.
+    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "PLAYING", currentTime: 1, currentItemId: 1, media: speaker.items[0].media }] });
+    await wait(50);
+
+    const status = await controlCast("u1", "previous");
+
+    const loads = speaker.received.filter((m) => m.data.type === "LOAD");
+    expect(loads).toHaveLength(2);
+    expect(loads[1].data.currentTime).toBe(0);
+    expect(loads[1].data.queueData.items.map((i: any) => i.media.customData.trackId)).toEqual(["t1", "t2", "t3"]);
+    expect(speaker.received.some((m) => m.data.type === "STOP")).toBe(false);
+    expect(status).toMatchObject({ active: true, index: 1, track: { id: "t1" } });
+    // And on from there, like any other song of the queue.
+    expect((await controlCast("u1", "next")).track?.id).toBe("t2");
+});
+
+it("starts the first song of the queue again on previous", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "PLAYING", currentTime: 1, currentItemId: 1, media: speaker.items[0].media }] });
+    await wait(50);
+
+    await controlCast("u1", "previous");
+
+    expect(speaker.received.filter((m) => m.data.type === "LOAD")).toHaveLength(1);
+    expect(speaker.received.at(-1)?.data).toMatchObject({ type: "SEEK", currentTime: 0 });
+});
+
+it("keeps casting the newest queue when two are picked quickly after each other", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(4));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+
+    speaker.holdLoads = true;
+    const first = startCast({ userId: "u1", device: device(), trackIds: ["t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    await wait(50);
+    const second = startCast({ userId: "u1", device: device(), trackIds: ["t2", "t3"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    await wait(50);
+    speaker.finishLoad();
+    await Promise.all([first, second]);
+
+    // The cancelled load is not a failed cast: the speaker is not stopped and started again for it.
+    expect(speaker.received.some((m) => m.data.type === "STOP")).toBe(false);
+    expect(speaker.received.filter((m) => m.data.type === "LAUNCH")).toHaveLength(1);
+    expect(castStatus("u1")).toMatchObject({ active: true, queueLength: 2, track: { id: "t2" } });
+});
+
+it("does not ask the speaker to add songs when next is pressed on the last one", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+    await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 1, startSeconds: 0, mediaBase: "https://kima.test" });
+
+    await controlCast("u1", "next");
+
+    expect(speaker.received.some((m) => m.data.type === "QUEUE_INSERT")).toBe(false);
+    expect(speaker.received.at(-1)?.data).toMatchObject({ type: "QUEUE_UPDATE", jump: 1 });
 });

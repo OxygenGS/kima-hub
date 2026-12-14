@@ -153,6 +153,18 @@ class CastSession {
         await this.load(startSeconds);
     }
 
+    /** Plays the queue from another song of it, for a song the speaker does not hold. */
+    private async loadFrom(index: number) {
+        if (this.state === "ENDED" || !this.transportId) throw new Error("The speaker is not playing");
+        this.generation++;
+        this.index = index;
+        this.windowStart = index;
+        this.loadedUntil = index;
+        this.error = null;
+        this.state = "BUFFERING";
+        await this.load(0);
+    }
+
     private async load(startSeconds: number) {
         if (!this.transportId) throw new Error("The speaker did not start the media player");
         const generation = this.generation;
@@ -160,13 +172,21 @@ class CastSession {
         // What the speaker says of the songs it is leaving is not about this queue.
         this.loaded = false;
         const items = await this.buildItems(index, this.windowEnd(index));
-        const loaded = await this.conn.request(NS.media, this.transportId, {
-            type: "LOAD",
-            media: items[0].media,
-            autoplay: true,
-            currentTime: Math.max(0, startSeconds),
-            queueData: { items, startIndex: 0, repeatMode: "REPEAT_OFF" },
-        });
+        let loaded: Json;
+        try {
+            loaded = await this.conn.request(NS.media, this.transportId, {
+                type: "LOAD",
+                media: items[0].media,
+                autoplay: true,
+                currentTime: Math.max(0, startSeconds),
+                queueData: { items, startIndex: 0, repeatMode: "REPEAT_OFF" },
+            });
+        } catch (err) {
+            // A newer queue was given while the speaker was loading this one: the speaker cancels the
+            // older load (LOAD_CANCELLED), which is what was asked for and not a failure of the cast.
+            if (generation !== this.generation) return;
+            throw err;
+        }
         // Replaced again while the speaker was loading: the newer queue is the one that counts.
         if (generation !== this.generation) return;
         this.loadedUntil = index + items.length;
@@ -287,6 +307,8 @@ class CastSession {
 
     private async appendWindow() {
         if (!this.loaded || this.appending || !this.transportId || this.mediaSessionId === null) return;
+        // Nothing left to add: "next" on the last song asked the speaker to insert an empty list.
+        if (this.loadedUntil >= this.tracks.length) return;
         this.appending = true;
         const generation = this.generation;
         try {
@@ -321,9 +343,13 @@ class CastSession {
                 if (this.index + 1 >= this.loadedUntil) await this.appendWindow();
                 return this.mediaCommand({ type: "QUEUE_UPDATE", jump: 1 });
             case "previous":
-                if (this.currentPosition() > RESTART_THRESHOLD_SECONDS || this.index <= this.windowStart) {
+                if (this.currentPosition() > RESTART_THRESHOLD_SECONDS || this.index <= 0) {
                     return this.mediaCommand({ type: "SEEK", currentTime: 0 });
                 }
+                // The speaker holds the songs from the one the cast started at. The song before that
+                // one is not on it, so it is loaded: without this, "previous" on the song that was
+                // picked from the middle of a list only ever started that song again.
+                if (this.index <= this.windowStart) return this.loadFrom(this.index - 1);
                 return this.mediaCommand({ type: "QUEUE_UPDATE", jump: -1 });
             case "seek":
                 if (typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new Error("Invalid position");
