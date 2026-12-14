@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.7",
+    "title": "Kima Hub 1.48.7 — Previous works on a speaker",
+    "summary": "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.",
+    "date": "2026-12-15",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1487.cast",
+        "title": "Previous works on a speaker",
+        "summary": "Previous reaches the song before the one a cast started with.",
+        "body": "When you started casting in the middle of a list, Previous only started the same song again. It now goes to the song before it, and the list plays on from there.\n\nWhen you picked two lists quickly after each other while casting, the speaker stopped and started again with the first of the two. It now keeps playing and takes the list you picked last.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.7 — Previous works on a speaker": "Kima Hub 1.48.7 — Vorige werkt op een speaker"
+    },
+    "summaries": {
+      "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Tijdens casten gaat Vorige naar het nummer vóór het nummer waarmee je begon, en twee lijsten snel na elkaar kiezen start de speaker niet meer opnieuw met de verkeerde lijst."
+    },
+    "items": {
+      "fork.1487.cast": {
+        "title": "Vorige werkt op een speaker",
+        "summary": "Vorige bereikt het nummer vóór het nummer waarmee het casten begon.",
+        "body": "Als je midden in een lijst begon met casten, startte Vorige alleen hetzelfde nummer opnieuw. Vorige gaat nu naar het nummer ervoor, en de lijst speelt vanaf daar verder.\n\nAls je tijdens het casten snel na elkaar twee lijsten koos, stopte de speaker en begon hij opnieuw met de eerste van de twee. De speaker blijft nu spelen en neemt de lijst die je als laatste koos."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.7 — Previous works on a speaker": "Kima Hub 1.48.7 — Zurück funktioniert auf einem Lautsprecher"
+    },
+    "summaries": {
+      "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Beim Casten springt Zurück zum Titel vor dem, mit dem du begonnen hast, und zwei schnell nacheinander gewählte Listen starten den Lautsprecher nicht mehr mit der falschen neu."
+    },
+    "items": {
+      "fork.1487.cast": {
+        "title": "Zurück funktioniert auf einem Lautsprecher",
+        "summary": "Zurück erreicht den Titel vor dem, mit dem das Casten begann.",
+        "body": "Wenn du mitten in einer Liste mit dem Casten begonnen hast, startete Zurück nur denselben Titel neu. Zurück springt jetzt zum Titel davor, und die Liste läuft von dort weiter.\n\nWenn du beim Casten schnell nacheinander zwei Listen gewählt hast, stoppte der Lautsprecher und begann neu mit der ersten der beiden. Er spielt jetzt weiter und übernimmt die Liste, die du zuletzt gewählt hast."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.7 — Previous works on a speaker": "Kima Hub 1.48.7 — Précédent fonctionne sur une enceinte"
+    },
+    "summaries": {
+      "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Pendant la diffusion, Précédent revient au titre situé avant celui par lequel vous avez commencé, et choisir deux listes coup sur coup ne relance plus l'enceinte avec la mauvaise."
+    },
+    "items": {
+      "fork.1487.cast": {
+        "title": "Précédent fonctionne sur une enceinte",
+        "summary": "Précédent atteint le titre situé avant celui par lequel la diffusion a commencé.",
+        "body": "Quand vous lanciez la diffusion au milieu d'une liste, Précédent ne faisait que relancer le même titre. Précédent revient désormais au titre d'avant, et la liste continue à partir de là.\n\nQuand vous choisissiez deux listes coup sur coup pendant la diffusion, l'enceinte s'arrêtait puis redémarrait avec la première des deux. Elle continue désormais de jouer et prend la liste choisie en dernier."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.7 — Previous works on a speaker": "Kima Hub 1.48.7 — Anterior funciona en un altavoz"
+    },
+    "summaries": {
+      "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.": "Mientras transmites, Anterior va a la canción previa a aquella con la que empezaste, y elegir dos listas seguidas ya no reinicia el altavoz con la equivocada."
+    },
+    "items": {
+      "fork.1487.cast": {
+        "title": "Anterior funciona en un altavoz",
+        "summary": "Anterior llega a la canción previa a aquella con la que empezó la transmisión.",
+        "body": "Cuando empezabas a transmitir en mitad de una lista, Anterior solo volvía a iniciar la misma canción. Ahora va a la canción previa, y la lista sigue desde ahí.\n\nCuando elegías dos listas seguidas mientras transmitías, el altavoz se detenía y volvía a empezar con la primera de las dos. Ahora sigue sonando y toma la lista que elegiste en último lugar."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.7 fixes three faults in server-side casting. No migrations.\n\n### Fixed\n- Cast: \"previous\" on the song a cast started at only restarted that song, because the speaker holds the queue from the start song on. The song before it is now loaded on the running player and the queue plays on from there.\n- Cast: a second queue picked while the speaker was still loading the first made the speaker cancel that load, which was read as a failed cast; the player was stopped and launched again with the older queue. A load that a newer one replaced is no longer an error.\n- Cast: \"next\" on the last song no longer asks the speaker to insert an empty list of songs."
+}

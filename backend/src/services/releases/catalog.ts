@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.7
+    {
+        "version": "1.48.7",
+        "title": "Kima Hub 1.48.7 \u2014 Previous works on a speaker",
+        "summary": "While you cast, Previous goes to the song before the one you started with, and picking two lists quickly no longer restarts the speaker with the wrong one.",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1487.cast",
+                "title": "Previous works on a speaker",
+                "summary": "Previous reaches the song before the one a cast started with.",
+                "body": "When you started casting in the middle of a list, Previous only started the same song again. It now goes to the song before it, and the list plays on from there.\n\nWhen you picked two lists quickly after each other while casting, the speaker stopped and started again with the first of the two. It now keeps playing and takes the list you picked last.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.6
     {
         "version": "1.48.6",
