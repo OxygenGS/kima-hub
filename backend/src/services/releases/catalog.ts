@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.6
+    {
+        "version": "1.48.6",
+        "title": "Kima Hub 1.48.6 \u2014 An imported playlist is there at once",
+        "summary": "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.",
+        "date": "2026-12-14",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1486.import",
+                "title": "An imported playlist is there at once",
+                "summary": "The playlist appears when the import starts and fills up while the downloads run.",
+                "body": "An imported playlist used to appear only after the last missing song had been downloaded, which could take a long time for a long list.\n\nThe playlist now appears as soon as the import starts. The songs you already have are in it at once. Songs that still have to come are shown as waiting, at their own place in the list, and take that place when their download is in.\n\nYou get one notification when the import is done. If you cancel an import, the playlist stays when it already holds songs.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.5
     {
         "version": "1.48.5",

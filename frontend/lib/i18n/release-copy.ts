@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.6
+    "1.48.6": {
+        "titles": {
+            "Kima Hub 1.48.6 \u2014 An imported playlist is there at once": "Kima Hub 1.48.6 \u2014 Een ge\u00efmporteerde afspeellijst staat er meteen"
+        },
+        "summaries": {
+            "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Een afspeellijst die je via een link importeert verschijnt zodra de import start, met de nummers die je al hebt, en vult zich aan terwijl de ontbrekende nummers worden gedownload."
+        },
+        "items": {
+            "fork.1486.import": {
+                "title": "Een ge\u00efmporteerde afspeellijst staat er meteen",
+                "summary": "De afspeellijst verschijnt bij de start van de import en vult zich aan terwijl de downloads lopen.",
+                "body": "Een ge\u00efmporteerde afspeellijst verscheen pas nadat het laatste ontbrekende nummer was gedownload. Bij een lange lijst kon dat lang duren.\n\nDe afspeellijst verschijnt nu zodra de import start. De nummers die je al hebt staan er meteen in. Nummers die nog moeten komen staan als wachtend op hun eigen plek in de lijst, en nemen die plek in zodra hun download binnen is.\n\nJe krijgt \u00e9\u00e9n melding als de import klaar is. Annuleer je een import, dan blijft de afspeellijst staan als er al nummers in zitten."
+            }
+        }
+    },
     // release-candidate:1.48.5
     "1.48.5": {
         "titles": {
@@ -1730,6 +1746,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.6
+    "1.48.6": {
+        "titles": {
+            "Kima Hub 1.48.6 \u2014 An imported playlist is there at once": "Kima Hub 1.48.6 \u2014 Eine importierte Playlist ist sofort da"
+        },
+        "summaries": {
+            "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Eine per Link importierte Playlist erscheint, sobald der Import startet, mit den Titeln, die du schon hast, und f\u00fcllt sich, w\u00e4hrend die fehlenden Titel heruntergeladen werden."
+        },
+        "items": {
+            "fork.1486.import": {
+                "title": "Eine importierte Playlist ist sofort da",
+                "summary": "Die Playlist erscheint beim Start des Imports und f\u00fcllt sich, w\u00e4hrend die Downloads laufen.",
+                "body": "Eine importierte Playlist erschien erst, nachdem der letzte fehlende Titel heruntergeladen war. Bei einer langen Liste konnte das lange dauern.\n\nDie Playlist erscheint jetzt, sobald der Import startet. Die Titel, die du schon hast, sind sofort darin. Titel, die noch kommen m\u00fcssen, stehen als wartend an ihrem eigenen Platz in der Liste und nehmen diesen Platz ein, sobald ihr Download da ist.\n\nDu bekommst eine Benachrichtigung, wenn der Import fertig ist. Wenn du einen Import abbrichst, bleibt die Playlist bestehen, sofern sie schon Titel enth\u00e4lt."
+            }
+        }
+    },
     // release-candidate:1.48.5
     "1.48.5": {
         "titles": {
@@ -2191,6 +2223,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.6
+    "1.48.6": {
+        "titles": {
+            "Kima Hub 1.48.6 \u2014 An imported playlist is there at once": "Kima Hub 1.48.6 \u2014 Une playlist import\u00e9e est l\u00e0 tout de suite"
+        },
+        "summaries": {
+            "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Une playlist import\u00e9e par lien appara\u00eet d\u00e8s le d\u00e9but de l'import, avec les titres que vous avez d\u00e9j\u00e0, et se compl\u00e8te pendant le t\u00e9l\u00e9chargement des titres manquants."
+        },
+        "items": {
+            "fork.1486.import": {
+                "title": "Une playlist import\u00e9e est l\u00e0 tout de suite",
+                "summary": "La playlist appara\u00eet au d\u00e9but de l'import et se compl\u00e8te pendant les t\u00e9l\u00e9chargements.",
+                "body": "Une playlist import\u00e9e n'apparaissait qu'apr\u00e8s le t\u00e9l\u00e9chargement du dernier titre manquant. Pour une longue liste, cela pouvait prendre longtemps.\n\nLa playlist appara\u00eet d\u00e9sormais d\u00e8s le d\u00e9but de l'import. Les titres que vous avez d\u00e9j\u00e0 y figurent tout de suite. Les titres encore \u00e0 venir sont affich\u00e9s en attente, \u00e0 leur place dans la liste, et prennent cette place d\u00e8s que leur t\u00e9l\u00e9chargement est termin\u00e9.\n\nVous recevez une seule notification quand l'import est termin\u00e9. Si vous annulez un import, la playlist est conserv\u00e9e lorsqu'elle contient d\u00e9j\u00e0 des titres."
+            }
+        }
+    },
     // release-candidate:1.48.5
     "1.48.5": {
         "titles": {
@@ -2652,6 +2700,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.6
+    "1.48.6": {
+        "titles": {
+            "Kima Hub 1.48.6 \u2014 An imported playlist is there at once": "Kima Hub 1.48.6 \u2014 Una lista importada aparece al instante"
+        },
+        "summaries": {
+            "A playlist you import by link appears as soon as the import starts, with the songs you already have, and fills up while the missing songs download.": "Una lista que importas con un enlace aparece en cuanto empieza la importaci\u00f3n, con las canciones que ya tienes, y se completa mientras se descargan las que faltan."
+        },
+        "items": {
+            "fork.1486.import": {
+                "title": "Una lista importada aparece al instante",
+                "summary": "La lista aparece al empezar la importaci\u00f3n y se completa mientras avanzan las descargas.",
+                "body": "Una lista importada solo aparec\u00eda despu\u00e9s de descargarse la \u00faltima canci\u00f3n que faltaba. Con una lista larga, eso pod\u00eda tardar mucho.\n\nAhora la lista aparece en cuanto empieza la importaci\u00f3n. Las canciones que ya tienes est\u00e1n en ella desde el principio. Las que a\u00fan tienen que llegar se muestran en espera, en su lugar de la lista, y ocupan ese lugar cuando termina su descarga.\n\nRecibes una sola notificaci\u00f3n cuando termina la importaci\u00f3n. Si cancelas una importaci\u00f3n, la lista se conserva cuando ya contiene canciones."
+            }
+        }
+    },
     // release-candidate:1.48.5
     "1.48.5": {
         "titles": {
