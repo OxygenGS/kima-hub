@@ -295,8 +295,8 @@ function ImportJobCard({
                         </p>
                     )}
 
-                    {/* Completed: link to playlist */}
-                    {job.status === "completed" && job.createdPlaylistId && (
+                    {/* The playlist exists from the start of the downloads */}
+                    {job.status !== "failed" && job.status !== "cancelled" && job.createdPlaylistId && (
                         <Link
                             href={`/playlist/${job.createdPlaylistId}`}
                             className="inline-flex items-center gap-1 mt-1.5 text-micro tabular-nums font-semibold text-success hover:text-success/80 transition-colors"

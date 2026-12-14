@@ -1146,6 +1146,7 @@ export const dutch: Record<TranslationKey, string> = {
     "Import": "Importeren",
     "M3U import failed": "M3U-import mislukt",
     "View Playlist": "Afspeellijst bekijken",
+    "Your playlist is ready to open. It fills up as downloads finish.": "Je afspeellijst is al te openen. Hij vult zich aan terwijl de downloads binnenkomen.",
     "Created": "Aangemaakt",
     "with": "met",
     "matched": "gekoppeld",

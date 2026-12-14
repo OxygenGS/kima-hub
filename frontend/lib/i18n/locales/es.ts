@@ -1146,6 +1146,7 @@ export const spanish: Record<TranslationKey, string> = {
     "Import": "Importar",
     "M3U import failed": "Error al importar el M3U",
     "View Playlist": "Ver lista",
+    "Your playlist is ready to open. It fills up as downloads finish.": "Tu lista ya se puede abrir. Se completa a medida que terminan las descargas.",
     "Created": "Creada",
     "with": "con",
     "matched": "coincidencias",
