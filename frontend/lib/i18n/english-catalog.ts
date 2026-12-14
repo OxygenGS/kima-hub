@@ -1146,6 +1146,7 @@ export const english = {
     "Import": "Import",
     "M3U import failed": "M3U import failed",
     "View Playlist": "View Playlist",
+    "Your playlist is ready to open. It fills up as downloads finish.": "Your playlist is ready to open. It fills up as downloads finish.",
     "Created": "Created",
     "with": "with",
     "matched": "matched",

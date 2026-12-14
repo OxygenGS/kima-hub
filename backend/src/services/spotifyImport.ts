@@ -131,6 +131,8 @@ interface ImportJob {
 
 const IMPORT_JOB_KEY = (id: string) => `import:job:${id}`;
 const IMPORT_JOB_TTL = 24 * 60 * 60; // 24 hours
+/** Least time between two scans an import requests while it is still downloading. */
+const PROGRESS_SCAN_INTERVAL_MS = 2 * 60 * 1000;
 
 const PREVIEW_JOB_KEY = (id: string) => `preview:job:${id}`;
 const PREVIEW_JOB_TTL = 2 * 60 * 60; // 2 hours
@@ -324,6 +326,8 @@ const MIN_TITLE_ONLY_LENGTH = 10;
 
 class SpotifyImportService {
   private activeImportControllers = new Map<string, AbortController>();
+  /** When each running import last asked for a scan to fill its playlist. */
+  private lastProgressScanAt = new Map<string, number>();
 
   /**
    * Match a Spotify track to the library. Candidates come from ISRC, the exact
@@ -1281,6 +1285,17 @@ class SpotifyImportService {
           job.updatedAt = new Date();
           await saveImportJob(job);
 
+          // The playlist exists from the start, holding what the library already
+          // has; the rest waits as pending tracks and joins as downloads land.
+          try {
+            await this.createPlaylistAtStart(job);
+          } catch (earlyError: any) {
+            // Not fatal: the build after the downloads creates it instead.
+            jobLogger?.warn(
+              `Could not create the playlist up front: ${earlyError.message}`,
+            );
+          }
+
           jobLogger?.logAlbumDownloadStart(albumMbidsToDownload.length);
 
           jobLogger?.info(
@@ -1421,6 +1436,10 @@ class SpotifyImportService {
                   );
                 }
 
+                if (result.success && !signal.aborted) {
+                  await this.requestProgressScan(job);
+                }
+
                 job.albumsCompleted++;
                 job.progress = Math.round(
                   (job.albumsCompleted / job.albumsTotal) * 30,
@@ -1496,6 +1515,7 @@ class SpotifyImportService {
         await this.buildPlaylist(job);
       } finally {
         this.activeImportControllers.delete(job.id);
+        this.lastProgressScanAt.delete(job.id);
       }
     } catch (error: any) {
       if (error?.name === 'AbortError' || abortController?.signal.aborted) {
@@ -1507,6 +1527,142 @@ class SpotifyImportService {
       job.updatedAt = new Date();
       notifyImportFailed(job);
       throw error;
+    }
+  }
+
+  /**
+   * Create the playlist before the downloads start: the tracks the library
+   * already holds go in at their Spotify position, every other track waits as a
+   * pending row at its own position. Scans during and after the downloads turn
+   * pending rows into tracks. A job that already has a playlist (a resumed
+   * import) is left alone.
+   */
+  private async createPlaylistAtStart(job: ImportJob): Promise<void> {
+    if (job.createdPlaylistId) return;
+    const jobLogger = jobLoggers.get(job.id);
+
+    const preMatchedIds = job.pendingTracks
+      .map((t) => t.preMatchedTrackId)
+      .filter((id): id is string => !!id);
+    const present = new Set(
+      preMatchedIds.length > 0
+        ? (
+            await prisma.track.findMany({
+              where: { id: { in: preMatchedIds } },
+              select: { id: true },
+            })
+          ).map((t) => t.id)
+        : [],
+    );
+
+    const items: Array<{ trackId: string; sort: number; rank: string }> = [];
+    const waiting: Array<ImportJob["pendingTracks"][number] & { originalIndex: number }> = [];
+    const placed = new Set<string>();
+    const waitingKeys = new Set<string>();
+    job.pendingTracks.forEach((track, index) => {
+      const id = track.preMatchedTrackId;
+      if (id && present.has(id)) {
+        // The same song twice in the source list is one playlist entry.
+        if (placed.has(id)) return;
+        placed.add(id);
+        items.push({ trackId: id, sort: index, rank: rankForPosition(index) });
+        return;
+      }
+      const key = `${track.artist}\u0000${track.title}`;
+      if (waitingKeys.has(key)) return;
+      waitingKeys.add(key);
+      waiting.push({ ...track, originalIndex: index });
+    });
+
+    const playlist = await prisma.playlist.create({
+      data: {
+        userId: job.userId,
+        name: job.playlistName,
+        isPublic: false,
+        spotifyPlaylistId: job.spotifyPlaylistId,
+        items: items.length > 0 ? { create: items } : undefined,
+      },
+    });
+
+    if (waiting.length > 0) {
+      await prisma.playlistPendingTrack.createMany({
+        data: waiting.map((track) => ({
+          playlistId: playlist.id,
+          spotifyArtist: track.artist,
+          spotifyTitle: track.title,
+          spotifyAlbum: track.album,
+          albumMbid: track.albumMbid,
+          artistMbid: track.artistMbid,
+          isrc: track.isrc || null,
+          sort: track.originalIndex,
+          rank: rankForPosition(track.originalIndex),
+        })),
+        skipDuplicates: true,
+      });
+      // Previews are a nicety for the waiting rows; they must not hold up the downloads.
+      this.fillPendingPreviews(playlist.id, waiting).catch((err) => {
+        jobLogger?.debug(`Pending previews failed: ${err.message}`);
+      });
+    }
+
+    job.createdPlaylistId = playlist.id;
+    job.updatedAt = new Date();
+    await saveImportJob(job);
+
+    jobLogger?.info(
+      `Playlist created up front: ${playlist.id} (${items.length} in library, ${waiting.length} waiting)`,
+    );
+  }
+
+  /** Look up a Deezer preview for each waiting row of a playlist, in the background. */
+  private async fillPendingPreviews(
+    playlistId: string,
+    tracks: Array<{ artist: string; title: string }>,
+  ): Promise<void> {
+    const previewQueue = new PQueue({ concurrency: 5 });
+    await Promise.all(
+      tracks.map((track) =>
+        previewQueue.add(async () => {
+          let deezerPreviewUrl: string | null = null;
+          try {
+            deezerPreviewUrl = await deezerService.getTrackPreview(
+              track.artist,
+              track.title,
+            );
+          } catch {
+            // Preview not critical
+          }
+          if (!deezerPreviewUrl) return;
+          await prisma.playlistPendingTrack.updateMany({
+            where: {
+              playlistId,
+              spotifyArtist: track.artist,
+              spotifyTitle: track.title,
+            },
+            data: { deezerPreviewUrl },
+          });
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Ask for a library scan while an import is still downloading, so finished
+   * downloads join the playlist without waiting for the last one. At most one
+   * request per job per interval; the scan after the downloads still runs.
+   */
+  private async requestProgressScan(job: ImportJob): Promise<void> {
+    if (!job.createdPlaylistId) return;
+    const last = this.lastProgressScanAt.get(job.id) ?? 0;
+    if (Date.now() - last < PROGRESS_SCAN_INTERVAL_MS) return;
+    this.lastProgressScanAt.set(job.id, Date.now());
+    try {
+      const { requestScan } = await import("../workers/scanRequest");
+      // No import id: this scan only fills the playlist (pending tracks are
+      // reconciled after any scan that adds tracks), it does not finish the job.
+      await requestScan({ userId: job.userId, source: "spotify-import-progress" });
+    } catch (err: any) {
+      jobLoggers.get(job.id)?.debug(`Progress scan not queued: ${err.message}`);
     }
   }
 
@@ -1676,9 +1832,10 @@ class SpotifyImportService {
   private async buildPlaylist(job: ImportJob): Promise<void> {
     const jobLogger = jobLoggers.get(job.id);
 
-    // Guard: playlist already created for this job
-    if (job.createdPlaylistId) {
-      jobLogger?.debug(`   Playlist already created: ${job.createdPlaylistId}, skipping`);
+    // Guard: this job's playlist is already final. A playlist id alone is not
+    // that: an import creates its playlist before the downloads start.
+    if (job.status === "completed") {
+      jobLogger?.debug(`   Playlist already built: ${job.createdPlaylistId}, skipping`);
       return;
     }
 
@@ -1764,9 +1921,11 @@ class SpotifyImportService {
 
     // Match all pending tracks against the pre-loaded library
     const matchedTrackIds: string[] = [];
-    // Position of each matched track in the original Spotify order, the same
-    // scale the pending tracks use.
+    // Zero-based position of each matched track in the original Spotify order,
+    // the same scale the pending tracks use.
     const matchedPositions = new Map<string, number>();
+    // Zero-based indexes of the source tracks that found a library track.
+    const matchedIndexes = new Set<number>();
     let trackIndex = 0;
     const unmatchedForTitleOnly: Array<{
       pendingTrack: typeof job.pendingTracks[number];
@@ -1782,7 +1941,8 @@ class SpotifyImportService {
         const existingTrack = verifiedPreMatched.get(pendingTrack.preMatchedTrackId);
         if (existingTrack) {
           matchedTrackIds.push(existingTrack.id);
-          if (!matchedPositions.has(existingTrack.id)) matchedPositions.set(existingTrack.id, trackIndex);
+          matchedIndexes.add(trackIndex - 1);
+          if (!matchedPositions.has(existingTrack.id)) matchedPositions.set(existingTrack.id, trackIndex - 1);
           jobLogger?.debug(
             `   ✓ Pre-matched: "${pendingTrack.title}" -> track ${existingTrack.id}`,
           );
@@ -1798,7 +1958,8 @@ class SpotifyImportService {
         const isrcMatch = isrcMatches.get(pendingTrack.isrc);
         if (isrcMatch) {
           matchedTrackIds.push(isrcMatch.id);
-          if (!matchedPositions.has(isrcMatch.id)) matchedPositions.set(isrcMatch.id, trackIndex);
+          matchedIndexes.add(trackIndex - 1);
+          if (!matchedPositions.has(isrcMatch.id)) matchedPositions.set(isrcMatch.id, trackIndex - 1);
           jobLogger?.debug(`   ISRC match: "${pendingTrack.title}" -> ${isrcMatch.id}`);
           jobLogger?.logTrackMatch(trackIndex, job.tracksTotal, pendingTrack.title, pendingTrack.artist, true, isrcMatch.id);
           continue;
@@ -1823,7 +1984,8 @@ class SpotifyImportService {
 
       if (match) {
         matchedTrackIds.push(match.candidate.id);
-          if (!matchedPositions.has(match.candidate.id)) matchedPositions.set(match.candidate.id, trackIndex);
+        matchedIndexes.add(trackIndex - 1);
+          if (!matchedPositions.has(match.candidate.id)) matchedPositions.set(match.candidate.id, trackIndex - 1);
         jobLogger?.debug(
           `   ✓ Matched: "${pendingTrack.title}" -> track ${match.candidate.id} (${match.matchType} ${match.confidence}%)`,
         );
@@ -1868,6 +2030,8 @@ class SpotifyImportService {
         );
         if (match) {
           matchedTrackIds.push(match.candidate.id);
+          matchedIndexes.add(tIdx - 1);
+          if (!matchedPositions.has(match.candidate.id)) matchedPositions.set(match.candidate.id, tIdx - 1);
           jobLogger?.log(
             `      Found via title-only match (${match.confidence}%): "${match.candidate.title}" by ${match.candidate.artistName}`,
           );
@@ -1901,7 +2065,41 @@ class SpotifyImportService {
     jobLogger?.info(
       `Matched tracks after scan: ${uniqueTrackIds.length}/${job.tracksTotal}`,
     );
-    const playlist = await prisma.playlist.create({
+    // The playlist the import created before its downloads, if it still exists.
+    const earlyPlaylist = job.createdPlaylistId
+      ? await prisma.playlist.findUnique({
+          where: { id: job.createdPlaylistId },
+          select: { id: true },
+        })
+      : null;
+
+    if (job.createdPlaylistId && !earlyPlaylist) {
+      // The user deleted the playlist while the import ran: the downloads stay
+      // in the library, and nothing is recreated against their wish.
+      jobLogger?.info(
+        `Playlist ${job.createdPlaylistId} was deleted during the import; not recreating it`,
+      );
+      job.createdPlaylistId = null;
+      job.tracksMatched = uniqueTrackIds.length;
+      job.status = "completed";
+      job.progress = 100;
+      job.updatedAt = new Date();
+      await saveImportJob(job);
+      jobLoggers.delete(job.id);
+      return;
+    }
+
+    if (earlyPlaylist) {
+      await this.addTracksAtPositions(
+        earlyPlaylist.id,
+        uniqueTrackIds.map((trackId, index) => ({
+          trackId,
+          rank: rankForPosition(matchedPositions.get(trackId) ?? index),
+        })),
+      );
+    }
+
+    const playlist = earlyPlaylist ?? await prisma.playlist.create({
       data: {
         userId: job.userId,
         name: job.playlistName,
@@ -1964,7 +2162,30 @@ class SpotifyImportService {
         );
       });
 
-    if (pendingTracksToSave.length > 0) {
+    if (earlyPlaylist) {
+      // Its waiting rows were saved up front: settle the ones that matched and
+      // leave the others (and their previews) as they are.
+      const settled = job.pendingTracks.filter((_, i) => matchedIndexes.has(i));
+      const stillWaiting = job.pendingTracks.filter((_, i) => !matchedIndexes.has(i));
+      // Deleted in slices: one OR per track would grow without bound.
+      for (let i = 0; i < settled.length; i += 200) {
+        await prisma.playlistPendingTrack.deleteMany({
+          where: {
+            playlistId: playlist.id,
+            OR: settled.slice(i, i + 200).map((t) => ({
+              spotifyArtist: t.artist,
+              spotifyTitle: t.title,
+            })),
+          },
+        });
+      }
+      if (stillWaiting.length > 0) {
+        jobLogger?.info(`Pending tracks still waiting: ${stillWaiting.length}`);
+        this.autoRetryPendingTracks(job, stillWaiting).catch((err) => {
+          jobLogger?.debug(`Auto-retry error: ${err.message}`);
+        });
+      }
+    } else if (pendingTracksToSave.length > 0) {
       jobLogger?.debug(
         `   Saving ${pendingTracksToSave.length} pending tracks for future auto-matching`,
       );
@@ -2068,6 +2289,60 @@ class SpotifyImportService {
     }
 
     jobLoggers.delete(job.id);
+  }
+
+  /**
+   * Add tracks to an existing playlist, each at the rank asked for. A track the
+   * playlist already holds is skipped; a rank another entry holds (the user
+   * reordered or added by hand) falls back to the end of the list.
+   */
+  private async addTracksAtPositions(
+    playlistId: string,
+    entries: Array<{ trackId: string; rank: string }>,
+  ): Promise<number> {
+    const existing = await prisma.playlistItem.findMany({
+      where: { playlistId },
+      select: { trackId: true, rank: true, sort: true },
+    });
+    const have = new Set(existing.map((i) => i.trackId));
+    const usedRanks = new Set(existing.map((i) => i.rank));
+    let nextSort = existing.reduce((max, i) => Math.max(max, i.sort), -1) + 1;
+
+    const fresh = entries.filter((e) => {
+      if (have.has(e.trackId)) return false;
+      have.add(e.trackId);
+      return true;
+    });
+    const inPlace = fresh.filter((e) => {
+      if (!e.rank || usedRanks.has(e.rank)) return false;
+      usedRanks.add(e.rank);
+      return true;
+    });
+    const placedIds = new Set(inPlace.map((e) => e.trackId));
+    const appended = fresh.filter((e) => !placedIds.has(e.trackId));
+
+    if (inPlace.length > 0) {
+      await prisma.playlistItem.createMany({
+        data: inPlace.map((e) => ({
+          playlistId,
+          trackId: e.trackId,
+          sort: nextSort++,
+          rank: e.rank,
+        })),
+      });
+    }
+    if (appended.length > 0) {
+      const ranks = await allocateAppendRanks(prisma, playlistId, appended.length);
+      await prisma.playlistItem.createMany({
+        data: appended.map((e, i) => ({
+          playlistId,
+          trackId: e.trackId,
+          sort: nextSort++,
+          rank: ranks[i],
+        })),
+      });
+    }
+    return fresh.length;
   }
 
   /**
@@ -2365,15 +2640,34 @@ class SpotifyImportService {
       },
     });
 
+    // The playlist made before the downloads stays when it holds tracks; an
+    // empty one (nothing was in the library, nothing landed yet) goes.
+    let keptPlaylistId: string | null = null;
+    let keptTracks = 0;
+    if (job.createdPlaylistId) {
+      keptTracks = await prisma.playlistItem.count({
+        where: { playlistId: job.createdPlaylistId },
+      });
+      if (keptTracks > 0) {
+        keptPlaylistId = job.createdPlaylistId;
+      } else {
+        await prisma.playlist.deleteMany({ where: { id: job.createdPlaylistId } });
+      }
+    }
+
     // Full cleanup -- remove all traces from DB and Redis
     await this.cleanupImportArtifacts(jobId);
 
-    jobLogger?.info(`Import cancelled by user — all artifacts removed`);
+    jobLogger?.info(
+      keptPlaylistId
+        ? `Import cancelled by user — playlist ${keptPlaylistId} kept with ${keptTracks} track(s)`
+        : `Import cancelled by user — all artifacts removed`,
+    );
 
     return {
-      playlistCreated: false,
-      playlistId: null,
-      tracksMatched: 0,
+      playlistCreated: !!keptPlaylistId,
+      playlistId: keptPlaylistId,
+      tracksMatched: keptTracks,
     };
   }
 
@@ -2437,11 +2731,12 @@ class SpotifyImportService {
 
       const existingItems = await prisma.playlistItem.findMany({
         where: { playlistId },
-        select: { trackId: true },
+        select: { trackId: true, rank: true },
       });
       const existingTrackIds = new Set(
         existingItems.map((item) => item.trackId),
       );
+      const usedRanks = new Set(existingItems.map((item) => item.rank));
 
       for (const pendingTrack of pendingTracks) {
         const dbArtist = normalizeArtistName(pendingTrack.spotifyArtist);
@@ -2489,15 +2784,21 @@ class SpotifyImportService {
           : null;
 
         if (localTrack && !existingTrackIds.has(localTrack.id)) {
+          // The track takes the place its waiting row held (they share one key
+          // space), so the playlist keeps its source order; only when another
+          // entry holds that rank does it go to the end.
+          const inPlace = !!pendingTrack.rank && !usedRanks.has(pendingTrack.rank);
+          const rank = inPlace ? pendingTrack.rank : nextRank;
           await prisma.playlistItem.create({
             data: {
               playlistId,
               trackId: localTrack.id,
               sort: nextSort++,
-              rank: nextRank,
+              rank,
             },
           });
-          nextRank = rankAfter(nextRank);
+          usedRanks.add(rank);
+          if (!inPlace) nextRank = rankAfter(nextRank);
 
           existingTrackIds.add(localTrack.id);
           matchedPendingTrackIds.push(pendingTrack.id);
@@ -2525,7 +2826,22 @@ class SpotifyImportService {
     if (playlistsWithAdditions.size > 0) {
       const { notificationService } = await import("./notificationService");
 
+      // A playlist whose import is still running fills up scan by scan; the
+      // import reports once, when it is done.
+      const importing = new Set(
+        (
+          await prisma.spotifyImportJob.findMany({
+            where: {
+              createdPlaylistId: { in: [...playlistsWithAdditions] },
+              status: { in: ["pending", "fetching", "downloading", "scanning", "creating_playlist"] },
+            },
+            select: { createdPlaylistId: true },
+          })
+        ).map((j) => j.createdPlaylistId),
+      );
+
       for (const playlistId of playlistsWithAdditions) {
+        if (importing.has(playlistId)) continue;
         const playlist = await prisma.playlist.findUnique({
           where: { id: playlistId },
           select: { id: true, name: true, userId: true },

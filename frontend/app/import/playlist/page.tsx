@@ -900,6 +900,23 @@ function ImportPlaylistPageContent() {
                         <p className="text-xs text-[var(--text-muted)] mt-3">
                             {importJob.progress}% {t("complete • downloads continue in the background")}
                         </p>
+                        {importJob.createdPlaylistId && (
+                            <div className="mt-6">
+                                <p className="text-xs text-[var(--text-muted)] mb-3">
+                                    {t("Your playlist is ready to open. It fills up as downloads finish.")}
+                                </p>
+                                <Button
+                                    variant="primary"
+                                    onClick={() =>
+                                        router.push(
+                                            `/playlist/${importJob.createdPlaylistId}`
+                                        )
+                                    }
+                                >
+                                    {t("View Playlist")}
+                                </Button>
+                            </div>
+                        )}
                         <Button
                             variant="secondary"
                             onClick={handleCancelImport}

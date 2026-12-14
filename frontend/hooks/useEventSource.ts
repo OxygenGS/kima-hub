@@ -126,6 +126,9 @@ export function useEventSource() {
                             if (data.status === "completed" || data.status === "failed" || data.status === "cancelled") {
                                 queryClient.invalidateQueries({ queryKey: ["notifications"] });
                                 queryClient.invalidateQueries({ queryKey: ["playlists"] });
+                            } else if (data.createdPlaylistId) {
+                                // The playlist exists while its import still downloads.
+                                queryClient.invalidateQueries({ queryKey: ["playlists"] });
                             }
                             break;
                         case "discover:progress":
