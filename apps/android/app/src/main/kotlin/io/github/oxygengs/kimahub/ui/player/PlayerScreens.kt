@@ -357,8 +357,9 @@ private fun NowPlaying(
             SeekBar(state, player)
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                // A speaker plays the queue in the order it was given: no shuffle and no repeat to set there.
-                if (casting == null) {
+                // An older server's speaker plays the queue in the order it was given: no shuffle and no repeat to set there.
+                val modes = casting == null || LocalCapabilities.current.castQueue
+                if (modes) {
                     ModeButton(KimaIcons.Shuffle, stringResource(R.string.action_shuffle), active = state.shuffle, onClick = player::toggleShuffle)
                 } else {
                     Spacer(Modifier.size(48.dp))
@@ -370,7 +371,7 @@ private fun NowPlaying(
                 IconButton(onClick = player::next, enabled = state.hasNext, modifier = Modifier.size(56.dp)) {
                     Icon(KimaIcons.Next, contentDescription = stringResource(R.string.action_next), modifier = Modifier.size(36.dp))
                 }
-                if (casting == null) {
+                if (modes) {
                     ModeButton(
                         icon = if (state.repeat == Repeat.One) KimaIcons.RepeatOne else KimaIcons.Repeat,
                         label = stringResource(

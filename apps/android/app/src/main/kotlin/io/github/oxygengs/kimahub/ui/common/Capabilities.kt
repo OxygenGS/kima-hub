@@ -34,6 +34,8 @@ data class Capabilities(
     val keepEpisodes: Boolean = false,
     /** What contract level 5 brought: playing on a speaker or a TV through the server. */
     val cast: Boolean = false,
+    /** What contract level 6 brought: a speaker that plays follows shuffle, repeat and the queue. */
+    val castQueue: Boolean = false,
 ) {
     companion object {
         fun of(account: Account) = Capabilities(
@@ -51,6 +53,7 @@ data class Capabilities(
             requestReleases = account.canRequestReleases,
             keepEpisodes = account.canKeepEpisodes,
             cast = account.supportsCast,
+            castQueue = account.castFollowsQueue,
         )
     }
 }

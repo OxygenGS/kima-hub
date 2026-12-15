@@ -238,11 +238,17 @@ data class Account(
      */
     val supportsCast: Boolean get() = apiLevel >= LEVEL_OF_CAST && "cast" in capabilities
 
+    /** A speaker that plays can be given another order, more tracks and a way to repeat: contract level 6. */
+    val castFollowsQueue: Boolean get() = supportsCast && apiLevel >= LEVEL_OF_CAST_QUEUE
+
     companion object {
         /** The contract level that brought podcasts, audiobooks, notifications, vibe search, Discover Weekly and Release Radar. */
         const val LEVEL_OF_SPOKEN = 4
 
         /** The contract level that put casting under contract. */
         const val LEVEL_OF_CAST = 5
+
+        /** The contract level that lets a cast follow shuffle, repeat and changes to the queue. */
+        const val LEVEL_OF_CAST_QUEUE = 6
     }
 }

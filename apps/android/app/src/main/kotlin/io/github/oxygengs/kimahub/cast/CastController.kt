@@ -21,6 +21,7 @@ import io.github.oxygengs.kimahub.player.PlayerConnection
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.Playing
 import io.github.oxygengs.kimahub.player.QueueTrack
+import io.github.oxygengs.kimahub.player.Repeat
 import io.github.oxygengs.kimahub.ui.common.Notices
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
@@ -132,6 +133,8 @@ sealed interface SpeakerList {
  * - When the cast ends, this device's player is where the speaker was, so that "play" goes on from
  *   there; [takeBack] also presses it.
  * - What the speaker played is told to the server as plays, as for what this device plays itself.
+ * - With a server that can ([followsQueue]), shuffle, repeat and a change to the queue here go to the
+ *   speaker while it plays, and the track it is on plays on.
  */
 class CastController(
     private val cast: Cast,
@@ -148,6 +151,9 @@ class CastController(
     private val volumeSettleMillis: Long = VOLUME_SETTLE_MILLIS,
     /** What one press of a volume key changes, in hundredths of the whole: the person's own choice. */
     private val volumeStep: () -> Int = { CastVolumeStep.DEFAULT },
+    /** The server can give a speaker that plays another queue and a way to repeat: contract level 6. */
+    private val followsQueue: () -> Boolean = { false },
+    private val queueSettleMillis: Long = QUEUE_SETTLE_MILLIS,
 ) : SessionCleanup {
     private val silent = MutableStateFlow(false)
     private val mutableCasting = MutableStateFlow<Casting?>(null)
@@ -209,6 +215,22 @@ class CastController(
 
     private data class Handed(val ids: List<String>, val index: Int)
 
+    /**
+     * What the speaker was last given of the queue here: the queue as it was then, whether it was
+     * shuffled, how it repeats, and [order], the order the speaker plays it in when that was drawn here.
+     */
+    private data class Given(val queue: List<String>, val shuffle: Boolean, val repeat: Repeat, val order: List<String>?)
+
+    @Volatile
+    private var given: Given? = null
+
+    private val Repeat.wire: String
+        get() = when (this) {
+            Repeat.Off -> "off"
+            Repeat.All -> "all"
+            Repeat.One -> "one"
+        }
+
     private fun PlayerState.handed() = Handed(queue.map { it.id }, index)
 
     init {
@@ -223,6 +245,13 @@ class CastController(
         scope.launch {
             // Dealt with apart from this watch: while the speaker is being told, the next press is not missed.
             phone.state.map { it.isPlaying }.distinctUntilChanged().collect { playing -> if (playing) scope.launch { phoneTurns.withLock { phoneStarted() } } }
+        }
+        scope.launch {
+            // A queue that is being changed track by track goes to the speaker once, as it is at the end.
+            phone.state.map { Triple(it.queue.map { track -> track.id }, it.shuffle, it.repeat) }.distinctUntilChanged().collectLatest {
+                delay(queueSettleMillis)
+                phoneTurns.withLock { queueChanged() }
+            }
         }
     }
 
@@ -301,35 +330,38 @@ class CastController(
     }
 
     /**
-     * The tracks to play on a speaker: the queue from the track that plays on, in the order it would
-     * play. While it is shuffled, that is the track that plays followed by all the others in an order
-     * drawn here (the order this device would play them in is the player's own). [from] is the track
-     * another speaker is on, to go on from when the queue here has it. Null for an episode, a book or
-     * an empty queue.
+     * The tracks to play on a speaker and the place to start at. For a server that follows the queue,
+     * that is the whole queue, so that it can repeat and "previous" reaches what came before; for an
+     * older one, the queue from the track that plays on. While it is shuffled, it is the track that
+     * plays followed by all the others in an order drawn here (the order this device would play them in
+     * is the player's own). [from] is the track another speaker is on, to go on from when the queue here
+     * has it. Null for an episode, a book or an empty queue.
      */
-    private fun PlayerState.forSpeaker(from: String?): List<String>? {
+    private fun PlayerState.forSpeaker(from: String?, whole: Boolean): Pair<List<String>, Int>? {
         val current = current ?: return null
         if (isSpoken || current.kind != MediaKind.Music) return null
         val at = from?.let { id -> queue.indices.filter { queue[it].id == id }.minByOrNull { abs(it - index) } } ?: index
-        if (!shuffle) return queue.drop(at).map { it.id }
-        return listOf(queue[at].id) + queue.filterIndexed { place, _ -> place != at }.map { it.id }.shuffled(random)
+        if (shuffle) return (listOf(queue[at].id) + queue.filterIndexed { place, _ -> place != at }.map { it.id }.shuffled(random)) to 0
+        return if (whole) queue.map { it.id } to at else queue.drop(at).map { it.id } to 0
     }
 
     private suspend fun handOver(speakerId: String, positionSeconds: Double, inSheet: Boolean, from: String? = null): Boolean {
         val state = phone.state.value
-        val ids = state.forSpeaker(from) ?: run {
+        val follows = followsQueue()
+        val (ids, start) = state.forSpeaker(from, whole = follows) ?: run {
             say(R.string.cast_not_started, inSheet)
             return false
         }
         handing = true
         val answer = try {
-            heard(cast.play(speakerId, ids, 0, positionSeconds))
+            heard(cast.play(speakerId, ids, start, positionSeconds, repeat = state.repeat.wire.takeIf { follows }))
         } finally {
             handing = false
         }
         return when (answer) {
             is CastAnswer.Done -> {
                 handed = state.handed()
+                given = Given(state.queue.map { it.id }, state.shuffle, state.repeat, ids.takeIf { state.shuffle })
                 phone.pause()
                 true
             }
@@ -499,6 +531,50 @@ class CastController(
         }
     }
 
+    /**
+     * The queue here, its shuffle or its repeat changed while a speaker plays and this device is silent:
+     * the speaker is given what follows the track it is on, which plays on. A queue that was started
+     * here instead is [phoneStarted]'s.
+     */
+    private suspend fun queueChanged() {
+        if (!followsQueue()) return
+        val status = turns.withLock { if (ending || handing || !engaged.value) null else last?.status?.takeIf { it.active } } ?: return
+        val playing = status.track?.id ?: return
+        val before = given ?: return
+        val state = phone.state.value
+        if (state.isPlaying || state.isSpoken || state.queue.isEmpty()) return
+        val queue = state.queue.map { it.id }
+        val sameTracks = queue == before.queue && state.shuffle == before.shuffle
+        if (sameTracks && state.repeat == before.repeat) return
+        val order = if (sameTracks) null else state.orderFor(playing, before)
+        val answer = heard(cast.queue(order, state.repeat.wire.takeIf { state.repeat != before.repeat }, keep = order?.indexOf(playing)?.coerceAtLeast(0) ?: 0))
+        if (answer is CastAnswer.Done) {
+            given = Given(queue, state.shuffle, state.repeat, if (sameTracks) before.order else order.takeIf { state.shuffle })
+            // A play button outside the app is still the speaker's, and not this queue anew.
+            handed = phone.state.value.handed()
+        }
+        told(answer, inSheet = false)
+    }
+
+    /**
+     * The order the speaker plays the queue in from here on, with [playing] in it. Not shuffled, that
+     * is the queue. Shuffled, the order the speaker has is kept: tracks that left the queue leave it,
+     * tracks that were put right after the one this device is on play next, and other new ones last.
+     * A queue that was not shuffled before is drawn anew, after the track that plays.
+     */
+    private fun PlayerState.orderFor(playing: String, before: Given): List<String> {
+        val ids = queue.map { it.id }
+        if (!shuffle) return ids
+        val known = before.order?.takeIf { before.shuffle }
+            ?: return listOf(playing) + (ids - playing).shuffled(random)
+        val had = known.toSet()
+        val kept = known.filter { it in ids }
+        val next = ids.drop(index + 1).takeWhile { it !in had }
+        val last = ids.filter { it !in had && it !in next }
+        val at = kept.indexOf(playing)
+        return if (at < 0) listOf(playing) + next + kept + last else kept.take(at + 1) + next + kept.drop(at + 1) + last
+    }
+
     private suspend fun heardQuietly(answer: CastAnswer): CastReading? {
         heard(answer)
         return when (answer) {
@@ -550,6 +626,7 @@ class CastController(
             }
             if (!remote) {
                 handed = null
+                given = null
                 stoppingFinished = false
             }
             if (remote && status.finished && !stoppingFinished && !ending) {
@@ -584,6 +661,8 @@ class CastController(
             else -> phone.moveTo(track, 0, play = false)
         }
         handed = Handed(state.queue.map { it.id }, index ?: state.index)
+        // A cast this device did not start itself, of a queue it has: what changes here from now on goes to the speaker.
+        if (given == null && index != null) given = Given(state.queue.map { it.id }, state.shuffle, state.repeat, order = null)
     }
 
     /** Counts what the speaker played, and tells the server when a track is done with. */
@@ -638,6 +717,7 @@ class CastController(
             last = null
             engaged.value = false
             handed = null
+            given = null
             stoppingFinished = false
             listened.onStopped(clock())
         }
@@ -660,5 +740,8 @@ class CastController(
         /** Longer than this without an answer, and what the speaker did meanwhile is not counted as heard. */
         const val UNHEARD_MILLIS = 60_000L
         const val VOLUME_SETTLE_MILLIS = 250L
+
+        /** How long the queue has to be left alone before the speaker is given it. */
+        const val QUEUE_SETTLE_MILLIS = 400L
     }
 }

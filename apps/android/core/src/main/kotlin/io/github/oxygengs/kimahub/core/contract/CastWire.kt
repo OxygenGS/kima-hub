@@ -49,8 +49,20 @@ data class CastStatusWire(
 @Serializable
 data class CastRefusalWire(val error: String = "", val code: String? = null, val status: CastStatusWire? = null)
 
+/** [repeat] is left out for a server below contract level 6, which refuses a field it does not know. */
 @Serializable
-data class CastPlayRequest(val deviceId: String, val trackIds: List<String>, val startIndex: Int, val position: Double, val mediaBase: String)
+data class CastPlayRequest(
+    val deviceId: String,
+    val trackIds: List<String>,
+    val startIndex: Int,
+    val position: Double,
+    val mediaBase: String,
+    val repeat: String? = null,
+)
+
+/** What follows the playing track, how the queue repeats, or both: what is left out stays as it is. */
+@Serializable
+data class CastQueueRequest(val trackIds: List<String>? = null, val repeat: String? = null)
 
 /** [value] is left out for a command that has none: the server refuses a field it does not expect a value in. */
 @Serializable

@@ -13,6 +13,7 @@ import io.github.oxygengs.kimahub.player.Listened
 import io.github.oxygengs.kimahub.player.MediaKind
 import io.github.oxygengs.kimahub.player.PlayerState
 import io.github.oxygengs.kimahub.player.QueueTrack
+import io.github.oxygengs.kimahub.player.Repeat
 import io.github.oxygengs.kimahub.ui.common.Notices
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -64,11 +65,16 @@ class CastControllerTest {
     @Volatile
     private var casting: String = nothing()
 
+    /** Whether the stand-in server is of contract level 6, which lets a cast follow the queue. */
+    @Volatile
+    private var follows = false
+
     private val cast = Cast({ api }, { "http://192.168.1.10:3030" }, { now })
     private val controller by lazy {
         CastController(
             cast = cast, phone = phone, notices = notices, scope = scope, clock = { now }, near = { "192.168.1.10" },
             reportPlay = { listened, _ -> reported += listened }, random = Random(7), pollMillis = 40, volumeSettleMillis = 60, volumeStep = { volumeStep },
+            followsQueue = { follows }, queueSettleMillis = 30,
         )
     }
 
@@ -836,5 +842,110 @@ class CastControllerTest {
         assertNull(controller.speakers.value)
         assertNull(controller.message.value)
         assertEquals(emptyList<Int>(), told)
+    }
+
+    // --- Shuffle, repeat and the queue while a speaker plays ---
+
+    /** A server of contract level 6: the speaker takes another queue while its track plays on. */
+    private fun castingOnAServerThatFollows() {
+        follows = true
+        kima.on("POST", "/api/cast/queue") { request ->
+            val body = KimaJson.parseToJsonElement(request.body!!.utf8()).jsonObject
+            body["trackIds"]?.jsonArray?.let { ids -> casting = casting.replace(Regex("\"queueLength\":\\d+"), "\"queueLength\":${ids.size}") }
+            json(200, casting)
+        }
+        castingOnKitchen()
+    }
+
+    private fun JsonObject.ids() = this["trackIds"]?.jsonArray?.map { it.jsonPrimitive.content }
+
+    private fun track(id: String) = QueueTrack(id = id, title = "Song $id", artistName = "Artist")
+
+    @Test
+    fun `a server that follows the queue is handed all of it, with how it repeats`() {
+        phone.state.update { it.copy(repeat = Repeat.All) }
+        castingOnAServerThatFollows()
+
+        val body = sent("/api/cast/play").single()
+        assertEquals(listOf("t1", "t2", "t3"), body.ids())
+        assertEquals("1", body.getValue("startIndex").jsonPrimitive.content)
+        assertEquals("all", body.getValue("repeat").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `an older server is not told how to repeat, and hears nothing of the queue afterwards`() {
+        castingOnKitchen()
+        assertNull(sent("/api/cast/play").single()["repeat"])
+
+        phone.state.update { it.copy(repeat = Repeat.One, queue = it.queue + track("t4")) }
+        Thread.sleep(300)
+
+        assertTrue(kima.requestsTo("/api/cast/queue").isEmpty())
+    }
+
+    @Test
+    fun `repeat that is set while a speaker plays goes to the speaker, and the queue is left alone`() {
+        castingOnAServerThatFollows()
+
+        phone.state.update { it.copy(repeat = Repeat.One) }
+        await("the speaker hearing of repeat") { kima.requestsTo("/api/cast/queue").size == 1 }
+
+        val body = sent("/api/cast/queue").single()
+        assertEquals("one", body.getValue("repeat").jsonPrimitive.content)
+        assertNull(body["trackIds"])
+        assertEquals(1, sent("/api/cast/play").size)
+    }
+
+    @Test
+    fun `a track that is added while a speaker plays goes to the speaker, and a play button is still the speaker's`() {
+        castingOnAServerThatFollows()
+
+        phone.state.update { it.copy(queue = it.queue + track("t4")) }
+        await("the speaker getting the queue") { kima.requestsTo("/api/cast/queue").size == 1 }
+
+        val body = sent("/api/cast/queue").single()
+        assertEquals(listOf("t1", "t2", "t3", "t4"), body.ids())
+        assertNull(body["repeat"])
+        await("the queue being taken in") { controller.casting.value?.status?.queueLength == 4 }
+
+        // The speaker's track played on: nothing was started anew, and a headset's button pauses it.
+        phone.pressPlay()
+        await("the button reaching the speaker") { kima.requestsTo("/api/cast/control").isNotEmpty() }
+        assertEquals("pause", sent("/api/cast/control").single().getValue("action").jsonPrimitive.content)
+        assertEquals(1, sent("/api/cast/play").size)
+    }
+
+    @Test
+    fun `shuffle that is switched on while a speaker plays goes on from its track, and keeps its order when a track is added`() {
+        phone.state.update { it.copy(queue = listOf("t1", "t2", "t3", "t5", "t6").map(::track)) }
+        castingOnAServerThatFollows()
+
+        phone.state.update { it.copy(shuffle = true) }
+        await("the speaker getting the shuffled queue") { kima.requestsTo("/api/cast/queue").size == 1 }
+        val shuffled = sent("/api/cast/queue").single().ids()!!
+        assertEquals("t2", shuffled.first())
+        assertEquals(setOf("t1", "t2", "t3", "t5", "t6"), shuffled.toSet())
+        assertEquals(5, shuffled.size)
+
+        // One to play next (put right after the track this device is on), and one at the end.
+        phone.state.update { it.copy(queue = it.queue.take(2) + track("t7") + it.queue.drop(2) + track("t8")) }
+        await("the speaker getting the longer queue") { kima.requestsTo("/api/cast/queue").size == 2 }
+        assertEquals(listOf("t2", "t7") + shuffled.drop(1) + "t8", sent("/api/cast/queue").last().ids())
+
+        phone.state.update { it.copy(shuffle = false) }
+        await("the speaker getting the queue in order") { kima.requestsTo("/api/cast/queue").size == 3 }
+        assertEquals(listOf("t1", "t2", "t7", "t3", "t5", "t6", "t8"), sent("/api/cast/queue").last().ids())
+    }
+
+    @Test
+    fun `another queue that is started here while a speaker plays is handed over, not sent as a change`() {
+        castingOnAServerThatFollows()
+
+        phone.state.update { it.copy(queue = listOf("n1", "n2").map(::track), index = 0, isPlaying = true) }
+        await("the new queue reaching the speaker") { kima.requestsTo("/api/cast/play").size == 2 }
+        Thread.sleep(200)
+
+        assertEquals(listOf("n1", "n2"), sent("/api/cast/play").last().ids())
+        assertTrue(kima.requestsTo("/api/cast/queue").isEmpty())
     }
 }

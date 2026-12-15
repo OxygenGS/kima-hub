@@ -143,6 +143,7 @@ object AppModule {
         cast = cast, phone = phone, notices = notices, scope = scope, clock = SystemClock::elapsedRealtime,
         near = { WifiAddress.of(context) },
         volumeStep = { settings.preferences.value.castVolumeStep },
+        followsQueue = { sessions.get().current?.account?.value?.castFollowsQueue == true },
         reportPlay = { listened, endedAt ->
             val api = sessions.get().current?.connection?.api
             if (api != null) {
