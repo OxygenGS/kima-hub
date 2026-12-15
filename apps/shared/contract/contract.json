@@ -1,6 +1,6 @@
 {
   "product": "kima-hub",
-  "apiLevel": 5,
+  "apiLevel": 6,
   "minClientApiLevel": 1,
   "answers": [
     {
@@ -1072,6 +1072,26 @@
       "since": 5,
       "fixture": "fixtures/cast.control.not-casting.json",
       "schema": "schemas/cast.control.not-casting.schema.json"
+    },
+    {
+      "name": "cast.queue",
+      "method": "POST",
+      "path": "/api/cast/queue",
+      "auth": "signedIn",
+      "status": 200,
+      "since": 6,
+      "fixture": "fixtures/cast.queue.json",
+      "schema": "schemas/cast.queue.schema.json"
+    },
+    {
+      "name": "cast.queue.not-casting",
+      "method": "POST",
+      "path": "/api/cast/queue",
+      "auth": "signedIn",
+      "status": 409,
+      "since": 6,
+      "fixture": "fixtures/cast.queue.not-casting.json",
+      "schema": "schemas/cast.queue.not-casting.schema.json"
     },
     {
       "name": "cast.stop",

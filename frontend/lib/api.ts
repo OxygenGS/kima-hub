@@ -14,6 +14,8 @@ export interface CastDevice {
     model: string | null;
 }
 
+export type CastRepeat = "off" | "all" | "one";
+
 export type CastAction = "play" | "pause" | "next" | "previous" | "seek" | "volume";
 
 export interface CastStatus {
@@ -27,6 +29,8 @@ export interface CastStatus {
     volume: number | null;
     muted: boolean;
     error: string | null;
+    /** How the speaker's queue repeats; absent from a server before v1.48.8. */
+    repeat?: CastRepeat;
 }
 
 export interface AlbumCoverRecoveryStatus {
@@ -1841,12 +1845,17 @@ class ApiClient {
         return this.request<CastStatus>("/cast/status");
     }
 
-    async startCast(body: { deviceId: string; trackIds: string[]; startIndex: number; position: number; mediaBase: string }) {
+    async startCast(body: { deviceId: string; trackIds: string[]; startIndex: number; position: number; mediaBase: string; repeat?: CastRepeat }) {
         return this.request<CastStatus>("/cast/play", { method: "POST", body: JSON.stringify(body) });
     }
 
     async controlCast(action: CastAction, value?: number) {
         return this.request<CastStatus>("/cast/control", { method: "POST", body: JSON.stringify(value === undefined ? { action } : { action, value }) });
+    }
+
+    /** Changes what follows the playing song on the speaker, how its queue repeats, or both. */
+    async updateCastQueue(body: { trackIds?: string[]; repeat?: CastRepeat }) {
+        return this.request<CastStatus>("/cast/queue", { method: "POST", body: JSON.stringify(body) });
     }
 
     async stopCast() {

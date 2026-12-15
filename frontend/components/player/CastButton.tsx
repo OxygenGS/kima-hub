@@ -36,7 +36,7 @@ export function CastButton({ className = "", placement = "above" }: { className?
         const order = playOrder(audio.queue.length, audio.isShuffle, audio.shuffleIndices);
         const from = Math.max(0, order.indexOf(audio.currentIndex));
         const trackIds = order.slice(from, from + CAST_QUEUE_LIMIT).map((index) => audio.queue[index].id);
-        return { trackIds, startIndex: 0, position: playback.getCurrentTime() };
+        return { trackIds, startIndex: 0, position: playback.getCurrentTime(), repeat: audio.repeatMode };
     };
 
     return (

@@ -14,7 +14,7 @@ jest.mock("../../../utils/db", () => ({
 jest.mock("../../../middleware/auth", () => ({ generateStreamTicket: () => "TICKET" }));
 
 import { prisma } from "../../../utils/db";
-import { castStatus, controlCast, endAllCastSessions, normalizeMediaBase, startCast, stopCast } from "../castSessions";
+import { castStatus, controlCast, endAllCastSessions, normalizeMediaBase, startCast, stopCast, updateCastQueue } from "../castSessions";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -63,12 +63,26 @@ class FakeSpeaker {
         };
     }
 
+    /** The speaker numbers every song it is given, and never uses a number twice. */
+    nextItemId = 1;
+    repeatMode = "REPEAT_OFF";
+    /** A speaker that does not list the songs it holds. */
+    listItems = true;
+
+    take(items: Json[]) {
+        return items.map((item) => ({ ...item, itemId: this.nextItemId++ }));
+    }
+
     mediaStatus(requestId = 0) {
         const item = this.items[this.current];
         return {
             type: "MEDIA_STATUS", requestId,
             // As a real speaker does: the stream's own volume, always full, beside the speaker's in the receiver status.
-            status: [{ mediaSessionId: 9, playerState: this.state, currentTime: 12, currentItemId: this.current + 1, media: item?.media, volume: { level: 1, muted: false } }],
+            status: [{
+                mediaSessionId: 9, playerState: this.state, currentTime: 12, currentItemId: item?.itemId, media: item?.media,
+                volume: { level: 1, muted: false }, repeatMode: this.repeatMode,
+                ...(this.listItems ? { items: this.items.map((i) => ({ itemId: i.itemId })) } : {}),
+            }],
         };
     }
 
@@ -83,12 +97,18 @@ class FakeSpeaker {
             this.send(socket, ns, "receiver-0", from, this.receiverStatus(d.requestId));
         } else if (ns === NS.media) {
             if (d.type === "LOAD") {
-                this.items = d.queueData.items;
+                this.items = this.take(d.queueData.items);
                 this.current = d.queueData.startIndex;
+                this.repeatMode = d.queueData.repeatMode;
             } else if (d.type === "QUEUE_INSERT") {
-                this.items.push(...d.items);
+                this.items.push(...this.take(d.items));
+            } else if (d.type === "QUEUE_REMOVE") {
+                const playing = this.items[this.current];
+                this.items = this.items.filter((i) => !d.itemIds.includes(i.itemId));
+                this.current = Math.max(0, this.items.indexOf(playing));
             } else if (d.type === "QUEUE_UPDATE") {
-                this.current = Math.min(this.items.length - 1, Math.max(0, this.current + d.jump));
+                if (d.repeatMode) this.repeatMode = d.repeatMode;
+                if (typeof d.jump === "number") this.current = Math.min(this.items.length - 1, Math.max(0, this.current + d.jump));
             } else if (d.type === "PAUSE") {
                 this.state = "PAUSED";
             } else if (d.type === "PLAY") {
@@ -213,7 +233,7 @@ it("appends the next window before the speaker runs out, with fresh tickets", as
     const insert = speaker.received.find((m) => m.data.type === "QUEUE_INSERT");
     expect(speaker.received.filter((m) => m.data.type === "QUEUE_INSERT")).toHaveLength(1);
     expect(insert?.data.items).toHaveLength(15);
-    expect(insert?.data.items[0].media.customData).toEqual({ kimaIndex: 25, trackId: "t25" });
+    expect(insert?.data.items[0].media.customData).toMatchObject({ kimaIndex: 25, trackId: "t25" });
     expect(speaker.items).toHaveLength(40);
 });
 
@@ -334,7 +354,7 @@ it("goes to the song before the one the cast started at", async () => {
     (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(4));
     await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1", "t2", "t3"], startIndex: 2, startSeconds: 0, mediaBase: "https://kima.test" });
     // The speaker holds t2 and t3 only, and the song has just begun.
-    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "PLAYING", currentTime: 1, currentItemId: 1, media: speaker.items[0].media }] });
+    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "PLAYING", currentTime: 1, currentItemId: speaker.items[0].itemId, media: speaker.items[0].media }] });
     await wait(50);
 
     const status = await controlCast("u1", "previous");
@@ -352,7 +372,7 @@ it("goes to the song before the one the cast started at", async () => {
 it("starts the first song of the queue again on previous", async () => {
     (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
     await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
-    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "PLAYING", currentTime: 1, currentItemId: 1, media: speaker.items[0].media }] });
+    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "PLAYING", currentTime: 1, currentItemId: speaker.items[0].itemId, media: speaker.items[0].media }] });
     await wait(50);
 
     await controlCast("u1", "previous");
@@ -387,4 +407,94 @@ it("does not ask the speaker to add songs when next is pressed on the last one",
 
     expect(speaker.received.some((m) => m.data.type === "QUEUE_INSERT")).toBe(false);
     expect(speaker.received.at(-1)?.data).toMatchObject({ type: "QUEUE_UPDATE", jump: 1 });
+});
+
+describe("the queue changes under the playing song", () => {
+    const ids = (items: Json[]) => items.map((i) => i.media.customData.trackId);
+
+    it("gives the speaker other songs after the playing one without loading it again (shuffle)", async () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(5));
+        await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1", "t2", "t3", "t4"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+        speaker.advance();
+        await wait(50);
+        expect(castStatus("u1").track?.id).toBe("t1");
+
+        const status = await updateCastQueue("u1", { trackIds: ["t1", "t4", "t0", "t3", "t2"] });
+
+        expect(speaker.received.filter((m) => m.data.type === "LOAD")).toHaveLength(1);
+        expect(speaker.received.find((m) => m.data.type === "QUEUE_REMOVE")?.data.itemIds).toEqual([1, 3, 4, 5]);
+        expect(ids(speaker.items)).toEqual(["t1", "t4", "t0", "t3", "t2"]);
+        expect(status).toMatchObject({ active: true, index: 0, queueLength: 5, track: { id: "t1" } });
+        // The playing song still carries its old place; the songs after it are followed in the new order.
+        speaker.say(speaker.mediaStatus());
+        await wait(50);
+        expect(castStatus("u1")).toMatchObject({ index: 0, track: { id: "t1" } });
+        expect((await controlCast("u1", "next")).track?.id).toBe("t4");
+        expect((await controlCast("u1", "next")).track?.id).toBe("t0");
+    });
+
+    it("keeps the playing song when the new list does not hold it", async () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(4));
+        await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(4).slice(2));
+
+        const status = await updateCastQueue("u1", { trackIds: ["t2", "t3"] });
+
+        expect(ids(speaker.items)).toEqual(["t0", "t2", "t3"]);
+        expect(status).toMatchObject({ index: 0, queueLength: 3, track: { id: "t0" } });
+    });
+
+    it("loads the queue again at the same second when the speaker does not list its songs", async () => {
+        speaker.listItems = false;
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(3));
+        await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1", "t2"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+
+        await updateCastQueue("u1", { trackIds: ["t0", "t2", "t1"] });
+
+        const loads = speaker.received.filter((m) => m.data.type === "LOAD");
+        expect(loads).toHaveLength(2);
+        expect(loads[1].data.currentTime).toBeGreaterThanOrEqual(12);
+        expect(ids(loads[1].data.queueData.items)).toEqual(["t0", "t2", "t1"]);
+        expect(speaker.received.some((m) => m.data.type === "QUEUE_REMOVE")).toBe(false);
+    });
+
+    it("refuses when nothing is being cast", async () => {
+        await expect(updateCastQueue("u1", { repeat: "all" })).rejects.toThrow("Nothing is being cast");
+    });
+});
+
+describe("repeat", () => {
+    it("lets the speaker repeat one song, and says so in the status", async () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+        await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+        expect(castStatus("u1").repeat).toBe("off");
+
+        expect((await updateCastQueue("u1", { repeat: "one" })).repeat).toBe("one");
+        expect(speaker.repeatMode).toBe("REPEAT_SINGLE");
+        expect((await updateCastQueue("u1", { repeat: "all" })).repeat).toBe("all");
+        // The speaker holds a window of the queue, so going round is not left to it.
+        expect(speaker.repeatMode).toBe("REPEAT_OFF");
+    });
+
+    it("starts the queue again from its first song when it ends and repeats", async () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+        await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 1, startSeconds: 0, mediaBase: "https://kima.test", repeat: "all" });
+
+        speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "IDLE", idleReason: "FINISHED" }] });
+        await wait(100);
+
+        const loads = speaker.received.filter((m) => m.data.type === "LOAD");
+        expect(loads).toHaveLength(2);
+        expect(loads[1].data.queueData.items.map((i: any) => i.media.customData.trackId)).toEqual(["t0", "t1"]);
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 0, track: { id: "t0" } });
+    });
+
+    it("stops at the end of the queue without repeat", async () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(2));
+        await startCast({ userId: "u1", device: device(), trackIds: ["t0", "t1"], startIndex: 1, startSeconds: 0, mediaBase: "https://kima.test" });
+        speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "IDLE", idleReason: "FINISHED" }] });
+        await wait(50);
+        expect(speaker.received.filter((m) => m.data.type === "LOAD")).toHaveLength(1);
+        expect(castStatus("u1").state).toBe("IDLE");
+    });
 });

@@ -97,6 +97,13 @@ export class FakeCastSpeaker {
         socket.write(encodeCastMessage({ sourceId: from, destinationId: to, namespace, payload: JSON.stringify(data) }));
     }
 
+    private nextItemId = 1;
+
+    /** The speaker numbers every song it is given, and never uses a number twice. */
+    private take(items: Json[]): Json[] {
+        return items.map((item) => ({ ...item, itemId: this.nextItemId++ }));
+    }
+
     private receiverStatus(requestId = 0): Json {
         return {
             type: "RECEIVER_STATUS",
@@ -116,8 +123,10 @@ export class FakeCastSpeaker {
                 mediaSessionId: 1,
                 playerState: this.state,
                 currentTime: this.time,
-                currentItemId: this.current + 1,
+                currentItemId: this.items[this.current]?.itemId,
                 media: this.items[this.current]?.media,
+                // A speaker lists the songs it holds by the numbers it gave them.
+                items: this.items.map((item) => ({ itemId: item.itemId })),
             }],
         };
     }
@@ -132,15 +141,21 @@ export class FakeCastSpeaker {
         }
         if (namespace !== NS.media) return;
         if (data.type === "LOAD") {
-            this.items = data.queueData.items;
+            this.items = this.take(data.queueData.items);
             this.current = data.queueData.startIndex;
             this.time = data.currentTime;
             this.state = "BUFFERING";
         } else if (data.type === "QUEUE_INSERT") {
-            this.items.push(...data.items);
+            this.items.push(...this.take(data.items));
+        } else if (data.type === "QUEUE_REMOVE") {
+            const playing = this.items[this.current];
+            this.items = this.items.filter((item) => !data.itemIds.includes(item.itemId));
+            this.current = Math.max(0, this.items.indexOf(playing));
         } else if (data.type === "QUEUE_UPDATE") {
-            this.current = Math.min(this.items.length - 1, Math.max(0, this.current + data.jump));
-            this.time = 0;
+            if (typeof data.jump === "number") {
+                this.current = Math.min(this.items.length - 1, Math.max(0, this.current + data.jump));
+                this.time = 0;
+            }
         } else if (data.type === "SEEK") {
             this.time = data.currentTime;
         } else if (data.type === "PAUSE") {

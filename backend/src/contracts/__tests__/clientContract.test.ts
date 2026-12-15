@@ -1691,6 +1691,29 @@ describe("casting to a speaker", () => {
         expect((await control({ action: "play" })).body).toMatchObject({ state: "PLAYING" });
     });
 
+    it("cast.queue: other songs after the playing one, and repeat, without a break in that song", async () => {
+        const loads = speaker.asked("LOAD").length;
+        const body = { trackIds: ["contract-track-2", IDS.track], repeat: "all" };
+
+        const answer = holdToContract("cast.queue", await request(app).post("/api/cast/queue").set(device).send(body), {
+            request: { path: "/api/cast/queue", body },
+            replace: { position: 12 },
+        });
+
+        // The playing song is second in the new list, so it is the last of the queue now.
+        expect(answer).toMatchObject({ active: true, index: 1, queueLength: 2, track: { id: IDS.track }, repeat: "all" });
+        expect(speaker.asked("LOAD")).toHaveLength(loads);
+        for (const wrong of [{}, { repeat: "sometimes" }, { trackIds: [] }, { trackIds: [IDS.track], extra: true }]) {
+            const res = await request(app).post("/api/cast/queue").set(device).send(wrong);
+            expect([res.status, res.body.code]).toEqual([400, "CAST_INVALID_REQUEST"]);
+        }
+        const none = await request(app).post("/api/cast/queue").set(device).send({ trackIds: ["no-such-track"] });
+        expect([none.status, none.body.code]).toEqual([409, "CAST_NOTHING_CASTABLE"]);
+        // Back to the queue the next examples expect.
+        const back = await request(app).post("/api/cast/queue").set(device).send({ trackIds: [IDS.track, "contract-track-2"], repeat: "off" });
+        expect(back.body).toMatchObject({ index: 0, queueLength: 2, repeat: "off" });
+    });
+
     it("cast.control.invalid: a seek without a place is refused before the speaker hears of it", async () => {
         const before = speaker.received.length;
         const body = { action: "seek" };
@@ -1722,6 +1745,16 @@ describe("casting to a speaker", () => {
         const body = { action: "pause" };
 
         const refused = holdToContract("cast.control.not-casting", await control(body), { request: { path: "/api/cast/control", body } });
+
+        expect(refused).toMatchObject({ error: "Nothing is being cast", code: "CAST_NOT_ACTIVE", status: { active: false } });
+    });
+
+    it("cast.queue.not-casting: a queue without a session, answered with the status as it is", async () => {
+        const body = { repeat: "all" };
+
+        const refused = holdToContract("cast.queue.not-casting", await request(app).post("/api/cast/queue").set(device).send(body), {
+            request: { path: "/api/cast/queue", body },
+        });
 
         expect(refused).toMatchObject({ error: "Nothing is being cast", code: "CAST_NOT_ACTIVE", status: { active: false } });
     });

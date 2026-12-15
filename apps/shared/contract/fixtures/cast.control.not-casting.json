@@ -23,7 +23,8 @@
       "position": 0,
       "volume": null,
       "muted": false,
-      "error": null
+      "error": null,
+      "repeat": "off"
     }
   }
 }

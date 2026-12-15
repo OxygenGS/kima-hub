@@ -1,0 +1,40 @@
+{
+  "name": "cast.queue",
+  "since": 6,
+  "request": {
+    "method": "POST",
+    "auth": "signedIn",
+    "path": "/api/cast/queue",
+    "body": {
+      "trackIds": [
+        "contract-track-2",
+        "contract-track-1"
+      ],
+      "repeat": "all"
+    }
+  },
+  "status": 200,
+  "body": {
+    "active": true,
+    "device": {
+      "id": "contract-speaker-1",
+      "name": "Kitchen"
+    },
+    "state": "PLAYING",
+    "index": 1,
+    "queueLength": 2,
+    "track": {
+      "id": "contract-track-1",
+      "title": "Daybreak",
+      "artist": "Aurora Fields",
+      "album": "First Light",
+      "duration": 1,
+      "coverUrl": "native:albums/contract-album-1.png"
+    },
+    "position": 12,
+    "volume": 1,
+    "muted": false,
+    "error": null,
+    "repeat": "all"
+  }
+}

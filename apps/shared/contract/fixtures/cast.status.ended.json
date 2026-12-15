@@ -17,6 +17,7 @@
     "position": 0,
     "volume": null,
     "muted": false,
-    "error": "Casting was stopped on the speaker"
+    "error": "Casting was stopped on the speaker",
+    "repeat": "off"
   }
 }

@@ -11,7 +11,7 @@ import { requireAdmin, requireAuth } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { logger } from "../utils/logger";
 import { addCastDevice, findCastDevice, listCastDevices, removeCastDevice } from "../services/cast/castDevices";
-import { castStatus, controlCast, normalizeMediaBase, startCast, stopCast } from "../services/cast/castSessions";
+import { castStatus, controlCast, normalizeMediaBase, startCast, stopCast, updateCastQueue } from "../services/cast/castSessions";
 
 const router = Router();
 router.use(requireAuth);
@@ -27,7 +27,14 @@ const play = z.object({
     startIndex: z.number().int().min(0).max(999).default(0),
     position: z.number().min(0).max(86_400).default(0),
     mediaBase: z.string().min(1).max(300),
+    repeat: z.enum(["off", "all", "one"]).optional(),
 }).strict();
+
+/** What follows the playing song, how the queue repeats, or both. */
+const queue = z.object({
+    trackIds: z.array(z.string().min(1).max(64)).min(1).max(1000).optional(),
+    repeat: z.enum(["off", "all", "one"]).optional(),
+}).strict().refine((body) => body.trackIds !== undefined || body.repeat !== undefined);
 
 const control = z.object({
     action: z.enum(["play", "pause", "next", "previous", "seek", "volume"]),
@@ -144,6 +151,7 @@ router.post("/play", asyncHandler(async (req, res) => {
         const status = await startCast({
             userId: req.user!.id, device, trackIds: data.data.trackIds,
             startIndex: data.data.startIndex, startSeconds: data.data.position, mediaBase,
+            repeat: data.data.repeat,
         });
         res.json(status);
     } catch (err) {
@@ -179,6 +187,25 @@ router.post("/control", asyncHandler(async (req, res) => {
         res.status(409).json({
             error: friendly(err, "The speaker did not respond"),
             code: status.active ? CAST_REFUSALS.commandFailed : CAST_REFUSALS.notActive,
+            status,
+        });
+    }
+}));
+
+router.post("/queue", asyncHandler(async (req, res) => {
+    const data = queue.safeParse(req.body);
+    if (!data.success) {
+        res.status(400).json({ error: "Invalid cast request", code: CAST_REFUSALS.invalidRequest });
+        return;
+    }
+    try {
+        res.json(await updateCastQueue(req.user!.id, data.data));
+    } catch (err) {
+        const status = castStatus(req.user!.id);
+        const nothing = err instanceof Error && err.message.startsWith("None of these");
+        res.status(409).json({
+            error: friendly(err, "The speaker did not respond"),
+            code: !status.active ? CAST_REFUSALS.notActive : nothing ? CAST_REFUSALS.nothingCastable : CAST_REFUSALS.commandFailed,
             status,
         });
     }
