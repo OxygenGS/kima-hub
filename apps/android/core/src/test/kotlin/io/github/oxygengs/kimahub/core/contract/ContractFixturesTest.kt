@@ -757,7 +757,7 @@ class ContractFixturesTest {
     @Test
     fun `casting is offered by a server of level 5 that names it, and not by a flag alone`() {
         val account = read<BootstrapWire>("client.bootstrap").toAccount()
-        assertEquals(5, AppContract.API_LEVEL)
+        assertEquals(6, AppContract.API_LEVEL)
         assertEquals(2, AppContract.MIN_SERVER_API_LEVEL)
         assertTrue(account.supportsCast)
         assertFalse("A server of level 4 had the flag before its routes were under contract", account.copy(apiLevel = 4).supportsCast)

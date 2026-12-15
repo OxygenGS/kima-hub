@@ -29,8 +29,10 @@ what to try by hand before a release is in
   Release Radar need a server of contract level 4, and each is only shown when the server says it
   has it (`capabilities` in `GET /api/client/bootstrap`). On an older server the app is as before.
 - Playing on a speaker or TV needs a server of contract level 5 that names `cast` among its
-  capabilities; on an older server the button is not there. The app itself speaks contract level 5
-  and still works with a server from level 2 on.
+  capabilities; on an older server the button is not there. With a server of contract level 6
+  (v1.48.8) the speaker follows shuffle, repeat and changes to the queue while it plays; on a level 5
+  server those two buttons are not shown while casting. The app itself speaks contract level 6 and
+  still works with a server from level 2 on.
 - Kotlin, Jetpack Compose, Media3. No Google Play Services, no analytics, no advertising.
 - Released as an APK on GitHub Releases, under tags that start with `android-v`.
 

@@ -2,6 +2,7 @@ package io.github.oxygengs.kimahub.core.data
 
 import io.github.oxygengs.kimahub.core.contract.CastControlRequest
 import io.github.oxygengs.kimahub.core.contract.CastPlayRequest
+import io.github.oxygengs.kimahub.core.contract.CastQueueRequest
 import io.github.oxygengs.kimahub.core.contract.CastRefusalWire
 import io.github.oxygengs.kimahub.core.contract.CastStatusWire
 import io.github.oxygengs.kimahub.core.contract.KimaJson
@@ -92,9 +93,10 @@ class Cast(
     /**
      * Plays [trackIds] on the speaker, beginning at [startIndex] and [positionSeconds] into that track,
      * in place of whatever was being cast. At most [MOST_TRACKS] are sent: the ones from [startIndex] on
-     * first. Takes up to half a minute.
+     * first. Takes up to half a minute. [repeat] (`off`, `all` or `one`) is only for a server of contract
+     * level 6, see [io.github.oxygengs.kimahub.core.model.Account.castFollowsQueue].
      */
-    suspend fun play(speakerId: String, trackIds: List<String>, startIndex: Int = 0, positionSeconds: Double = 0.0): CastAnswer {
+    suspend fun play(speakerId: String, trackIds: List<String>, startIndex: Int = 0, positionSeconds: Double = 0.0, repeat: String? = null): CastAnswer {
         if (trackIds.isEmpty()) return CastAnswer.Refused(CastRefusal.NothingCastable)
         val base = mediaBase()?.takeIf { it.isNotBlank() } ?: return CastAnswer.Failed(Failure.Http(401))
         val start = startIndex.coerceIn(0, trackIds.lastIndex)
@@ -102,9 +104,24 @@ class Cast(
         val sent = trackIds.subList(from, (from + MOST_TRACKS).coerceAtMost(trackIds.size))
         val request = CastPlayRequest(
             deviceId = speakerId, trackIds = sent, startIndex = start - from,
-            position = positionSeconds.coerceIn(0.0, MOST_SECONDS), mediaBase = base,
+            position = positionSeconds.coerceIn(0.0, MOST_SECONDS), mediaBase = base, repeat = repeat,
         )
         return ask { it.castPlay(request) }
+    }
+
+    /**
+     * Contract level 6. Gives the speaker [trackIds] as its queue while the track it is on plays on (the
+     * server looks that track up in them), and sets how the queue repeats. What is null stays as it is.
+     * At most [MOST_TRACKS] are sent: the ones around [keep], the place of the track that plays.
+     */
+    suspend fun queue(trackIds: List<String>?, repeat: String?, keep: Int = 0): CastAnswer {
+        if (trackIds == null && repeat == null) return refresh()
+        if (trackIds != null && trackIds.isEmpty()) return CastAnswer.Refused(CastRefusal.NothingCastable)
+        val sent = trackIds?.let { ids ->
+            val from = keep.coerceIn(0, ids.lastIndex).coerceAtMost((ids.size - MOST_TRACKS).coerceAtLeast(0))
+            ids.subList(from, (from + MOST_TRACKS).coerceAtMost(ids.size))
+        }
+        return ask { it.castQueue(CastQueueRequest(sent, repeat)) }
     }
 
     suspend fun command(command: CastCommand): CastAnswer = ask { it.castControl(CastControlRequest(command.wire)) }

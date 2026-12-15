@@ -93,8 +93,10 @@ jobs:
                   node apps/shared/i18n/android-strings.mjs apps/android/app/src/main/res --check
                   node apps/shared/design/compose-theme.mjs apps/android/core/src/main/kotlin/io/github/oxygengs/kimahub/core/theme/KimaTokens.kt --check
 
+            # Gradle is run through .github/ci/android-gradle.sh, which tries a command again only when
+            # the repositories refused to hand out a part of the build.
             - name: Lint and unit tests
-              run: ./gradlew lintDebug testDebugUnitTest --console=plain
+              run: ../../.github/ci/android-gradle.sh lintDebug testDebugUnitTest
 
             - name: Put the signing key in place
               env:
@@ -117,7 +119,7 @@ jobs:
                   } > keystore.properties
 
             - name: Build the signed release
-              run: ./gradlew :app:assembleRelease -PkimaVersionName="${{ steps.version.outputs.version }}" --console=plain
+              run: ../../.github/ci/android-gradle.sh :app:assembleRelease -PkimaVersionName="${{ steps.version.outputs.version }}"
 
             - name: Check the signature and name the file
               id: file

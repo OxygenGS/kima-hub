@@ -12,6 +12,7 @@ import io.github.oxygengs.kimahub.core.contract.BootstrapWire
 import io.github.oxygengs.kimahub.core.contract.CastControlRequest
 import io.github.oxygengs.kimahub.core.contract.CastDevicesWire
 import io.github.oxygengs.kimahub.core.contract.CastPlayRequest
+import io.github.oxygengs.kimahub.core.contract.CastQueueRequest
 import io.github.oxygengs.kimahub.core.contract.CastStatusWire
 import io.github.oxygengs.kimahub.core.contract.CreateKeyRequest
 import io.github.oxygengs.kimahub.core.contract.CreatePlaylistRequest
@@ -357,6 +358,14 @@ interface KimaApi {
     @Headers("$READ_TIMEOUT_HEADER: 20")
     @POST("api/cast/control")
     suspend fun castControl(@Body body: CastControlRequest): CastStatusWire
+
+    /**
+     * Contract level 6. Changes what follows the playing track, which plays on, and how the queue
+     * repeats. `409` with the status as it is when nothing is cast or the speaker did not take it.
+     */
+    @Headers("$READ_TIMEOUT_HEADER: 20")
+    @POST("api/cast/queue")
+    suspend fun castQueue(@Body body: CastQueueRequest): CastStatusWire
 
     /** Also answers when nothing was being cast. */
     @Headers("$READ_TIMEOUT_HEADER: 20")
