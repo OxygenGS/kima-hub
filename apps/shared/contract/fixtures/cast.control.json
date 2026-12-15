@@ -30,6 +30,7 @@
     "position": 12,
     "volume": 0.4,
     "muted": false,
-    "error": null
+    "error": null,
+    "repeat": "off"
   }
 }

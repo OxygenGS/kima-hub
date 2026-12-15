@@ -26,7 +26,8 @@ import { useAudioController } from "./audio-controller-context";
 import { readAudiobookSpeed, useAudiobookSpeed } from "./audiobook-speed";
 import { dispatchQueryEvent } from "@/lib/query-events";
 import { notify } from "@/lib/notify";
-import { controlSpeaker, playOnSpeaker } from "@/lib/server-cast";
+import { controlSpeaker, playOnSpeaker, syncSpeakerQueue, useServerCast } from "@/lib/server-cast";
+import { playOrder } from "@/features/queue/queuePresentation";
 import { BookSession, BookSessionUnavailableError } from "@/lib/book-session";
 import { insertTrack, removeTrack } from "@/lib/queue-edit";
 import { shuffleArray } from "@/lib/shuffle";
@@ -323,7 +324,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             state.setShuffleIndices([0]);
             state.setRepeatOneCount(0);
 
-            if (playOnSpeaker([track.id], 0, (message) => notify.error(message))) {
+            if (playOnSpeaker([track.id], 0, (message) => notify.error(message), state.repeatMode)) {
                 controllerRef.current?.pause();
                 return;
             }
@@ -356,11 +357,12 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             state.setCurrentTrack(tracks[startIndex]);
             setCurrentTimeRef.current(seekTo ?? 0);
             state.setRepeatOneCount(0);
-            state.setShuffleIndices(
-                generateShuffleIndices(tracks.length, startIndex)
-            );
+            const shuffled = generateShuffleIndices(tracks.length, startIndex);
+            state.setShuffleIndices(shuffled);
 
-            if (playOnSpeaker(tracks.map((t) => t.id), startIndex, (message) => notify.error(message))) {
+            // The speaker gets the songs in the order they play here: the shuffle order while shuffle is on.
+            const speakerOrder = playOrder(tracks.length, state.isShuffle, shuffled);
+            if (playOnSpeaker(speakerOrder.map((i) => tracks[i].id), Math.max(0, speakerOrder.indexOf(startIndex)), (message) => notify.error(message), state.repeatMode)) {
                 controllerRef.current?.pause();
                 return;
             }
@@ -763,7 +765,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 shuffleIndicesRef.current = [0];
 
                 // While casting, the first song goes to the speaker, as playTrack does.
-                if (playOnSpeaker([track.id], 0, (message) => notify.error(message))) {
+                if (playOnSpeaker([track.id], 0, (message) => notify.error(message), state.repeatMode)) {
                     controllerRef.current?.pause();
                     return;
                 }
@@ -902,6 +904,15 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         state.setActiveOperation(next.operation);
         return true;
     }, [state]);
+
+    // While casting, the speaker follows this queue: shuffle switched, a song added or removed, repeat
+    // changed. The song on the speaker plays on.
+    const castingNow = useServerCast()?.active === true;
+    useEffect(() => {
+        if (state.playbackType !== "track") return;
+        const order = playOrder(state.queue.length, state.isShuffle, state.shuffleIndices);
+        syncSpeakerQueue(order.map((i) => state.queue[i].id), state.repeatMode);
+    }, [castingNow, state.playbackType, state.queue, state.isShuffle, state.shuffleIndices, state.repeatMode]);
 
     const toggleShuffle = useCallback(() => {
         if (state.activeOperation.type !== 'idle') {

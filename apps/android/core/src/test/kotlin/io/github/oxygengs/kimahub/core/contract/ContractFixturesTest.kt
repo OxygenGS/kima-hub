@@ -130,6 +130,9 @@ class ContractFixturesTest {
         "cast.control" to CastStatusWire.serializer(),
         "cast.control.invalid" to CastRefusalWire.serializer(),
         "cast.control.not-casting" to CastRefusalWire.serializer(),
+        // Level 6, which the app does not ask for yet: read here so that it can.
+        "cast.queue" to CastStatusWire.serializer(),
+        "cast.queue.not-casting" to CastRefusalWire.serializer(),
         "cast.stop" to CastStatusWire.serializer(),
         "error.not-signed-in" to ErrorWire.serializer(),
         "error.not-found" to ErrorWire.serializer(),
@@ -188,7 +191,7 @@ class ContractFixturesTest {
     fun `server info`() {
         val info = read<ClientInfoWire>("client.info")
         assertEquals("kima-hub", info.product)
-        assertEquals(5, info.apiLevel)
+        assertEquals(6, info.apiLevel)
         assertEquals(1, info.minClientApiLevel)
         assertEquals("Kima", info.instanceName)
         assertTrue(info.signIn.deviceLink && info.signIn.password)
@@ -563,7 +566,7 @@ class ContractFixturesTest {
     @Test
     fun `what a server of level 4 offers is asked of the account, and a flag alone is not enough`() {
         val account = read<BootstrapWire>("client.bootstrap").toAccount()
-        assertEquals(5, account.apiLevel)
+        assertEquals(6, account.apiLevel)
         assertTrue(account.supportsPodcasts && account.supportsSpoken && account.supportsNotifications && account.supportsDiscover)
         assertFalse(account.supportsAudiobooks || account.supportsVibeSearch || account.supportsReleaseRadar)
         assertTrue("Episodes may be kept: podcasts and the permission", account.canKeepEpisodes)

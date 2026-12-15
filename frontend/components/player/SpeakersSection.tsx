@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, RefreshCw, Speaker, Trash2 } from "lucide-react";
-import { api, type CastDevice } from "@/lib/api";
+import { type CastRepeat, api, type CastDevice } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { setCastStatus, useServerCast } from "@/lib/server-cast";
@@ -13,6 +13,8 @@ export interface CastQueue {
     trackIds: string[];
     startIndex: number;
     position: number;
+    /** How the queue repeats here, so the speaker repeats the same way. */
+    repeat?: CastRepeat;
 }
 
 /**

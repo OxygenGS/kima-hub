@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { api, type CastAction, type CastStatus } from "@/lib/api";
+import { api, type CastAction, type CastRepeat, type CastStatus } from "@/lib/api";
 
 /**
  * What the Kima server is casting for this person, shared by the cast menu and the "Playing on" bar.
@@ -106,20 +106,67 @@ const SPEAKER_QUEUE_LIMIT = 1000;
  * While casting, a song picked anywhere in Kima plays on the speaker instead of in this browser.
  * Returns false when nothing is casting, so the caller plays locally as usual.
  */
-export function playOnSpeaker(trackIds: string[], startIndex: number, onError?: (message: string) => void): boolean {
+export function playOnSpeaker(trackIds: string[], startIndex: number, onError?: (message: string) => void, repeat?: CastRepeat): boolean {
     const current = activeCast();
     if (!current?.device || trackIds.length === 0) return false;
     const start = Math.min(Math.max(0, startIndex), trackIds.length - 1);
     const from = Math.max(0, Math.min(start, trackIds.length - SPEAKER_QUEUE_LIMIT));
     const ids = trackIds.slice(from, from + SPEAKER_QUEUE_LIMIT);
+    // What goes out now is what the speaker has: the same queue is not sent after it once more.
+    if (repeat) noteSpeakerQueue(trackIds, repeat);
     void api
-        .startCast({ deviceId: current.device.id, trackIds: ids, startIndex: start - from, position: 0, mediaBase: api.castMediaBase() })
+        .startCast({ deviceId: current.device.id, trackIds: ids, startIndex: start - from, position: 0, mediaBase: api.castMediaBase(), ...(repeat ? { repeat } : {}) })
         .then((next) => setCastStatus(next))
         .catch((err: unknown) => {
             void refreshCastStatus();
             onError?.(err instanceof Error ? err.message : "Could not play on the speaker");
         });
     return true;
+}
+
+/** The queue (in play order) and repeat mode this browser last saw or sent while casting. */
+let synced: { ids: string; repeat: CastRepeat } | null = null;
+
+/** Says what a cast was started with, so that only a later change is sent after it. */
+export function noteSpeakerQueue(trackIds: string[], repeat: CastRepeat) {
+    synced = { ids: trackIds.join("\n"), repeat };
+}
+
+/**
+ * Keeps the speaker's queue in step with this player's while casting: shuffle switched on or off, a
+ * song added to or taken from the queue, repeat changed. `trackIds` is the queue in the order it plays.
+ * The song on the speaker plays on; only what follows it changes. The first call of a cast sends
+ * nothing: the speaker may have been given its queue by another device, which is not overwritten
+ * before something changes here.
+ */
+export function syncSpeakerQueue(trackIds: string[], repeat: CastRepeat) {
+    const current = activeCast();
+    if (!current) {
+        synced = null;
+        return;
+    }
+    const ids = trackIds.join("\n");
+    if (!synced) {
+        synced = { ids, repeat };
+        return;
+    }
+    const body: { trackIds?: string[]; repeat?: CastRepeat } = {};
+    if (ids !== synced.ids && trackIds.length > 0) {
+        // A very long queue goes as the stretch around the song the speaker plays.
+        const at = Math.max(0, trackIds.indexOf(current.track?.id ?? ""));
+        const from = Math.max(0, Math.min(at, trackIds.length - SPEAKER_QUEUE_LIMIT));
+        body.trackIds = trackIds.slice(from, from + SPEAKER_QUEUE_LIMIT);
+    }
+    if (repeat !== synced.repeat) body.repeat = repeat;
+    synced = { ids, repeat };
+    if (!body.trackIds && !body.repeat) return;
+    void api
+        .updateCastQueue(body)
+        .then((next) => setCastStatus(next))
+        .catch(() => {
+            // An older server has no such route, or the speaker refused: the status says what plays.
+            void refreshCastStatus();
+        });
 }
 
 /** Sends a play/pause/next/previous from the regular player to the speaker; false when nothing is casting. */
@@ -140,6 +187,7 @@ export function resetServerCastForTests() {
     if (timer !== null) window.clearTimeout(timer);
     timer = null;
     status = null;
+    synced = null;
     fetchedAt = 0;
     inFlight = null;
     listeners.clear();

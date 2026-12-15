@@ -78,7 +78,27 @@ export const castStatus = z.object({
     muted: z.boolean(),
     /** A sentence for the listener, in English, or null. */
     error: z.string().nullable(),
+    /**
+     * Since level 6, absent on an older server: how the queue repeats. "off", "all" (the queue starts
+     * again after its last song) or "one" (the same song again). Treat another value as "off". Set with
+     * `repeat` in the body of play, or with `POST /api/cast/queue`.
+     */
+    repeat: z.string().optional(),
 });
+
+/**
+ * `POST /api/cast/queue` (since level 6) takes `{ trackIds?, repeat? }`, at least one of them, and
+ * answers with the status after it.
+ *
+ * `trackIds` is the queue as it should be from now on, at most 1000 tracks. The song that is playing
+ * plays on without a break: when the list holds it, the songs after it in the list follow it; when it
+ * does not, the whole list follows it. This is how shuffle, and a song added to or taken from the
+ * queue, reach the speaker. `repeat` is "off", "all" or "one".
+ *
+ * Refused with 400 "CAST_INVALID_REQUEST", and with 409 and the status as it is: "CAST_NOT_ACTIVE",
+ * "CAST_NOTHING_CASTABLE" (none of the tracks can be played; the queue stays as it was) or
+ * "CAST_COMMAND_FAILED".
+ */
 
 /**
  * A refusal by one of the cast routes. `code` says why, for an app that shows its own words:

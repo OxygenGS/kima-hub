@@ -121,6 +121,9 @@
             "string",
             "null"
           ]
+        },
+        "repeat": {
+          "type": "string"
         }
       },
       "required": [

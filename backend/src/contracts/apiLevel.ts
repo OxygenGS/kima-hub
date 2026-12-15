@@ -16,8 +16,10 @@ export const CLIENT_PRODUCT = "kima-hub";
  * 3: the library revision, the permission to keep music offline, app keys without administrator rights.
  * 4: podcasts, audiobooks, notifications, text search and journeys by sound, Discover Weekly, Release Radar.
  * 5: casting to speakers and TVs: the device list, play, control, stop and status, and a code on their refusals.
+ * 6: a cast repeats (`repeat` on play and in the status) and its queue can be changed under the playing
+ *    song (`POST /api/cast/queue`).
  */
-export const CLIENT_API_LEVEL = 5;
+export const CLIENT_API_LEVEL = 6;
 
 /**
  * The oldest app this server still serves. An app below it is told to update. Raising this

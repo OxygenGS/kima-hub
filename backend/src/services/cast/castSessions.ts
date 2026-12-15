@@ -69,6 +69,9 @@ interface QueueTrack {
     duration: number;
 }
 
+/** "all" starts the queue again after its last song; "one" plays the same song again. */
+export type CastRepeat = "off" | "all" | "one";
+
 export type CastPlayerState = "CONNECTING" | "BUFFERING" | "PLAYING" | "PAUSED" | "IDLE" | "ENDED";
 
 export interface CastStatus {
@@ -82,6 +85,7 @@ export interface CastStatus {
     volume: number | null;
     muted: boolean;
     error: string | null;
+    repeat: CastRepeat;
 }
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -101,11 +105,23 @@ class CastSession {
     volume: number | null = null;
     muted = false;
     error: string | null = null;
-    private appending = false;
+    /** The window that is being added right now; a second ask waits for the same one. */
+    private appending: Promise<void> | null = null;
     /** The last LOAD has been answered; until then the speaker's window is not known. */
     private loaded = false;
     /** Counts the queues this speaker was given, so that work on an earlier one is told apart. */
     private generation = 0;
+    repeat: CastRepeat = "off";
+    /**
+     * The speaker's own ids of the songs it holds, in order, as its last status listed them: what a
+     * removal names. Null when it has not said, or said less than the window.
+     */
+    private itemIds: number[] | null = null;
+    /**
+     * The song that kept playing when the rest of the queue was changed under it: its item on the
+     * speaker still carries the place it had in the queue before.
+     */
+    private carried: { itemId: number; index: number } | null = null;
 
     constructor(
         readonly userId: string,
@@ -171,6 +187,8 @@ class CastSession {
         const index = this.index;
         // What the speaker says of the songs it is leaving is not about this queue.
         this.loaded = false;
+        this.itemIds = null;
+        this.carried = null;
         const items = await this.buildItems(index, this.windowEnd(index));
         let loaded: Json;
         try {
@@ -179,7 +197,7 @@ class CastSession {
                 media: items[0].media,
                 autoplay: true,
                 currentTime: Math.max(0, startSeconds),
-                queueData: { items, startIndex: 0, repeatMode: "REPEAT_OFF" },
+                queueData: { items, startIndex: 0, repeatMode: this.speakerRepeat() },
             });
         } catch (err) {
             // A newer queue was given while the speaker was loading this one: the speaker cancels the
@@ -192,6 +210,56 @@ class CastSession {
         this.loadedUntil = index + items.length;
         this.loaded = true;
         this.readMediaStatus(loaded);
+    }
+
+    /**
+     * What the speaker itself repeats. Only one song: it holds a window of the queue, so "all" on the
+     * speaker would go round the window. The whole queue is started again from here when it ends.
+     */
+    private speakerRepeat() {
+        return this.repeat === "one" ? "REPEAT_SINGLE" : "REPEAT_OFF";
+    }
+
+    async setRepeat(mode: CastRepeat) {
+        if (this.repeat === mode) return;
+        const before = this.speakerRepeat();
+        this.repeat = mode;
+        if (before !== this.speakerRepeat() && this.loaded && this.transportId && this.mediaSessionId !== null) {
+            await this.mediaCommand({ type: "QUEUE_UPDATE", repeatMode: this.speakerRepeat() });
+        }
+    }
+
+    /**
+     * Other songs after the one that is playing (shuffle switched, a song added to the queue), without
+     * a break in that song: the speaker drops the other songs it holds and is given the new ones.
+     * When the speaker has not said which songs it holds, the queue is loaded again at the same second.
+     */
+    async updateQueue(tracks: QueueTrack[], mediaBase: string) {
+        if (this.state === "ENDED" || !this.transportId) throw new Error("The speaker is not playing");
+        const current = this.tracks[this.index];
+        if (!current) return this.replaceQueue(tracks, 0, 0, mediaBase);
+        let at = tracks.findIndex((track) => track.trackId === current.trackId);
+        if (at < 0) {
+            // The playing song is not in the new list: it plays on, and the list follows it.
+            tracks = [current, ...tracks];
+            at = 0;
+        }
+        const held = this.loadedUntil - this.windowStart;
+        const keep = this.itemIds?.[this.index - this.windowStart];
+        if (!this.loaded || this.appending || this.mediaSessionId === null || this.state === "IDLE"
+            || !this.itemIds || this.itemIds.length !== held || keep === undefined || mediaBase !== this.mediaBase) {
+            return this.replaceQueue(tracks, at, this.currentPosition(), mediaBase);
+        }
+        const remove = this.itemIds.filter((id) => id !== keep);
+        this.generation++;
+        this.tracks = tracks;
+        this.index = at;
+        this.windowStart = at;
+        this.loadedUntil = at + 1;
+        this.carried = { itemId: keep, index: at };
+        this.itemIds = [keep];
+        if (remove.length > 0) await this.mediaCommand({ type: "QUEUE_REMOVE", itemIds: remove });
+        await this.appendWindow();
     }
 
     /** End (exclusive) of the window starting at `from`: at most WINDOW tracks and WINDOW_MAX_SECONDS. */
@@ -230,7 +298,7 @@ class CastSession {
                     streamType: "BUFFERED",
                     duration: track.duration || undefined,
                     metadata: { metadataType: 3, title: track.title, artist: track.artist, albumName: track.album, images },
-                    customData: { kimaIndex: from + offset, trackId: track.trackId },
+                    customData: { kimaIndex: from + offset, trackId: track.trackId, q: this.generation },
                 },
             };
         });
@@ -281,9 +349,18 @@ class CastSession {
         const status = list[0];
         if (!status) return;
         if (typeof status.mediaSessionId === "number") this.mediaSessionId = status.mediaSessionId;
+        if (Array.isArray(status.items)) {
+            const ids = status.items.map((item: Json) => item?.itemId);
+            this.itemIds = ids.every((id: unknown) => typeof id === "number") ? ids : null;
+        }
         const custom = status.media?.customData ??
             (Array.isArray(status.items) ? status.items.find((i: Json) => i.itemId === status.currentItemId)?.media?.customData : undefined);
-        if (custom && Number.isInteger(custom.kimaIndex)) this.index = custom.kimaIndex;
+        if (this.carried && status.currentItemId === this.carried.itemId) {
+            this.index = this.carried.index;
+        } else if (custom && Number.isInteger(custom.kimaIndex) && (custom.q === undefined || custom.q === this.generation)) {
+            // A place in the queue only counts for the queue it was given with.
+            this.index = custom.kimaIndex;
+        }
         if (typeof status.currentTime === "number") {
             this.position = status.currentTime;
             this.positionAt = Date.now();
@@ -298,18 +375,32 @@ class CastSession {
                 if (status.idleReason === "ERROR") this.error = "The speaker could not play this song";
                 // Interrupted: another song is being loaded in its place, which is not the end of the cast.
                 if (status.idleReason === "INTERRUPTED") break;
-                if (status.idleReason === "FINISHED" && this.index >= this.tracks.length - 1) this.state = "IDLE";
-                else if (status.idleReason) this.state = "IDLE";
+                if (status.idleReason === "FINISHED" && this.index >= this.tracks.length - 1 && this.repeat === "all") {
+                    // The queue ran out and is to go round: from its first song again.
+                    this.loadFrom(0).catch((err) => {
+                        logger.warn(`[Cast] Could not start the queue again on ${this.device.name}: ${(err as Error).message}`);
+                    });
+                    break;
+                }
+                if (status.idleReason) this.state = "IDLE";
                 break;
         }
         if (this.loadedUntil - this.index <= APPEND_WHEN_LEFT && this.loadedUntil < this.tracks.length) void this.appendWindow();
     }
 
-    private async appendWindow() {
-        if (!this.loaded || this.appending || !this.transportId || this.mediaSessionId === null) return;
+    private appendWindow(): Promise<void> {
+        if (this.appending) return this.appending;
+        if (!this.loaded || !this.transportId || this.mediaSessionId === null) return Promise.resolve();
         // Nothing left to add: "next" on the last song asked the speaker to insert an empty list.
-        if (this.loadedUntil >= this.tracks.length) return;
-        this.appending = true;
+        if (this.loadedUntil >= this.tracks.length) return Promise.resolve();
+        this.appending = this.addWindow().finally(() => {
+            this.appending = null;
+        });
+        return this.appending;
+    }
+
+    private async addWindow() {
+        if (!this.transportId || this.mediaSessionId === null) return;
         const generation = this.generation;
         try {
             const from = this.loadedUntil;
@@ -320,8 +411,6 @@ class CastSession {
             if (generation === this.generation) this.loadedUntil = to;
         } catch (err) {
             logger.warn(`[Cast] Could not add the next songs on ${this.device.name}: ${(err as Error).message}`);
-        } finally {
-            this.appending = false;
         }
     }
 
@@ -410,6 +499,7 @@ class CastSession {
             volume: this.volume,
             muted: this.muted,
             error: this.error,
+            repeat: this.repeat,
         };
     }
 }
@@ -450,6 +540,7 @@ export async function startCast(options: {
     startIndex: number;
     startSeconds: number;
     mediaBase: string;
+    repeat?: CastRepeat;
 }): Promise<CastStatus> {
     // At most MAX_QUEUE songs, taken around the start song so it is always included.
     const requestedStart = Math.min(Math.max(0, Math.floor(options.startIndex) || 0), Math.max(0, options.trackIds.length - 1));
@@ -477,6 +568,7 @@ export async function startCast(options: {
     // The same speaker again, with other songs: it keeps playing and is given the new queue.
     if (previous && previous.device.host === options.device.host && previous.device.port === options.device.port && previous.state !== "ENDED") {
         try {
+            if (options.repeat) previous.repeat = options.repeat;
             await previous.replaceQueue(tracks, index, startSeconds, options.mediaBase);
             if (sessions.get(options.userId) === previous) {
                 lastErrors.delete(options.userId);
@@ -498,6 +590,7 @@ export async function startCast(options: {
         if (ended.error) lastErrors.set(ended.userId, ended.error);
     });
     sessions.set(options.userId, session);
+    if (options.repeat) session.repeat = options.repeat;
     try {
         await session.start(startSeconds);
     } catch (err) {
@@ -513,7 +606,7 @@ export function castStatus(userId: string): CastStatus {
     if (session) return session.view();
     return {
         active: false, device: null, state: "ENDED", index: 0, queueLength: 0, track: null,
-        position: 0, volume: null, muted: false, error: lastErrors.get(userId) ?? null,
+        position: 0, volume: null, muted: false, error: lastErrors.get(userId) ?? null, repeat: "off",
     };
 }
 
@@ -521,6 +614,23 @@ export async function controlCast(userId: string, action: string, value?: number
     const session = sessions.get(userId);
     if (!session) throw new Error("Nothing is being cast");
     await session.control(action, value);
+    return session.view();
+}
+
+/**
+ * Changes what follows the playing song, how the queue repeats, or both, without a break in that song.
+ * The songs that cannot be cast are left out, as at the start of a cast.
+ */
+export async function updateCastQueue(userId: string, change: { trackIds?: string[]; repeat?: CastRepeat; mediaBase?: string }): Promise<CastStatus> {
+    const session = sessions.get(userId);
+    if (!session) throw new Error("Nothing is being cast");
+    if (change.repeat) await session.setRepeat(change.repeat);
+    if (change.trackIds) {
+        const tracks = await loadQueue(change.trackIds.slice(0, MAX_QUEUE));
+        if (tracks.length === 0) throw new Error("None of these songs can be cast");
+        if (sessions.get(userId) !== session) throw new Error("Nothing is being cast");
+        await session.updateQueue(tracks, change.mediaBase ?? session.mediaBase);
+    }
     return session.view();
 }
 

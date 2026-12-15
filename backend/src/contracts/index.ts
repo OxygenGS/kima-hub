@@ -214,6 +214,8 @@ export const CLIENT_CONTRACT = {
     "cast.control": { method: "POST", path: "/api/cast/control", auth: "signedIn", status: 200, since: 5, body: castStatus },
     "cast.control.invalid": { method: "POST", path: "/api/cast/control", auth: "signedIn", status: 400, since: 5, body: castRefusal },
     "cast.control.not-casting": { method: "POST", path: "/api/cast/control", auth: "signedIn", status: 409, since: 5, body: castCommandRefused },
+    "cast.queue": { method: "POST", path: "/api/cast/queue", auth: "signedIn", status: 200, since: 6, body: castStatus },
+    "cast.queue.not-casting": { method: "POST", path: "/api/cast/queue", auth: "signedIn", status: 409, since: 6, body: castCommandRefused },
     "cast.stop": { method: "POST", path: "/api/cast/stop", auth: "signedIn", status: 200, since: 5, body: castStatus },
     "cast.status.ended": { method: "GET", path: "/api/cast/status", auth: "signedIn", status: 200, since: 5, body: castStatus },
 
