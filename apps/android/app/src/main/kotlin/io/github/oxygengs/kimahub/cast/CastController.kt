@@ -30,6 +30,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -250,7 +251,8 @@ class CastController(
             // A queue that is being changed track by track goes to the speaker once, as it is at the end.
             phone.state.map { Triple(it.queue.map { track -> track.id }, it.shuffle, it.repeat) }.distinctUntilChanged().collectLatest {
                 delay(queueSettleMillis)
-                phoneTurns.withLock { queueChanged() }
+                // Once the speaker is being told, the next change waits its turn: what the speaker was given is not forgotten half-way.
+                withContext(NonCancellable) { phoneTurns.withLock { queueChanged() } }
             }
         }
     }
