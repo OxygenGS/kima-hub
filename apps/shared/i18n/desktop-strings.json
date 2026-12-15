@@ -87,6 +87,41 @@
       "fr": "Rechercher les mises à jour automatiquement",
       "es": "Buscar actualizaciones automáticamente"
     },
+    "desktop_look_now": {
+      "en": "Look for updates now",
+      "nl": "Nu naar updates zoeken",
+      "de": "Jetzt nach Updates suchen",
+      "fr": "Rechercher les mises à jour maintenant",
+      "es": "Buscar actualizaciones ahora"
+    },
+    "desktop_update_none": {
+      "en": "Kima Hub {version} is the newest version.",
+      "nl": "Kima Hub {version} is de nieuwste versie.",
+      "de": "Kima Hub {version} ist die neueste Version.",
+      "fr": "Kima Hub {version} est la version la plus récente.",
+      "es": "Kima Hub {version} es la versión más reciente."
+    },
+    "desktop_update_downloading": {
+      "en": "Kima Hub {version} is being downloaded. You are told when it is ready.",
+      "nl": "Kima Hub {version} wordt gedownload. Je krijgt een melding als hij klaarstaat.",
+      "de": "Kima Hub {version} wird heruntergeladen. Du bekommst Bescheid, wenn es bereit ist.",
+      "fr": "Kima Hub {version} est en cours de téléchargement. Vous serez prévenu quand il sera prêt.",
+      "es": "Kima Hub {version} se está descargando. Se te avisará cuando esté listo."
+    },
+    "desktop_update_view": {
+      "en": "Kima Hub {version} is available. Click here to open its download page.",
+      "nl": "Kima Hub {version} is beschikbaar. Klik hier om de downloadpagina te openen.",
+      "de": "Kima Hub {version} ist verfügbar. Klicke hier, um die Download-Seite zu öffnen.",
+      "fr": "Kima Hub {version} est disponible. Cliquez ici pour ouvrir sa page de téléchargement.",
+      "es": "Kima Hub {version} está disponible. Haz clic aquí para abrir su página de descarga."
+    },
+    "desktop_update_failed": {
+      "en": "Looking for updates failed: GitHub did not answer. Try again later.",
+      "nl": "Zoeken naar updates is mislukt: GitHub gaf geen antwoord. Probeer het later opnieuw.",
+      "de": "Die Suche nach Updates ist fehlgeschlagen: GitHub hat nicht geantwortet. Versuche es später erneut.",
+      "fr": "La recherche de mises à jour a échoué : GitHub n'a pas répondu. Réessayez plus tard.",
+      "es": "No se pudo buscar actualizaciones: GitHub no respondió. Inténtalo más tarde."
+    },
     "desktop_update_ready": {
       "en": "Restart to update to {version}",
       "nl": "Herstarten om bij te werken naar {version}",

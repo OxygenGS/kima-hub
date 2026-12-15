@@ -97,6 +97,31 @@ class UpdateCheckTest {
     }
 
     @Test
+    fun `a look the person asks for is made at once, whatever the day and the switch say`() {
+        val check = check()
+        assertTrue(check.look())
+        // The same day: nothing is due, and still GitHub is asked.
+        assertEquals(Looked.NEWER, runBlocking { check.lookNow() })
+        assertEquals(2, asked.size)
+        assertEquals("0.6.0-beta.2", check.available.value?.version)
+
+        // With the switch off nothing is shown, until the person asks.
+        check.set(false)
+        assertNull(check.available.value)
+        assertEquals(Looked.NEWER, runBlocking { check.lookNow() })
+        assertEquals("0.6.0-beta.2", check.available.value?.version)
+        assertFalse("Asking by hand does not turn the daily look on", check.on.value)
+        assertFalse("It counted as today's look", check.look())
+
+        answer = { releases() }
+        assertEquals(Looked.NEWEST, runBlocking { check.lookNow() })
+        assertNull(check.available.value)
+
+        answer = { MockResponse.Builder().code(503).build() }
+        assertEquals(Looked.FAILED, runBlocking { check.lookNow() })
+    }
+
+    @Test
     fun `on at first, and a newer version is found and remembered`() {
         val check = check()
         assertTrue("On until it is turned off", check.on.value)

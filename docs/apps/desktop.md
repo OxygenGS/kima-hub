@@ -104,9 +104,14 @@ Starting the app a second time brings the window forward instead of starting a s
 
 - A pre-release follows pre-releases and final versions; a final version follows only final versions.
 - **Look for updates automatically** in the tray menu turns this off. The app then contacts nobody but your server, and you update by installing a newer file yourself.
-- **macOS** builds cannot update themselves while they are unsigned. Download the newer `.dmg` and replace the app.
+- Since `0.5.2-beta.1`, **Look for updates now** in the tray menu asks at once, whatever the setting above says, and a notification tells you what came of it: the newer version is being downloaded, this is the newest version, or GitHub did not answer.
+- **macOS** builds cannot update themselves while they are unsigned. Download the newer `.dmg` and replace the app. **Look for updates now** tells you when there is a newer one; click the notification to open its download page.
 
 On Windows, the update from `0.4.0-beta.1` to `0.5.0-beta.1` has been seen to work on a real computer, including the move to Program Files. If an update does not arrive, install the newer file from the releases page over the old one; your servers and sign-in are kept.
+
+## New in 0.5.2-beta.1
+
+**Look for updates when you want.** The tray menu has **Look for updates now**. Until now the app only looked by itself, half a minute after it started and every six hours, and said nothing when there was nothing newer. The new item asks GitHub at once and always answers with a notification.
 
 ## New in 0.5.1-beta.1
 

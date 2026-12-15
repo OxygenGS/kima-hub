@@ -1463,6 +1463,34 @@
       "fr": "Une fois par jour, l'app demande à GitHub s'il existe une version plus récente, sans rien envoyer sur vous ni sur votre serveur.",
       "es": "Una vez al día, la app pregunta a GitHub si hay una versión más reciente, y no envía nada sobre ti ni sobre tu servidor."
     },
+    "updates_look_now": {
+      "en": "Look now",
+      "nl": "Nu zoeken",
+      "de": "Jetzt suchen",
+      "fr": "Rechercher maintenant",
+      "es": "Buscar ahora"
+    },
+    "updates_looking": {
+      "en": "Looking for updates…",
+      "nl": "Naar updates zoeken…",
+      "de": "Suche nach Updates…",
+      "fr": "Recherche de mises à jour…",
+      "es": "Buscando actualizaciones…"
+    },
+    "updates_newest": {
+      "en": "This is the newest version.",
+      "nl": "Dit is de nieuwste versie.",
+      "de": "Das ist die neueste Version.",
+      "fr": "C'est la version la plus récente.",
+      "es": "Esta es la versión más reciente."
+    },
+    "updates_look_failed": {
+      "en": "GitHub did not answer. Check the connection and try again.",
+      "nl": "GitHub gaf geen antwoord. Controleer de verbinding en probeer het opnieuw.",
+      "de": "GitHub hat nicht geantwortet. Prüfe die Verbindung und versuche es erneut.",
+      "fr": "GitHub n'a pas répondu. Vérifiez la connexion et réessayez.",
+      "es": "GitHub no respondió. Comprueba la conexión e inténtalo de nuevo."
+    },
     "updates_available": {
       "en": "Version {version} is available",
       "nl": "Versie {version} is beschikbaar",

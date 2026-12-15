@@ -391,7 +391,11 @@
     <string name="updates_install">Update</string>
     <string name="updates_installing">Confirm the installation in the window Android shows.</string>
     <string name="updates_look">Look for updates</string>
+    <string name="updates_look_failed">GitHub did not answer. Check the connection and try again.</string>
     <string name="updates_look_hint">Once a day the app asks GitHub whether there is a newer version, and sends nothing about you or your server.</string>
+    <string name="updates_look_now">Look now</string>
+    <string name="updates_looking">Looking for updates…</string>
+    <string name="updates_newest">This is the newest version.</string>
     <string name="updates_notice">A newer version of the app is available: %1$s</string>
     <string name="updates_permission">Android asks once whether Kima Hub may install apps. Turn on “Allow from this source” and come back here.</string>
     <string name="updates_permission_open">Allow in Android settings</string>

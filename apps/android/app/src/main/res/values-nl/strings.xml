@@ -391,7 +391,11 @@
     <string name="updates_install">Bijwerken</string>
     <string name="updates_installing">Bevestig de installatie in het venster dat Android toont.</string>
     <string name="updates_look">Naar updates zoeken</string>
+    <string name="updates_look_failed">GitHub gaf geen antwoord. Controleer de verbinding en probeer het opnieuw.</string>
     <string name="updates_look_hint">De app vraagt één keer per dag aan GitHub of er een nieuwere versie is, en stuurt daarbij niets over jou of je server mee.</string>
+    <string name="updates_look_now">Nu zoeken</string>
+    <string name="updates_looking">Naar updates zoeken…</string>
+    <string name="updates_newest">Dit is de nieuwste versie.</string>
     <string name="updates_notice">Er is een nieuwere versie van de app: %1$s</string>
     <string name="updates_permission">Android vraagt één keer of Kima Hub apps mag installeren. Zet “Toestaan van deze bron” aan en kom hier terug.</string>
     <string name="updates_permission_open">Toestaan in de Android-instellingen</string>

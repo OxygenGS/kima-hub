@@ -48,6 +48,8 @@ internal class SpeakerSessionPlayer(
     /** Whether what is being asked right now is asked by the app's own screens. */
     private val fromOwnScreens: () -> Boolean,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
+    /** For the playback diagnosis: what the session shows of the speaker, and what a volume key came to. */
+    private val note: (String) -> Unit = {},
 ) : ForwardingPlayer(player) {
     private var speaker: OnSpeaker? = null
     private val listeners = LinkedHashMap<Player.Listener, Substituting>()
@@ -114,6 +116,11 @@ internal class SpeakerSessionPlayer(
         val now = now()
         if (now == was && jumpedFrom == null) return
         told = now
+        // Android gives the volume keys to this session only while it says it plays somewhere else.
+        val remoteNow = now.device.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+        if (now.isPlaying != was.isPlaying || now.state != was.state || remoteNow != (was.device.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE)) {
+            note("speaker session: ${if (speaker == null) "no speaker" else "speaker"}, playing ${now.isPlaying}, state ${now.state}, volume ${if (remoteNow) "the speaker's" else "the device's"}")
+        }
         // The speaker's place came in the stead of the player's own, or went: that is a jump too.
         val jumped = jumpedFrom != null || now.placed != was.placed
         val flags = FlagSet.Builder()
@@ -270,7 +277,9 @@ internal class SpeakerSessionPlayer(
     override fun setDeviceVolume(volume: Int, flags: Int) {
         if (heard == null) return super.setDeviceVolume(volume, flags)
         val level = volume.coerceIn(0, OnSpeaker.VOLUME_STEPS)
-        remote()?.setVolume(level)
+        val remote = remote()
+        note("speaker session: volume set to $level${if (remote == null) ", nobody to pass it on" else ""}")
+        remote?.setVolume(level)
         volumeAsked(level)
     }
 
@@ -279,7 +288,7 @@ internal class SpeakerSessionPlayer(
 
     override fun increaseDeviceVolume(flags: Int) {
         if (heard == null) return super.increaseDeviceVolume(flags)
-        remote()?.stepVolume(1)?.let(::volumeAsked)
+        stepped(1)
     }
 
     @Deprecated("Deprecated in Java")
@@ -287,7 +296,7 @@ internal class SpeakerSessionPlayer(
 
     override fun decreaseDeviceVolume(flags: Int) {
         if (heard == null) return super.decreaseDeviceVolume(flags)
-        remote()?.stepVolume(-1)?.let(::volumeAsked)
+        stepped(-1)
     }
 
     @Deprecated("Deprecated in Java")
@@ -295,6 +304,14 @@ internal class SpeakerSessionPlayer(
 
     override fun setDeviceMuted(muted: Boolean, flags: Int) {
         if (heard == null) super.setDeviceMuted(muted, flags)
+    }
+
+    /** A volume key reached the session while a speaker plays. */
+    private fun stepped(steps: Int) {
+        val remote = remote()
+        val level = remote?.stepVolume(steps)
+        note("speaker session: volume key ${if (steps > 0) "up" else "down"}, ${if (remote == null) "nobody to pass it on" else if (level == null) "the speaker's volume is not known" else "asked for $level"}")
+        level?.let(::volumeAsked)
     }
 
     /** The volume that was asked for is shown at once: the volume panel follows the key, not the speaker's answer. */

@@ -136,7 +136,7 @@ class PlaybackService : MediaLibraryService() {
         // The session sees the player through a wrapper that turns previous and next into ten seconds
         // back and thirty forward while an episode or a book plays, and through one that shows a
         // speaker in the player's place while one plays for the account. The engine keeps the player itself.
-        val seen = SpeakerSessionPlayer(SpokenSessionPlayer(player), remote = { speakerLink.remote }, fromOwnScreens = ::askedByOwnScreens)
+        val seen = SpeakerSessionPlayer(SpokenSessionPlayer(player), remote = { speakerLink.remote }, fromOwnScreens = ::askedByOwnScreens, note = { log.note(it) })
         // While the speaker plays, the device stays awake behind a locked screen, so the volume keys reach it.
         val awake = AwakeForSpeaker(this).also { awakeForSpeaker = it }
         scope.launch {
