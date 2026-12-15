@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.7`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.7`\n\n**Unpublished release candidate:** [v1.48.8](CHANGELOG.md) — a cast follows shuffle, repeat and queue changes, and Settings takes your own AcoustID user key, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.48.7.\n"
+  }
+]

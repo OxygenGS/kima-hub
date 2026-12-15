@@ -1,5 +1,16 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.8 — release preparation (unpublished)
+
+Kima Hub v1.48.8 makes a cast follow shuffle, repeat and queue changes, and adds a setting for the AcoustID user key that AcoustID requires from 2027-01-01. One additive migration (a nullable `acoustidUserKey` column on `SystemSettings`). Client contract level 6.
+
+### Added
+- AcoustID: Settings → Artwork has a field for your own AcoustID user key (also `ACOUSTID_USER_KEY`), stored encrypted and sent as `user` with every lookup. From 2027-01-01 AcoustID answers a lookup without it with error 21; such a refusal is shown as "AcoustID user key needed" and names the setting.
+- Cast: `POST /api/cast/queue` changes what follows the playing song without a break in it, and how the queue repeats; `POST /api/cast/play` takes `repeat` and every cast status carries it. One song is repeated by the speaker; the whole queue is started again by the server when its last song ends. Contract level 6 (`cast.queue`, `cast.queue.not-casting`).
+
+### Changed
+- Web: while casting, switching shuffle, changing repeat, and adding or removing a song in the queue reach the speaker. A song picked while shuffle is on is cast in the shuffle order. A cast started on another device is not overwritten until something changes in this browser.
+
 ## OxygenGS fork v1.48.7 — released 2026-12-15
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.7` for native AMD64 and ARM64. Kima Hub v1.48.7 fixes three faults in server-side casting. No migrations.
