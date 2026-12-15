@@ -55,6 +55,7 @@ With the split stack (`docker-compose.yml`), set both in a `.env` file next to t
 | `TRANSCODE_CACHE_MAX_GB` | `10` | Size limit for cached transcoded audio. |
 | `MUSICBRAINZ_BASE_URL` | `https://musicbrainz.org/ws/2` | Point Kima at your own MusicBrainz mirror. |
 | `ACOUSTID_CLIENT_KEY` | a shared key | Your own AcoustID key, if you want to lift the shared key's rate limit. Also settable in Settings → Artwork. |
+| `ACOUSTID_USER_KEY` | empty | Your own AcoustID user key, sent with every lookup. AcoustID requires it from 1 January 2027; it is free and is on your acoustid.org account page. Also settable in Settings → Artwork, which wins when both are set. |
 | `DISABLE_CLAP` | unset | Set to `true` to stop the vibe analyzer from starting in the all-in-one image. Without it there are no sound vectors, so the vibe features do not work. |
 | `ADMIN_RESET_PASSWORD` | unset | Set it and restart to reset an administrator's password. Remove it afterwards, or the password resets again on every start. The reset signs that account out everywhere. |
 

@@ -14,6 +14,7 @@ export const ENCRYPTED_FIELDS = {
     lidarrWebhookSecret: "Lidarr webhook secret",
     fanartApiKey: "Fanart.tv API key",
     acoustidApiKey: "AcoustID API key",
+    acoustidUserKey: "AcoustID user key",
     audiobookshelfApiKey: "Audiobookshelf API key",
     soulseekPassword: "Soulseek password",
     slskdApiKey: "slskd API key",

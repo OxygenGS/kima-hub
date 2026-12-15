@@ -12,7 +12,15 @@ import { lengthsAgree, versionOf } from "./recordingMatch";
  * "recordings%20releasegroups" (the server does not decode '+'), and the length
  * goes in `duration`. Results without a `recordings` array are skipped.
  * Failures come back as `Outcome` kinds, never as a null that means "nothing".
+ *
+ * From 2027-01-01 AcoustID answers a lookup only when the person's own key goes
+ * with it as `user`, next to the application's `client` key; without it the
+ * answer is error 21. The key is free and comes from the person's acoustid.org
+ * account (Settings, or ACOUSTID_USER_KEY).
  */
+/** AcoustID's error code for a lookup that came without the person's own key. */
+const USER_KEY_REQUIRED = 21;
+
 interface AcoustIDRecording {
     id: string;
     title?: string;
@@ -76,6 +84,19 @@ class AcoustIDService {
         return process.env.ACOUSTID_CLIENT_KEY || config.acoustid.clientKey;
     }
 
+    /** The person's own key: the encrypted SystemSettings one, else ACOUSTID_USER_KEY. Never throws. */
+    private async resolveUserKey(): Promise<string | undefined> {
+        try {
+            const { getSystemSettings } = await import("../utils/systemSettings");
+            const settings = await getSystemSettings();
+            const stored = settings?.acoustidUserKey?.trim();
+            if (stored) return stored;
+        } catch (err: any) {
+            logger.debug(`[AcoustID] Settings read failed, using the environment's user key: ${err?.message}`);
+        }
+        return process.env.ACOUSTID_USER_KEY?.trim() || undefined;
+    }
+
     /**
      * application/x-www-form-urlencoded encoding done by hand. URLSearchParams
      * would emit a literal '+' for the space inside the meta parameter, which
@@ -119,8 +140,10 @@ class AcoustIDService {
         }
 
         try {
+            const userKey = await this.resolveUserKey();
             const body = this.formEncode({
                 client: apiKey,
+                ...(userKey ? { user: userKey } : {}),
                 duration: String(Math.round(duration)),
                 fingerprint: fingerprint.trim(),
                 meta: "recordings releasegroups",
@@ -194,6 +217,15 @@ class AcoustIDService {
                 typeof said?.message === "string" && said.message.trim()
                     ? `${said.message.trim()}${said.code !== undefined ? ` (AcoustID error ${said.code})` : ""}`
                     : null;
+            if (said?.code === USER_KEY_REQUIRED) {
+                // Not this track's fault and not fixed by asking again: every lookup is refused until
+                // a user key is set. Said in words that name the setting.
+                logger.warn("[AcoustID] Lookups need your own AcoustID user key since 2027; add it under Settings > Artwork");
+                return permanent(
+                    "ACOUSTID_USER_KEY",
+                    "AcoustID needs your own user key for lookups. Add it in Settings (free, from your acoustid.org account)."
+                );
+            }
             if (status === 400) {
                 // A refused request is refused again when asked again: the same fingerprint, duration and
                 // key go out each time. Closed now instead of retried; "Retry failed" asks once more.

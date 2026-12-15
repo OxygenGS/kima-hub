@@ -54,6 +54,7 @@ const systemSettingsSchema = z.object({
   fanartEnabled: z.boolean().optional(),
   fanartApiKey: z.string().nullable().optional(),
   acoustidApiKey: z.string().nullable().optional(),
+  acoustidUserKey: z.string().nullable().optional(),
 
   // Media Services
   audiobookshelfEnabled: z.boolean().optional(),

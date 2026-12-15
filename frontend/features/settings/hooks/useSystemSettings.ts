@@ -10,6 +10,7 @@ const defaultSystemSettings: SystemSettings = {
     fanartEnabled: false,
     fanartApiKey: "",
     acoustidApiKey: "",
+    acoustidUserKey: "",
     audiobookshelfEnabled: false,
     audiobookshelfUrl: "http://localhost:13378",
     audiobookshelfApiKey: "",

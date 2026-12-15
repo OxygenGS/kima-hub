@@ -23,6 +23,7 @@ export interface SystemSettings {
     fanartEnabled: boolean;
     fanartApiKey: string;
     acoustidApiKey: string | null;
+    acoustidUserKey: string | null;
     // Audiobookshelf
     audiobookshelfEnabled: boolean;
     audiobookshelfUrl: string;
