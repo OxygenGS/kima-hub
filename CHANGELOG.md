@@ -1,13 +1,14 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.7 — release preparation (unpublished)
+## OxygenGS fork v1.48.7 — released 2026-12-15
 
-Kima Hub v1.48.7 fixes three faults in server-side casting. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.7` for native AMD64 and ARM64. Kima Hub v1.48.7 fixes three faults in server-side casting. No migrations.
 
 ### Fixed
 - Cast: "previous" on the song a cast started at only restarted that song, because the speaker holds the queue from the start song on. The song before it is now loaded on the running player and the queue plays on from there.
 - Cast: a second queue picked while the speaker was still loading the first made the speaker cancel that load, which was read as a failed cast; the player was stopped and launched again with the older queue. A load that a newer one replaced is no longer an error.
 - Cast: "next" on the last song no longer asks the speaker to insert an empty list of songs.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/49420689875), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/49424462056) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/49424497299) succeeded with 90 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.6; the Dockerfile is unchanged.
 
 ## OxygenGS fork v1.48.6 — released 2026-12-14
 
