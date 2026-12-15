@@ -50,6 +50,27 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.8
+    "1.48.8": {
+        "titles": {
+            "Kima Hub 1.48.8 \u2014 Shuffle and repeat on a speaker, and your AcoustID key": "Kima Hub 1.48.8 \u2014 Shuffle en herhalen op een speaker, en je AcoustID-sleutel"
+        },
+        "summaries": {
+            "While you cast, shuffle, repeat and changes to the queue now reach the speaker. Settings has a new field for your own AcoustID key, which AcoustID asks for from 1 January 2027.": "Tijdens het casten komen shuffle, herhalen en wijzigingen in de wachtrij nu aan bij de speaker. In Instellingen staat een nieuw veld voor je eigen AcoustID-sleutel, waar AcoustID vanaf 1 januari 2027 om vraagt."
+        },
+        "items": {
+            "fork.1488.cast": {
+                "title": "Shuffle, herhalen en de wachtrij op een speaker",
+                "summary": "Wat je tijdens het casten in de speler verandert, komt nu aan bij de speaker.",
+                "body": "Tijdens het casten speelde de speaker alleen de lijst die hij bij de start kreeg. Nu volgt hij de speler in je browser: zet shuffle aan of uit, kies herhalen of voeg een nummer toe aan de wachtrij, en de speaker doet hetzelfde. Het nummer dat speelt, speelt gewoon door.\n\nDe Android-app krijgt dit in een latere versie van de app."
+            },
+            "fork.1488.acoustid": {
+                "title": "Je eigen AcoustID-sleutel",
+                "summary": "AcoustID vraagt vanaf 1 januari 2027 om je eigen sleutel. Je kunt hem nu al invullen.",
+                "body": "Kima herkent nummers aan hun geluid met AcoustID. Vanaf 1 januari 2027 antwoordt AcoustID alleen als je eigen gebruikerssleutel wordt meegestuurd. De sleutel is gratis: log in op acoustid.org en kopieer hem van je accountpagina.\n\nEen beheerder vult hem in onder Instellingen, Artwork, in het veld AcoustID-gebruikerssleutel. Zonder sleutel stopt het herkennen van nummers aan hun geluid op die datum; al het andere blijft werken."
+            }
+        }
+    },
     // release-candidate:1.48.7
     "1.48.7": {
         "titles": {
@@ -1762,6 +1783,27 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.8
+    "1.48.8": {
+        "titles": {
+            "Kima Hub 1.48.8 \u2014 Shuffle and repeat on a speaker, and your AcoustID key": "Kima Hub 1.48.8 \u2014 Zufall und Wiederholen auf einem Lautsprecher, und dein AcoustID-Schl\u00fcssel"
+        },
+        "summaries": {
+            "While you cast, shuffle, repeat and changes to the queue now reach the speaker. Settings has a new field for your own AcoustID key, which AcoustID asks for from 1 January 2027.": "Beim Casten kommen Zufallswiedergabe, Wiederholen und \u00c4nderungen an der Warteschlange jetzt beim Lautsprecher an. In den Einstellungen gibt es ein neues Feld f\u00fcr deinen eigenen AcoustID-Schl\u00fcssel, den AcoustID ab dem 1. Januar 2027 verlangt."
+        },
+        "items": {
+            "fork.1488.cast": {
+                "title": "Zufall, Wiederholen und die Warteschlange auf einem Lautsprecher",
+                "summary": "Was du beim Casten im Player \u00e4nderst, kommt jetzt beim Lautsprecher an.",
+                "body": "Beim Casten spielte der Lautsprecher nur die Liste, die er beim Start bekam. Jetzt folgt er dem Player in deinem Browser: Schalte die Zufallswiedergabe ein oder aus, w\u00e4hle Wiederholen oder f\u00fcge einen Titel zur Warteschlange hinzu, und der Lautsprecher macht dasselbe. Der laufende Titel spielt weiter.\n\nDie Android-App bekommt das in einer sp\u00e4teren Version der App."
+            },
+            "fork.1488.acoustid": {
+                "title": "Dein eigener AcoustID-Schl\u00fcssel",
+                "summary": "AcoustID verlangt ab dem 1. Januar 2027 deinen eigenen Schl\u00fcssel. Du kannst ihn schon jetzt eintragen.",
+                "body": "Kima erkennt Titel mit AcoustID an ihrem Klang. Ab dem 1. Januar 2027 antwortet AcoustID nur noch, wenn dein eigener Benutzerschl\u00fcssel mitgesendet wird. Der Schl\u00fcssel ist kostenlos: Melde dich bei acoustid.org an und kopiere ihn von deiner Kontoseite.\n\nEin Administrator tr\u00e4gt ihn unter Einstellungen, Artwork, im Feld AcoustID-Benutzerschl\u00fcssel ein. Ohne Schl\u00fcssel endet das Erkennen von Titeln am Klang an diesem Datum; alles andere funktioniert weiter."
+            }
+        }
+    },
     // release-candidate:1.48.7
     "1.48.7": {
         "titles": {
@@ -2255,6 +2297,27 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.8
+    "1.48.8": {
+        "titles": {
+            "Kima Hub 1.48.8 \u2014 Shuffle and repeat on a speaker, and your AcoustID key": "Kima Hub 1.48.8 \u2014 Lecture al\u00e9atoire et r\u00e9p\u00e9tition sur une enceinte, et votre cl\u00e9 AcoustID"
+        },
+        "summaries": {
+            "While you cast, shuffle, repeat and changes to the queue now reach the speaker. Settings has a new field for your own AcoustID key, which AcoustID asks for from 1 January 2027.": "Pendant la diffusion, la lecture al\u00e9atoire, la r\u00e9p\u00e9tition et les changements de la file d'attente arrivent maintenant \u00e0 l'enceinte. Les param\u00e8tres ont un nouveau champ pour votre propre cl\u00e9 AcoustID, qu'AcoustID demande \u00e0 partir du 1er janvier 2027."
+        },
+        "items": {
+            "fork.1488.cast": {
+                "title": "Lecture al\u00e9atoire, r\u00e9p\u00e9tition et file d'attente sur une enceinte",
+                "summary": "Ce que vous changez dans le lecteur pendant la diffusion arrive maintenant \u00e0 l'enceinte.",
+                "body": "Pendant la diffusion, l'enceinte ne jouait que la liste re\u00e7ue au d\u00e9part. Elle suit d\u00e9sormais le lecteur de votre navigateur : activez ou d\u00e9sactivez la lecture al\u00e9atoire, choisissez la r\u00e9p\u00e9tition ou ajoutez un titre \u00e0 la file d'attente, et l'enceinte fait de m\u00eame. Le titre en cours continue.\n\nL'application Android recevra cela dans une version ult\u00e9rieure de l'application."
+            },
+            "fork.1488.acoustid": {
+                "title": "Votre propre cl\u00e9 AcoustID",
+                "summary": "AcoustID demande votre propre cl\u00e9 \u00e0 partir du 1er janvier 2027. Vous pouvez d\u00e9j\u00e0 la saisir.",
+                "body": "Kima reconna\u00eet les titres \u00e0 leur son gr\u00e2ce \u00e0 AcoustID. \u00c0 partir du 1er janvier 2027, AcoustID ne r\u00e9pond que si votre propre cl\u00e9 utilisateur est envoy\u00e9e. La cl\u00e9 est gratuite : connectez-vous sur acoustid.org et copiez-la depuis la page de votre compte.\n\nUn administrateur la saisit dans Param\u00e8tres, Artwork, dans le champ Cl\u00e9 utilisateur AcoustID. Sans cl\u00e9, la reconnaissance des titres \u00e0 leur son s'arr\u00eate \u00e0 cette date ; tout le reste continue de fonctionner."
+            }
+        }
+    },
     // release-candidate:1.48.7
     "1.48.7": {
         "titles": {
@@ -2748,6 +2811,27 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.8
+    "1.48.8": {
+        "titles": {
+            "Kima Hub 1.48.8 \u2014 Shuffle and repeat on a speaker, and your AcoustID key": "Kima Hub 1.48.8 \u2014 Aleatorio y repetici\u00f3n en un altavoz, y tu clave de AcoustID"
+        },
+        "summaries": {
+            "While you cast, shuffle, repeat and changes to the queue now reach the speaker. Settings has a new field for your own AcoustID key, which AcoustID asks for from 1 January 2027.": "Mientras transmites, el modo aleatorio, la repetici\u00f3n y los cambios en la cola ahora llegan al altavoz. Los ajustes tienen un campo nuevo para tu propia clave de AcoustID, que AcoustID pide desde el 1 de enero de 2027."
+        },
+        "items": {
+            "fork.1488.cast": {
+                "title": "Aleatorio, repetici\u00f3n y la cola en un altavoz",
+                "summary": "Lo que cambias en el reproductor mientras transmites ahora llega al altavoz.",
+                "body": "Mientras transmit\u00edas, el altavoz solo reproduc\u00eda la lista que recibi\u00f3 al empezar. Ahora sigue al reproductor de tu navegador: activa o desactiva el modo aleatorio, elige repetir o a\u00f1ade una canci\u00f3n a la cola, y el altavoz hace lo mismo. La canci\u00f3n que suena sigue sonando.\n\nLa aplicaci\u00f3n de Android lo recibir\u00e1 en una versi\u00f3n posterior de la aplicaci\u00f3n."
+            },
+            "fork.1488.acoustid": {
+                "title": "Tu propia clave de AcoustID",
+                "summary": "AcoustID pide tu propia clave desde el 1 de enero de 2027. Ya puedes a\u00f1adirla.",
+                "body": "Kima reconoce canciones por su sonido con AcoustID. Desde el 1 de enero de 2027, AcoustID solo responde si se env\u00eda tu propia clave de usuario. La clave es gratuita: inicia sesi\u00f3n en acoustid.org y c\u00f3piala desde la p\u00e1gina de tu cuenta.\n\nUn administrador la a\u00f1ade en Ajustes, Artwork, en el campo Clave de usuario de AcoustID. Sin la clave, el reconocimiento de canciones por su sonido se detiene en esa fecha; todo lo dem\u00e1s sigue funcionando."
+            }
+        }
+    },
     // release-candidate:1.48.7
     "1.48.7": {
         "titles": {

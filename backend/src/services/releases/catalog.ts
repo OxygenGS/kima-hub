@@ -101,6 +101,31 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.8
+    {
+        "version": "1.48.8",
+        "title": "Kima Hub 1.48.8 \u2014 Shuffle and repeat on a speaker, and your AcoustID key",
+        "summary": "While you cast, shuffle, repeat and changes to the queue now reach the speaker. Settings has a new field for your own AcoustID key, which AcoustID asks for from 1 January 2027.",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1488.cast",
+                "title": "Shuffle, repeat and the queue on a speaker",
+                "summary": "What you change in the player while casting now reaches the speaker.",
+                "body": "While you cast, the speaker used to play the list it got at the start and nothing else. Now it follows the player in your browser: switch shuffle on or off, set repeat, or add a song to the queue, and the speaker does the same. The song that is playing plays on.\n\nThe Android app gets this in a later version of the app.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.1488.acoustid",
+                "title": "Your own AcoustID key",
+                "summary": "AcoustID asks for your own key from 1 January 2027. You can add it now.",
+                "body": "Kima recognises songs by their sound with AcoustID. From 1 January 2027 AcoustID only answers when your own user key is sent along. The key is free: sign in at acoustid.org and copy it from your account page.\n\nAn administrator adds it under Settings, Artwork, in the field AcoustID User Key. Without the key, recognising songs by sound stops on that date; everything else keeps working.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.7
     {
         "version": "1.48.7",
