@@ -199,7 +199,8 @@ The limits:
 
 - Music only. Podcasts and audiobooks cannot be cast, and starting one stops the cast.
 - At most 1,000 tracks are handed over, from the current track on.
-- Shuffle and repeat are not offered while casting, and queue edits and the sleep timer do not reach the speaker. The phone's volume keys do not change the speaker's volume.
+- Shuffle, repeat and queue edits reach the speaker only with a server of `v1.48.8` or newer; with an older server the two buttons are not offered while casting. The sleep timer does not reach the speaker.
+- The phone's volume keys set the speaker's volume, also outside the app. Since `0.7.5-beta.1` a level you set goes on counting for a few seconds while the speaker still reports the old one, so the volume panel does not jump back and a key pressed again goes on from there.
 - The app follows the speaker only while it is on screen. Tracks that finish while the app is in the background are not counted as played.
 - The speaker must be able to reach the server by itself, at the address the phone uses, and it accepts only a certificate from a public authority. With a certificate of your own, or a name only your phone can look up, the app says *The speaker could not fetch the music from your server*. The server's administrator can set another address for speakers; see [casting to speakers and TVs](../install.md#casting-to-speakers-and-tvs).
 - After a restart of the server the speaker may play on what it was given, with no remote. Its own controls stop it.

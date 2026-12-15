@@ -73,7 +73,7 @@ class CastControllerTest {
     private val controller by lazy {
         CastController(
             cast = cast, phone = phone, notices = notices, scope = scope, clock = { now }, near = { "192.168.1.10" },
-            reportPlay = { listened, _ -> reported += listened }, random = Random(7), pollMillis = 40, volumeSettleMillis = 60, volumeStep = { volumeStep },
+            reportPlay = { listened, _ -> reported += listened }, random = Random(7), pollMillis = 40, volumeSettleMillis = 60, volumeHoldMillis = 600, volumeStep = { volumeStep },
             followsQueue = { follows }, queueSettleMillis = 30,
         )
     }
@@ -446,7 +446,12 @@ class CastControllerTest {
         await("the volume being set") { actions().lastOrNull() == """{"action":"volume","value":0.5}""" }
         assertEquals("Only where the key ended was sent", 1, actions().size)
 
-        // The stand-in speaker goes on saying 0.4: once it has been told, its word counts again.
+        // The stand-in speaker goes on saying 0.4. What was set goes on counting for a while: away from the
+        // app the speaker is asked only now and then, and a key pressed again goes on from what was set.
+        assertEquals(0.5, controller.volumeLevel())
+        assertEquals(0.55, controller.stepVolume(1))
+        await("the next step being set") { actions().lastOrNull() == """{"action":"volume","value":0.55}""" }
+        // Once the speaker has had its time, its own word counts again.
         await("the speaker's own word") { controller.volumeLevel() == 0.4 }
         assertEquals(0.35, controller.stepVolume(-1))
         // The person chose smaller steps: the next press goes by that.
