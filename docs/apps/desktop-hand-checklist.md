@@ -25,6 +25,8 @@ Tick what works. For anything that does not: note the step, what you saw, and th
 - [ ] An update by itself asks for administrator rights once, then restarts as the newer version.
 - [ ] From `0.5.1-beta.1`: once an update is downloaded, a notification says it is ready. Clicking it
       restarts the app as the newer version.
+- [ ] From `0.5.2-beta.1`: **Look for updates now** in the tray menu answers with a notification: the
+      newest version, a newer one being downloaded, or that GitHub did not answer.
 - [ ] Kima Hub is in the Start menu, with the Kima icon.
 
 ## Choosing the server

@@ -391,7 +391,11 @@
     <string name="updates_install">Aktualisieren</string>
     <string name="updates_installing">Bestätige die Installation in dem Fenster, das Android zeigt.</string>
     <string name="updates_look">Nach Updates suchen</string>
+    <string name="updates_look_failed">GitHub hat nicht geantwortet. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="updates_look_hint">Die App fragt einmal am Tag bei GitHub nach, ob es eine neuere Version gibt, und sendet dabei nichts über dich oder deinen Server.</string>
+    <string name="updates_look_now">Jetzt suchen</string>
+    <string name="updates_looking">Suche nach Updates…</string>
+    <string name="updates_newest">Das ist die neueste Version.</string>
     <string name="updates_notice">Es gibt eine neuere Version der App: %1$s</string>
     <string name="updates_permission">Android fragt einmal, ob Kima Hub Apps installieren darf. Schalte „Dieser Quelle vertrauen“ ein und komm hierher zurück.</string>
     <string name="updates_permission_open">In den Android-Einstellungen erlauben</string>

@@ -40,6 +40,9 @@ import kotlinx.coroutines.sync.withLock
  * request goes out, so one that fails is tried again the next day and not sooner. With the switch off
  * no request is made and the work that waits is cancelled. It does not matter whether the device is
  * linked, and unlinking changes nothing here: none of this belongs to an account.
+ *
+ * The person can also ask at once ([lookNow]), as often as they press: that request is made whatever
+ * the switch says and however short ago the last one was, and what it finds is shown.
  */
 @Singleton
 class UpdateCheck(
@@ -55,6 +58,10 @@ class UpdateCheck(
     private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     private val asking = Mutex()
     private val lock = Any()
+
+    /** The person asked by hand since the switch was last touched: what was found is shown with the switch off too. */
+    @Volatile
+    private var byHand = false
 
     private val mutableOn = MutableStateFlow(preferences.getBoolean(ON, true))
     private val mutableAvailable = MutableStateFlow<AvailableUpdate?>(null)
@@ -77,6 +84,7 @@ class UpdateCheck(
         synchronized(lock) {
             preferences.edit { putBoolean(ON, on) }
             mutableOn.value = on
+            byHand = false
             publish()
         }
         if (on) appShown() else manager()?.cancelUniqueWork(WORK)
@@ -110,6 +118,26 @@ class UpdateCheck(
         true
     }
 
+    /**
+     * Asks GitHub now, because the person asked: whatever the switch says and whenever it was last
+     * asked. It counts as today's look. Two that come at the same moment take turns.
+     */
+    suspend fun lookNow(): Looked = asking.withLock {
+        preferences.edit { putLong(LAST_ASKED, clock()) }
+        val answer = feed.ask(currentVersion)
+        synchronized(lock) {
+            when (answer) {
+                is ReleaseAnswer.Read -> {
+                    byHand = true
+                    preferences.edit { if (answer.update != null) putString(FOUND, answer.update?.version) else remove(FOUND) }
+                    publish()
+                    if (answer.update != null) Looked.NEWER else Looked.NEWEST
+                }
+                ReleaseAnswer.Failed -> Looked.FAILED
+            }
+        }
+    }
+
     /** The notice about [update] was seen and put away. What the settings say stays. */
     fun dismiss(update: AvailableUpdate) {
         synchronized(lock) {
@@ -127,7 +155,7 @@ class UpdateCheck(
 
     /** What was written down is read as carefully as what GitHub says: an update only when it is a version, and newer than this app. */
     private fun publish() {
-        val found = if (mutableOn.value) preferences.getString(FOUND, null)?.let { AvailableUpdate.of(it, currentVersion) } else null
+        val found = if (mutableOn.value || byHand) preferences.getString(FOUND, null)?.let { AvailableUpdate.of(it, currentVersion) } else null
         mutableAvailable.value = found
         mutableNotice.value = found?.takeIf { it.version != preferences.getString(DISMISSED, null) }
     }
@@ -149,6 +177,9 @@ class UpdateCheck(
         private const val DISMISSED = "dismissed"
     }
 }
+
+/** What a look the person asked for came to. */
+enum class Looked { NEWER, NEWEST, FAILED }
 
 /** What the look for updates in the background needs of the app; see [WorkReach]. */
 @EntryPoint

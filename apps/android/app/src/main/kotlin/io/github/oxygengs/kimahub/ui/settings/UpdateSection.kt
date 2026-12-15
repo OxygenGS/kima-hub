@@ -35,14 +35,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.oxygengs.kimahub.R
 import io.github.oxygengs.kimahub.core.updates.AvailableUpdate
 import io.github.oxygengs.kimahub.ui.theme.KimaIcons
+import io.github.oxygengs.kimahub.work.Looked
 import io.github.oxygengs.kimahub.work.UpdateCheck
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class UpdateViewModel @Inject constructor(private val check: UpdateCheck, private val installer: UpdateInstaller) : ViewModel() {
@@ -51,7 +56,25 @@ class UpdateViewModel @Inject constructor(private val check: UpdateCheck, privat
     val notice: StateFlow<AvailableUpdate?> = check.notice
     val install: StateFlow<InstallState> = installer.state
 
+    private val mutableLooking = MutableStateFlow(Looking.IDLE)
+
+    /** Where the look the person asked for stands. */
+    val looking: StateFlow<Looking> = mutableLooking.asStateFlow()
+
     fun set(on: Boolean) = check.set(on)
+
+    /** Asks GitHub now. A second press while it asks does nothing. */
+    fun lookNow() {
+        if (mutableLooking.value == Looking.ASKING) return
+        mutableLooking.value = Looking.ASKING
+        viewModelScope.launch {
+            mutableLooking.value = when (check.lookNow()) {
+                Looked.NEWER -> Looking.IDLE
+                Looked.NEWEST -> Looking.NEWEST
+                Looked.FAILED -> Looking.FAILED
+            }
+        }
+    }
 
     fun dismiss(update: AvailableUpdate) = check.dismiss(update)
 
@@ -66,6 +89,9 @@ class UpdateViewModel @Inject constructor(private val check: UpdateCheck, privat
 
     fun permissionIntent(): Intent = installer.permissionIntent()
 }
+
+/** A look the person asked for: not asked, being asked, or what it came to when nothing newer was found. */
+enum class Looking { IDLE, ASKING, NEWEST, FAILED }
 
 /**
  * Shows the page of a release in the browser. The address is the one the app makes from the version
@@ -85,10 +111,28 @@ internal fun UpdateSection(viewModel: UpdateViewModel) {
     val on by viewModel.on.collectAsStateWithLifecycle()
     val available by viewModel.available.collectAsStateWithLifecycle()
     val install by viewModel.install.collectAsStateWithLifecycle()
+    val looking by viewModel.looking.collectAsStateWithLifecycle()
     // Back from Android's settings, where installing apps may have been allowed just now.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.returned() }
     Section(stringResource(R.string.settings_updates)) {
         SwitchRow(stringResource(R.string.updates_look), stringResource(R.string.updates_look_hint), checked = on, onChange = viewModel::set)
+        TextButton(onClick = viewModel::lookNow, enabled = looking != Looking.ASKING, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(stringResource(R.string.updates_look_now))
+        }
+        val told = when (looking) {
+            Looking.ASKING -> R.string.updates_looking
+            Looking.NEWEST -> R.string.updates_newest
+            Looking.FAILED -> R.string.updates_look_failed
+            Looking.IDLE -> null
+        }
+        if (told != null && (available == null || looking != Looking.NEWEST)) {
+            Text(
+                stringResource(told),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (looking == Looking.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         available?.let { update ->
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(KimaIcons.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))

@@ -150,6 +150,8 @@ class CastController(
     private val random: Random = Random.Default,
     private val pollMillis: Long = POLL_MILLIS,
     private val volumeSettleMillis: Long = VOLUME_SETTLE_MILLIS,
+    /** How long a volume that was set goes on counting while the speaker still says another. */
+    private val volumeHoldMillis: Long = VOLUME_HOLD_MILLIS,
     /** What one press of a volume key changes, in hundredths of the whole: the person's own choice. */
     private val volumeStep: () -> Int = { CastVolumeStep.DEFAULT },
     /** The server can give a speaker that plays another queue and a way to repeat: contract level 6. */
@@ -413,12 +415,31 @@ class CastController(
         volumeJob = scope.launch {
             try {
                 delay(volumeSettleMillis)
-                told(heard(cast.volume(wanted)), inSheet = true)
+                val answer = heard(cast.volume(wanted))
+                told(answer, inSheet = true)
+                if (answer is CastAnswer.Done) {
+                    // A speaker can take a moment to say its new volume, and away from the app it is asked
+                    // only now and then. Until it says it, what was set goes on counting: the volume panel
+                    // does not jump back, and the next press of a key goes on from here, not from the old level.
+                    var waited = 0L
+                    while (waited < volumeHoldMillis && !speakerSays(wanted)) {
+                        delay(volumeHoldMillis / VOLUME_HOLD_ASKS)
+                        waited += volumeHoldMillis / VOLUME_HOLD_ASKS
+                        heard(cast.refresh())
+                    }
+                }
             } finally {
                 // The speaker has it, or will not: from here on its own word counts again.
                 if (volumeAsking === asking) wantedVolume = null
             }
+            // Whoever shows the volume hears the speaker's own word now, when that is another.
+            if (!speakerSays(wanted)) heard(cast.refresh())
         }
+    }
+
+    private fun speakerSays(level: Double): Boolean {
+        val said = mutableCasting.value?.status?.volume ?: return true
+        return abs(said - level) < VOLUME_SAME
     }
 
     /** The speaker's volume from 0 to 1, or what it is being set to; null when none plays or it has not said. */
@@ -742,6 +763,11 @@ class CastController(
         /** Longer than this without an answer, and what the speaker did meanwhile is not counted as heard. */
         const val UNHEARD_MILLIS = 60_000L
         const val VOLUME_SETTLE_MILLIS = 250L
+        const val VOLUME_HOLD_MILLIS = 3_000L
+        const val VOLUME_HOLD_ASKS = 4
+
+        /** Volumes closer together than this are one volume: half a hundredth. */
+        const val VOLUME_SAME = 0.005
 
         /** How long the queue has to be left alone before the speaker is given it. */
         const val QUEUE_SETTLE_MILLIS = 400L

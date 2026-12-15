@@ -391,7 +391,11 @@
     <string name="updates_install">Mettre à jour</string>
     <string name="updates_installing">Confirmez l\'installation dans la fenêtre qu\'Android affiche.</string>
     <string name="updates_look">Rechercher les mises à jour</string>
+    <string name="updates_look_failed">GitHub n\'a pas répondu. Vérifiez la connexion et réessayez.</string>
     <string name="updates_look_hint">Une fois par jour, l\'app demande à GitHub s\'il existe une version plus récente, sans rien envoyer sur vous ni sur votre serveur.</string>
+    <string name="updates_look_now">Rechercher maintenant</string>
+    <string name="updates_looking">Recherche de mises à jour…</string>
+    <string name="updates_newest">C\'est la version la plus récente.</string>
     <string name="updates_notice">Une version plus récente de l\'app est disponible : %1$s</string>
     <string name="updates_permission">Android demande une fois si Kima Hub peut installer des apps. Activez « Autoriser cette source », puis revenez ici.</string>
     <string name="updates_permission_open">Autoriser dans les paramètres Android</string>

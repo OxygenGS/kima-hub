@@ -52,6 +52,7 @@ const APP_ID = "io.github.oxygengs.kimahub.desktop";
 const SCHEME = "kimahub";
 const RELEASES = "https://api.github.com/repos/OxygenGS/kima-hub/releases?per_page=50";
 const DOWNLOADS = "https://github.com/OxygenGS/kima-hub/releases/download";
+const RELEASE_PAGES = "https://github.com/OxygenGS/kima-hub/releases/tag";
 const BACKGROUND = "#0a0a0a";
 const PIN = /^[0-9a-f]{64}$/;
 
@@ -682,13 +683,35 @@ function canUpdate(): boolean {
     return app.isPackaged && (process.platform === "win32" || (process.platform === "linux" && Boolean(process.env.APPIMAGE)));
 }
 
-async function lookForUpdate(): Promise<void> {
-    if (!canUpdate() || !settings.checkUpdates || readyUpdate) return;
+/** A look that is going on: a second one asked meanwhile waits for nothing and does nothing. */
+let looking = false;
+
+/**
+ * Asks GitHub whether there is a newer desktop version. By itself only where an update can install
+ * itself and the person left the looking on; `byHand` is the tray item, which asks whatever the
+ * setting says, on every platform, and always says what came of it.
+ */
+async function lookForUpdate(byHand = false): Promise<void> {
+    if (!byHand && (!canUpdate() || !settings.checkUpdates || readyUpdate)) return;
+    if (readyUpdate) return tellUpdateReady(readyUpdate);
+    if (looking) return;
+    looking = true;
     try {
         const answer = await net.fetch(RELEASES, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(30_000) });
-        if (!answer.ok) return;
+        if (!answer.ok) {
+            if (byHand) tell(text.desktop_update_failed);
+            return;
+        }
         const update = pickUpdate(await answer.json(), app.getVersion());
-        if (!update) return;
+        if (!update) {
+            if (byHand) tell(fill(text.desktop_update_none, { version: app.getVersion() }));
+            return;
+        }
+        if (!canUpdate()) {
+            // A Mac, or a Linux package the system installs: the release page is where the newer one is.
+            if (byHand) tell(fill(text.desktop_update_view, { version: update.version }), () => void shell.openExternal(`${RELEASE_PAGES}/${update.tag}`));
+            return;
+        }
         const { autoUpdater } = await import("electron-updater");
         autoUpdater.logger = null;
         autoUpdater.autoDownload = true;
@@ -701,11 +724,24 @@ async function lookForUpdate(): Promise<void> {
             buildTray();
             tellUpdateReady(info.version);
         });
+        autoUpdater.removeAllListeners("error");
         autoUpdater.on("error", () => undefined);
+        if (byHand) tell(fill(text.desktop_update_downloading, { version: update.version }));
         await autoUpdater.checkForUpdates();
     } catch (error) {
         console.error("Looking for an update failed:", error instanceof Error ? error.message : error);
+        if (byHand) tell(text.desktop_update_failed);
+    } finally {
+        looking = false;
     }
+}
+
+/** Says something about updates out loud; a click does `onClick`. */
+function tell(body: string, onClick?: () => void): void {
+    if (!Notification.isSupported()) return;
+    const note = new Notification({ title: "Kima Hub", body });
+    if (onClick) note.on("click", onClick);
+    note.show();
 }
 
 /** The tray item alone goes unseen: say once, out loud, that the update is waiting. */
@@ -746,6 +782,7 @@ function buildTray(): void {
     if (canUpdate()) {
         items.push({ label: text.desktop_check_updates, type: "checkbox", checked: settings.checkUpdates, click: (item) => change("checkUpdates", item.checked) });
     }
+    if (app.isPackaged) items.push({ label: text.desktop_look_now, click: () => void lookForUpdate(true) });
     items.push({ type: "separator" });
     if (readyUpdate) items.push({ label: fill(text.desktop_update_ready, { version: readyUpdate }), click: () => void restartToUpdate() });
     items.push({ label: fill(text.desktop_version, { version: app.getVersion() }), enabled: false });
