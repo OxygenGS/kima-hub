@@ -856,6 +856,8 @@ model SystemSettings {
   lidarrWebhookSecret         String?
   audioAnalyzerWorkers        Int      @default(2)
   acoustidApiKey              String?
+  /// The person's own AcoustID key, sent as `user` with every lookup (required from 2027-01-01).
+  acoustidUserKey             String?
   soulseekConcurrentDownloads Int      @default(4)
   clapWorkers                 Int      @default(2)
   gpuOnnxEnabled              Boolean  @default(false)

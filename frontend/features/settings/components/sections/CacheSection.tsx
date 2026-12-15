@@ -225,6 +225,7 @@ const FAILURE_CODE_LABELS: Record<string, TranslationKey> = {
     UNSUPPORTED: "Format not supported",
     MULTICANNEL: "More than two channels",
     ACOUSTID_REJECTED: "Refused by AcoustID",
+    ACOUSTID_USER_KEY: "AcoustID user key needed",
 };
 
 export function failureCodeLabel(code: string | null, t: (label: TranslationKey) => string): string {

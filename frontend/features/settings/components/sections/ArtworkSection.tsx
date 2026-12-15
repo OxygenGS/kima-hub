@@ -228,6 +228,22 @@ export function ArtworkSection({ settings, onUpdate, onTest, isTesting }: Artwor
                         className="w-full sm:w-64"
                     />
                 </SettingsRow>
+
+                <div className="mt-4 mb-4">
+                    <p className="text-xs text-[var(--text-muted)]">
+                        {t("From 1 January 2027 AcoustID only answers when your own user key is sent along. The key is free: sign in at acoustid.org and copy it from your account page.")}
+                    </p>
+                </div>
+
+                <SettingsRow label={t("AcoustID User Key")}>
+                    <SettingsInput
+                        type="password"
+                        value={settings.acoustidUserKey || ""}
+                        onChange={(v) => onUpdate({ acoustidUserKey: v })}
+                        placeholder={t("Your AcoustID user key")}
+                        className="w-full sm:w-64"
+                    />
+                </SettingsRow>
             </div>
         </SettingsSection>
     );

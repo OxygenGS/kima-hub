@@ -208,6 +208,45 @@ describe("acoustidService.lookup", () => {
         }
     });
 
+    it("sends the person's own key as `user` when one is set, and not otherwise", async () => {
+        const post = setupClient();
+        post.mockResolvedValue({ data: { status: "ok", results: [] } });
+
+        await acoustidService.lookup(200, "fp");
+        expect(post.mock.calls[0][1]).not.toContain("user=");
+
+        mockGetSystemSettings.mockResolvedValue({ acoustidApiKey: null, acoustidUserKey: " my-user-key " });
+        await acoustidService.lookup(200, "fp");
+        expect(post.mock.calls[1][1]).toContain("&user=my-user-key&");
+        mockGetSystemSettings.mockResolvedValue(null);
+    });
+
+    it("takes the user key from ACOUSTID_USER_KEY when Settings has none", async () => {
+        const post = setupClient();
+        post.mockResolvedValue({ data: { status: "ok", results: [] } });
+        process.env.ACOUSTID_USER_KEY = "env-user-key";
+        try {
+            await acoustidService.lookup(200, "fp");
+        } finally {
+            delete process.env.ACOUSTID_USER_KEY;
+        }
+        expect(post.mock.calls[0][1]).toContain("&user=env-user-key&");
+    });
+
+    it("names the missing user key when AcoustID asks for one (error 21)", async () => {
+        setupClient().mockRejectedValue(
+            Object.assign(new Error("Request failed with status code 400"), {
+                response: { status: 400, data: { status: "error", error: { code: 21, message: "user API key required" } } },
+            }),
+        );
+        const res = await acoustidService.lookup(200, "fp");
+        expect(res.kind).toBe("permanent");
+        if (res.kind === "permanent") {
+            expect(res.error.code).toBe("ACOUSTID_USER_KEY");
+            expect(res.error.message).toContain("user key");
+        }
+    });
+
     it("closes a refused request also when AcoustID gives no reason", async () => {
         setupClient().mockRejectedValue(Object.assign(new Error("Request failed with status code 400"), { response: { status: 400 } }));
         const res = await acoustidService.lookup(200, "fp");
