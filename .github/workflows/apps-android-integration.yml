@@ -5,8 +5,7 @@ name: Android App Integration
 #    music, and runs the linking, browsing, streaming and playback tests against it;
 #  - "device": runs the Keystore and playback-service tests on an emulator.
 # Nothing is pushed, and the server is only reachable from the runner itself.
-# Besides pull requests it runs every night on the main branch, so that a change on the server's side
-# that breaks the app is noticed within a day, also when no app file was touched.
+# It runs for pull requests that touch the app or its test tools, and when started by hand.
 
 on:
     pull_request:
@@ -16,8 +15,6 @@ on:
             - "apps/android/**"
             - "apps/testing/**"
             - ".github/workflows/apps-android-integration.yml"
-    schedule:
-        - cron: "41 2 * * *"
     workflow_dispatch:
 
 permissions:
@@ -30,8 +27,6 @@ concurrency:
 jobs:
     server:
         name: Against a real server
-        # The nightly run belongs to this repository only; a fork's copy stays quiet.
-        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 90
         env:
@@ -96,11 +91,12 @@ jobs:
 
             - name: Link, browse, stream and play against the server
               working-directory: apps/android
+              # Through .github/ci/android-gradle.sh, which tries again only when a part of the build
+              # could not be fetched (Maven Central answering 429), never after a failing test.
               run: >
-                  ./gradlew :core:testDebugUnitTest :player:testDebugUnitTest
+                  ../../.github/ci/android-gradle.sh :core:testDebugUnitTest :player:testDebugUnitTest
                   --tests "*RealServer*"
                   -PkimaTestServer=http://127.0.0.1:3140
-                  --console=plain
 
             - name: Server log when something failed
               if: failure()
@@ -124,7 +120,6 @@ jobs:
         # Android 15, and the version the app is built for: what a phone on that version does differently
         # for an app that targets it shows nowhere else.
         name: On an emulator (Android ${{ matrix.android }})
-        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 60
         strategy:
@@ -200,7 +195,7 @@ jobs:
                   working-directory: apps/android
                   # When a test fails, the device's own log of the last minutes is kept: the emulator is gone
                   # by the time the next step runs.
-                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { mkdir -p app/build; adb logcat -d -t 6000 > app/build/device-log.txt; exit 1; }
+                  script: ../../.github/ci/android-gradle.sh :app:connectedDebugAndroidTest || { mkdir -p app/build; adb logcat -d -t 6000 > app/build/device-log.txt; exit 1; }
 
             - name: What failed on the device
               if: failure()

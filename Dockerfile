@@ -72,7 +72,12 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 
 # Point-release the base layer before anything is installed: the base image
 # digest on the build cache can predate the current Debian security updates.
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && apt-get update
+# This layer is kept on the build cache for as long as the base image digest stays the same, so a
+# Debian security update published since then is not picked up by itself. Set the date below to
+# today's when the image scan reports a fix that this layer does not have yet.
+ARG DEBIAN_SECURITY_REFRESH=2026-12-16
+RUN echo "Debian security updates as of ${DEBIAN_SECURITY_REFRESH}" \
+    && apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && apt-get update
 
 # Add the PostgreSQL 16 repository (Debian 13 ships PostgreSQL 17 by default;
 # existing /data volumes are PostgreSQL 16 clusters).
