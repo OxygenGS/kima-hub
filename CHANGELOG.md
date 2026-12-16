@@ -1,14 +1,15 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.9 — release preparation (unpublished)
+## OxygenGS fork v1.48.9 — released 2026-12-16
 
-Kima Hub v1.48.9 rebuilds the image's Debian base layer so that it carries the fix for `CVE-2026-150246` in `passwd` and `login.defs`. Application code is unchanged. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.9` for native AMD64 and ARM64. Kima Hub v1.48.9 rebuilds the image's Debian base layer so that it carries the fix for `CVE-2026-150246` in `passwd` and `login.defs`. Application code is unchanged. No migrations.
 
 ### Security
 - Image: the layer that upgrades the Debian base came from the build cache and predated the fix for `CVE-2026-150246` (`passwd`, `login.defs` 1:4.17.5-0+deb13u1). A dated `DEBIAN_SECURITY_REFRESH` build argument on that layer makes it build again.
 
 ### Changed
 - CI: the Android and desktop app integration tests no longer run every night; they run for pull requests on their paths and when started by hand, and the Android ones try again when Maven Central refuses a download.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/49873975610), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/49878913902) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/49878972879) succeeded with 92 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes. v1.48.8 counted 90 HIGH when it was published; Debian has listed advisories since then, and a build with the earlier, cached base layer counted 94 HIGH on the same day, two of them with the fix this version carries.
 
 ## OxygenGS fork v1.48.8 — released 2026-12-15
 
