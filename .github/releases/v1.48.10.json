@@ -1,0 +1,107 @@
+{
+  "release": {
+    "version": "1.48.10",
+    "title": "Kima Hub 1.48.10 — an older image no longer runs on a newer database",
+    "summary": "An image now refuses to start on a database that a newer version has already updated, and the image tag latest follows the newest stable version.",
+    "date": "2026-12-16",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.14810.newerdb",
+        "title": "Protection against going back a version",
+        "summary": "An older image stops at start instead of running on a newer database.",
+        "body": "When a newer version of Kima has updated the database, an older version cannot work with it. Until now such an older image started anyway. It then looked like an empty installation, and the apps you had linked dropped their link.\n\nFrom this version on, the image checks this first. If the database is newer than the image, it stops, says so in the container log and changes nothing. Set the image tag back to the version you were running, or to a newer one, and Kima starts as before.",
+        "links": []
+      },
+      {
+        "kind": "note",
+        "key": "fork.14810.latest",
+        "title": "The tag latest follows the newest version",
+        "summary": "ghcr.io/oxygengs/kima-hub:latest now points at the newest stable version.",
+        "body": "The image tag latest had stayed on version 1.10.0. From this version on it moves with every stable release, so a pull is enough to update.\n\nA numbered tag such as v1.48.10 still keeps an installation on the version you chose. Make a backup of the data volume before you update.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.10 — an older image no longer runs on a newer database": "Kima Hub 1.48.10 — een oudere image draait niet meer op een nieuwere database"
+    },
+    "summaries": {
+      "An image now refuses to start on a database that a newer version has already updated, and the image tag latest follows the newest stable version.": "Een image weigert nu te starten op een database die een nieuwere versie al heeft bijgewerkt, en de image-tag latest volgt de nieuwste stabiele versie."
+    },
+    "items": {
+      "fork.14810.newerdb": {
+        "title": "Bescherming tegen teruggaan naar een oudere versie",
+        "summary": "Een oudere image stopt bij het starten in plaats van op een nieuwere database te draaien.",
+        "body": "Als een nieuwere versie van Kima de database heeft bijgewerkt, kan een oudere versie er niet mee werken. Tot nu toe startte zo'n oudere image toch. Het leek dan een lege installatie, en de apps die je had gekoppeld gooiden hun koppeling weg.\n\nVanaf deze versie controleert de image dit eerst. Is de database nieuwer dan de image, dan stopt hij, meldt dat in het containerlog en verandert niets. Zet de image-tag terug op de versie die je draaide, of op een nieuwere, en Kima start weer zoals voorheen."
+      },
+      "fork.14810.latest": {
+        "title": "De tag latest volgt de nieuwste versie",
+        "summary": "ghcr.io/oxygengs/kima-hub:latest wijst nu naar de nieuwste stabiele versie.",
+        "body": "De image-tag latest was blijven staan op versie 1.10.0. Vanaf deze versie verhuist hij mee met elke stabiele release, zodat een pull genoeg is om bij te werken.\n\nEen genummerde tag zoals v1.48.10 houdt een installatie nog steeds op de versie die je koos. Maak een back-up van het datavolume voordat je bijwerkt."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.10 — an older image no longer runs on a newer database": "Kima Hub 1.48.10 — ein älteres Image läuft nicht mehr auf einer neueren Datenbank"
+    },
+    "summaries": {
+      "An image now refuses to start on a database that a newer version has already updated, and the image tag latest follows the newest stable version.": "Ein Image verweigert jetzt den Start auf einer Datenbank, die eine neuere Version bereits aktualisiert hat, und das Image-Tag latest folgt der neuesten stabilen Version."
+    },
+    "items": {
+      "fork.14810.newerdb": {
+        "title": "Schutz vor dem Zurückgehen auf eine ältere Version",
+        "summary": "Ein älteres Image stoppt beim Start, statt auf einer neueren Datenbank zu laufen.",
+        "body": "Wenn eine neuere Version von Kima die Datenbank aktualisiert hat, kann eine ältere Version nicht damit arbeiten. Bisher startete ein solches älteres Image trotzdem. Es sah dann wie eine leere Installation aus, und die verknüpften Apps verwarfen ihre Verknüpfung.\n\nAb dieser Version prüft das Image das zuerst. Ist die Datenbank neuer als das Image, stoppt es, meldet das im Container-Log und ändert nichts. Setze das Image-Tag zurück auf die Version, die du verwendet hast, oder auf eine neuere, und Kima startet wie zuvor."
+      },
+      "fork.14810.latest": {
+        "title": "Das Tag latest folgt der neuesten Version",
+        "summary": "ghcr.io/oxygengs/kima-hub:latest zeigt jetzt auf die neueste stabile Version.",
+        "body": "Das Image-Tag latest war auf Version 1.10.0 stehen geblieben. Ab dieser Version wandert es mit jeder stabilen Veröffentlichung mit, sodass ein Pull zum Aktualisieren genügt.\n\nEin nummeriertes Tag wie v1.48.10 hält eine Installation weiterhin auf der gewählten Version. Erstelle vor dem Aktualisieren eine Sicherung des Daten-Volumes."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.10 — an older image no longer runs on a newer database": "Kima Hub 1.48.10 — une image plus ancienne ne tourne plus sur une base de données plus récente"
+    },
+    "summaries": {
+      "An image now refuses to start on a database that a newer version has already updated, and the image tag latest follows the newest stable version.": "Une image refuse désormais de démarrer sur une base de données qu'une version plus récente a déjà mise à jour, et le tag d'image latest suit la dernière version stable."
+    },
+    "items": {
+      "fork.14810.newerdb": {
+        "title": "Protection contre le retour à une version plus ancienne",
+        "summary": "Une image plus ancienne s'arrête au démarrage au lieu de tourner sur une base de données plus récente.",
+        "body": "Quand une version plus récente de Kima a mis à jour la base de données, une version plus ancienne ne peut pas fonctionner avec elle. Jusqu'ici, une telle image démarrait quand même. L'installation semblait alors vide, et les applications associées abandonnaient leur association.\n\nÀ partir de cette version, l'image le vérifie d'abord. Si la base de données est plus récente que l'image, elle s'arrête, le signale dans le journal du conteneur et ne modifie rien. Remettez le tag d'image sur la version que vous utilisiez, ou sur une plus récente, et Kima démarre comme avant."
+      },
+      "fork.14810.latest": {
+        "title": "Le tag latest suit la dernière version",
+        "summary": "ghcr.io/oxygengs/kima-hub:latest pointe désormais vers la dernière version stable.",
+        "body": "Le tag d'image latest était resté sur la version 1.10.0. À partir de cette version, il suit chaque version stable, de sorte qu'un pull suffit pour mettre à jour.\n\nUn tag numéroté comme v1.48.10 maintient toujours une installation sur la version choisie. Faites une sauvegarde du volume de données avant de mettre à jour."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.10 — an older image no longer runs on a newer database": "Kima Hub 1.48.10 — una imagen anterior ya no funciona sobre una base de datos más nueva"
+    },
+    "summaries": {
+      "An image now refuses to start on a database that a newer version has already updated, and the image tag latest follows the newest stable version.": "Una imagen ahora se niega a arrancar sobre una base de datos que una versión más nueva ya ha actualizado, y la etiqueta de imagen latest sigue a la versión estable más reciente."
+    },
+    "items": {
+      "fork.14810.newerdb": {
+        "title": "Protección contra volver a una versión anterior",
+        "summary": "Una imagen anterior se detiene al arrancar en lugar de funcionar sobre una base de datos más nueva.",
+        "body": "Cuando una versión más nueva de Kima ha actualizado la base de datos, una versión anterior no puede trabajar con ella. Hasta ahora, una imagen así arrancaba de todos modos. Parecía entonces una instalación vacía, y las aplicaciones vinculadas descartaban su vínculo.\n\nA partir de esta versión, la imagen lo comprueba primero. Si la base de datos es más nueva que la imagen, se detiene, lo indica en el registro del contenedor y no cambia nada. Vuelve a poner la etiqueta de imagen en la versión que usabas, o en una más nueva, y Kima arranca como antes."
+      },
+      "fork.14810.latest": {
+        "title": "La etiqueta latest sigue a la versión más reciente",
+        "summary": "ghcr.io/oxygengs/kima-hub:latest apunta ahora a la versión estable más reciente.",
+        "body": "La etiqueta de imagen latest se había quedado en la versión 1.10.0. A partir de esta versión se mueve con cada versión estable, de modo que basta un pull para actualizar.\n\nUna etiqueta numerada como v1.48.10 sigue manteniendo una instalación en la versión elegida. Haz una copia de seguridad del volumen de datos antes de actualizar."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.10 makes the all-in-one image refuse a database that a newer release has migrated, and makes the `:latest` image tag follow the newest stable release. No migrations.\n\n### Fixed\n- Image: an image started on a database that a newer release had migrated. The older code then failed on columns that were gone, which looked like an empty installation and made linked apps drop their link. The start script now stops before it writes anything when the database holds migrations the image does not know, and names them. `KIMA_ALLOW_NEWER_DATABASE=true` starts it anyway.\n\n### Changed\n- Release: the stable publisher points `:latest` at the manifest it has just verified, unless a higher stable version already exists. `:latest` had stayed on v1.10.0."
+}

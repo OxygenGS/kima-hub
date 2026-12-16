@@ -1,5 +1,15 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.10 — release preparation (unpublished)
+
+Kima Hub v1.48.10 makes the all-in-one image refuse a database that a newer release has migrated, and makes the `:latest` image tag follow the newest stable release. No migrations.
+
+### Fixed
+- Image: an image started on a database that a newer release had migrated. The older code then failed on columns that were gone, which looked like an empty installation and made linked apps drop their link. The start script now stops before it writes anything when the database holds migrations the image does not know, and names them. `KIMA_ALLOW_NEWER_DATABASE=true` starts it anyway.
+
+### Changed
+- Release: the stable publisher points `:latest` at the manifest it has just verified, unless a higher stable version already exists. `:latest` had stayed on v1.10.0.
+
 ## OxygenGS fork v1.48.9 — released 2026-12-16
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.9` for native AMD64 and ARM64. Kima Hub v1.48.9 rebuilds the image's Debian base layer so that it carries the fix for `CVE-2026-150246` in `passwd` and `login.defs`. Application code is unchanged. No migrations.
