@@ -91,11 +91,12 @@ jobs:
 
             - name: Link, browse, stream and play against the server
               working-directory: apps/android
+              # Through .github/ci/android-gradle.sh, which tries again only when a part of the build
+              # could not be fetched (Maven Central answering 429), never after a failing test.
               run: >
-                  ./gradlew :core:testDebugUnitTest :player:testDebugUnitTest
+                  ../../.github/ci/android-gradle.sh :core:testDebugUnitTest :player:testDebugUnitTest
                   --tests "*RealServer*"
                   -PkimaTestServer=http://127.0.0.1:3140
-                  --console=plain
 
             - name: Server log when something failed
               if: failure()
@@ -194,7 +195,7 @@ jobs:
                   working-directory: apps/android
                   # When a test fails, the device's own log of the last minutes is kept: the emulator is gone
                   # by the time the next step runs.
-                  script: ./gradlew :app:connectedDebugAndroidTest --console=plain || { mkdir -p app/build; adb logcat -d -t 6000 > app/build/device-log.txt; exit 1; }
+                  script: ../../.github/ci/android-gradle.sh :app:connectedDebugAndroidTest || { mkdir -p app/build; adb logcat -d -t 6000 > app/build/device-log.txt; exit 1; }
 
             - name: What failed on the device
               if: failure()
