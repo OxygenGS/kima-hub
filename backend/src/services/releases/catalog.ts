@@ -101,6 +101,31 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.10
+    {
+        "version": "1.48.10",
+        "title": "Kima Hub 1.48.10 \u2014 an older image no longer runs on a newer database",
+        "summary": "An image now refuses to start on a database that a newer version has already updated, and the image tag latest follows the newest stable version.",
+        "date": "2026-12-16",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.14810.newerdb",
+                "title": "Protection against going back a version",
+                "summary": "An older image stops at start instead of running on a newer database.",
+                "body": "When a newer version of Kima has updated the database, an older version cannot work with it. Until now such an older image started anyway. It then looked like an empty installation, and the apps you had linked dropped their link.\n\nFrom this version on, the image checks this first. If the database is newer than the image, it stops, says so in the container log and changes nothing. Set the image tag back to the version you were running, or to a newer one, and Kima starts as before.",
+                "links": []
+            },
+            {
+                "kind": "note",
+                "key": "fork.14810.latest",
+                "title": "The tag latest follows the newest version",
+                "summary": "ghcr.io/oxygengs/kima-hub:latest now points at the newest stable version.",
+                "body": "The image tag latest had stayed on version 1.10.0. From this version on it moves with every stable release, so a pull is enough to update.\n\nA numbered tag such as v1.48.10 still keeps an installation on the version you chose. Make a backup of the data volume before you update.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.9
     {
         "version": "1.48.9",

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RELEASES } from "../catalog";
+import { byDate } from "../index";
 
 describe("in-app release catalog matches the build", () => {
     const metadata = JSON.parse(
@@ -11,6 +12,13 @@ describe("in-app release catalog matches the build", () => {
         const current = RELEASES.find((release) => release.version === metadata.version);
         expect(current).toBeDefined();
         expect(current?.items.length).toBeGreaterThan(0);
+    });
+
+    it("counts the package version as the newest release, also next to another release of the same day", () => {
+        expect([...RELEASES].sort(byDate).at(-1)?.version).toBe(metadata.version);
+        const day = { ...RELEASES[0], date: "2026-12-16" };
+        const sameDay = [{ ...day, version: "1.48.10" }, { ...day, version: "1.48.9" }];
+        expect(sameDay.sort(byDate).map((release) => release.version)).toEqual(["1.48.9", "1.48.10"]);
     });
 
     it("keeps versions and item keys unique", () => {

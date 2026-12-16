@@ -64,8 +64,12 @@ export async function pendingReleases(userId: string): Promise<Release[]> {
     return out;
 }
 
-const byDate = (a: Release, b: Release) =>
-    a.date === b.date ? a.version.localeCompare(b.version) : a.date < b.date ? -1 : 1;
+// Two releases of one day are ordered by version, number by number: as text, "1.48.10" sorts
+// before "1.48.9", and the older release would count as the current one.
+export const byDate = (a: Release, b: Release) =>
+    a.date === b.date
+        ? a.version.localeCompare(b.version, undefined, { numeric: true })
+        : a.date < b.date ? -1 : 1;
 
 /**
  * The newest release as this user would be shown it, closed or not, to read
