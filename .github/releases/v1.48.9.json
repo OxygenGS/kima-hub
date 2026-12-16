@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.9",
+    "title": "Kima Hub 1.48.9 — Debian security update in the image",
+    "summary": "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.",
+    "date": "2026-12-16",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.1489.debian",
+        "title": "Debian security update",
+        "summary": "The image has the newest Debian fix for the system's account tools.",
+        "body": "Debian published a fix for a fault in the packages that manage the system's own accounts (passwd and login.defs, CVE-2026-150246). The image of version 1.48.8 was built before that fix. This version has it.\n\nKima itself is the same as in 1.48.8. Update the usual way; your library and settings stay as they are.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.9 — Debian security update in the image": "Kima Hub 1.48.9 — Debian-beveiligingsupdate in de image"
+    },
+    "summaries": {
+      "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "De image bevat nu een Debian-beveiligingsupdate voor de pakketten die systeemaccounts beheren. Aan de werking van Kima verandert niets."
+    },
+    "items": {
+      "fork.1489.debian": {
+        "title": "Debian-beveiligingsupdate",
+        "summary": "De image heeft de nieuwste Debian-fix voor de accounthulpmiddelen van het systeem.",
+        "body": "Debian heeft een fix uitgebracht voor een fout in de pakketten die de accounts van het systeem zelf beheren (passwd en login.defs, CVE-2026-150246). De image van versie 1.48.8 is vóór die fix gebouwd. Deze versie heeft hem.\n\nKima zelf is gelijk aan 1.48.8. Werk bij zoals je gewend bent; je bibliotheek en instellingen blijven zoals ze zijn."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.9 — Debian security update in the image": "Kima Hub 1.48.9 — Debian-Sicherheitsupdate im Image"
+    },
+    "summaries": {
+      "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "Das Image enthält jetzt ein Debian-Sicherheitsupdate für die Pakete, die Systemkonten verwalten. An der Funktionsweise von Kima ändert sich nichts."
+    },
+    "items": {
+      "fork.1489.debian": {
+        "title": "Debian-Sicherheitsupdate",
+        "summary": "Das Image hat die neueste Debian-Korrektur für die Kontowerkzeuge des Systems.",
+        "body": "Debian hat eine Korrektur für einen Fehler in den Paketen veröffentlicht, die die Konten des Systems selbst verwalten (passwd und login.defs, CVE-2026-150246). Das Image der Version 1.48.8 wurde vor dieser Korrektur gebaut. Diese Version enthält sie.\n\nKima selbst ist gleich wie in 1.48.8. Aktualisiere wie gewohnt; deine Bibliothek und deine Einstellungen bleiben, wie sie sind."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.9 — Debian security update in the image": "Kima Hub 1.48.9 — Mise à jour de sécurité Debian dans l'image"
+    },
+    "summaries": {
+      "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "L'image contient maintenant une mise à jour de sécurité Debian pour les paquets qui gèrent les comptes du système. Le fonctionnement de Kima ne change pas."
+    },
+    "items": {
+      "fork.1489.debian": {
+        "title": "Mise à jour de sécurité Debian",
+        "summary": "L'image contient le dernier correctif Debian pour les outils de comptes du système.",
+        "body": "Debian a publié un correctif pour un défaut dans les paquets qui gèrent les comptes du système lui-même (passwd et login.defs, CVE-2026-150246). L'image de la version 1.48.8 a été construite avant ce correctif. Cette version le contient.\n\nKima lui-même est identique à la version 1.48.8. Mettez à jour comme d'habitude ; votre bibliothèque et vos paramètres restent tels quels."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.9 — Debian security update in the image": "Kima Hub 1.48.9 — Actualización de seguridad de Debian en la imagen"
+    },
+    "summaries": {
+      "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "La imagen incluye ahora una actualización de seguridad de Debian para los paquetes que gestionan las cuentas del sistema. El funcionamiento de Kima no cambia."
+    },
+    "items": {
+      "fork.1489.debian": {
+        "title": "Actualización de seguridad de Debian",
+        "summary": "La imagen tiene la última corrección de Debian para las herramientas de cuentas del sistema.",
+        "body": "Debian ha publicado una corrección para un fallo en los paquetes que gestionan las cuentas del propio sistema (passwd y login.defs, CVE-2026-150246). La imagen de la versión 1.48.8 se construyó antes de esa corrección. Esta versión la incluye.\n\nKima es igual que en 1.48.8. Actualiza como siempre; tu biblioteca y tus ajustes se quedan como están."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.9 rebuilds the image's Debian base layer so that it carries the fix for `CVE-2026-150246` in `passwd` and `login.defs`. Application code is unchanged. No migrations.\n\n### Security\n- Image: the layer that upgrades the Debian base came from the build cache and predated the fix for `CVE-2026-150246` (`passwd`, `login.defs` 1:4.17.5-0+deb13u1). A dated `DEBIAN_SECURITY_REFRESH` build argument on that layer makes it build again.\n\n### Changed\n- CI: the Android and desktop app integration tests no longer run every night; they run for pull requests on their paths and when started by hand, and the Android ones try again when Maven Central refuses a download."
+}

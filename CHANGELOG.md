@@ -1,5 +1,15 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.9 — release preparation (unpublished)
+
+Kima Hub v1.48.9 rebuilds the image's Debian base layer so that it carries the fix for `CVE-2026-150246` in `passwd` and `login.defs`. Application code is unchanged. No migrations.
+
+### Security
+- Image: the layer that upgrades the Debian base came from the build cache and predated the fix for `CVE-2026-150246` (`passwd`, `login.defs` 1:4.17.5-0+deb13u1). A dated `DEBIAN_SECURITY_REFRESH` build argument on that layer makes it build again.
+
+### Changed
+- CI: the Android and desktop app integration tests no longer run every night; they run for pull requests on their paths and when started by hand, and the Android ones try again when Maven Central refuses a download.
+
 ## OxygenGS fork v1.48.8 — released 2026-12-15
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.8` for native AMD64 and ARM64. Kima Hub v1.48.8 makes a cast follow shuffle, repeat and queue changes, and adds a setting for the AcoustID user key that AcoustID requires from 2027-01-01. One additive migration (a nullable `acoustidUserKey` column on `SystemSettings`). Client contract level 6.

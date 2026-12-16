@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.9
+    {
+        "version": "1.48.9",
+        "title": "Kima Hub 1.48.9 \u2014 Debian security update in the image",
+        "summary": "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.",
+        "date": "2026-12-16",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.1489.debian",
+                "title": "Debian security update",
+                "summary": "The image has the newest Debian fix for the system's account tools.",
+                "body": "Debian published a fix for a fault in the packages that manage the system's own accounts (passwd and login.defs, CVE-2026-150246). The image of version 1.48.8 was built before that fix. This version has it.\n\nKima itself is the same as in 1.48.8. Update the usual way; your library and settings stay as they are.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.8
     {
         "version": "1.48.8",
