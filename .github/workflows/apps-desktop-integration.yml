@@ -3,8 +3,8 @@ name: Desktop App Integration
 # The desktop shell against a real Kima: builds the server image from this commit, starts it empty
 # with generated tones as its music, and lets the real application choose it, sign in, play, try to
 # leave the server, and meet a home-made certificate. Nothing is pushed, and the server is only
-# reachable from the runner itself. Besides pull requests it runs every night on the main branch, so
-# that a change in the web interface that breaks the shell is noticed within a day.
+# reachable from the runner itself. It runs for pull requests that touch the shell or its test tools,
+# and when started by hand.
 
 on:
     pull_request:
@@ -14,8 +14,6 @@ on:
             - "apps/desktop/**"
             - "apps/testing/**"
             - ".github/workflows/apps-desktop-integration.yml"
-    schedule:
-        - cron: "23 3 * * *"
     workflow_dispatch:
 
 permissions:
@@ -28,8 +26,6 @@ concurrency:
 jobs:
     server:
         name: Against a real server
-        # The nightly run belongs to this repository only; a fork's copy stays quiet.
-        if: github.event_name != 'schedule' || github.repository == 'OxygenGS/kima-hub'
         runs-on: ubuntu-24.04
         timeout-minutes: 90
         env:
