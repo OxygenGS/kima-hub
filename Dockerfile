@@ -754,6 +754,34 @@ fi
 # Start PostgreSQL temporarily to create database and user
 gosu postgres $PG_BIN/pg_ctl -D /data/postgres -o "-c listen_addresses=localhost" -w start
 
+# Refuse to run on a database that a newer release has already migrated. Older
+# code on a newer schema starts, then fails on columns that are gone, and its
+# "not authenticated" answers make linked apps drop their link. This runs
+# before anything below writes to the database. An image tag that moves
+# backwards (a stale :latest, a typo in the version) is the usual cause.
+if [ "${KIMA_ALLOW_NEWER_DATABASE:-}" != "true" ] \
+    && gosu postgres psql -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'kima'" | grep -q 1 \
+    && gosu postgres psql -d kima -tAc "SELECT to_regclass('public._prisma_migrations') IS NOT NULL" | grep -q t; then
+    if ! applied_migrations="$(gosu postgres psql -d kima -tA -v ON_ERROR_STOP=1 -c "SELECT migration_name FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name")"; then
+        echo "FATAL: Cannot read the database's migration history." >&2
+        gosu postgres $PG_BIN/pg_ctl -D /data/postgres -w stop || true
+        exit 1
+    fi
+    unknown_migrations=""
+    while IFS= read -r applied_migration; do
+        [ -n "$applied_migration" ] || continue
+        [ -d "/app/backend/prisma/migrations/$applied_migration" ] || unknown_migrations="$unknown_migrations $applied_migration"
+    done <<< "$applied_migrations"
+    if [ -n "$unknown_migrations" ]; then
+        echo "FATAL: This database was migrated by a newer Kima Hub release than this image." >&2
+        echo "Migrations this image does not know:$unknown_migrations" >&2
+        echo "Nothing was changed. Set the image tag back to the version you were running, or to a newer one." >&2
+        echo "To go back to an older release, restore the /data backup made before the upgrade; see docs/safe-aio-updates.md." >&2
+        gosu postgres $PG_BIN/pg_ctl -D /data/postgres -w stop || true
+        exit 1
+    fi
+fi
+
 # The C library's sort order is part of every text index. When the image's
 # glibc changes (Debian 12 -> 13 moved glibc 2.36 -> 2.41), PostgreSQL records
 # the old collation version and warns on every connection; indexes built under

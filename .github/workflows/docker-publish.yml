@@ -12,7 +12,7 @@ on:
                 type: string
 
 # Only explicitly created stable version tags trigger publishing; protect tags in repo settings.
-# Build on native runners; never use QEMU. Do not automatically update :latest.
+# Build on native runners; never use QEMU. :latest follows the newest stable release, from the verified manifest only.
 concurrency:
     group: stable-publish-all-tags
     cancel-in-progress: false
@@ -208,6 +208,20 @@ jobs:
                   digest="$(docker buildx imagetools inspect "$stable" |
                       sed -n 's/^Digest: *\(sha256:[a-f0-9]\{64\}\).*/\1/p' | head -n 1)"
                   [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+                  # :latest follows the newest stable release (the owner's decision of 2026-12-16):
+                  # it is pointed at the manifest verified above, and never moved back to an
+                  # older version when a lower version is published afterwards.
+                  newest="$(git ls-remote --tags --refs "https://github.com/${GITHUB_REPOSITORY}" 'v*' |
+                      sed -n 's#.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V | tail -n 1 || true)"
+                  if [ "$newest" = "$VERSION" ]; then
+                      docker buildx imagetools create -t "${IMAGE}:latest" "${IMAGE}@${digest}"
+                      latest_digest="$(docker buildx imagetools inspect "${IMAGE}:latest" |
+                          sed -n 's/^Digest: *\(sha256:[a-f0-9]\{64\}\).*/\1/p' | head -n 1)"
+                      test "$latest_digest" = "$digest"
+                      latest_note=":latest now points at $VERSION."
+                  else
+                      latest_note=":latest left alone: $newest is the newest stable version, not $VERSION."
+                  fi
                   {
                       echo "### Stable multiarch candidate assembled"
                       echo "Version: $VERSION"
@@ -215,7 +229,7 @@ jobs:
                       echo "Image: $stable"
                       echo "Immutable manifest: ${IMAGE}@${digest}"
                       echo "Both native images passed fixable-vulnerability and secret scans."
-                      echo "No :latest alias changed; promote only with separate explicit authorization."
+                      echo "$latest_note"
                   } >> "$GITHUB_STEP_SUMMARY"
 
     create-release:

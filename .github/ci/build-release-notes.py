@@ -44,7 +44,7 @@ def generate(changelog: str, version: str) -> str:
         "rollback requires an independent pre-upgrade data backup.\n\n"
         "Read the [safe update and restore guide]"
         "(https://github.com/OxygenGS/kima-hub/blob/main/docs/safe-aio-updates.md).\n\n"
-        "The `:latest` alias is **not** automatically updated.\n"
+        "`:latest` points at the newest stable release.\n"
     )
 
 
