@@ -139,8 +139,21 @@ def check_native_stable(text: str) -> None:
     import re
     for command in text.splitlines():
         if any(token in command for token in ("imagetools create", "docker tag ", "tags:")):
-            if re.search(r":latest(?:['\"\s]|$)", command):
-                raise ValueError("Stable tag workflow may not publish latest without distinct consent")
+            if re.search(r":latest(?:['\"\s]|$)", command) and command.strip() != LATEST_PROMOTION:
+                raise ValueError("Stable tag workflow may only point latest at the verified stable manifest")
+    # :latest follows the newest stable release. It may only be the manifest that was just
+    # verified, and only when no higher stable version exists.
+    promotion = assemble.find(LATEST_PROMOTION)
+    if promotion < 0 or assemble.count(":latest\" ") != 2:
+        raise ValueError("Stable tag workflow must point latest at the verified stable manifest, once")
+    if not assemble.find("Both native architectures present in stable OCI index") < assemble.find('if [ "$newest" = "$VERSION" ]; then') < promotion:
+        raise ValueError("latest is moved before the stable manifest is verified")
+    for required in ("sort -V | tail -n 1", 'if [ "$newest" = "$VERSION" ]; then', 'test "$latest_digest" = "$digest"'):
+        if required not in assemble:
+            raise ValueError(f"Missing latest promotion guard: {required}")
+
+
+LATEST_PROMOTION = 'docker buildx imagetools create -t "${IMAGE}:latest" "${IMAGE}@${digest}"'
 
 
 def stable_self_test() -> None:
@@ -157,6 +170,9 @@ def stable_self_test() -> None:
         ("push: false", "push: true"),
         ('git merge-base --is-ancestor "$TAG_COMMIT"', 'git merge-base --is-ancestor "$GITHUB_SHA"'),
         ('test "$(git rev-parse HEAD)" = "$TAG_COMMIT"', 'test "yes" = "yes"'),
+        ('"${IMAGE}:latest" "${IMAGE}@${digest}"', '"${IMAGE}:latest" "${IMAGE}:stable-stage-${VERSION}-${short}-amd64"'),
+        ('if [ "$newest" = "$VERSION" ]; then', 'if true; then'),
+        ('test "$latest_digest" = "$digest"', 'true'),
     ):
         modified = original.replace(old, new, 1)
         if modified == original:
@@ -208,7 +224,7 @@ def main() -> int:
         stable = (root / ".github/workflows/docker-publish.yml").read_text(encoding="utf-8")
         check_native_stable(stable)
         stable_self_test()
-        print("PASS: stable image validates both native architectures without QEMU or latest")
+        print("PASS: stable image validates both native architectures without QEMU; latest only from the verified manifest")
     except (OSError, ValueError, AssertionError) as error:
         print(f"Publisher safety check FAILED: {error}", file=sys.stderr)
         return 1

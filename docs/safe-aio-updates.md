@@ -61,6 +61,8 @@ Verify the health check, login, existing library, playlists, integration setting
 
 ## Independent rollback after a migration
 
+An image with this guard refuses to run on a database that a newer release has migrated: it stops at start with "This database was migrated by a newer Kima Hub release than this image", lists the migrations it does not know, and changes nothing. Setting the image tag back to the version you were running (or a newer one) starts it again. This is also what happens when a tag moves backwards by accident, for instance `:latest` when it points at an older release. Images published before the guard do not check this, so the rule below still stands.
+
 **Never start an older version against a migrated volume.** Stop Kima and keep the upgraded volume for investigation. Restore the *pre-upgrade* tar archive into a **new Docker volume**, not into the original or running database.
 
 ```bash

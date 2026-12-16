@@ -188,6 +188,50 @@ docker exec "$aio" sh -c \
     'test -s /data/secrets/session_secret && test -s /data/secrets/encryption_key'
 echo "AIO old-volume upgrade, persisted data, regenerated container and stored encryption secrets: PASS"
 
+# An image must refuse a database that a newer release has migrated, without
+# touching it. A row for a migration this image does not carry stands in for
+# that newer release.
+echo "---- Booting the image on a database from a newer release ----"
+docker exec -i -u postgres "$aio" psql -v ON_ERROR_STOP=1 -d kima <<'SQL'
+INSERT INTO "_prisma_migrations"
+    (id, checksum, finished_at, migration_name, started_at, applied_steps_count)
+VALUES
+    ('ci-newer-release', 'ci', NOW(), '29990101000000_ci_newer_release', NOW(), 1);
+SQL
+docker stop -t 45 "$aio" >/dev/null
+docker rm "$aio" >/dev/null
+start_aio
+newer_refused=false
+for i in $(seq 1 60); do
+    if [ "$(docker inspect --format '{{.State.Status}}' "$aio")" = "exited" ]; then
+        newer_refused=true
+        break
+    fi
+    sleep 2
+done
+if [ "$newer_refused" != true ] || [ "$(docker inspect --format '{{.State.ExitCode}}' "$aio")" = "0" ]; then
+    echo "AIO kept running on a database from a newer release"
+    exit 1
+fi
+docker logs "$aio" 2>&1 | grep -F "Migrations this image does not know: 29990101000000_ci_newer_release"
+docker rm "$aio" >/dev/null
+
+echo "---- The explicit override starts it, and the database is as it was ----"
+docker run -d --name "$aio" \
+    --memory=6g \
+    -p 127.0.0.1:3131:3030 \
+    -v "$data":/data \
+    -v "$music":/music \
+    -e DISABLE_CLAP=true \
+    -e KIMA_ALLOW_NEWER_DATABASE=true \
+    "$image" >/dev/null
+wait_aio
+docker exec -i -u postgres "$aio" psql -v ON_ERROR_STOP=1 -d kima \
+    < .github/ci/assert-upgrade-second-pass.sql
+docker exec -u postgres "$aio" psql -v ON_ERROR_STOP=1 -d kima -c \
+    "DELETE FROM \"_prisma_migrations\" WHERE id='ci-newer-release';" >/dev/null
+echo "AIO refuses a database from a newer release: PASS"
+
 # Prove a full, UNMODIFIED pre-migration volume snapshot can be recovered on
 # an independent legacy PostgreSQL 16 instance. Never try to boot old code
 # against the migrated original volume. No port is published.
