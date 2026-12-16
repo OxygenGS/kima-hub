@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.8`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.8`\n\n**Unpublished release candidate:** [v1.48.9](CHANGELOG.md) — the image's Debian base layer rebuilt with the fix for `CVE-2026-150246`, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.48.8.\n"
+  }
+]

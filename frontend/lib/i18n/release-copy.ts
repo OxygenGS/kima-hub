@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.9
+    "1.48.9": {
+        "titles": {
+            "Kima Hub 1.48.9 \u2014 Debian security update in the image": "Kima Hub 1.48.9 \u2014 Debian-beveiligingsupdate in de image"
+        },
+        "summaries": {
+            "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "De image bevat nu een Debian-beveiligingsupdate voor de pakketten die systeemaccounts beheren. Aan de werking van Kima verandert niets."
+        },
+        "items": {
+            "fork.1489.debian": {
+                "title": "Debian-beveiligingsupdate",
+                "summary": "De image heeft de nieuwste Debian-fix voor de accounthulpmiddelen van het systeem.",
+                "body": "Debian heeft een fix uitgebracht voor een fout in de pakketten die de accounts van het systeem zelf beheren (passwd en login.defs, CVE-2026-150246). De image van versie 1.48.8 is v\u00f3\u00f3r die fix gebouwd. Deze versie heeft hem.\n\nKima zelf is gelijk aan 1.48.8. Werk bij zoals je gewend bent; je bibliotheek en instellingen blijven zoals ze zijn."
+            }
+        }
+    },
     // release-candidate:1.48.8
     "1.48.8": {
         "titles": {
@@ -1783,6 +1799,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.9
+    "1.48.9": {
+        "titles": {
+            "Kima Hub 1.48.9 \u2014 Debian security update in the image": "Kima Hub 1.48.9 \u2014 Debian-Sicherheitsupdate im Image"
+        },
+        "summaries": {
+            "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "Das Image enth\u00e4lt jetzt ein Debian-Sicherheitsupdate f\u00fcr die Pakete, die Systemkonten verwalten. An der Funktionsweise von Kima \u00e4ndert sich nichts."
+        },
+        "items": {
+            "fork.1489.debian": {
+                "title": "Debian-Sicherheitsupdate",
+                "summary": "Das Image hat die neueste Debian-Korrektur f\u00fcr die Kontowerkzeuge des Systems.",
+                "body": "Debian hat eine Korrektur f\u00fcr einen Fehler in den Paketen ver\u00f6ffentlicht, die die Konten des Systems selbst verwalten (passwd und login.defs, CVE-2026-150246). Das Image der Version 1.48.8 wurde vor dieser Korrektur gebaut. Diese Version enth\u00e4lt sie.\n\nKima selbst ist gleich wie in 1.48.8. Aktualisiere wie gewohnt; deine Bibliothek und deine Einstellungen bleiben, wie sie sind."
+            }
+        }
+    },
     // release-candidate:1.48.8
     "1.48.8": {
         "titles": {
@@ -2297,6 +2329,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.9
+    "1.48.9": {
+        "titles": {
+            "Kima Hub 1.48.9 \u2014 Debian security update in the image": "Kima Hub 1.48.9 \u2014 Mise \u00e0 jour de s\u00e9curit\u00e9 Debian dans l'image"
+        },
+        "summaries": {
+            "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "L'image contient maintenant une mise \u00e0 jour de s\u00e9curit\u00e9 Debian pour les paquets qui g\u00e8rent les comptes du syst\u00e8me. Le fonctionnement de Kima ne change pas."
+        },
+        "items": {
+            "fork.1489.debian": {
+                "title": "Mise \u00e0 jour de s\u00e9curit\u00e9 Debian",
+                "summary": "L'image contient le dernier correctif Debian pour les outils de comptes du syst\u00e8me.",
+                "body": "Debian a publi\u00e9 un correctif pour un d\u00e9faut dans les paquets qui g\u00e8rent les comptes du syst\u00e8me lui-m\u00eame (passwd et login.defs, CVE-2026-150246). L'image de la version 1.48.8 a \u00e9t\u00e9 construite avant ce correctif. Cette version le contient.\n\nKima lui-m\u00eame est identique \u00e0 la version 1.48.8. Mettez \u00e0 jour comme d'habitude ; votre biblioth\u00e8que et vos param\u00e8tres restent tels quels."
+            }
+        }
+    },
     // release-candidate:1.48.8
     "1.48.8": {
         "titles": {
@@ -2811,6 +2859,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.9
+    "1.48.9": {
+        "titles": {
+            "Kima Hub 1.48.9 \u2014 Debian security update in the image": "Kima Hub 1.48.9 \u2014 Actualizaci\u00f3n de seguridad de Debian en la imagen"
+        },
+        "summaries": {
+            "The image now carries a Debian security update for the packages that manage system accounts. Nothing changes in how Kima works.": "La imagen incluye ahora una actualizaci\u00f3n de seguridad de Debian para los paquetes que gestionan las cuentas del sistema. El funcionamiento de Kima no cambia."
+        },
+        "items": {
+            "fork.1489.debian": {
+                "title": "Actualizaci\u00f3n de seguridad de Debian",
+                "summary": "La imagen tiene la \u00faltima correcci\u00f3n de Debian para las herramientas de cuentas del sistema.",
+                "body": "Debian ha publicado una correcci\u00f3n para un fallo en los paquetes que gestionan las cuentas del propio sistema (passwd y login.defs, CVE-2026-150246). La imagen de la versi\u00f3n 1.48.8 se construy\u00f3 antes de esa correcci\u00f3n. Esta versi\u00f3n la incluye.\n\nKima es igual que en 1.48.8. Actualiza como siempre; tu biblioteca y tus ajustes se quedan como est\u00e1n."
+            }
+        }
+    },
     // release-candidate:1.48.8
     "1.48.8": {
         "titles": {
