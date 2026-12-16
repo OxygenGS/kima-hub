@@ -16,7 +16,7 @@ jest.mock("../../services/gpuPlatform", () => ({ gpuSupported: () => true }));
 
 const USER = "whatsnew_reopen_user";
 const ADMIN = "whatsnew_reopen_admin";
-const newest = [...RELEASES].sort((a, b) => (a.date === b.date ? a.version.localeCompare(b.version) : a.date < b.date ? -1 : 1)).at(-1)!;
+const newest = [...RELEASES].sort((a, b) => (a.date === b.date ? a.version.localeCompare(b.version, undefined, { numeric: true }) : a.date < b.date ? -1 : 1)).at(-1)!;
 
 function app() {
     const a = express();

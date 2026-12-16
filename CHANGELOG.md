@@ -6,6 +6,7 @@ Kima Hub v1.48.10 makes the all-in-one image refuse a database that a newer rele
 
 ### Fixed
 - Image: an image started on a database that a newer release had migrated. The older code then failed on columns that were gone, which looked like an empty installation and made linked apps drop their link. The start script now stops before it writes anything when the database holds migrations the image does not know, and names them. `KIMA_ALLOW_NEWER_DATABASE=true` starts it anyway.
+- What's new: of two releases dated the same day, the lower version could count as the current one, because versions were compared as text ("1.48.10" before "1.48.9"). They are now compared number by number.
 
 ### Changed
 - Release: the stable publisher points `:latest` at the manifest it has just verified, unless a higher stable version already exists. `:latest` had stayed on v1.10.0.
