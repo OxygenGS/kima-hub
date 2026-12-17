@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.11 — release preparation (unpublished)
+## OxygenGS fork v1.48.11 — released 2026-12-17
 
-Kima Hub v1.48.11 keeps a cast going when the connection between the server and the speaker drops. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.11` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.11 keeps a cast going when the connection between the server and the speaker drops. No migrations.
 
 ### Fixed
 - Cast: a connection to the speaker that closed (a Wi-Fi hiccup, 15 seconds without a heartbeat) ended the cast on the server. The speaker played on from the songs it held and fell silent at the last of them, because nobody was left to add the next ones; this showed as a playlist that stopped after a while until the phone was picked up. The server now connects again for up to two minutes, takes up the player that is still running and follows it from where it is. A speaker that was switched off is shown as casting for that long.
@@ -10,6 +10,7 @@ Kima Hub v1.48.11 keeps a cast going when the connection between the server and 
 
 ### Changed
 - Cast: the server log says when a connection to a speaker was lost, made again or given up, and when a speaker ran out of songs.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/50144924113), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/50149241720) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/50149286190) succeeded with 96 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.10; the Dockerfile is unchanged. The ARM64 stage of the publication failed once on a registry upload and passed when run again.
 
 ## OxygenGS fork v1.48.10 — released 2026-12-17
 
