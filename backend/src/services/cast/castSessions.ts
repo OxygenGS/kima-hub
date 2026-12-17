@@ -32,6 +32,20 @@ const APPEND_WHEN_LEFT = 3;
 /** Seconds into a track after which "previous" restarts the track instead of going back. */
 const RESTART_THRESHOLD_SECONDS = 3;
 const MAX_QUEUE = 1000;
+/**
+ * How long a speaker that dropped the connection is tried again before the cast is given up. The speaker
+ * plays on meanwhile from the songs it holds; a speaker that was switched off stays "casting" this long.
+ */
+let reconnectForMs = 120_000;
+/** The wait before the first try; doubled for every next one, up to RECONNECT_SLOWEST_MS. */
+let reconnectFirstMs = 1_000;
+const RECONNECT_SLOWEST_MS = 15_000;
+
+/** For tests: a speaker that is gone is given up sooner. */
+export function setCastReconnectTimes(forMs: number, firstMs: number) {
+    reconnectForMs = forMs;
+    reconnectFirstMs = firstMs;
+}
 
 /** Original files in a format every Cast device decodes go as they are; anything else as the 320 kbps MP3. */
 const CAST_SAFE: Record<string, string> = {
@@ -122,6 +136,13 @@ class CastSession {
      * speaker still carries the place it had in the queue before.
      */
     private carried: { itemId: number; index: number } | null = null;
+    /** The speaker has started the player for this session: a connection that drops is made again. */
+    private established = false;
+    /** The connection dropped and is being made again. */
+    private reconnecting = false;
+    /** The speaker is being asked where it is after a time without a connection. */
+    private rejoining = false;
+    private retryTimer: NodeJS.Timeout | null = null;
 
     constructor(
         readonly userId: string,
@@ -138,17 +159,116 @@ class CastSession {
     }
 
     async start(startSeconds: number) {
-        this.conn.on("message", (namespace: string, sourceId: string, data: Json) => this.onMessage(namespace, sourceId, data));
-        this.conn.on("close", (reason: string) => {
-            if (this.state !== "ENDED") logger.info(`[Cast] Connection to ${this.device.name} closed: ${reason}`);
-            this.finish(null);
-        });
+        this.listen(this.conn);
         await this.conn.connect();
         const launched = await this.conn.platformRequest({ type: "LAUNCH", appId: DEFAULT_MEDIA_RECEIVER });
         this.readReceiverStatus(launched);
         if (!this.transportId) throw new Error("The speaker did not start the media player");
         this.conn.connectTo(this.transportId);
         await this.load(startSeconds);
+        this.established = true;
+    }
+
+    private listen(conn: CastConnection) {
+        conn.on("message", (namespace: string, sourceId: string, data: Json) => {
+            if (conn === this.conn) this.onMessage(namespace, sourceId, data);
+        });
+        conn.on("close", (reason: string) => {
+            if (conn === this.conn) this.lost(reason);
+        });
+    }
+
+    /**
+     * The connection to the speaker closed. A speaker that was playing goes on playing the songs it holds,
+     * so the cast is not over: the connection is made again, or the speaker would stop at the last of
+     * those songs with nobody left to give it the next ones (a Wi-Fi hiccup while the phone sleeps).
+     */
+    private lost(reason: string) {
+        if (this.state === "ENDED" || this.reconnecting) return;
+        if (!this.established) {
+            logger.info(`[Cast] Connection to ${this.device.name} closed: ${reason}`);
+            this.finish(null);
+            return;
+        }
+        logger.info(`[Cast] Connection to ${this.device.name} lost (${reason}), connecting again`);
+        this.reconnecting = true;
+        void this.reconnect();
+    }
+
+    /** Asked anew after every wait: the cast can end while a connection is being made. */
+    private get ended(): boolean {
+        return this.state === "ENDED";
+    }
+
+    private async reconnect() {
+        const until = Date.now() + reconnectForMs;
+        let wait = reconnectFirstMs;
+        while (!this.ended) {
+            await new Promise<void>((resolve) => {
+                this.retryTimer = setTimeout(resolve, wait);
+            });
+            this.retryTimer = null;
+            if (this.ended) return;
+            try {
+                await this.rejoin();
+                this.reconnecting = false;
+                if (this.ended) return;
+                logger.info(`[Cast] Connected to ${this.device.name} again`);
+                // It dropped again while it was being asked where it is.
+                if (!this.conn.isOpen) this.lost("closed while connecting again");
+                return;
+            } catch (err) {
+                this.conn.close("could not connect again");
+                if (this.ended) return;
+                if (Date.now() >= until) {
+                    logger.info(`[Cast] ${this.device.name} stayed out of reach, the cast is over: ${(err as Error).message}`);
+                    this.finish(null);
+                    return;
+                }
+                wait = Math.min(wait * 2, RECONNECT_SLOWEST_MS);
+            }
+        }
+    }
+
+    /** Connects to the speaker anew and takes up the player that is still running on it. */
+    private async rejoin() {
+        const conn = new CastConnection(this.device.host, this.device.port);
+        this.conn = conn;
+        this.listen(conn);
+        await conn.connect();
+        // Its answer is read as any receiver status: a speaker whose player was stopped or taken over
+        // meanwhile ends the cast.
+        await conn.platformRequest({ type: "GET_STATUS" });
+        if (this.ended || !this.transportId) return;
+        conn.connectTo(this.transportId);
+        if (!this.loaded) {
+            // The connection dropped while the speaker was being given a queue.
+            await this.load(0);
+            return;
+        }
+        this.rejoining = true;
+        try {
+            const media = await conn.request(NS.media, this.transportId, { type: "GET_STATUS" });
+            const list: Json[] = Array.isArray(media.status) ? media.status : [];
+            // Nothing in the player any more: it played all it held and has been silent since.
+            if (list.length === 0 && this.loaded && !this.playOn(this.loadedUntil)) this.state = "IDLE";
+        } finally {
+            this.rejoining = false;
+        }
+    }
+
+    /**
+     * The speaker played the last song it holds. Loads the queue from song `next`, or from its first song
+     * when the queue is over and repeats. False when there is nothing more to play.
+     */
+    private playOn(next: number): boolean {
+        const from = next < this.tracks.length ? next : this.repeat === "all" ? 0 : -1;
+        if (from < 0) return false;
+        if (next < this.tracks.length) logger.info(`[Cast] ${this.device.name} ran out of songs, playing on from song ${from + 1} of ${this.tracks.length}`);
+        this.loadFrom(from).catch((err) => {
+            logger.warn(`[Cast] Could not play on at song ${from + 1} on ${this.device.name}: ${(err as Error).message}`);
+        });
+        return true;
     }
 
     /**
@@ -375,13 +495,10 @@ class CastSession {
                 if (status.idleReason === "ERROR") this.error = "The speaker could not play this song";
                 // Interrupted: another song is being loaded in its place, which is not the end of the cast.
                 if (status.idleReason === "INTERRUPTED") break;
-                if (status.idleReason === "FINISHED" && this.index >= this.tracks.length - 1 && this.repeat === "all") {
-                    // The queue ran out and is to go round: from its first song again.
-                    this.loadFrom(0).catch((err) => {
-                        logger.warn(`[Cast] Could not start the queue again on ${this.device.name}: ${(err as Error).message}`);
-                    });
-                    break;
-                }
+                // The speaker played all it holds. With songs left in the queue (the next ones could not be
+                // added in time) it is given them now; a queue that repeats starts again from its first song.
+                // After a time without a connection the place last heard is old: all it held was played.
+                if (status.idleReason === "FINISHED" && this.playOn(this.rejoining ? this.loadedUntil : this.index + 1)) break;
                 if (status.idleReason) this.state = "IDLE";
                 break;
         }
@@ -479,6 +596,8 @@ class CastSession {
         if (this.state === "ENDED") return;
         if (error) this.error = error;
         this.state = "ENDED";
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = null;
         this.conn.close("session ended");
         this.onEnd(this);
     }
