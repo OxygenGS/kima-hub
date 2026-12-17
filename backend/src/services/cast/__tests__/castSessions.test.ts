@@ -14,7 +14,7 @@ jest.mock("../../../utils/db", () => ({
 jest.mock("../../../middleware/auth", () => ({ generateStreamTicket: () => "TICKET" }));
 
 import { prisma } from "../../../utils/db";
-import { castStatus, controlCast, endAllCastSessions, normalizeMediaBase, startCast, stopCast, updateCastQueue } from "../castSessions";
+import { castStatus, controlCast, endAllCastSessions, normalizeMediaBase, setCastReconnectTimes, startCast, stopCast, updateCastQueue } from "../castSessions";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -32,7 +32,11 @@ class FakeSpeaker {
     holdLoads = false;
     heldLoad: { socket: tls.TLSSocket; from: string; requestId: number } | null = null;
 
-    async listen(key: Buffer, cert: Buffer) {
+    listen(key: Buffer, cert: Buffer) {
+        return this.listenOn(0, key, cert);
+    }
+
+    async listenOn(port: number, key: Buffer, cert: Buffer) {
         this.server = tls.createServer({ key, cert }, (socket) => {
             this.sockets.push(socket);
             const reader = new CastFrameReader();
@@ -45,7 +49,7 @@ class FakeSpeaker {
             });
             socket.on("error", () => {});
         });
-        await new Promise<void>((r) => this.server.listen(0, "127.0.0.1", r));
+        await new Promise<void>((r) => this.server.listen(port, "127.0.0.1", r));
         this.port = (this.server.address() as { port: number }).port;
     }
 
@@ -90,6 +94,8 @@ class FakeSpeaker {
         if (ns === NS.receiver && d.type === "LAUNCH") {
             this.appRunning = true;
             this.send(socket, ns, "receiver-0", from, this.receiverStatus(d.requestId));
+        } else if (ns === NS.receiver && d.type === "GET_STATUS") {
+            this.send(socket, ns, "receiver-0", from, this.receiverStatus(d.requestId));
         } else if (ns === NS.receiver && d.type === "SET_VOLUME") {
             this.send(socket, ns, "receiver-0", from, { ...this.receiverStatus(d.requestId), status: { ...this.receiverStatus().status, volume: d.volume } });
         } else if (ns === NS.receiver && d.type === "STOP") {
@@ -121,8 +127,19 @@ class FakeSpeaker {
                 if (held) this.send(held.socket, ns, "web-7", held.from, { type: "LOAD_CANCELLED", requestId: held.requestId });
                 return;
             }
-            this.send(socket, ns, "web-7", from, this.mediaStatus(d.requestId));
+            if (d.type === "LOAD") this.playedOut = false;
+            // A player that played all it was given holds nothing, and says so.
+            this.send(socket, ns, "web-7", from, this.playedOut ? { type: "MEDIA_STATUS", requestId: d.requestId, status: [] } : this.mediaStatus(d.requestId));
         }
+    }
+
+    /** The player played the last song it held. */
+    playedOut = false;
+
+    /** The connection drops (Wi-Fi), the speaker itself plays on. */
+    drop() {
+        for (const s of this.sockets) s.destroy();
+        this.sockets = [];
     }
 
     /** Answers the LOAD that is still waiting. */
@@ -174,6 +191,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let speaker: FakeSpeaker;
 
 beforeEach(async () => {
+    setCastReconnectTimes(1_000, 40);
     speaker = new FakeSpeaker();
     await speaker.listen(key, cert);
 });
@@ -497,4 +515,100 @@ describe("repeat", () => {
         expect(speaker.received.filter((m) => m.data.type === "LOAD")).toHaveLength(1);
         expect(castStatus("u1").state).toBe("IDLE");
     });
+});
+
+describe("the connection to the speaker drops while it plays", () => {
+    const ids = tracks(40).map((t) => t.id);
+    const start = () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(40));
+        return startCast({ userId: "u1", device: device(), trackIds: ids, startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    };
+
+    it("connects again, follows the speaker from where it is and gives it the next songs", async () => {
+        await start();
+        speaker.drop();
+        // The speaker played on by itself meanwhile.
+        speaker.current = 23;
+        await wait(300);
+
+        expect(speaker.received.filter((m) => m.data.type === "LAUNCH")).toHaveLength(1);
+        expect(speaker.received.filter((m) => m.data.type === "LOAD")).toHaveLength(1);
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 23, track: { id: "t23" } });
+        expect(speaker.items).toHaveLength(40);
+        // It can be steered again, on the player that was running all along.
+        expect((await controlCast("u1", "pause")).state).toBe("PAUSED");
+    });
+
+    it("plays on from the next song when the speaker ran out of songs meanwhile", async () => {
+        await start();
+        speaker.drop();
+        speaker.playedOut = true;
+        await wait(300);
+
+        const loads = speaker.received.filter((m) => m.data.type === "LOAD");
+        expect(loads).toHaveLength(2);
+        expect(loads[1].data.queueData.items[0].media.customData).toMatchObject({ kimaIndex: 25, trackId: "t25" });
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 25 });
+    });
+
+    it("keeps trying while the speaker is out of reach, and takes it up when it is back", async () => {
+        await start();
+        const port = speaker.port;
+        await speaker.close();
+        await wait(200);
+        expect(castStatus("u1").active).toBe(true);
+
+        const back = new FakeSpeaker();
+        back.appRunning = true;
+        back.items = speaker.items;
+        back.current = 2;
+        speaker = back;
+        // The same address as before.
+        await back.listenOn(port, key, cert);
+        await wait(700);
+        expect(castStatus("u1")).toMatchObject({ active: true, index: 2 });
+    });
+
+    it("ends the cast when the speaker stays out of reach", async () => {
+        await start();
+        await speaker.close();
+        await wait(1_600);
+        expect(castStatus("u1")).toMatchObject({ active: false, error: null });
+        speaker = new FakeSpeaker();
+        await speaker.listen(key, cert);
+    });
+
+    it("ends the cast when the player on the speaker was stopped meanwhile", async () => {
+        await start();
+        speaker.drop();
+        speaker.appRunning = false;
+        await wait(300);
+        expect(castStatus("u1")).toMatchObject({ active: false, error: "Casting was stopped on the speaker" });
+    });
+
+    it("does not connect again after the person stopped casting", async () => {
+        await start();
+        await stopCast("u1");
+        const before = speaker.received.length;
+        await wait(300);
+        expect(speaker.received).toHaveLength(before);
+    });
+});
+
+it("plays on from the next song when the speaker ran out before the next ones were added", async () => {
+    (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(40));
+    await startCast({ userId: "u1", device: device(), trackIds: tracks(40).map((t) => t.id), startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    // The speaker does not take the next songs, and reaches the last one it holds.
+    speaker.respond = false;
+    speaker.current = 24;
+    speaker.say(speaker.mediaStatus());
+    await wait(50);
+    speaker.respond = true;
+    speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "IDLE", idleReason: "FINISHED" }] });
+    await wait(100);
+
+    const loads = speaker.received.filter((m) => m.data.type === "LOAD");
+    expect(loads).toHaveLength(2);
+    expect(loads[1].data.queueData.items[0].media.customData).toMatchObject({ kimaIndex: 25, trackId: "t25" });
+    expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 25, track: { id: "t25" } });
 });
