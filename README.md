@@ -66,7 +66,7 @@ As always, keep a cold `/data` backup before updating.
 
 **Current stable release:** [v1.48.10](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.10)
 
-**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.10` (`:latest` points at the same image)
+**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.10`
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
