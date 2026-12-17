@@ -1,0 +1,79 @@
+{
+  "release": {
+    "version": "1.48.11",
+    "title": "Kima Hub 1.48.11 — casting plays on when the connection to the speaker drops",
+    "summary": "A playlist that is cast to a speaker no longer stops after a while when the connection between Kima and the speaker drops for a moment.",
+    "date": "2026-12-17",
+    "items": [
+      {
+        "kind": "note",
+        "key": "fork.14811.castreconnect",
+        "title": "Casting no longer stops after a while",
+        "summary": "Kima connects to the speaker again when the connection drops, and the playlist plays on.",
+        "body": "Kima's server plays on the speaker itself and gives it the playlist a number of songs at a time. When the connection between the server and the speaker dropped for a moment, the server gave up. The speaker played the songs it still had and then fell silent, until you picked up your phone and started again.\n\nFrom this version on, the server connects to the speaker again and carries on with what is playing. If the speaker has already played all its songs, it is given the playlist from the next song.\n\nA speaker that you switch off while casting is shown as casting for up to two minutes.",
+        "links": []
+      }
+    ]
+  },
+  "dutch": {
+    "titles": {
+      "Kima Hub 1.48.11 — casting plays on when the connection to the speaker drops": "Kima Hub 1.48.11 — casten speelt door als de verbinding met de speaker wegvalt"
+    },
+    "summaries": {
+      "A playlist that is cast to a speaker no longer stops after a while when the connection between Kima and the speaker drops for a moment.": "Een playlist die je naar een speaker cast stopt niet meer na een tijd als de verbinding tussen Kima en de speaker even wegvalt."
+    },
+    "items": {
+      "fork.14811.castreconnect": {
+        "title": "Casten stopt niet meer na een tijd",
+        "summary": "Kima verbindt opnieuw met de speaker als de verbinding wegvalt, en de playlist speelt door.",
+        "body": "De server van Kima speelt zelf af op de speaker en geeft hem de playlist een aantal nummers tegelijk. Viel de verbinding tussen de server en de speaker even weg, dan gaf de server het op. De speaker speelde de nummers die hij nog had en viel daarna stil, tot je je telefoon pakte en opnieuw begon.\n\nVanaf deze versie verbindt de server opnieuw met de speaker en gaat hij verder met wat er speelt. Heeft de speaker al zijn nummers al gespeeld, dan krijgt hij de playlist vanaf het volgende nummer.\n\nEen speaker die je tijdens het casten uitzet, wordt nog maximaal twee minuten als castend getoond."
+      }
+    }
+  },
+  "german": {
+    "titles": {
+      "Kima Hub 1.48.11 — casting plays on when the connection to the speaker drops": "Kima Hub 1.48.11 — Casten spielt weiter, wenn die Verbindung zum Lautsprecher abbricht"
+    },
+    "summaries": {
+      "A playlist that is cast to a speaker no longer stops after a while when the connection between Kima and the speaker drops for a moment.": "Eine Playlist, die an einen Lautsprecher gecastet wird, stoppt nicht mehr nach einer Weile, wenn die Verbindung zwischen Kima und dem Lautsprecher kurz abbricht."
+    },
+    "items": {
+      "fork.14811.castreconnect": {
+        "title": "Casten stoppt nicht mehr nach einer Weile",
+        "summary": "Kima verbindet sich erneut mit dem Lautsprecher, wenn die Verbindung abbricht, und die Playlist spielt weiter.",
+        "body": "Der Server von Kima spielt selbst auf dem Lautsprecher ab und gibt ihm die Playlist jeweils einige Titel auf einmal. Brach die Verbindung zwischen Server und Lautsprecher kurz ab, gab der Server auf. Der Lautsprecher spielte die Titel, die er noch hatte, und verstummte dann, bis du dein Telefon in die Hand nahmst und neu gestartet hast.\n\nAb dieser Version verbindet sich der Server erneut mit dem Lautsprecher und macht mit dem weiter, was gerade läuft. Hat der Lautsprecher bereits alle seine Titel gespielt, bekommt er die Playlist ab dem nächsten Titel.\n\nEin Lautsprecher, den du während des Castens ausschaltest, wird noch bis zu zwei Minuten als castend angezeigt."
+      }
+    }
+  },
+  "french": {
+    "titles": {
+      "Kima Hub 1.48.11 — casting plays on when the connection to the speaker drops": "Kima Hub 1.48.11 — la diffusion continue quand la connexion à l'enceinte est interrompue"
+    },
+    "summaries": {
+      "A playlist that is cast to a speaker no longer stops after a while when the connection between Kima and the speaker drops for a moment.": "Une playlist diffusée sur une enceinte ne s'arrête plus au bout d'un moment quand la connexion entre Kima et l'enceinte est brièvement interrompue."
+    },
+    "items": {
+      "fork.14811.castreconnect": {
+        "title": "La diffusion ne s'arrête plus au bout d'un moment",
+        "summary": "Kima se reconnecte à l'enceinte quand la connexion est interrompue, et la playlist continue.",
+        "body": "Le serveur de Kima lit lui-même sur l'enceinte et lui donne la playlist quelques titres à la fois. Quand la connexion entre le serveur et l'enceinte était brièvement interrompue, le serveur abandonnait. L'enceinte lisait les titres qu'elle avait encore, puis se taisait, jusqu'à ce que vous repreniez votre téléphone pour relancer.\n\nÀ partir de cette version, le serveur se reconnecte à l'enceinte et poursuit ce qui est en cours de lecture. Si l'enceinte a déjà lu tous ses titres, elle reçoit la playlist à partir du titre suivant.\n\nUne enceinte que vous éteignez pendant la diffusion reste affichée comme en diffusion pendant deux minutes au plus."
+      }
+    }
+  },
+  "spanish": {
+    "titles": {
+      "Kima Hub 1.48.11 — casting plays on when the connection to the speaker drops": "Kima Hub 1.48.11 — la transmisión sigue cuando se corta la conexión con el altavoz"
+    },
+    "summaries": {
+      "A playlist that is cast to a speaker no longer stops after a while when the connection between Kima and the speaker drops for a moment.": "Una lista que se transmite a un altavoz ya no se detiene al cabo de un rato cuando la conexión entre Kima y el altavoz se corta un momento."
+    },
+    "items": {
+      "fork.14811.castreconnect": {
+        "title": "La transmisión ya no se detiene al cabo de un rato",
+        "summary": "Kima vuelve a conectarse al altavoz cuando se corta la conexión, y la lista sigue sonando.",
+        "body": "El servidor de Kima reproduce él mismo en el altavoz y le da la lista unas cuantas canciones cada vez. Cuando la conexión entre el servidor y el altavoz se cortaba un momento, el servidor se rendía. El altavoz reproducía las canciones que aún tenía y luego se quedaba en silencio, hasta que cogías el teléfono y empezabas de nuevo.\n\nA partir de esta versión, el servidor vuelve a conectarse al altavoz y continúa con lo que está sonando. Si el altavoz ya ha reproducido todas sus canciones, recibe la lista a partir de la siguiente.\n\nUn altavoz que apagas mientras transmites se muestra como transmitiendo durante dos minutos como máximo."
+      }
+    }
+  },
+  "changelog": "Kima Hub v1.48.11 keeps a cast going when the connection between the server and the speaker drops. No migrations.\n\n### Fixed\n- Cast: a connection to the speaker that closed (a Wi-Fi hiccup, 15 seconds without a heartbeat) ended the cast on the server. The speaker played on from the songs it held and fell silent at the last of them, because nobody was left to add the next ones; this showed as a playlist that stopped after a while until the phone was picked up. The server now connects again for up to two minutes, takes up the player that is still running and follows it from where it is. A speaker that was switched off is shown as casting for that long.\n- Cast: a speaker that reports the end of the songs it holds while the queue has more is given the queue from the next song, instead of being left idle.\n\n### Changed\n- Cast: the server log says when a connection to a speaker was lost, made again or given up, and when a speaker ran out of songs."
+}

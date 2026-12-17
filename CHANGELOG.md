@@ -1,5 +1,16 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.11 — release preparation (unpublished)
+
+Kima Hub v1.48.11 keeps a cast going when the connection between the server and the speaker drops. No migrations.
+
+### Fixed
+- Cast: a connection to the speaker that closed (a Wi-Fi hiccup, 15 seconds without a heartbeat) ended the cast on the server. The speaker played on from the songs it held and fell silent at the last of them, because nobody was left to add the next ones; this showed as a playlist that stopped after a while until the phone was picked up. The server now connects again for up to two minutes, takes up the player that is still running and follows it from where it is. A speaker that was switched off is shown as casting for that long.
+- Cast: a speaker that reports the end of the songs it holds while the queue has more is given the queue from the next song, instead of being left idle.
+
+### Changed
+- Cast: the server log says when a connection to a speaker was lost, made again or given up, and when a speaker ran out of songs.
+
 ## OxygenGS fork v1.48.10 — released 2026-12-17
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.10` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.10 makes the all-in-one image refuse a database that a newer release has migrated, and makes the `:latest` image tag follow the newest stable release. No migrations.
