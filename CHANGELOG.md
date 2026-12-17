@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.10 — release preparation (unpublished)
+## OxygenGS fork v1.48.10 — released 2026-12-17
 
-Kima Hub v1.48.10 makes the all-in-one image refuse a database that a newer release has migrated, and makes the `:latest` image tag follow the newest stable release. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.10` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.10 makes the all-in-one image refuse a database that a newer release has migrated, and makes the `:latest` image tag follow the newest stable release. No migrations.
 
 ### Fixed
 - Image: an image started on a database that a newer release had migrated. The older code then failed on columns that were gone, which looked like an empty installation and made linked apps drop their link. The start script now stops before it writes anything when the database holds migrations the image does not know, and names them. `KIMA_ALLOW_NEWER_DATABASE=true` starts it anyway.
@@ -10,6 +10,7 @@ Kima Hub v1.48.10 makes the all-in-one image refuse a database that a newer rele
 
 ### Changed
 - Release: the stable publisher points `:latest` at the manifest it has just verified, unless a higher stable version already exists. `:latest` had stayed on v1.10.0.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/49914726322), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/50010361662) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/50010417564) succeeded with 96 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes. v1.48.9 counted 92 HIGH a day earlier; the counts per package among the 25 most affected are the same, and which four findings were added was not established.
 
 ## OxygenGS fork v1.48.9 — released 2026-12-16
 

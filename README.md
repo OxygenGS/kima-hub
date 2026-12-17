@@ -10,7 +10,7 @@ Run it on your own infrastructure, connect the services you choose, and keep con
 
 <br />
 
-[![Stable release](https://img.shields.io/badge/stable-v1.48.9-fca200?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.9)
+[![Stable release](https://img.shields.io/badge/stable-v1.48.10-fca200?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.10)
 [![Docker image](https://img.shields.io/badge/image-GHCR-316797?style=for-the-badge&logo=docker&logoColor=white&labelColor=161618)](https://github.com/OxygenGS/kima-hub/pkgs/container/kima-hub)
 [![Platforms](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-6b6b74?style=for-the-badge&labelColor=161618)](https://github.com/OxygenGS/kima-hub/actions/workflows/docker-publish.yml)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20NL%20%7C%20DE%20%7C%20FR%20%7C%20ES-8150a1?style=for-the-badge&labelColor=161618)](docs/internationalization.md)
@@ -29,9 +29,9 @@ Run it on your own infrastructure, connect the services you choose, and keep con
 > [!NOTE]
 > **This is an independent community fork.** OxygenGS Kima Hub builds on [Kima Hub by Chevron7Locked](https://github.com/Chevron7Locked/kima-hub) but is not an official upstream release, and its version numbers follow their own line. The fork publishes its own image, `ghcr.io/oxygengs/kima-hub`. Moving an existing upstream installation to it is a deliberate switch: follow [safe updates](docs/safe-aio-updates.md) with a verified cold backup first.
 
-## What's new in v1.48.9
+## What's new in v1.48.10
 
-[**v1.48.9 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.9) Released on **16 December 2026** for native Linux AMD64 and ARM64. Administrator rights for a linked computer; since v1.48.1 a library scan and the daily cleanup of artists without albums no longer collide, since v1.48.2 the vibe map no longer waits for ever for tracks that will not be analysed, since v1.48.3 the enrichment failures are readable in every interface language, since v1.48.4 songs over 2 GiB are filed and a podcast feed with a wrong figure no longer loses new episodes, since v1.48.5 a cast shows the speaker's real volume and another playlist plays on, on the same speaker, since v1.48.6 an imported playlist appears at the start of its import and fills up while the downloads run, since v1.48.7 Previous on a speaker reaches the song before the one the cast started with, since v1.48.8 a cast follows shuffle, repeat and queue changes and Settings takes your own AcoustID user key, and v1.48.9 carries Debian's fix for `CVE-2026-150246` in the image.
+[**v1.48.10 is available now.**](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.10) Released on **17 December 2026** for native Linux AMD64 and ARM64. Administrator rights for a linked computer; since v1.48.1 a library scan and the daily cleanup of artists without albums no longer collide, since v1.48.2 the vibe map no longer waits for ever for tracks that will not be analysed, since v1.48.3 the enrichment failures are readable in every interface language, since v1.48.4 songs over 2 GiB are filed and a podcast feed with a wrong figure no longer loses new episodes, since v1.48.5 a cast shows the speaker's real volume and another playlist plays on, on the same speaker, since v1.48.6 an imported playlist appears at the start of its import and fills up while the downloads run, since v1.48.7 Previous on a speaker reaches the song before the one the cast started with, since v1.48.8 a cast follows shuffle, repeat and queue changes and Settings takes your own AcoustID user key, v1.48.9 carries Debian's fix for `CVE-2026-150246` in the image, and since v1.48.10 an image refuses to start on a database that a newer version has migrated and `:latest` follows the newest stable version.
 
 <table>
 <tr>
@@ -53,7 +53,7 @@ The new test version of the app looks for a newer version once a day and says so
 
 As always, keep a cold `/data` backup before updating.
 
-[All v1.48.9 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.9) · [v1.48.8 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.8) · [v1.48.7 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.7) · [v1.48.6 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.6) · [v1.48.5 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.5) · [v1.48.4 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.4) · [v1.48.3 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.3) · [v1.48.2 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.2) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
+[All v1.48.10 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.10) · [v1.48.9 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.9) · [v1.48.8 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.8) · [v1.48.7 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.7) · [v1.48.6 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.6) · [v1.48.5 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.5) · [v1.48.4 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.4) · [v1.48.3 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.3) · [v1.48.2 release notes](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.2) · [Full changelog](CHANGELOG.md) · [Safe updates](docs/safe-aio-updates.md)
 
 <details>
 <summary><b>Earlier in v1.31 to v1.47.0: playing on a speaker from the Android app, podcasts and audiobooks in the Android app, music for offline in the Android app, continuing at the same second, hearts for songs and linking an app from Settings, the Cast button instead of Kima Connect, speaker casting, the cast menu on phones, previews in the player, a leaner image, your language on every device, your browser's language, German, French and Spanish, Debian 13, the complete redesign, Appearance and glow, Studio and a new player</b></summary>
@@ -64,11 +64,9 @@ As always, keep a cold `/data` backup before updating.
 
 ## Quick start
 
-**Current stable release:** [v1.48.9](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.9)
+**Current stable release:** [v1.48.10](https://github.com/OxygenGS/kima-hub/releases/tag/v1.48.10)
 
-**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.9`
-
-**Unpublished release candidate:** [v1.48.10](CHANGELOG.md) — the image refuses a database that a newer release has migrated, and `:latest` follows the newest stable release, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.48.9.
+**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.10` (`:latest` points at the same image)
 
 Kima's all-in-one Docker image includes the web interface, API, PostgreSQL, Redis and audio-analysis services. No separate database, Redis server, Lidarr or Audiobookshelf installation is required to listen to your own music.
 
@@ -83,7 +81,7 @@ docker run -d \
   -p 3030:3030 \
   --mount type=bind,source=/absolute/path/to/music,target=/music \
   --mount type=volume,source=kima_data,target=/data \
-  ghcr.io/oxygengs/kima-hub:v1.48.9
+  ghcr.io/oxygengs/kima-hub:v1.48.10
 ```
 
 Replace the example music path with your existing library directory. Docker's bind-mount syntax rejects a missing source instead of creating an empty directory. On NAS or DAS storage, independently verify that the intended filesystem is mounted.
@@ -95,11 +93,11 @@ Open `http://localhost:3030` on the Docker host, or the appropriate server addre
 Use the [production Compose example](docker-compose.prod.yml) with an explicit image version and an existing music path:
 
 ```bash
-MUSIC_PATH=/absolute/path/to/music VERSION=v1.48.9 \
+MUSIC_PATH=/absolute/path/to/music VERSION=v1.48.10 \
   docker compose -f docker-compose.prod.yml up -d
 ```
 
-For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.48.9 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
+For Dockge, use that production Compose file as your new stack and set the same environment variables. The file defaults to the published v1.48.10 image, requires `MUSIC_PATH` and prevents creation of a missing host music directory. The [optional companion stack](docker-compose.server.yml) adds download-management services; it is not required for Kima itself.
 
 | Interface or mount | Purpose |
 | :--- | :--- |
@@ -116,7 +114,7 @@ For Dockge, use that production Compose file as your new stack and set the same 
 
 1. Record the current image version and configuration privately. Stop data writers and make a **complete cold backup of /data**.
 2. Verify restoration into a separate volume. Keep the original backup available for rollback.
-3. Select the versioned v1.48.9 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
+3. Select the versioned v1.48.10 image in the same deployment. Pull it and redeploy through your existing Compose or Dockge workflow.
 4. Verify login, playback, playlists, library data, downloads and integrations before retiring any old backup.
 
 Do not use `docker compose down -v` to update an existing installation. Reverting a Docker image does not reverse a database migration. If rollback requires the original schema, restore the pre-upgrade data into an independent volume before starting the older image.
@@ -275,11 +273,11 @@ The experimental Downtify connector was retired in v1.21.0. Previously imported 
 
 ## Security and release quality
 
-The versioned v1.48.9 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/49873975610), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/49878913902) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/49878972879).
+The versioned v1.48.10 image has completed the [native AMD64/ARM64 preflight](https://github.com/OxygenGS/kima-hub/actions/runs/49914726322), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/50010361662) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/50010417564).
 
 The tested source also passed backend/frontend checks, Security E2E, real-browser EN/NL playback, EN/NL/DE/FR/ES language loading and DJ timing checks, database migration and recovery, and actual historical upstream-image upgrade and rollback on synthetic test data. These tests are not a guarantee for every real installation or external service.
 
-**Residual vulnerabilities remain:** the native v1.48.9 preflight reported **92 HIGH / 3 CRITICAL** findings on both AMD64 and ARM64, with no scanner-listed patched version (v1.42.0 through v1.48.8: 90 HIGH / 3 CRITICAL when they were published; Debian has listed advisories since, and v1.48.9 carries the two of them that have a fix, `CVE-2026-150246` in `passwd` and `login.defs`); since v1.42.0 the image builds on Debian 13.8, whose updated packages no longer carry most earlier findings, including the FFmpeg `CVE-2026-135736` entries (v1.40.0 through v1.41.2: 495 HIGH / 12 CRITICAL; v1.39.0 and v1.39.1: 495 HIGH / 10 CRITICAL; v1.35.0 through v1.38.0: 516 HIGH / 10 CRITICAL; v1.39.0 removed Debian's second Python) (v1.34.1 on Debian 12: 553/552 HIGH, 17 CRITICAL). v1.36.0 through v1.38.0 change only application code and v1.39.0 only drops Python 3.13, v1.39.1 changes only frontend code, v1.40.0 through v1.48.8 change application code only, and v1.48.9 only rebuilds the layer that upgrades the Debian base; v1.35.0 moved the OS layer from Debian 12 to Debian 13. The three CRITICAL findings in v1.48.9 are `CVE-2026-6653` in libxml2, which has no fix yet; and two advisories, `CVE-2026-115490` and `CVE-2026-116375`, in Debian's Mbed TLS crypto library `libmbedcrypto16` (affected, no fix yet). Those two also apply to earlier images. Publication and passing policy checks do not establish that the findings are safe or unreachable.
+**Residual vulnerabilities remain:** the native v1.48.10 preflight reported **96 HIGH / 3 CRITICAL** findings on both AMD64 and ARM64, with no scanner-listed patched version (v1.48.9: 92 HIGH / 3 CRITICAL a day earlier, with the same packages; v1.42.0 through v1.48.8: 90 HIGH / 3 CRITICAL when they were published; Debian has listed advisories since, and v1.48.9 carries the two of them that have a fix, `CVE-2026-150246` in `passwd` and `login.defs`); since v1.42.0 the image builds on Debian 13.8, whose updated packages no longer carry most earlier findings, including the FFmpeg `CVE-2026-135736` entries (v1.40.0 through v1.41.2: 495 HIGH / 12 CRITICAL; v1.39.0 and v1.39.1: 495 HIGH / 10 CRITICAL; v1.35.0 through v1.38.0: 516 HIGH / 10 CRITICAL; v1.39.0 removed Debian's second Python) (v1.34.1 on Debian 12: 553/552 HIGH, 17 CRITICAL). v1.36.0 through v1.38.0 change only application code and v1.39.0 only drops Python 3.13, v1.39.1 changes only frontend code, v1.40.0 through v1.48.8 change application code only, v1.48.9 only rebuilds the layer that upgrades the Debian base, and v1.48.10 changes the start script and application code; v1.35.0 moved the OS layer from Debian 12 to Debian 13. The three CRITICAL findings in v1.48.10 are `CVE-2026-6653` in libxml2, which has no fix yet; and two advisories, `CVE-2026-115490` and `CVE-2026-116375`, in Debian's Mbed TLS crypto library `libmbedcrypto16` (affected, no fix yet). Those two also apply to earlier images. Publication and passing policy checks do not establish that the findings are safe or unreachable.
 
 Use a versioned image, restrict unnecessary public exposure, keep the host and reverse proxy updated, protect credentials, and verify separately restorable cold backups. `:latest` follows the newest stable release from v1.48.10 on; a versioned tag keeps an installation on the release you chose. Publishing a release never upgrades existing installations on its own.
 
