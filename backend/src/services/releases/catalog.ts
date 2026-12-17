@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.11
+    {
+        "version": "1.48.11",
+        "title": "Kima Hub 1.48.11 \u2014 casting plays on when the connection to the speaker drops",
+        "summary": "A playlist that is cast to a speaker no longer stops after a while when the connection between Kima and the speaker drops for a moment.",
+        "date": "2026-12-17",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.14811.castreconnect",
+                "title": "Casting no longer stops after a while",
+                "summary": "Kima connects to the speaker again when the connection drops, and the playlist plays on.",
+                "body": "Kima's server plays on the speaker itself and gives it the playlist a number of songs at a time. When the connection between the server and the speaker dropped for a moment, the server gave up. The speaker played the songs it still had and then fell silent, until you picked up your phone and started again.\n\nFrom this version on, the server connects to the speaker again and carries on with what is playing. If the speaker has already played all its songs, it is given the playlist from the next song.\n\nA speaker that you switch off while casting is shown as casting for up to two minutes.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.10
     {
         "version": "1.48.10",
