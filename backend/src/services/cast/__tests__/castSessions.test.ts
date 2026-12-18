@@ -14,7 +14,7 @@ jest.mock("../../../utils/db", () => ({
 jest.mock("../../../middleware/auth", () => ({ generateStreamTicket: () => "TICKET" }));
 
 import { prisma } from "../../../utils/db";
-import { castStatus, controlCast, endAllCastSessions, normalizeMediaBase, setCastReconnectTimes, startCast, stopCast, updateCastQueue } from "../castSessions";
+import { castStatus, controlCast, endAllCastSessions, normalizeMediaBase, setCastReconnectTimes, setCastWatchTime, startCast, stopCast, updateCastQueue } from "../castSessions";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -102,6 +102,10 @@ class FakeSpeaker {
             this.appRunning = false;
             this.send(socket, ns, "receiver-0", from, this.receiverStatus(d.requestId));
         } else if (ns === NS.media) {
+            if (d.type === "LOAD" && this.refuseLoadsOf && d.queueData.items[0].media.customData.trackId === this.refuseLoadsOf) {
+                this.send(socket, ns, "web-7", from, { type: "LOAD_FAILED", requestId: d.requestId });
+                return;
+            }
             if (d.type === "LOAD") {
                 this.items = this.take(d.queueData.items);
                 this.current = d.queueData.startIndex;
@@ -132,6 +136,9 @@ class FakeSpeaker {
             this.send(socket, ns, "web-7", from, this.playedOut ? { type: "MEDIA_STATUS", requestId: d.requestId, status: [] } : this.mediaStatus(d.requestId));
         }
     }
+
+    /** A song the speaker will not load. */
+    refuseLoadsOf: string | null = null;
 
     /** The player played the last song it held. */
     playedOut = false;
@@ -192,6 +199,7 @@ let speaker: FakeSpeaker;
 
 beforeEach(async () => {
     setCastReconnectTimes(1_000, 40);
+    setCastWatchTime(60_000);
     speaker = new FakeSpeaker();
     await speaker.listen(key, cert);
 });
@@ -611,4 +619,129 @@ it("plays on from the next song when the speaker ran out before the next ones we
     expect(loads).toHaveLength(2);
     expect(loads[1].data.queueData.items[0].media.customData).toMatchObject({ kimaIndex: 25, trackId: "t25" });
     expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 25, track: { id: "t25" } });
+});
+
+describe("the speaker gives up on a song", () => {
+    const ids = tracks(6).map((t) => t.id);
+    const start = () => {
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(6));
+        return startCast({ userId: "u1", device: device(), trackIds: ids, startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    };
+    const error = { type: "MEDIA_STATUS", requestId: 0, status: [{ mediaSessionId: 9, playerState: "IDLE", idleReason: "ERROR" }] };
+    /** The speaker starts on its next song and has not played any of it yet. */
+    const atStartOfNext = () => {
+        speaker.current += 1;
+        speaker.say({ type: "MEDIA_STATUS", requestId: 0, status: [{ ...speaker.mediaStatus().status[0], playerState: "BUFFERING", currentTime: 0 }] });
+    };
+    const loads = () => speaker.received.filter((m) => m.data.type === "LOAD");
+
+    it("goes on with the next song when a song cannot be played from its start", async () => {
+        await start();
+        atStartOfNext();
+        await wait(50);
+        speaker.say(error);
+        await wait(100);
+
+        expect(loads()).toHaveLength(2);
+        expect(loads()[1].data.currentTime).toBe(0);
+        expect(loads()[1].data.queueData.items[0].media.customData).toMatchObject({ kimaIndex: 2, trackId: "t2" });
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 2, error: null });
+    });
+
+    it("gives the speaker the same song again from where it broke off", async () => {
+        await start();
+        // 12 s into the first song.
+        speaker.say(error);
+        await wait(100);
+
+        expect(loads()).toHaveLength(2);
+        expect(loads()[1].data.currentTime).toBeGreaterThanOrEqual(12);
+        expect(loads()[1].data.queueData.items[0].media.customData).toMatchObject({ kimaIndex: 0, trackId: "t0" });
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 0 });
+    });
+
+    it("stops after three songs in a row that cannot be played, and says why", async () => {
+        await start();
+        // The speaker takes each song and gives up on it before it plays.
+        speaker.state = "BUFFERING";
+        atStartOfNext();
+        await wait(50);
+        for (let i = 0; i < 4; i++) {
+            speaker.say(error);
+            await wait(80);
+        }
+
+        expect(loads()).toHaveLength(4);
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "IDLE", error: "The speaker could not play this song" });
+    });
+
+    it("goes on with the song after one the speaker refuses to load", async () => {
+        await start();
+        speaker.refuseLoadsOf = "t2";
+        atStartOfNext();
+        await wait(50);
+        speaker.say(error);
+        await wait(150);
+
+        expect(loads().map((m) => m.data.queueData.items[0].media.customData.trackId)).toEqual(["t0", "t2", "t3"]);
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 3 });
+    });
+
+    it("stops at an error in the last song", async () => {
+        await start();
+        speaker.current = 4;
+        atStartOfNext();
+        await wait(50);
+        speaker.say(error);
+        await wait(80);
+        expect(loads()).toHaveLength(1);
+        expect(castStatus("u1")).toMatchObject({ state: "IDLE", error: "The speaker could not play this song" });
+    });
+});
+
+describe("the speaker is asked what it is doing", () => {
+    const ids = tracks(40).map((t) => t.id);
+    const start = () => {
+        setCastWatchTime(40);
+        (prisma.track.findMany as jest.Mock).mockResolvedValue(tracks(40));
+        return startCast({ userId: "u1", device: device(), trackIds: ids, startIndex: 0, startSeconds: 0, mediaBase: "https://kima.test" });
+    };
+    const loads = () => speaker.received.filter((m) => m.data.type === "LOAD");
+
+    it("follows a speaker that moved on without saying so, and gives it the next songs", async () => {
+        await start();
+        speaker.current = 23;
+        await wait(200);
+        expect(castStatus("u1")).toMatchObject({ state: "PLAYING", index: 23, track: { id: "t23" } });
+        expect(speaker.items).toHaveLength(40);
+        expect(loads()).toHaveLength(1);
+    });
+
+    it("plays on from the next song when the player holds nothing any more and never said it stopped", async () => {
+        await start();
+        speaker.current = 4;
+        await wait(100);
+        speaker.playedOut = true;
+        await wait(250);
+        expect(loads()).toHaveLength(2);
+        expect(loads()[1].data.queueData.items[0].media.customData).toMatchObject({ kimaIndex: 5, trackId: "t5" });
+        expect(castStatus("u1")).toMatchObject({ active: true, state: "PLAYING", index: 5 });
+    });
+
+    it("gives a song that stays stuck while loading again", async () => {
+        await start();
+        speaker.state = "BUFFERING";
+        await wait(400);
+        expect(loads().length).toBeGreaterThanOrEqual(2);
+        expect(loads()[1].data.queueData.items[0].media.customData).toMatchObject({ kimaIndex: 0 });
+        expect(loads()[1].data.currentTime).toBe(12);
+    });
+
+    it("leaves a paused speaker alone", async () => {
+        await start();
+        await controlCast("u1", "pause");
+        await wait(300);
+        expect(loads()).toHaveLength(1);
+        expect(castStatus("u1").state).toBe("PAUSED");
+    });
 });
