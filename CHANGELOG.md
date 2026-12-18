@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.12 — release preparation (unpublished)
+## OxygenGS fork v1.48.12 — released 2026-12-18
 
-Kima Hub v1.48.12 makes the server keep watch over a speaker that is casting. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.12` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.12 makes the server keep watch over a speaker that is casting. No migrations.
 
 ### Fixed
 - Cast: a speaker that gave up on a song (it cannot decode the file, or the stream broke off) stopped there and played nothing more, until a phone was picked up. A song that broke off half-way is now given again from that second, once; otherwise the queue goes on with the next song, also when the speaker refuses to load one. After three songs in a row the cast stops and says that the speaker could not play the song.
@@ -10,6 +10,7 @@ Kima Hub v1.48.12 makes the server keep watch over a speaker that is casting. No
 
 ### Changed
 - Cast: the server log names every stop of a speaker with its reason, and every time the server steps in.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/50348037597), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/50352009634) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/50352064517) succeeded with 96 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes, identical to v1.48.11; the Dockerfile is unchanged. The ARM64 stage of the publication failed once on a registry upload, as for v1.48.11, and passed when run again.
 
 ## OxygenGS fork v1.48.11 — released 2026-12-17
 
