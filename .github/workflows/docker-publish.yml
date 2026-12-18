@@ -160,7 +160,18 @@ jobs:
                   short="${SOURCE:0:12}"
                   stage="${IMAGE}:stable-stage-${VERSION}-${short}-${ARCH}"
                   docker tag kima:stable-scan "$stage"
-                  docker push "$stage"
+                  # The registry now and then loses a layer in the middle of an upload ("unknown blob").
+                  # The image is the same one each time, and layers that arrived are not sent again.
+                  pushed=false
+                  for attempt in 1 2 3 4; do
+                      if docker push "$stage"; then
+                          pushed=true
+                          break
+                      fi
+                      echo "::warning::Push of $stage failed (attempt $attempt of 4)"
+                      sleep $((attempt * 20))
+                  done
+                  [ "$pushed" = true ] || { echo "::error::Could not push $stage"; exit 1; }
                   echo "Scanned native $ARCH staged at $stage" >> "$GITHUB_STEP_SUMMARY"
 
     assemble:
