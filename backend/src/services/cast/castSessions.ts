@@ -32,6 +32,10 @@ const APPEND_WHEN_LEFT = 3;
 /** Seconds into a track after which "previous" restarts the track instead of going back. */
 const RESTART_THRESHOLD_SECONDS = 3;
 const MAX_QUEUE = 1000;
+/** After this many songs in a row that the speaker could not play, the cast stops: then it is not the songs. */
+const MAX_ERRORS_IN_A_ROW = 3;
+/** A song that broke off closer to its end than this is taken as played. */
+const NEAR_END_SECONDS = 5;
 /**
  * How long a speaker that dropped the connection is tried again before the cast is given up. The speaker
  * plays on meanwhile from the songs it holds; a speaker that was switched off stays "casting" this long.
@@ -40,6 +44,22 @@ let reconnectForMs = 120_000;
 /** The wait before the first try; doubled for every next one, up to RECONNECT_SLOWEST_MS. */
 let reconnectFirstMs = 1_000;
 const RECONNECT_SLOWEST_MS = 15_000;
+
+/**
+ * How often the speaker is asked what it is doing. It says so of its own accord when something changes,
+ * but a word that is missed, or a speaker that falls silent without one, would leave the queue standing
+ * until somebody picks up a phone.
+ */
+let watchMs = 10_000;
+/** A player that holds nothing this many times in a row has stopped. */
+const EMPTY_ASKS = 2;
+/** A song that stays at the same second, loading, this many times in a row is stuck. */
+const STUCK_ASKS = 4;
+
+/** For tests. */
+export function setCastWatchTime(ms: number) {
+    watchMs = ms;
+}
 
 /** For tests: a speaker that is gone is given up sooner. */
 export function setCastReconnectTimes(forMs: number, firstMs: number) {
@@ -143,6 +163,13 @@ class CastSession {
     /** The speaker is being asked where it is after a time without a connection. */
     private rejoining = false;
     private retryTimer: NodeJS.Timeout | null = null;
+    /** Songs the speaker gave up on since it last played one. */
+    private errorsInARow = 0;
+    private watchTimer: NodeJS.Timeout | null = null;
+    private asking = false;
+    private emptyAsks = 0;
+    private stuckAsks = 0;
+    private stuckAt = -1;
 
     constructor(
         readonly userId: string,
@@ -167,6 +194,51 @@ class CastSession {
         this.conn.connectTo(this.transportId);
         await this.load(startSeconds);
         this.established = true;
+        this.watchTimer = setInterval(() => void this.watch(), watchMs);
+        this.watchTimer.unref();
+    }
+
+    /**
+     * Asks the speaker what it is doing, and acts on what it had not said: its answer is read as any
+     * status (the song it is on, the next songs to add, an end, an error). A player that holds nothing
+     * any more is given the queue from the next song, and a song that stays stuck while loading is
+     * given again.
+     */
+    private async watch() {
+        if (this.ended || this.reconnecting || this.asking || !this.loaded || !this.transportId || !this.conn.isOpen) return;
+        this.asking = true;
+        const generation = this.generation;
+        try {
+            const media = await this.conn.request(NS.media, this.transportId, { type: "GET_STATUS" });
+            if (this.ended || generation !== this.generation || !this.loaded) return;
+            const list: Json[] = Array.isArray(media.status) ? media.status : [];
+            if (list.length === 0) {
+                this.stuckAsks = 0;
+                if (this.state === "IDLE" || ++this.emptyAsks < EMPTY_ASKS) return;
+                this.emptyAsks = 0;
+                logger.info(`[Cast] ${this.device.name} holds no songs any more and did not say why`);
+                if (!this.playOn(this.index + 1)) this.state = "IDLE";
+                return;
+            }
+            this.emptyAsks = 0;
+            const at = Math.floor(this.position);
+            if (this.state === "BUFFERING" && at === this.stuckAt) {
+                if (++this.stuckAsks < STUCK_ASKS) return;
+                this.stuckAsks = 0;
+                logger.info(`[Cast] ${this.device.name} is stuck loading song ${this.index + 1} at ${at} s`);
+                if (!this.stepOverError()) {
+                    this.state = "IDLE";
+                    this.error = "The speaker could not play this song";
+                }
+            } else {
+                this.stuckAsks = 0;
+                this.stuckAt = this.state === "BUFFERING" ? at : -1;
+            }
+        } catch {
+            // A speaker that does not answer is the heartbeat's to deal with.
+        } finally {
+            this.asking = false;
+        }
     }
 
     private listen(conn: CastConnection) {
@@ -264,10 +336,10 @@ class CastSession {
     private playOn(next: number): boolean {
         const from = next < this.tracks.length ? next : this.repeat === "all" ? 0 : -1;
         if (from < 0) return false;
+        // A queue is being loaded already: what the speaker says is about the one before it.
+        if (!this.loaded) return true;
         if (next < this.tracks.length) logger.info(`[Cast] ${this.device.name} ran out of songs, playing on from song ${from + 1} of ${this.tracks.length}`);
-        this.loadFrom(from).catch((err) => {
-            logger.warn(`[Cast] Could not play on at song ${from + 1} on ${this.device.name}: ${(err as Error).message}`);
-        });
+        this.resumeAt(from);
         return true;
     }
 
@@ -279,6 +351,7 @@ class CastSession {
     async replaceQueue(tracks: QueueTrack[], startIndex: number, startSeconds: number, mediaBase: string) {
         if (this.state === "ENDED" || !this.transportId) throw new Error("The speaker is not playing");
         this.generation++;
+        this.errorsInARow = 0;
         this.tracks = tracks;
         this.mediaBase = mediaBase;
         this.index = startIndex;
@@ -290,7 +363,7 @@ class CastSession {
     }
 
     /** Plays the queue from another song of it, for a song the speaker does not hold. */
-    private async loadFrom(index: number) {
+    private async loadFrom(index: number, startSeconds = 0) {
         if (this.state === "ENDED" || !this.transportId) throw new Error("The speaker is not playing");
         this.generation++;
         this.index = index;
@@ -298,7 +371,53 @@ class CastSession {
         this.loadedUntil = index;
         this.error = null;
         this.state = "BUFFERING";
-        await this.load(0);
+        this.position = startSeconds;
+        this.positionAt = Date.now();
+        await this.load(startSeconds);
+    }
+
+    /**
+     * Loads the queue from song `index` by the server's own doing (the speaker ran out, or gave up on a
+     * song). A speaker that refuses that song too is given the one after it, as for any song it cannot play.
+     */
+    private resumeAt(index: number, startSeconds = 0) {
+        const generation = this.generation + 1;
+        this.loadFrom(index, startSeconds).catch((err) => {
+            logger.warn(`[Cast] Could not play on at song ${index + 1} on ${this.device.name}: ${(err as Error).message}`);
+            // Something newer was asked of the speaker meanwhile, or the cast is over.
+            if (this.state === "ENDED" || generation !== this.generation || !this.conn.isOpen) return;
+            this.position = 0;
+            if (!this.stepOverError(true)) {
+                this.state = "IDLE";
+                this.error = "The speaker could not play this song";
+            }
+        });
+    }
+
+    /**
+     * The speaker gave up on a song (it cannot decode the file, or the stream broke off): it stops there
+     * and plays nothing more by itself. A song that broke off half-way is given again from that second,
+     * once; otherwise the queue goes on with the next song. False when the cast stops: three songs in a
+     * row failed, or there is no next song.
+     */
+    private stepOverError(refused = false): boolean {
+        // A queue is being loaded already: what the speaker says is about the one before it.
+        if (!refused && !this.loaded) return true;
+        if (this.errorsInARow >= MAX_ERRORS_IN_A_ROW) return false;
+        this.errorsInARow++;
+        const at = this.currentPosition();
+        const duration = this.tracks[this.index]?.duration || 0;
+        const brokeOff = this.errorsInARow === 1 && at > RESTART_THRESHOLD_SECONDS && (duration <= 0 || at < duration - NEAR_END_SECONDS);
+        if (brokeOff) {
+            logger.info(`[Cast] ${this.device.name} stopped in song ${this.index + 1} at ${Math.round(at)} s with an error, giving it that song again from there`);
+            this.resumeAt(this.index, at);
+            return true;
+        }
+        const next = this.index + 1 < this.tracks.length ? this.index + 1 : this.repeat === "all" && this.tracks.length > 1 ? 0 : -1;
+        if (next < 0) return false;
+        logger.info(`[Cast] ${this.device.name} could not play song ${this.index + 1}, going on with song ${next + 1} of ${this.tracks.length}`);
+        this.resumeAt(next);
+        return true;
     }
 
     private async load(startSeconds: number) {
@@ -488,18 +607,27 @@ class CastSession {
         // The volume in a media status is that of the stream inside the player app, which stays at 1.
         // What is heard and what the volume command sets is the speaker's own, in the receiver status.
         switch (status.playerState) {
-            case "PLAYING": this.state = "PLAYING"; break;
+            case "PLAYING":
+                this.state = "PLAYING";
+                this.errorsInARow = 0;
+                break;
             case "PAUSED": this.state = "PAUSED"; break;
             case "BUFFERING": case "LOADING": this.state = "BUFFERING"; break;
             case "IDLE":
-                if (status.idleReason === "ERROR") this.error = "The speaker could not play this song";
+                if (status.idleReason === "ERROR") {
+                    if (this.stepOverError()) break;
+                    this.error = "The speaker could not play this song";
+                }
                 // Interrupted: another song is being loaded in its place, which is not the end of the cast.
                 if (status.idleReason === "INTERRUPTED") break;
                 // The speaker played all it holds. With songs left in the queue (the next ones could not be
                 // added in time) it is given them now; a queue that repeats starts again from its first song.
                 // After a time without a connection the place last heard is old: all it held was played.
                 if (status.idleReason === "FINISHED" && this.playOn(this.rejoining ? this.loadedUntil : this.index + 1)) break;
-                if (status.idleReason) this.state = "IDLE";
+                if (status.idleReason) {
+                    if (this.state !== "IDLE") logger.info(`[Cast] ${this.device.name} stopped playing at song ${this.index + 1} of ${this.tracks.length} (${String(status.idleReason)})`);
+                    this.state = "IDLE";
+                }
                 break;
         }
         if (this.loadedUntil - this.index <= APPEND_WHEN_LEFT && this.loadedUntil < this.tracks.length) void this.appendWindow();
@@ -598,6 +726,8 @@ class CastSession {
         this.state = "ENDED";
         if (this.retryTimer) clearTimeout(this.retryTimer);
         this.retryTimer = null;
+        if (this.watchTimer) clearInterval(this.watchTimer);
+        this.watchTimer = null;
         this.conn.close("session ended");
         this.onEnd(this);
     }
