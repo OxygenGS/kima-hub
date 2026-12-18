@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.12
+    "1.48.12": {
+        "titles": {
+            "Kima Hub 1.48.12 \u2014 the server keeps watch over a speaker that is casting": "Kima Hub 1.48.12 \u2014 de server houdt een castende speaker in de gaten"
+        },
+        "summaries": {
+            "A cast goes on with the next song when the speaker gives up on a song or falls silent without saying so.": "Een cast gaat door met het volgende nummer als de speaker een nummer opgeeft of stilvalt zonder dat te melden."
+        },
+        "items": {
+            "fork.14812.castwatch": {
+                "title": "Casten gaat door als de speaker uit zichzelf stopt",
+                "summary": "Kima controleert de speaker elke tien seconden en grijpt in als hij stilstaat.",
+                "body": "Tijdens het casten kon een speaker bij een nummer stoppen en niet doorgaan naar het volgende, tot je je telefoon pakte. De server van Kima reageerde alleen op wat de speaker uit zichzelf meldde, en een speaker meldt niet altijd dat hij gestopt is.\n\nVanaf deze versie vraagt de server de speaker elke tien seconden wat hij doet. Staat de speaker stil terwijl er nog nummers zijn, dan krijgt hij het volgende nummer. Geeft de speaker een nummer op, dan gaat de playlist door met het volgende; een nummer dat halverwege afbrak begint opnieuw vanaf die seconde. Na drie nummers achter elkaar die niet af te spelen zijn, stopt het casten.\n\nIn het serverlog staat nu waarom een speaker stopte."
+            }
+        }
+    },
     // release-candidate:1.48.11
     "1.48.11": {
         "titles": {
@@ -1836,6 +1852,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.12
+    "1.48.12": {
+        "titles": {
+            "Kima Hub 1.48.12 \u2014 the server keeps watch over a speaker that is casting": "Kima Hub 1.48.12 \u2014 der Server beh\u00e4lt einen castenden Lautsprecher im Blick"
+        },
+        "summaries": {
+            "A cast goes on with the next song when the speaker gives up on a song or falls silent without saying so.": "Ein Cast macht mit dem n\u00e4chsten Titel weiter, wenn der Lautsprecher einen Titel aufgibt oder verstummt, ohne es zu melden."
+        },
+        "items": {
+            "fork.14812.castwatch": {
+                "title": "Casten l\u00e4uft weiter, wenn der Lautsprecher von selbst stoppt",
+                "summary": "Kima pr\u00fcft den Lautsprecher alle zehn Sekunden und greift ein, wenn er stillsteht.",
+                "body": "Beim Casten konnte ein Lautsprecher bei einem Titel stoppen und nicht zum n\u00e4chsten weitergehen, bis du dein Telefon in die Hand nahmst. Der Server von Kima reagierte nur auf das, was der Lautsprecher von sich aus meldete, und ein Lautsprecher meldet nicht immer, dass er gestoppt hat.\n\nAb dieser Version fragt der Server den Lautsprecher alle zehn Sekunden, was er tut. Steht der Lautsprecher still, obwohl noch Titel \u00fcbrig sind, bekommt er den n\u00e4chsten Titel. Gibt der Lautsprecher einen Titel auf, geht die Playlist mit dem n\u00e4chsten weiter; ein Titel, der mittendrin abbrach, startet ab dieser Sekunde erneut. Nach drei Titeln in Folge, die sich nicht abspielen lassen, stoppt das Casten.\n\nIm Server-Log steht jetzt, warum ein Lautsprecher gestoppt hat."
+            }
+        }
+    },
     // release-candidate:1.48.11
     "1.48.11": {
         "titles": {
@@ -2403,6 +2435,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.12
+    "1.48.12": {
+        "titles": {
+            "Kima Hub 1.48.12 \u2014 the server keeps watch over a speaker that is casting": "Kima Hub 1.48.12 \u2014 le serveur surveille une enceinte en cours de diffusion"
+        },
+        "summaries": {
+            "A cast goes on with the next song when the speaker gives up on a song or falls silent without saying so.": "La diffusion passe au titre suivant quand l'enceinte abandonne un titre ou se tait sans le signaler."
+        },
+        "items": {
+            "fork.14812.castwatch": {
+                "title": "La diffusion continue quand l'enceinte s'arr\u00eate d'elle-m\u00eame",
+                "summary": "Kima v\u00e9rifie l'enceinte toutes les dix secondes et intervient quand elle reste \u00e0 l'arr\u00eat.",
+                "body": "Pendant la diffusion, une enceinte pouvait s'arr\u00eater sur un titre sans passer au suivant, jusqu'\u00e0 ce que vous repreniez votre t\u00e9l\u00e9phone. Le serveur de Kima ne r\u00e9agissait qu'\u00e0 ce que l'enceinte signalait d'elle-m\u00eame, et une enceinte ne signale pas toujours qu'elle s'est arr\u00eat\u00e9e.\n\n\u00c0 partir de cette version, le serveur demande \u00e0 l'enceinte toutes les dix secondes ce qu'elle fait. Si l'enceinte reste \u00e0 l'arr\u00eat alors qu'il reste des titres, elle re\u00e7oit le titre suivant. Si l'enceinte abandonne un titre, la playlist continue avec le suivant ; un titre interrompu en cours de lecture reprend \u00e0 partir de cette seconde. Apr\u00e8s trois titres de suite impossibles \u00e0 lire, la diffusion s'arr\u00eate.\n\nLe journal du serveur indique d\u00e9sormais pourquoi une enceinte s'est arr\u00eat\u00e9e."
+            }
+        }
+    },
     // release-candidate:1.48.11
     "1.48.11": {
         "titles": {
@@ -2970,6 +3018,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.12
+    "1.48.12": {
+        "titles": {
+            "Kima Hub 1.48.12 \u2014 the server keeps watch over a speaker that is casting": "Kima Hub 1.48.12 \u2014 el servidor vigila un altavoz que est\u00e1 transmitiendo"
+        },
+        "summaries": {
+            "A cast goes on with the next song when the speaker gives up on a song or falls silent without saying so.": "La transmisi\u00f3n sigue con la siguiente canci\u00f3n cuando el altavoz abandona una canci\u00f3n o se queda en silencio sin avisar."
+        },
+        "items": {
+            "fork.14812.castwatch": {
+                "title": "La transmisi\u00f3n sigue cuando el altavoz se detiene solo",
+                "summary": "Kima comprueba el altavoz cada diez segundos e interviene cuando se queda parado.",
+                "body": "Al transmitir, un altavoz pod\u00eda detenerse en una canci\u00f3n y no pasar a la siguiente, hasta que cog\u00edas el tel\u00e9fono. El servidor de Kima solo reaccionaba a lo que el altavoz comunicaba por s\u00ed mismo, y un altavoz no siempre comunica que se ha detenido.\n\nA partir de esta versi\u00f3n, el servidor pregunta al altavoz cada diez segundos qu\u00e9 est\u00e1 haciendo. Si el altavoz est\u00e1 parado y quedan canciones, recibe la siguiente. Si el altavoz abandona una canci\u00f3n, la lista sigue con la siguiente; una canci\u00f3n que se cort\u00f3 a la mitad vuelve a empezar desde ese segundo. Tras tres canciones seguidas que no se pueden reproducir, la transmisi\u00f3n se detiene.\n\nEl registro del servidor indica ahora por qu\u00e9 se detuvo un altavoz."
+            }
+        }
+    },
     // release-candidate:1.48.11
     "1.48.11": {
         "titles": {

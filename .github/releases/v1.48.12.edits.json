@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.11`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.11`\n\n**Unpublished release candidate:** [v1.48.12](CHANGELOG.md) — the server keeps watch over a speaker that is casting and goes on when it stops by itself, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.48.11.\n"
+  }
+]

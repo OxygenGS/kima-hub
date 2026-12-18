@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.12
+    {
+        "version": "1.48.12",
+        "title": "Kima Hub 1.48.12 \u2014 the server keeps watch over a speaker that is casting",
+        "summary": "A cast goes on with the next song when the speaker gives up on a song or falls silent without saying so.",
+        "date": "2026-12-18",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.14812.castwatch",
+                "title": "Casting goes on when the speaker stops by itself",
+                "summary": "Kima checks the speaker every ten seconds and steps in when it stands still.",
+                "body": "While casting, a speaker could stop at a song and not go on to the next one, until you picked up your phone. Kima's server only acted on what the speaker reported by itself, and a speaker does not always report that it stopped.\n\nFrom this version on, the server asks the speaker every ten seconds what it is doing. If the speaker stands still while there are songs left, it is given the next song. If the speaker gives up on a song, the playlist goes on with the next one; a song that broke off half-way starts again from that second. After three songs in a row that cannot be played, casting stops.\n\nThe server log now says why a speaker stopped.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.11
     {
         "version": "1.48.11",
