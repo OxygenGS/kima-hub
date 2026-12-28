@@ -1,5 +1,20 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.13 — release preparation (unpublished)
+
+Kima Hub v1.48.13 rebuilds the fixes from upstream Kima v1.13.2 that apply to this fork. No migrations.
+
+### Fixed
+- Player: an audiobook or podcast that hit a stream error resumes where it was instead of at the beginning. A retry or reload resumes at the pending seek, a seek moves the engine's own position, and a failed or blocked audiobook no longer saves position zero.
+- Player: the stall watchdog measures from the moment audio is ready, so a slow but successful reload is not retried.
+- Player: the audiobooks list, the continue listening row on home and an open series page refresh after a saved position, so their progress bars move while listening.
+- Downloads: downloading a whole artist queues every album and EP, past the first 100, leaves out live, compilation, soundtrack, remix and other non-studio releases, and starts the downloads four at a time.
+- Podcasts: episodes with no guid, link or title keep their own audio address as identity instead of collapsing into one episode.
+- Audio analyzer: SIGTERM, SIGINT and the control stop take nothing new, answer running tracks for six seconds and hand the rest back to the queue. An idle analyzer leaves within a second, inside Docker's stop window.
+
+### Security
+- Backend: axios 1.23.0.
+
 ## OxygenGS fork v1.48.12 — released 2026-12-18
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.12` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.12 makes the server keep watch over a speaker that is casting. No migrations.

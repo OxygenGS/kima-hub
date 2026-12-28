@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.13
+    {
+        "version": "1.48.13",
+        "title": "Kima Hub 1.48.13 \u2014 a steadier player, whole-artist downloads and a clean analyzer stop",
+        "summary": "A failed stream keeps your place, progress bars move while you listen, and downloading a whole artist misses nothing.",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.14813.upstream1132",
+                "title": "A failed stream keeps your place, and other fixes",
+                "summary": "An audiobook or podcast resumes where it was, progress bars move while you listen, and a whole-artist download is complete.",
+                "body": "An audiobook or podcast that hit a stream error could start again from the beginning. It now retries at the place you were, and a failed stream no longer saves position zero over your place. A slow reload also no longer triggers a needless recovery attempt just before playback starts.\n\nThe progress bars on the audiobooks page, in the continue listening row on home and on a series page now move while you listen.\n\nDownloading a whole artist queues every album and EP, also past the first 100, and leaves out live, compilation, soundtrack and remix releases. The downloads start four at a time.\n\nPodcast episodes that have no id, link or title are no longer merged into one episode.\n\nStopping or restarting Kima no longer cuts audio analysis off hard: running songs get a few seconds to finish and the rest go straight back to the queue.\n\nThe backend takes the axios 1.23.0 security update.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.12
     {
         "version": "1.48.12",
