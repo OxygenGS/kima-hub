@@ -19,10 +19,11 @@ os.environ['NUMEXPR_MAX_THREADS'] = str(THREADS_PER_WORKER)
 
 import json
 import re
+import signal
 import time
 import logging
 import gc
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Dict, Any, Iterator, Optional, List, Tuple
 import subprocess
 import threading
 import numpy as np
@@ -91,6 +92,14 @@ SILENCE_PEAK = 10 ** (-80 / 20)
 
 # How long to block waiting for work, in seconds (at least 5).
 BRPOP_TIMEOUT = max(5, int(os.getenv('BRPOP_TIMEOUT', '5')))
+# The idle wait is cut into slices of this many seconds, each one blocking read of the queue: a stop ends
+# the wait at the next slice boundary, not after the whole of it. docker-compose gives the analyzer a 30 s
+# BRPOP_TIMEOUT while Docker's stop window is 10 s, so one read of the whole wait could be SIGKILLed.
+IDLE_WAIT_SLICE_S = 1
+# What an OS stop signal (docker stop, a supervisor restart) grants before the process must be gone: the
+# tracks running here get this long to finish and be answered, then they go back to the queue. It stays
+# under Docker's and supervisor's 10 s stop windows, so a stop is not escalated to a kill mid-write.
+SHUTDOWN_GRACE_S = 6
 
 # Idle timeout before unloading ML models from memory (seconds)
 # Models are reloaded automatically when new work arrives
@@ -816,6 +825,10 @@ def _analyze_track_in_process(args: Tuple[str, str]) -> Tuple[str, str, Dict[str
 class AnalysisWorker:
     """Takes audio analysis jobs from a Redis queue and runs them on a pool of worker processes."""
 
+    # Graceful stop in progress: the time it must be done by. A class default so the loop's checks read
+    # it on a worker built without __init__.
+    _stop_at: float | None = None
+
     def __init__(self):
         self.redis = redis.from_url(REDIS_URL)
         self.db = DatabaseConnection(DATABASE_URL)
@@ -824,6 +837,7 @@ class AnalysisWorker:
         self.pool_active = False
         self.consecutive_empty = 0
         self._restarting = False
+        self._stop_at = None
         self.is_paused = False  # Enrichment control: pause state
         self.pubsub = None  # Redis pub/sub for control signals
         self._last_work_time = time.time()
@@ -934,10 +948,18 @@ class AnalysisWorker:
                     self.is_paused = False
                     logger.info("Audio analysis RESUMED")
                 elif data == 'stop':
-                    self.running = False
-                    logger.info("Audio analysis STOPPING (graceful shutdown)")
+                    self.request_stop("control signal")
         except Exception as e:
             logger.warning(f"Error checking control signals: {e}")
+
+    def request_stop(self, reason: str) -> None:
+        """Start the graceful stop: take nothing new, answer the tracks running here while the grace
+        lasts, hand the unfinished ones back to the queue and exit. The OS stop signals and the Redis
+        control `stop` both end the analyzer through here."""
+        if self._stop_at is not None:
+            return  # a second signal does not extend the grace
+        self._stop_at = time.time() + SHUTDOWN_GRACE_S
+        logger.info(f"Audio analysis STOPPING ({reason}): finishing running tracks, taking nothing new")
 
     def _apply_pending_resize(self):
         """Apply buffered resize if debounce period has elapsed."""
@@ -1033,10 +1055,10 @@ class AnalysisWorker:
             pass
         logger.info("Worker pool shut down (will restart when work arrives)")
 
-    def _drop_pool(self):
-        """Kill a broken or stuck pool. The next job starts a fresh one, so an analyzer that is finishing up
-        to restart starts none."""
-        logger.warning("Killing the process pool: a worker died or is stuck")
+    def _drop_pool(self, why: str = "a worker died or is stuck") -> None:
+        """Kill the pool. The next job starts a fresh one, so an analyzer that is finishing up to
+        restart starts none."""
+        logger.warning(f"Killing the process pool: {why}")
 
         if self.executor:
             # A stuck worker would run on after shutdown(wait=False); stop it outright. The pool's
@@ -1091,6 +1113,16 @@ class AnalysisWorker:
                             self.running = False
                         continue
 
+                    # A stop was requested (an OS signal or the control `stop`): take nothing new. The
+                    # tracks running here finish and are answered while the grace lasts; past it they go
+                    # back to the queue, so the next process analyses them at once.
+                    if self._stop_at is not None:
+                        self._collect(timeout=1.0)
+                        if not self._in_flight or time.time() >= self._stop_at:
+                            self._hand_back_unfinished()
+                            self.running = False
+                        continue
+
                     # Check for control signals (pause/resume/stop/set_workers)
                     self._check_control_signals()
                     self._apply_pending_resize()
@@ -1140,7 +1172,7 @@ class AnalysisWorker:
                             logger.error(f"Recovery failed: {reconnect_err}")
                         self.consecutive_empty = 0
 
-                    time.sleep(BRPOP_TIMEOUT)
+                    self._sleep_bounded(BRPOP_TIMEOUT)
         finally:
             self._shutdown_pool()
             if self.pubsub:
@@ -1149,16 +1181,62 @@ class AnalysisWorker:
             self.db.close()
             logger.info("Worker stopped")
 
+    def _wait_slices(self, seconds: float) -> Iterator[int]:
+        """The timeouts to wait in, up to `seconds` in total, in slices of IDLE_WAIT_SLICE_S: once a stop
+        has been requested the next slice is not started, so a wait fed by this ends at the slice boundary
+        nearest the stop instead of after the whole wait. A stop before the first slice yields nothing."""
+        deadline = time.monotonic() + seconds
+        while self._stop_at is None and time.monotonic() < deadline:
+            yield IDLE_WAIT_SLICE_S
+
+    def _blpop_idle(self) -> Optional[bytes]:
+        """One job off the queue's head, waiting up to BRPOP_TIMEOUT in total for it in stop-aware slices:
+        an idle worker reaches its stop branch inside Docker's stop window however long BRPOP_TIMEOUT is."""
+        for timeout in self._wait_slices(BRPOP_TIMEOUT):
+            result = self.redis.blpop(ANALYSIS_QUEUE, timeout=timeout)
+            if result is not None:
+                return result[1]
+        return None
+
+    def _sleep_bounded(self, seconds: float) -> None:
+        """Sleep up to `seconds`; a stop requested during it ends the sleep at the next slice."""
+        for timeout in self._wait_slices(seconds):
+            time.sleep(timeout)
+
+    def _hand_back_unfinished(self) -> None:
+        """The tracks still running go back to the head of the queue unchanged: their claims stay open,
+        so the next process analyses them again at once instead of waiting on the server's lease. The
+        pool that ran them is killed rather than waited out, because a wait would run past the stop
+        signal's deadline."""
+        jobs = [job for job, _ in self._in_flight.values()]
+        for future in self._in_flight:
+            future.cancel()
+        self._in_flight.clear()
+        if not jobs:
+            return
+        logger.info(f"Stop grace over: handing {len(jobs)} unfinished track(s) back to the queue")
+        try:
+            self.redis.lpush(ANALYSIS_QUEUE, *[json.dumps(job) for job in reversed(jobs)])
+        except Exception as e:
+            # A lost entry is re-offered by the server when the claim's lease runs out.
+            logger.error(f"Could not hand unfinished tracks back: {e}")
+        self._drop_pool("the stop grace ended with a track still running")
+
     def _take_jobs(self, room: int, block: bool) -> List[Dict[str, Any]]:
-        """Up to `room` jobs, oldest first; waits up to BRPOP_TIMEOUT for the first only when `block`."""
+        """Up to `room` jobs, oldest first; waits up to BRPOP_TIMEOUT for the first only when `block`,
+        in slices a stop ends early."""
         jobs: List[Dict[str, Any]] = []
-        if room <= 0 or self._is_gate_closed():
+        if room <= 0 or self._stop_at is not None or self._is_gate_closed():
             return jobs
         if block:
-            result = self.redis.blpop(ANALYSIS_QUEUE, timeout=BRPOP_TIMEOUT)
-            if result is None:
+            data = self._blpop_idle()
+            if data is None:
                 return jobs
-            jobs.append(json.loads(result[1]))
+            if self._stop_at is not None:
+                # The stop landed during the wait: this job goes back untouched for the next process.
+                self.redis.lpush(ANALYSIS_QUEUE, data)
+                return jobs
+            jobs.append(json.loads(data))
         while len(jobs) < room:
             data = self.redis.lpop(ANALYSIS_QUEUE)
             if not data:
@@ -1415,6 +1493,21 @@ def main():
         return
 
     worker = AnalysisWorker()
+    main_pid = os.getpid()
+
+    def handle_stop_signal(signum, _frame):
+        # A pool worker inherits this handler when it is forked; there the signal keeps its default
+        # meaning, so a stop sent to the whole process group still ends the workers.
+        if os.getpid() != main_pid:
+            signal.signal(signum, signal.SIG_DFL)
+            os.kill(os.getpid(), signum)
+            return
+        # docker stop and supervisor send SIGTERM and Ctrl-C sends SIGINT: both shut down the way the
+        # control `stop` does.
+        worker.request_stop(f"signal {signum}")
+
+    signal.signal(signal.SIGTERM, handle_stop_signal)
+    signal.signal(signal.SIGINT, handle_stop_signal)
     worker.start()
 
 

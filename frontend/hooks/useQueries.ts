@@ -31,6 +31,7 @@ export const queryKeys = {
         limit?: number;
         offset?: number;
     }) => ["library", "tracks", params] as const,
+    recentlyListenedPrefix: () => ["library", "recently-listened"] as const,
     recentlyListened: (limit?: number) =>
         ["library", "recently-listened", limit] as const,
     recentlyAdded: (limit?: number) =>

@@ -49,6 +49,7 @@ export type EngineEvent =
           now: number;
       }
     | { type: "play-requested"; now: number }
+    | { type: "seek-requested"; time: number }
     | { type: "pause-requested"; cls: PauseClass; now: number }
     | { type: "native-playing"; now: number }
     | { type: "native-pause"; now: number }
@@ -152,6 +153,11 @@ function cancelBothTimers(): Effect[] {
 
 type TransitionResult = { snapshot: EngineSnapshot; effects: Effect[] };
 
+/** Where a retry or nudge resumes: a load's pending seek (a resume before canplay), else the last known time. */
+export function resumeTime(snap: EngineSnapshot): number {
+    return snap.pendingSeek ?? snap.currentTime;
+}
+
 /**
  * Start the nudge rung. Increments attempts and arms the nudge-settle timer.
  * Does NOT mutate the input.
@@ -168,7 +174,7 @@ function startNudgeRung(snap: EngineSnapshot): TransitionResult {
         },
         effects: [
             { kind: "cancel-timer", timer: "reload-settle" },
-            { kind: "seek", time: snap.currentTime },
+            { kind: "seek", time: resumeTime(snap) },
             { kind: "arm-timer", timer: "nudge-settle", ms: RECOVERY.nudgeSettleMs },
         ],
     };
@@ -189,7 +195,7 @@ function startReloadRung(snap: EngineSnapshot, resumeAt: number): TransitionResu
         };
     }
 
-    const pendingSeek = resumeAt > 0 ? resumeAt : null;
+    const pendingSeek = resumeAt > 0 ? resumeAt : snap.pendingSeek;
 
     // Park policy: if hidden, do not call play.
     if (snap.lastKnownHidden) {
@@ -262,7 +268,7 @@ function escalate(snap: EngineSnapshot, skipNudge: boolean): TransitionResult {
         if (withAttempts.attempts >= RECOVERY.maxAttempts) {
             return enterError(withAttempts, "Playback stalled repeatedly", 99);
         }
-        return startReloadRung(withAttempts, snap.currentTime);
+        return startReloadRung(withAttempts, resumeTime(snap));
     }
 
     return startNudgeRung(snap);
@@ -309,7 +315,8 @@ export function transition(
             // From error or blocked: treat as fresh retry.
             if (snap.status === "error" || snap.status === "blocked") {
                 if (snap.src) {
-                    const pendingSeek = snap.currentTime > 0 ? snap.currentTime : null;
+                    const resume = resumeTime(snap);
+                    const pendingSeek = resume > 0 ? resume : null;
                     return {
                         snapshot: {
                             ...snap,
@@ -345,6 +352,19 @@ export function transition(
             return {
                 snapshot: { ...snap, intent: "play" },
                 effects: [{ kind: "claim-session" }, { kind: "call-play" }],
+            };
+        }
+
+        case "seek-requested": {
+            const time = Math.max(0, event.time);
+            const resumePending = snap.status === "loading" || snap.status === "recovering";
+            return {
+                snapshot: {
+                    ...snap,
+                    currentTime: time,
+                    pendingSeek: resumePending ? time : null,
+                },
+                effects: [],
             };
         }
 
@@ -436,12 +456,21 @@ export function transition(
 
         case "native-canplay": {
             const effects: Effect[] = [];
-            let nextSnap: EngineSnapshot = { ...snap, duration: event.duration };
+            // Readiness restarts the progress clock: the stall and buffering deadlines measure
+            // from canplay, not from the load or reload before it, so a reload slower than the
+            // stall deadline cannot trip the watchdog before playback starts. The streak and the
+            // attempts budget stay driven by real progress, not by readiness alone.
+            let nextSnap: EngineSnapshot = {
+                ...snap,
+                duration: event.duration,
+                lastProgressAt: event.now,
+            };
 
             // Apply pending seek.
             if (snap.pendingSeek !== null) {
                 effects.push({ kind: "seek", time: snap.pendingSeek });
-                nextSnap = { ...nextSnap, pendingSeek: null };
+                // The seek target is where playback is now: a stall or error before the first tick resumes there.
+                nextSnap = { ...nextSnap, pendingSeek: null, currentTime: snap.pendingSeek };
             }
 
             // Resolve reload-wait rung -- cancel the reload-settle timer but keep status
@@ -510,7 +539,7 @@ export function transition(
                         effects: [...cancelBothTimers(), { kind: "emit-error" }],
                     };
                 }
-                const result = startReloadRung(updated, snap.currentTime);
+                const result = startReloadRung(updated, resumeTime(snap));
                 return result;
             }
 
@@ -623,7 +652,7 @@ export function transition(
                 if (snap.attempts >= RECOVERY.maxAttempts) {
                     return enterError(snap, "Playback stalled repeatedly", 99);
                 }
-                const result = startReloadRung(snap, snap.currentTime);
+                const result = startReloadRung(snap, resumeTime(snap));
                 return result;
             }
 
@@ -692,7 +721,7 @@ export function transition(
                             99,
                         );
                     }
-                    const result = startReloadRung(updated, snap.currentTime);
+                    const result = startReloadRung(updated, resumeTime(snap));
                     return result;
                 }
                 return enterError(snap, "Playback stalled repeatedly", 99);

@@ -12,6 +12,34 @@ import crypto from "crypto";
 import { safeError, UserFacingError } from "../utils/errors";
 import { failureCause } from "../utils/outcome";
 import { isMbid } from "../services/artistIdentity";
+import PQueue from "p-queue";
+
+// One artist's catalogue can be hundreds of albums, so the album starts run a few at a time
+// instead of all at once.
+export const ARTIST_START_CONCURRENCY = 4;
+
+// The secondary types the library's artist page leaves out of a discography: a release group
+// carrying one of them is not a studio album or EP to queue.
+const EXCLUDED_SECONDARY_TYPES = new Set([
+    "Live",
+    "Compilation",
+    "Soundtrack",
+    "Remix",
+    "DJ-mix",
+    "Mixtape/Street",
+    "Demo",
+    "Interview",
+    "Audio drama",
+    "Audiobook",
+    "Spokenword",
+]);
+
+/** The albums and EPs "download all" queues: the artist page's discography filter. */
+export function downloadableReleaseGroups<T extends { "secondary-types"?: string[] }>(groups: T[]): T[] {
+    return groups.filter(
+        (rg) => !(rg["secondary-types"] || []).some((type) => EXCLUDED_SECONDARY_TYPES.has(type))
+    );
+}
 
 const router = Router();
 
@@ -225,7 +253,7 @@ async function processArtistDownload(
     const batchId = crypto.randomUUID();
     logger.debug(`   Batch ID: ${batchId}`);
 
-    const mbArtist = await musicBrainzService.getArtist(artistMbid);
+    const mbArtist = await musicBrainzService.getArtist(artistMbid, undefined, { interactive: true });
     if (mbArtist.kind === "absent" || mbArtist.kind === "permanent") {
         throw new UserFacingError("No such artist on MusicBrainz", 404);
     }
@@ -249,10 +277,12 @@ async function processArtistDownload(
 
         logger.debug(`   Artist added to Lidarr (ID: ${lidarrArtist.id})`);
 
-        const discography = await musicBrainzService.getReleaseGroups(
+        // The whole album/EP catalogue, every MusicBrainz page, so "download all" misses
+        // nothing past the first 100.
+        const discography = await musicBrainzService.getAllReleaseGroups(
             artistMbid,
             ["album", "ep"],
-            100
+            { interactive: true }
         );
         if (discography.kind === "absent") {
             logger.debug(`   MusicBrainz has no albums for this artist`);
@@ -265,10 +295,10 @@ async function processArtistDownload(
                 `Discography lookup ${discography.kind}: ${failureCause(discography)}`
             );
         }
-        const releaseGroups = discography.value;
+        const releaseGroups = downloadableReleaseGroups(discography.value);
 
         logger.debug(
-            `   Found ${releaseGroups.length} albums/EPs from MusicBrainz`
+            `   Found ${releaseGroups.length} albums/EPs from MusicBrainz (${discography.value.length} before filtering)`
         );
 
         if (releaseGroups.length === 0) {
@@ -277,6 +307,8 @@ async function processArtistDownload(
         }
 
         const jobs: { id: string; subject: string }[] = [];
+        // One queue for this artist's fan-out: every created job still starts, a few at a time.
+        const startQueue = new PQueue({ concurrency: ARTIST_START_CONCURRENCY });
 
         for (const rg of releaseGroups) {
             const albumMbid = rg.id;
@@ -383,16 +415,20 @@ async function processArtistDownload(
             jobs.push({ id: job.id, subject: albumSubject });
             logger.debug(`   [JOB] Created job for: ${albumSubject}`);
 
-            processDownload(
-                job.id,
-                "album",
-                albumMbid,
-                albumSubject,
-                artistName,
-                albumTitle
-            ).catch((error) => {
-                logger.error(`Download failed for ${albumSubject}:`, error);
-            });
+            // Fire-and-forget through the queue: the reply goes out with the created jobs,
+            // not the started ones, and a fault in one start leaves the rest to run.
+            void startQueue.add(() =>
+                processDownload(
+                    job.id,
+                    "album",
+                    albumMbid,
+                    albumSubject,
+                    artistName,
+                    albumTitle
+                ).catch((error) => {
+                    logger.error(`Download failed for ${albumSubject}:`, error);
+                })
+            );
         }
 
         logger.debug(`   Created ${jobs.length} album download jobs`);

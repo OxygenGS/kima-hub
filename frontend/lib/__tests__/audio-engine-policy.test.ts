@@ -66,6 +66,7 @@ const ALL_STATUSES: EngineStatus[] = [
 const SAMPLE_EVENTS: EngineEvent[] = [
     { type: "load", src: "http://x.com/a.mp3", autoplay: false, now: NOW },
     { type: "play-requested", now: NOW },
+    { type: "seek-requested", time: 20 },
     { type: "pause-requested", cls: "user", now: NOW },
     { type: "pause-requested", cls: "system", now: NOW },
     { type: "native-playing", now: NOW },
@@ -902,6 +903,125 @@ describe("native-canplay semantics", () => {
 });
 
 // ---------------------------------------------------------------------------
+// native-canplay restarts the progress clock, so a slow reload cannot trip the
+// stall watchdog before playback starts (ticket 160)
+// ---------------------------------------------------------------------------
+
+describe("native-canplay restarts the progress clock", () => {
+    it("reload-wait: an unchanged tick within the stall deadline of canplay does not escalate, though the pre-canplay clock had expired", () => {
+        // The reload started more than the stall deadline ago; lastProgressAt
+        // still carries the pre-reload time until canplay refreshes it.
+        const base = snap({
+            status: "recovering",
+            rung: "reload-wait",
+            intent: "play",
+            src: "http://x.com/a.mp3",
+            generation: 1,
+            attempts: 1,
+            currentTime: 120,
+            pendingSeek: 120,
+            lastProgressAt: NOW - RECOVERY.stallDeadlineMs - 4_000,
+            progressStreakStartedAt: null,
+        });
+
+        const canplay = tr(base, { type: "native-canplay", duration: 200, now: NOW });
+        expect(canplay.snapshot.lastProgressAt).toBe(NOW);
+
+        // The first unchanged tick after canplay, before native-playing: the old
+        // clock is past the stall deadline; the deadline must measure from canplay,
+        // which is still fresh.
+        const tick = tr(canplay.snapshot, {
+            type: "tick",
+            currentTime: 120,
+            readyState: 4,
+            paused: false,
+            hidden: false,
+            now: NOW + RECOVERY.stallDeadlineMs - 1_000,
+        });
+        expect(tick.snapshot.status).toBe("recovering");
+        expect(tick.snapshot.rung).toBe("none");
+        expect(tick.snapshot.attempts).toBe(1);
+        expect(hasEffect(tick.effects, "arm-timer")).toBe(false);
+        expect(hasEffect(tick.effects, "seek")).toBe(false);
+    });
+
+    it("nudge-wait: an unchanged tick within the stall deadline of canplay does not re-arm the rung", () => {
+        const base = snap({
+            status: "recovering",
+            rung: "nudge-wait",
+            intent: "play",
+            src: "http://x.com/a.mp3",
+            generation: 1,
+            attempts: 1,
+            currentTime: 120,
+            pendingSeek: 120,
+            lastProgressAt: NOW - RECOVERY.stallDeadlineMs - 4_000,
+            progressStreakStartedAt: null,
+        });
+
+        const canplay = tr(base, { type: "native-canplay", duration: 200, now: NOW });
+        expect(canplay.snapshot.lastProgressAt).toBe(NOW);
+
+        const tick = tr(canplay.snapshot, {
+            type: "tick",
+            currentTime: 120,
+            readyState: 4,
+            paused: false,
+            hidden: false,
+            now: NOW + RECOVERY.stallDeadlineMs - 1_000,
+        });
+        expect(tick.snapshot.status).toBe("recovering");
+        expect(tick.snapshot.rung).toBe("nudge-wait");
+        expect(tick.snapshot.attempts).toBe(1);
+        expect(hasEffect(tick.effects, "arm-timer")).toBe(false);
+        expect(hasEffect(tick.effects, "seek")).toBe(false);
+    });
+
+    it("a genuine post-canplay stall still escalates at the stall deadline measured from canplay", () => {
+        const base = snap({
+            status: "recovering",
+            rung: "reload-wait",
+            intent: "play",
+            src: "http://x.com/a.mp3",
+            generation: 1,
+            attempts: 1,
+            currentTime: 120,
+            lastProgressAt: NOW - RECOVERY.stallDeadlineMs - 4_000,
+            progressStreakStartedAt: null,
+        });
+
+        const canplay = tr(base, { type: "native-canplay", duration: 200, now: NOW });
+
+        // Just before the deadline measured from canplay: no escalation.
+        const justBefore = tr(canplay.snapshot, {
+            type: "tick",
+            currentTime: 120,
+            readyState: 4,
+            paused: false,
+            hidden: false,
+            now: NOW + RECOVERY.stallDeadlineMs - 1,
+        });
+        expect(justBefore.snapshot.status).toBe("recovering");
+        expect(justBefore.snapshot.rung).toBe("none");
+        expect(hasEffect(justBefore.effects, "arm-timer")).toBe(false);
+
+        // At the deadline: ready but genuinely stalled, so the ladder runs again.
+        const atDeadline = tr(justBefore.snapshot, {
+            type: "tick",
+            currentTime: 120,
+            readyState: 4,
+            paused: false,
+            hidden: false,
+            now: NOW + RECOVERY.stallDeadlineMs,
+        });
+        expect(atDeadline.snapshot.status).toBe("recovering");
+        expect(atDeadline.snapshot.rung).toBe("nudge-wait");
+        expect(atDeadline.snapshot.attempts).toBe(2);
+        expect(hasEffect(atDeadline.effects, "arm-timer")).toBe(true);
+    });
+});
+
+// ---------------------------------------------------------------------------
 // native-playing semantics
 // ---------------------------------------------------------------------------
 
@@ -1466,5 +1586,79 @@ describe("play-rejected against an already-paused snapshot", () => {
         });
 
         expect(snapshot.status).toBe("blocked");
+    });
+});
+
+// ---------------------------------------------------------------------------
+// A resume position survives a failed load
+// ---------------------------------------------------------------------------
+
+describe("a resume position survives a failed load", () => {
+    const loaded = () =>
+        tr(playingSnap(), {
+            type: "load",
+            src: "http://x.com/book.m4b",
+            autoplay: true,
+            seekTo: 16635,
+            now: NOW,
+        }).snapshot;
+
+    it("an error before canplay retries at the saved position, not at zero", () => {
+        const error = tr(loaded(), {
+            type: "native-error",
+            code: 2,
+            message: "network",
+            now: NOW,
+        });
+        expect(error.snapshot.pendingSeek).toBe(16635);
+        expect(effectsOf(error.effects, "set-src-and-load")).toHaveLength(1);
+
+        const canplay = tr(error.snapshot, { type: "native-canplay", duration: 85922, now: NOW });
+        const seeks = effectsOf(canplay.effects, "seek") as { time: number }[];
+        expect(seeks.map((effect) => effect.time)).toContain(16635);
+    });
+
+    it("an error after canplay, before the first tick, retries at the saved position", () => {
+        const canplay = tr(loaded(), { type: "native-canplay", duration: 85922, now: NOW });
+        expect(canplay.snapshot.pendingSeek).toBeNull();
+        expect(canplay.snapshot.currentTime).toBe(16635);
+
+        const error = tr(canplay.snapshot, {
+            type: "native-error",
+            code: 2,
+            message: "network",
+            now: NOW,
+        });
+        expect(error.snapshot.pendingSeek).toBe(16635);
+
+        const retry = tr(error.snapshot, { type: "native-canplay", duration: 85922, now: NOW });
+        const seeks = effectsOf(retry.effects, "seek") as { time: number }[];
+        expect(seeks.map((effect) => effect.time)).toContain(16635);
+    });
+
+    it("a seek during loading replaces the pending resume position", () => {
+        const sought = tr(loaded(), { type: "seek-requested", time: 200 });
+        expect(sought.snapshot.pendingSeek).toBe(200);
+
+        const canplay = tr(sought.snapshot, { type: "native-canplay", duration: 85922, now: NOW });
+        const seeks = effectsOf(canplay.effects, "seek") as { time: number }[];
+        expect(seeks.map((effect) => effect.time)).toContain(200);
+    });
+
+    it("a seek while playing becomes the place a retry resumes", () => {
+        const sought = tr(playingSnap({ currentTime: 10 }), {
+            type: "seek-requested",
+            time: 500,
+        });
+        expect(sought.snapshot.currentTime).toBe(500);
+        expect(sought.snapshot.pendingSeek).toBeNull();
+
+        const error = tr(sought.snapshot, {
+            type: "native-error",
+            code: 2,
+            message: "network",
+            now: NOW,
+        });
+        expect(error.snapshot.pendingSeek).toBe(500);
     });
 });

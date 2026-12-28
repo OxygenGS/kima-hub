@@ -21,6 +21,7 @@ import {
 import { CachedImage } from "@/components/ui/CachedImage";
 import type { Audiobook } from "@/features/audiobook/types";
 import { coverArtUrl } from "@/lib/cover-art";
+import { subscribeQueryEvent } from "@/lib/query-events";
 
 export default function SeriesDetailPage() {
     const { t } = useLanguage();
@@ -57,6 +58,24 @@ export default function SeriesDetailPage() {
         loadSeries();
         return () => { cancelled = true; };
     }, [seriesName, isAuthenticated, t]);
+
+    // A saved position moves this series' bars while listening: read the books again in place,
+    // without the loading screen, and keep what is shown when the read fails.
+    useEffect(() => {
+        if (!isAuthenticated) return;
+        let cancelled = false;
+        const unsubscribe = subscribeQueryEvent("audiobook-progress-updated", () => {
+            api.getAudiobookSeries(seriesName)
+                .then((data) => {
+                    if (!cancelled && Array.isArray(data)) setBooks(data);
+                })
+                .catch(() => {});
+        });
+        return () => {
+            cancelled = true;
+            unsubscribe();
+        };
+    }, [seriesName, isAuthenticated]);
 
     if (isLoading) {
         return <LoadingScreen />;

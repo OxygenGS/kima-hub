@@ -1407,6 +1407,7 @@ export class AudioController {
         }
         try {
             this.audio.currentTime = time;
+            this.dispatch({ type: "seek-requested", time });
         } catch {
             console.warn("[AudioController] Seek failed: element not ready");
         }
