@@ -2,6 +2,8 @@ package io.github.oxygengs.kimahub.player
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 
 /**
@@ -32,16 +34,26 @@ internal class AwakeForSpeaker(context: Context) {
         if (speaker?.sounding == true) hold() else release()
     }
 
+    @Synchronized
     fun release() {
+        timer.removeCallbacks(letGo)
         runCatching { processor?.takeIf { it.isHeld }?.release() }
         if (wifiHeld) runCatching { wifi?.release() }
         wifiHeld = false
     }
 
+    @Synchronized
     private fun hold() {
         runCatching { processor?.acquire(HOLD_MILLIS) }
         if (!wifiHeld) wifiHeld = runCatching { wifi?.acquire() }.isSuccess && wifi != null
+        // A Wi-Fi lock has no time limit of its own. Without this it was held for as long as the service
+        // lived once the speaker fell silent without saying so, at the cost of the battery.
+        timer.removeCallbacks(letGo)
+        timer.postDelayed(letGo, HOLD_MILLIS)
     }
+
+    private val timer = Handler(Looper.getMainLooper())
+    private val letGo = Runnable { release() }
 
     companion object {
         const val HOLD_MILLIS = 10 * 60_000L

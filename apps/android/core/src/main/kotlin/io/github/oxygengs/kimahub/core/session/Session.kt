@@ -11,9 +11,11 @@ import io.github.oxygengs.kimahub.core.net.Outcome
 import io.github.oxygengs.kimahub.core.net.ServerAddress
 import io.github.oxygengs.kimahub.core.net.ServerConnection
 import io.github.oxygengs.kimahub.core.net.attempt
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,6 +68,8 @@ class SessionRepository(
     private val cleanups: () -> Set<SessionCleanup>,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** How long after a refused request the server is asked again before the link is ended. */
+    private val confirmDelayMillis: Long = 2_000L,
 ) {
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Starting)
@@ -183,10 +187,29 @@ class SessionRepository(
         return Session(connection, credentials, MutableStateFlow(account ?: Account(userId = credentials.userId, username = credentials.username)))
     }
 
+    /**
+     * One "401" does not end the link. Ending it deletes every download and every change not sent yet, and
+     * a server whose database is restarting, or a proxy in front of it, can answer 401 for a moment while
+     * the key is fine. So the server is asked once more, a little later, who this is: only a second
+     * refusal, of that question, means the device was removed. Anything else leaves the link as it is.
+     */
     private suspend fun onRejected(key: String) {
         val session = current ?: return
-        if (session.credentials.apiKey == key) end(session, SessionState.Reason.Revoked, rememberToRevoke = false)
+        if (session.credentials.apiKey != key) return
+        // The question below is refused through this same path; its answer is read here, not there.
+        if (!confirming.compareAndSet(false, true)) return
+        try {
+            delay(confirmDelayMillis)
+            if (current !== session) return
+            val answer = attempt { session.connection.api.bootstrap() }
+            val refusedAgain = ((answer as? Outcome.Failed)?.failure as? Failure.Http)?.status == 401
+            if (refusedAgain) end(session, SessionState.Reason.Revoked, rememberToRevoke = false)
+        } finally {
+            confirming.set(false)
+        }
     }
+
+    private val confirming = AtomicBoolean(false)
 
     private companion object {
         const val SIGN_OUT_PATIENCE_MILLIS = 8_000L

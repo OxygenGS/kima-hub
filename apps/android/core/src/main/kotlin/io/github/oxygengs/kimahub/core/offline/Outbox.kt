@@ -35,6 +35,9 @@ import kotlinx.coroutines.sync.withLock
  * and each book is kept, because an older one has nothing more to say; and sending a place twice saves
  * the same place twice, which changes nothing.
  */
+/** How many error answers one waiting entry gets before it is given up. */
+private const val MAX_ATTEMPTS = 8
+
 class Outbox(
     private val db: OfflineDb,
     private val api: () -> KimaApi?,
@@ -123,9 +126,16 @@ class Outbox(
             val signedIn = api() ?: return Outcome.Failed(Failure.Http(401))
             val answer = attempt { send(signedIn, entry) }
             if (answer is Outcome.Failed && !answer.failure.isFinal()) {
-                // A refused key is the session's to deal with and says nothing about the entry.
-                if ((answer.failure as? Failure.Http)?.status != 401) entries.countAttempt(entry.id)
-                return answer
+                val status = (answer.failure as? Failure.Http)?.status
+                // A refused key is the session's to deal with, and a server that could not be reached says
+                // nothing about the entry. Only an answer that is an error counts against it.
+                if (status == null || status == 401) return answer
+                if (entry.attempts + 1 < MAX_ATTEMPTS) {
+                    entries.countAttempt(entry.id)
+                    return answer
+                }
+                // The server has failed on this one entry time after time. Kept at the front, it held back
+                // every later like, play and playlist change for good; it is given up so the rest can go.
             }
             entries.delete(entry.id)
         }

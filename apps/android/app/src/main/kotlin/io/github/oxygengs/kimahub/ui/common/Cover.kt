@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +41,9 @@ fun Cover(
     fallback: ImageVector = KimaIcons.Album,
 ) {
     val pixels = with(LocalDensity.current) { size.roundToPx() }
-    val url = reference?.takeIf { it.isNotBlank() }?.let { LocalCoverUrls.current.url(it, pixels) }
+    val covers = LocalCoverUrls.current
+    // Working out the address hashes the reference; once per cover, not on every redraw of a scrolling list.
+    val url = remember(reference, pixels, covers) { reference?.takeIf { it.isNotBlank() }?.let { covers.url(it, pixels) } }
     Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
         Icon(fallback, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.fillMaxSize(0.4f))
         if (url != null) {

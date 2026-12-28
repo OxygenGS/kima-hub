@@ -573,6 +573,9 @@ class PlaybackEngine(
             // A seek in an episode or a book, also into another file of the book: the new place is the one to keep.
             Player.DISCONTINUITY_REASON_SEEK, Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT -> {
                 notePlace(finished = false)
+                // Also while paused, when the ten-second save does not run: a place scrubbed to and then
+                // left was lost when the system ended the idle app.
+                savePlace()
                 if (sleep.state.value == Sleep.EndOfChapter) armSleep()
             }
             // Something else was chosen while an episode or a book was there: where it was is kept.

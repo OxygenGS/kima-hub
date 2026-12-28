@@ -180,6 +180,21 @@ class OutboxTest {
     }
 
     @Test
+    fun `an entry the server fails on every time is given up, so what waits behind it is sent`() = runBlocking {
+        serveLikes("b")
+        kima.on("PUT", "/api/library/tracks/a/like") { json(500, """{"error":"Failed to like track"}""") }
+        outbox.likeLater("a", true)
+        outbox.likeLater("b", true)
+
+        repeat(7) { assertTrue(outbox.flush() is Outcome.Failed) }
+        assertEquals("Still waiting, in order", 2, outbox.size.first())
+
+        assertEquals(Outcome.Ok(Unit), outbox.flush())
+        assertEquals(listOf("b"), liked.toList())
+        assertEquals(0, outbox.size.first())
+    }
+
+    @Test
     fun `a server in trouble keeps the entry and everything behind it for later`() = runBlocking {
         serveLikes("b")
         kima.on("PUT", "/api/library/tracks/a/like") { json(500, """{"error":"Failed to like track"}""") }
