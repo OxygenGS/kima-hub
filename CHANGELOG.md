@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.13 — release preparation (unpublished)
+## OxygenGS fork v1.48.13 — released 2026-12-28
 
-Kima Hub v1.48.13 rebuilds the fixes from upstream Kima v1.13.2 that apply to this fork. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.13` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.13 rebuilds the fixes from upstream Kima v1.13.2 that apply to this fork. No migrations.
 
 ### Fixed
 - Player: an audiobook or podcast that hit a stream error resumes where it was instead of at the beginning. A retry or reload resumes at the pending seek, a seek moves the engine's own position, and a failed or blocked audiobook no longer saves position zero.
@@ -14,6 +14,7 @@ Kima Hub v1.48.13 rebuilds the fixes from upstream Kima v1.13.2 that apply to th
 
 ### Security
 - Backend: axios 1.23.0.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/52274089974), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/52387325616) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/52387362147) succeeded with 110 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes. The 14 HIGH findings added since v1.48.12 are new Debian advisories without a fix, 12 in the Kerberos libraries and 2 in SQLite; the three CRITICAL findings are the same. The Dockerfile is unchanged.
 
 ## OxygenGS fork v1.48.12 — released 2026-12-18
 
