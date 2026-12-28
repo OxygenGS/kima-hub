@@ -34,12 +34,34 @@ export async function refreshCastStatus(): Promise<void> {
         .then(() => api.getCastStatus())
         .then((next) => setCastStatus(next))
         .catch(() => {
-            /* keep the last known state; the next poll tries again */
+            // Keep the last known state and ask again. Nothing used to schedule that next poll, so one
+            // request lost to a network blip left the cast screen frozen until the page was reloaded.
+            schedule();
         })
         .finally(() => {
             inFlight = null;
         });
     return inFlight;
+}
+
+let waitingForVisible = false;
+
+function awaitVisible() {
+    if (waitingForVisible) return;
+    waitingForVisible = true;
+    const onVisible = () => {
+        if (document.visibilityState === "hidden") return;
+        document.removeEventListener("visibilitychange", onVisible);
+        waitingForVisible = false;
+        if (listeners.size > 0) void refreshCastStatus();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+}
+
+/** Forget the speaker of the account that signed out, so the next account's first Play is its own. */
+export function resetCastState() {
+    synced = null;
+    setCastStatus(null);
 }
 
 function schedule() {
@@ -48,6 +70,11 @@ function schedule() {
     if (!status?.active || listeners.size === 0) return;
     timer = window.setTimeout(() => {
         timer = null;
+        // A tab nobody is looking at does not ask every two seconds; it asks again when it is shown.
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+            awaitVisible();
+            return;
+        }
         void refreshCastStatus();
     }, POLL_MS);
 }

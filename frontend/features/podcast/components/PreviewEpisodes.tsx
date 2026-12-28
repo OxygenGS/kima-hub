@@ -1,6 +1,6 @@
 "use client";
 
-import DOMPurify from "dompurify";
+import { sanitizeRichText } from "@/lib/sanitize-html";
 import { Plus } from "lucide-react";
 import { PodcastPreview } from "../types";
 import { formatDuration } from "@/lib/format";
@@ -105,7 +105,7 @@ export function PreviewEpisodes({
                         <div
                             className="prose prose-invert prose-sm max-w-none text-[var(--text-secondary)] max-w-3xl text-xs leading-relaxed"
                             dangerouslySetInnerHTML={{
-                                __html: DOMPurify.sanitize(previewData.description || ""),
+                                __html: sanitizeRichText(previewData.description),
                             }}
                         />
                     </div>

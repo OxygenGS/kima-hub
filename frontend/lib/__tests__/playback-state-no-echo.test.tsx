@@ -58,6 +58,7 @@ import { AudioControlsProvider, useAudioControls } from "@/lib/audio-controls-co
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const pause = vi.fn();
+const cleanup = vi.fn();
 
 function fakeController(): AudioController {
     const engine = {
@@ -67,6 +68,7 @@ function fakeController(): AudioController {
         load: vi.fn(),
         play: vi.fn(),
         pause,
+        cleanup,
         seek: vi.fn(),
         setVolume: vi.fn(),
         setPlaybackRate: vi.fn(),
@@ -197,8 +199,11 @@ describe("restoring what was playing", () => {
     it("says outright that nothing is loaded once the queue is cleared, so the server forgets the song", async () => {
         await open();
         await wait(1500);
+        cleanup.mockClear();
         await act(async () => probe.controls.clearQueue());
         await wait(1500);
+        // Unloaded, not only paused: a play key must find nothing to resume.
+        expect(cleanup).toHaveBeenCalled();
         expect(server.saves).toHaveLength(1);
         // Over the wire a missing field means "leave it alone", so the empty value has to survive JSON.
         expect(JSON.parse(JSON.stringify(server.saves[0]))).toMatchObject({ trackId: null, audiobookId: null, podcastId: null, queue: [] });

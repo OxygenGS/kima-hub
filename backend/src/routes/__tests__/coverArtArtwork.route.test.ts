@@ -219,7 +219,8 @@ describe("authenticated cover artwork cache policy", () => {
     const cachedImage = JSON.stringify({
         etag: "known-image-etag",
         contentType: "image/jpeg",
-        data: Buffer.from("synthetic-cover-content").toString("base64"),
+        // The bytes decide the type that is served, so these begin as a JPEG does.
+        data: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("synthetic-cover-content")]).toString("base64"),
     });
 
     beforeEach(() => {
@@ -249,5 +250,37 @@ describe("authenticated cover artwork cache policy", () => {
         const res = await request(makeApp()).get("/library/cover-art");
         expect(res.status).toBe(400);
         expect(res.headers["cache-control"]).toBe("private, no-cache");
+    });
+});
+
+
+describe("cover bytes that are not an image", () => {
+    const url = "/library/cover-art?url=" + encodeURIComponent("https://cdn.example.invalid/cover.svg");
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it("refuses a cached entry whose bytes are an SVG, whatever type was stored with it", async () => {
+        (redisClient.get as jest.Mock).mockResolvedValueOnce(JSON.stringify({
+            etag: "svg-etag",
+            contentType: "image/svg+xml",
+            data: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString("base64"),
+        }));
+        const res = await request(makeApp()).get(url);
+        expect(res.status).toBe(415);
+        expect(res.headers["content-type"]).not.toContain("svg");
+    });
+
+    it("sends served covers with a policy that runs nothing when opened as a page", async () => {
+        (redisClient.get as jest.Mock).mockResolvedValueOnce(JSON.stringify({
+            etag: "jpeg-etag",
+            contentType: "text/html",
+            data: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("x")]).toString("base64"),
+        }));
+        const res = await request(makeApp()).get(url);
+        expect(res.status).toBe(200);
+        expect(res.headers["content-type"]).toContain("image/jpeg");
+        expect(res.headers["content-security-policy"]).toContain("sandbox");
     });
 });

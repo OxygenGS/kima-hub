@@ -1,7 +1,7 @@
 "use client";
 import { useLanguage } from "@/lib/i18n/language-context";
 
-import DOMPurify from "dompurify";
+import { sanitizeRichText } from "@/lib/sanitize-html";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { useImageColor } from "@/hooks/useImageColor";
 import { formatTime } from "@/lib/format";
@@ -94,7 +94,7 @@ export default function AudiobookDetailPage() {
                                     <div
                                         className="prose prose-invert prose-sm max-w-none text-[var(--text-secondary)] [&_a]:text-brand-fg [&_a]:no-underline [&_a:hover]:underline text-sm leading-relaxed"
                                         dangerouslySetInnerHTML={{
-                                            __html: DOMPurify.sanitize(audiobook.description || ""),
+                                            __html: sanitizeRichText(audiobook.description),
                                         }}
                                     />
                                 </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { resetCastState } from "@/lib/server-cast";
 import {
     createContext,
     useContext,
@@ -259,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void api.logout().catch(() => {});
         api.clearToken();
         clearAccountMediaStorage();
+        resetCastState();
         try {
             await clearBrowserQueryCache();
         } finally {

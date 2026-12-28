@@ -361,7 +361,11 @@ router.get("/cover-art/:id?", imageLimiter, async (req, res) => {
         // An entry cached by an older release can carry a type the bytes do not have.
         const cachedType = servableImageType(imageBuffer);
         if (!cachedType) {
-          await redisClient.del(cacheKey).catch(() => undefined);
+          try {
+            await redisClient.del(cacheKey);
+          } catch {
+            // The entry ends by itself.
+          }
           return res.status(415).json({ error: "Unsupported cover art format" });
         }
         res.setHeader("Content-Type", cachedType);
