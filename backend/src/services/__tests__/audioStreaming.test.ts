@@ -31,6 +31,7 @@ jest.mock("../../utils/db", () => ({
 let ffmpegCommandFactory: (() => FakeCommand) | null = null;
 
 class FakeCommand extends EventEmitter {
+    inputOptions(_o: string[]) { return this; }
     audioBitrate() { return this; }
     audioCodec() { return this; }
     format() { return this; }

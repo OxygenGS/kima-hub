@@ -272,7 +272,7 @@ app.get("/health", healthHandler);
 app.get("/api/health", healthHandler);
 
 // Prometheus metrics endpoint
-app.get("/api/metrics", requireAuth, async (_req, res) => {
+app.get("/api/metrics", requireAuth, requireAdmin, async (_req, res) => {
     try {
         const { getMetrics } = await import("./utils/metrics");
         res.set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");

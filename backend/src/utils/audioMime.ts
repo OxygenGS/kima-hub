@@ -24,3 +24,25 @@ export function knownAudioMimeForPath(filePath: string): string | null {
 export function audioMimeForPath(filePath: string): string {
     return knownAudioMimeForPath(filePath) ?? "audio/mpeg";
 }
+
+/**
+ * A Content-Type that came from outside (a podcast feed), made safe to send from this server's own
+ * origin. Only a plain `audio/…` or `video/…` type is kept, without parameters; anything else becomes
+ * the fallback. A feed that named its enclosure `text/html; x=mpeg` was once served as a web page here.
+ */
+export function safeMediaMime(value: unknown, fallback = "audio/mpeg"): string {
+    if (typeof value !== "string") return fallback;
+    const type = value.split(";")[0].trim().toLowerCase();
+    return /^(audio|video)\/[a-z0-9][a-z0-9.+-]{0,63}$/.test(type) ? type : fallback;
+}
+
+/** Whether an address taken from a feed is a plain web address, safe to redirect a client to. */
+export function isHttpUrl(value: unknown): value is string {
+    if (typeof value !== "string") return false;
+    try {
+        const { protocol } = new URL(value);
+        return protocol === "http:" || protocol === "https:";
+    } catch {
+        return false;
+    }
+}

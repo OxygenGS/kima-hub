@@ -8,7 +8,7 @@
  * streamed and can be hundreds of megabytes, so it is not capped here.
  */
 import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from "axios";
-import { validateUrlForFetch } from "./ssrf";
+import { guardedHttpAgent, guardedHttpsAgent, validateUrlForFetch } from "./ssrf";
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 export const DEFAULT_MAX_REDIRECTS = 5;
@@ -26,6 +26,16 @@ export interface SafeRequestConfig extends AxiosRequestConfig {
     url: string;
     /** Redirect hops allowed after the first request (default 5). */
     maxRedirects?: number;
+}
+
+/**
+ * Behind an outgoing proxy (HTTP_PROXY and friends) the socket goes to the proxy, which may rightly be
+ * on the LAN, so the guard would refuse every request; there the check before each hop is what remains.
+ */
+function connectionGuard(): Pick<AxiosRequestConfig, "httpAgent" | "httpsAgent"> {
+    const env = process.env;
+    const proxied = env.HTTP_PROXY || env.http_proxy || env.HTTPS_PROXY || env.https_proxy || env.ALL_PROXY || env.all_proxy;
+    return proxied ? {} : { httpAgent: guardedHttpAgent, httpsAgent: guardedHttpsAgent };
 }
 
 const defaultValidateStatus = (status: number) => status >= 200 && status < 300;
@@ -53,6 +63,8 @@ export async function safeAxiosRequest<T = any>(config: SafeRequestConfig): Prom
         if (blocked) throw new SafeHttpBlockedError(`Blocked URL: ${blocked}`, current);
 
         const response = await axios.request<T>({
+            // The connection resolves the name once more; these agents check that answer too.
+            ...connectionGuard(),
             ...rest,
             method,
             url: current,
