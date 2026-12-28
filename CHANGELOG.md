@@ -1,8 +1,8 @@
 # Changelog — OxygenGS Kima Hub
 
-## OxygenGS fork v1.48.14 — release preparation (unpublished)
+## OxygenGS fork v1.48.14 — released 2026-12-28
 
-Kima Hub v1.48.14 is a round of security fixes, bug fixes and optimizations from an audit of the server, the web app and the image. No migrations.
+The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.14` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.14 is a round of security fixes, bug fixes and optimizations from an audit of the server, the web app and the image. No migrations.
 
 ### Security
 - Podcasts: the media type a feed gives its audio is reduced to a plain `audio/…` or `video/…` type when the feed is read and when the episode is served. A feed could name it `text/html; x=mpeg` and have the server send a page of its own from Kima's address, which ran with the rights of whoever opened the link. Media responses carry `Content-Security-Policy: sandbox`.
@@ -15,6 +15,7 @@ Kima Hub v1.48.14 is a round of security fixes, bug fixes and optimizations from
 - Web app: podcast, audiobook and artist texts are cleaned of forms, style sheets and the `class`, `style` and `id` attributes; the content security policy adds `form-action 'self'`, `base-uri 'self'` and `object-src 'none'`.
 - Image: curl and gnupg are removed as packages, with everything only they needed; the build fails when a compiler, curl or gnupg is left in the image. Compose: FlareSolverr and the development database listen on this computer only.
 - Dependencies: bullmq 6.9.3, ip-address 10.7.8, semver, minimatch, typescript-eslint.
+- The [exact-main native preflight](https://github.com/OxygenGS/kima-hub/actions/runs/52406729680), [explicit security-reviewed stable approval](https://github.com/OxygenGS/kima-hub/actions/runs/52408500481) and [multi-architecture Docker publication](https://github.com/OxygenGS/kima-hub/actions/runs/52408527779) succeeded with 99 HIGH / 3 CRITICAL image findings on both AMD64 and ARM64 and no scanner-listed fixes. That is 11 HIGH findings fewer than v1.48.13, because curl and gnupg and what only they needed are no longer in the image; the three CRITICAL findings are the same.
 
 ### Fixed
 - Sign-in: a database error while checking a sign-in answers 503 instead of 401, so an app does not take a hiccup for a removed device.
