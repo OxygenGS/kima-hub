@@ -935,8 +935,12 @@ export class MusicScannerService {
         // does not (e.g. a row created from a lowercase folder name).
         if (
             artist.name !== artistName &&
-            artist.name[0] === artist.name[0].toLowerCase() &&
-            artistName[0] === artistName[0].toUpperCase()
+            // A real difference in case, on the same name. A digit or a character without case is equal
+            // to both its lower and its upper form, so "2Pac"/"2PAC" flipped per file and a name in
+            // another script was overwritten by any other spelling.
+            artist.name.toLowerCase() === artistName.toLowerCase() &&
+            artist.name[0] !== artist.name[0].toUpperCase() &&
+            artistName[0] !== artistName[0].toLowerCase()
         ) {
             artist = await prisma.artist.update({
                 where: { id: artist.id },

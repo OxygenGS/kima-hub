@@ -200,6 +200,8 @@ class SoulseekService {
     private readonly MAX_BACKOFF_MS = 300000; // 5 minutes (slskd practice)
     private readonly DOWNLOAD_TIMEOUT_INITIAL = 120000;
     private readonly DOWNLOAD_TIMEOUT_RETRY = 60000;
+    /** How long a running transfer may send nothing before it is given up on. */
+    private readonly DOWNLOAD_IDLE_TIMEOUT = 60000;
     private readonly MAX_DOWNLOAD_RETRIES = 20;
 
     private readonly FAILURE_THRESHOLD = 3;
@@ -1169,7 +1171,7 @@ class SoulseekService {
                         }
                     };
 
-                    const timeoutId = setTimeout(async () => {
+                    const onTimeout = async () => {
                         if (!resolved) {
                             cleanup();
                             sessionLog(
@@ -1197,13 +1199,34 @@ class SoulseekService {
                                 error: "Download timed out",
                             });
                         }
-                    }, timeout);
+                    };
+                    // The limit is on silence, not on the whole download: it starts again whenever
+                    // bytes arrive. As one fixed limit, a lossless file from an ordinary peer could
+                    // never finish, and each such peer got a failure mark for it.
+                    let timeoutId = setTimeout(onTimeout, timeout);
+                    download.events.on("progress", () => {
+                        if (resolved) return;
+                        clearTimeout(timeoutId);
+                        timeoutId = setTimeout(onTimeout, this.DOWNLOAD_IDLE_TIMEOUT);
+                    });
 
                     download.stream.pipe(writeStream);
 
-                    download.events.on("complete", () => {
+                    download.events.on("complete", async () => {
                         if (resolved) return;
                         clearTimeout(timeoutId);
+                        // "complete" means the last byte arrived, not that it is on disk yet. A scan or
+                        // a move straight after could see a file that was still being written.
+                        if (!writeStream.writableFinished && !writeStream.destroyed) {
+                            await new Promise<void>((done) => {
+                                const settle = () => done();
+                                writeStream.once("finish", settle);
+                                writeStream.once("error", settle);
+                                writeStream.once("close", settle);
+                                setTimeout(settle, 30_000).unref();
+                            });
+                        }
+                        if (resolved) return;
                         cleanup();
 
                         if (fs.existsSync(destPath)) {

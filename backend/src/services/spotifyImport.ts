@@ -42,6 +42,8 @@ import {
 } from "../utils/normalization";
 
 const jobLoggers = new Map<string, ReturnType<typeof createPlaylistLogger>>();
+/** Imports whose albums are still being handed to the acquisition service, in this process. */
+const acquiringImports = new Set<string>();
 
 /**
  * Spotify Import Service
@@ -1440,6 +1442,10 @@ class SpotifyImportService {
                   await this.requestProgressScan(job);
                 }
 
+                // A cancelled import's row is gone; saving it here used to bring it back as "downloading",
+                // and half an hour later the user was told that the import they cancelled had failed.
+                if (signal.aborted) return;
+
                 job.albumsCompleted++;
                 job.progress = Math.round(
                   (job.albumsCompleted / job.albumsTotal) * 30,
@@ -1466,8 +1472,14 @@ class SpotifyImportService {
             }, { signal }),
           );
 
-          // Wait for all album acquisitions to complete
-          await Promise.all(albumPromises);
+          // Wait for all album acquisitions to complete. Until then the download jobs that exist are
+          // not all there will be: each album makes its own when its turn comes.
+          acquiringImports.add(job.id);
+          try {
+            await Promise.all(albumPromises);
+          } finally {
+            acquiringImports.delete(job.id);
+          }
 
           jobLogger?.info(
             `Initial acquisition phase finished for ${albumMbidsToDownload.length} album(s). Checking completion state...`,
@@ -1687,6 +1699,13 @@ class SpotifyImportService {
       return;
     }
 
+    // Albums are still being requested one by one. Counting now sees only the first of them: when that
+    // one failed quickly the import was declared finished, built its playlist, and then ran a second time.
+    if (acquiringImports.has(importJobId)) {
+      logger.debug(`   Albums still being requested, not counting yet`);
+      return;
+    }
+
     const jobLogger = jobLoggers.get(importJobId);
 
     // Download jobs carry this import's id in metadata.spotifyImportJobId
@@ -1738,8 +1757,13 @@ class SpotifyImportService {
         .filter((j) => j.status === "pending" || j.status === "processing")
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0];
 
+      // Measured from the last sign of life of any waiting download, not from when the oldest was
+      // made: a download that is making progress is not stuck.
+      const lastActivity = downloadJobs
+        .filter((j) => j.status === "pending" || j.status === "processing")
+        .reduce((latest, j) => Math.max(latest, j.updatedAt.getTime()), 0);
       const waitTimeMs = oldestPending
-        ? Date.now() - oldestPending.createdAt.getTime()
+        ? Date.now() - Math.max(lastActivity, oldestPending.createdAt.getTime())
         : 0;
       const waitTimeMins = Math.round(waitTimeMs / 60000);
 

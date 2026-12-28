@@ -20,6 +20,7 @@ import { activeDownloads } from "../utils/metrics";
 import { sourcePauseController } from "./sourcePauseController";
 import { isRateLimited } from "./enrichmentErrorCodeClassifier";
 import { failureCause } from "../utils/outcome";
+import { inFlightDownloads } from "./inFlightDownloads";
 import { failImportedDownload, removeFailedDownload } from "./lidarrFailures";
 import type { LidarrQueueItem } from "../types/lidarr";
 
@@ -1001,6 +1002,24 @@ class SimpleDownloadManager {
     }
 
     /**
+     * Run once at startup. A download that runs inside this process (Soulseek, a playlist's missing
+     * track) leaves a "processing" job with nothing from Lidarr on it; when the server stopped mid-way
+     * nothing will ever finish that job, and it showed as an active download for ever. Lidarr's own
+     * jobs are left alone: Lidarr goes on downloading and reports back.
+     */
+    async failInterruptedJobs(): Promise<number> {
+        const orphans = await prisma.downloadJob.findMany({
+            where: { status: "processing", lidarrAlbumId: null, lidarrRef: null },
+        });
+        const interrupted = orphans.filter((job) => {
+            const meta = (job.metadata as any) ?? {};
+            return !inFlightDownloads.has(job.id) && !meta.waitingForLidarr && !meta.searchCommandId;
+        });
+        if (interrupted.length === 0) return 0;
+        return this.failJobs(interrupted, "Interrupted by a server restart");
+    }
+
+    /**
      * Jobs waiting on something other than a running download. A pending job not started in 10 minutes
      * fails unless held for Lidarr. A job with no download takes the one Lidarr queued for its album,
      * waits while a search runs, and fails with Lidarr's reason when the search grabs nothing or 15
@@ -1016,6 +1035,8 @@ class SimpleDownloadManager {
         const neverStarted = active.filter((job) => {
             const meta = (job.metadata as any) ?? {};
             const since = meta.pendingSince ? new Date(meta.pendingSince).getTime() : job.createdAt.getTime();
+            // A job the acquisition queue holds or is downloading from Soulseek has started; it only looks pending.
+            if (inFlightDownloads.has(job.id)) return false;
             return job.status === "pending" && !meta.waitingForLidarr && now - since > this.PENDING_TIMEOUT_MS;
         });
         let failed = await this.failJobs(neverStarted, "Download never started - timed out");

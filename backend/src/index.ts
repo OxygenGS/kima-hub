@@ -355,6 +355,15 @@ async function checkPasswordReset() {
 }
 
 async function runStartupTasks() {
+    // Downloads that ran inside the previous process and were cut off by its stop.
+    try {
+        const { simpleDownloadManager } = await import("./services/simpleDownloadManager");
+        const failed = await simpleDownloadManager.failInterruptedJobs();
+        if (failed > 0) logger.info(`[STARTUP] Marked ${failed} interrupted download(s) as failed`);
+    } catch (err) {
+        logger.error("[STARTUP] Interrupted-download cleanup failed:", err);
+    }
+
     // Tracks whose file moved or was renamed get their plays, likes and playlist entries back on the
     // new file, so older installs are repaired without waiting for the next scan.
     try {
@@ -423,7 +432,7 @@ async function main() {
     // Check for admin password reset
     await checkPasswordReset();
 
-    const server = app.listen(config.port, config.host, async () => {
+    const server = (httpServer = app.listen(config.port, config.host, async () => {
     logger.debug(
         `Kima API running on port ${config.port} (accessible on all network interfaces)`
     );
@@ -597,7 +606,7 @@ async function main() {
     runStartupTasks().catch((err) =>
         logger.error("[STARTUP] Background tasks failed:", err)
     );
-});
+}));
 }
 
 main().catch((err) => {
@@ -611,6 +620,9 @@ let healthCheckInterval: NodeJS.Timeout | null = null;
 let podcastCleanupInterval: NodeJS.Timeout | null = null;
 let webhookCleanupInterval: NodeJS.Timeout | null = null;
 
+const SHUTDOWN_DEADLINE_MS = 8000;
+let httpServer: import("http").Server | null = null;
+
 async function gracefulShutdown(signal: string) {
     if (isShuttingDown) {
         logger.debug("Shutdown already in progress...");
@@ -619,6 +631,17 @@ async function gracefulShutdown(signal: string) {
 
     isShuttingDown = true;
     logger.debug(`\nReceived ${signal}. Starting graceful shutdown...`);
+
+    // Docker and supervisor wait ten seconds and then kill. A scan or an import in progress used to
+    // hold the shutdown until that kill, with Redis and the database never closed; now it ends by itself.
+    setTimeout(() => {
+        logger.warn("Shutdown took too long; exiting now");
+        process.exit(0);
+    }, SHUTDOWN_DEADLINE_MS).unref();
+
+    // No new requests while the rest closes.
+    httpServer?.close();
+    httpServer?.closeIdleConnections?.();
 
     try {
         // Shutdown workers (intervals, crons, queues)

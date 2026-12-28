@@ -351,7 +351,22 @@ router.post("/download/:albumMbid", requireMusicPermission("canRequestAlbums"), 
                     { albumTitle, artistName, mbid: albumMbid },
                     { userId, existingJobId: jobId }
                 )
-                .then((result) => {
+                .then(async (result) => {
+                    // A Soulseek album is on disk when this returns, and nothing else tells the
+                    // library: without a scan it showed as downloaded and was not there to play.
+                    if (result?.success && result.source === "soulseek") {
+                        try {
+                            const { requestScan } = await import("../workers/scanRequest");
+                            await requestScan({
+                                userId,
+                                source: "release-download",
+                                albumMbid: albumMbid || undefined,
+                                downloadId: jobId,
+                            });
+                        } catch (scanError: any) {
+                            logger.error(`[Releases] Could not request a scan after download: ${scanError?.message || scanError}`);
+                        }
+                    }
                     if (!result?.success) {
                         logger.error(
                             `[Releases] Acquisition did not start for ${albumMbid}: ${
