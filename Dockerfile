@@ -75,7 +75,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 # This layer is kept on the build cache for as long as the base image digest stays the same, so a
 # Debian security update published since then is not picked up by itself. Set the date below to
 # today's when the image scan reports a fix that this layer does not have yet.
-ARG DEBIAN_SECURITY_REFRESH=2026-12-16
+ARG DEBIAN_SECURITY_REFRESH=2026-12-28
 RUN echo "Debian security updates as of ${DEBIAN_SECURITY_REFRESH}" \
     && apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && apt-get update
 
@@ -485,8 +485,17 @@ RUN npm ci \
 # supervisor launches node/next/prisma directly — so the tree is deleted.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
         /usr/local/bin/yarn /usr/local/bin/yarnpkg 2>/dev/null || true && \
+    # curl and gnupg were only needed to fetch and unpack the PostgreSQL repository key. Deleting the
+    # curl binary left both packages, and everything they pull in (libcurl, gpg, dirmngr, gpgsm,
+    # keyboxd, pinentry and their libraries), installed and reported by every image scan. Purged as
+    # packages, and without "|| true": a purge that fails must fail the build, not ship compilers.
     apt-get purge -y --auto-remove build-essential pkg-config \
-        libeigen3-dev libfftw3-dev libyaml-dev libsamplerate0-dev 2>/dev/null || true && \
+        libeigen3-dev libfftw3-dev libyaml-dev libsamplerate0-dev curl gnupg && \
+    for left in gcc g++ make curl gnupg gpg dirmngr; do \
+        if dpkg-query -W -f='${Status}' "$left" 2>/dev/null | grep -q "install ok installed"; then \
+            echo "FATAL: $left is still installed in the final image"; exit 1; \
+        fi; \
+    done && \
     rm -f /usr/bin/wget /bin/wget 2>/dev/null || true && \
     rm -f /usr/bin/curl /bin/curl 2>/dev/null || true && \
     rm -f /usr/bin/nc /bin/nc /usr/bin/ncat /usr/bin/netcat 2>/dev/null || true && \
@@ -564,6 +573,10 @@ stdout_logfile_maxbytes=0
 stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 priority=10
+# Fast shutdown: end the sessions, write everything, stop. The default (TERM) waits for every client to
+# leave by itself, and the container was killed before that, so each stop ended in crash recovery.
+stopsignal=INT
+stopwaitsecs=30
 
 [program:redis]
 command=/app/strip-aio-service-secrets.sh --no-db /usr/bin/redis-server --bind 127.0.0.1 -::1 --protected-mode yes --dir /data/redis --appendonly yes
@@ -575,6 +588,7 @@ stdout_logfile_maxbytes=0
 stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 priority=20
+stopwaitsecs=20
 
 [program:backend]
 command=/bin/bash -c "/app/wait-for-db.sh 120 && cd /app/backend && node dist/index.js"
@@ -589,6 +603,10 @@ stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 directory=/app/backend
 priority=30
+# The command is a shell that starts node: signal the whole group, or only the shell hears the stop.
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=10
 
 [program:frontend]
 # Web UI serves port 3030 but does not require root. Its generated Next cache is owned by kimaweb.
@@ -615,6 +633,9 @@ stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 environment=REDIS_URL="redis://localhost:6379",MUSIC_PATH="/music",MAX_ANALYZE_SECONDS="90",BRPOP_TIMEOUT="5",MODEL_IDLE_TIMEOUT="300",NUM_WORKERS="2",THREADS_PER_WORKER="1"
 priority=50
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=8
 
 [program:audio-analyzer-clap]
 command=/app/strip-aio-service-secrets.sh --keep-db /bin/bash -c "/app/wait-for-db.sh 120 && cd /app/audio-analyzer-clap && ./gpu_env.sh python3 analyzer.py"
@@ -628,6 +649,9 @@ stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 environment=REDIS_URL="redis://localhost:6379",MUSIC_PATH="/music",BACKEND_URL="http://localhost:3006",MODEL_IDLE_TIMEOUT="300"
 priority=60
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=8
 EOF
 
 # Fix Windows line endings in supervisor config
