@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { searchResultStore } from "@/lib/search-result-store";
 import { api, getApiBaseUrl } from "@/lib/api";
 import { PARTY_ACCEPTED_EVENT, PARTY_CHANGED_EVENT } from "@/lib/party";
 import { setLiveConnected } from "@/lib/live-connection";
+import { queryKeys } from "@/hooks/useQueries";
+import { subscribeQueryEvent } from "@/lib/query-events";
 
 /** In proxy mode this is "", so events go through the streaming route in app/api/events. */
 function getSSEBaseUrl(): string {
@@ -241,4 +243,23 @@ export function useEventSource() {
             }
         };
     }, [isAuthenticated, user?.id, queryClient]);
+
+    // Progress saves announce themselves on the window after the server took them. Refresh the lists
+    // that draw a book's or episode's place, so a card's bar moves while listening and the next play
+    // from it uses the newest saved position. The open book and the open show keep their own listeners.
+    useEffect(() => {
+        const refresh = (keys: QueryKey[]) => {
+            for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
+        };
+        const offAudiobook = subscribeQueryEvent("audiobook-progress-updated", () => {
+            refresh([queryKeys.audiobooks(), queryKeys.recentlyListenedPrefix()]);
+        });
+        const offPodcast = subscribeQueryEvent("podcast-progress-updated", () => {
+            refresh([queryKeys.recentlyListenedPrefix()]);
+        });
+        return () => {
+            offAudiobook();
+            offPodcast();
+        };
+    }, [queryClient]);
 }
