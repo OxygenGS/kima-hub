@@ -231,11 +231,16 @@ version than the one before; two pre-releases of the same version count as equal
   is a connection. That request has its own HTTP client (`ReleaseFeed` in `:core`), which shares
   nothing with the server's connection: it carries the app's name and version (`User-Agent`) and
   nothing else of the app's, so no device key, no `X-Kima-Client`, no cookie, no account and no
-  server address. GitHub sees the phone's IP address, as with any request. The answer is only read:
-  the app downloads and installs nothing, and asks for no permission to. A newer version is said
-  in the settings and once on Home, with a button that opens the release's page in the browser;
-  that address is made by the app from the version, not taken from the answer. With the switch off
-  no request is made. The app contacts no other host.
+  server address. GitHub sees the phone's IP address, as with any request. A newer version is said
+  in the settings and once on Home. Nothing is downloaded until you press **Update** there: the app
+  then fetches that version's file and its checksum from this repository's release on GitHub
+  (`github.com` and GitHub's download hosts `objects.githubusercontent.com` and
+  `release-assets.githubusercontent.com`), again with nothing of the server or the account in the
+  request, checks the checksum, the app's name, its signing key and that the version is not older,
+  and hands the file to Android, which asks you to confirm the installation. That is what the
+  permission to install apps (`REQUEST_INSTALL_PACKAGES`) is for. The addresses are made by the
+  app from the version, not taken from the answer. With the switch off no request is made. The app
+  contacts no other host.
 - **The camera** is used only while you scan the link code; pictures are read on the phone and kept
   nowhere.
 - **Notifications of the system:** on Android 13 and later the app asks for the permission once,

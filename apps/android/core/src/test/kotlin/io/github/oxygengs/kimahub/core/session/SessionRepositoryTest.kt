@@ -38,7 +38,7 @@ class SessionRepositoryTest {
     private val cleared = AtomicInteger()
 
     private fun store() = CredentialStore(File(folder.root, "link.bin"), box)
-    private fun repository() = SessionRepository(store(), testConnections(), { setOf(SessionCleanup { cleared.incrementAndGet() }) }, scope)
+    private fun repository() = SessionRepository(store(), testConnections(), { setOf(SessionCleanup { cleared.incrementAndGet() }) }, scope, confirmDelayMillis = 50)
 
     private fun credentials(key: String = "the-key") = Credentials(
         server = kima.address.display, apiKey = key, apiKeyId = "contract-key-1", userId = "contract-user", username = "contract-listener", deviceName = "Test phone",
@@ -103,12 +103,30 @@ class SessionRepositoryTest {
     }
 
     @Test
+    fun `one refused request does not end the session while the server still knows the key`() = runBlocking {
+        store().write(Vault(credentials()))
+        kima.fixture("GET", "/api/client/bootstrap", "client.bootstrap")
+        kima.fixture("GET", "/api/library/albums/contract-album-1", "error.not-signed-in")
+        val sessions = repository().apply { start() }
+        val session = sessions.current!!
+        attempt { session.connection.api.album("contract-album-1") }
+        // Long enough for the second question to have been asked and answered.
+        Thread.sleep(600)
+        assertTrue("A hiccup is not a removed device", sessions.state.value is SessionState.SignedIn)
+        assertEquals(credentials(), store().read().credentials)
+        assertEquals("Nothing of the account is thrown away", 0, cleared.get())
+    }
+
+    @Test
     fun `a key the server refuses ends the session, on any request`() = runBlocking {
         store().write(Vault(credentials()))
         kima.fixture("GET", "/api/client/bootstrap", "client.bootstrap")
         kima.fixture("GET", "/api/library/albums/contract-album-1", "error.not-signed-in")
         val sessions = repository().apply { start() }
         val session = sessions.current!!
+        // The device was removed: from here on the server refuses the question "who is this" as well.
+        withTimeout(5_000) { while (kima.requestsTo("/api/client/bootstrap").isEmpty()) delay(10) }
+        kima.fixture("GET", "/api/client/bootstrap", "error.not-signed-in")
         attempt { session.connection.api.album("contract-album-1") }
         assertEquals(SessionState.Reason.Revoked, sessions.awaitSignedOut().why)
         assertNull(store().read().credentials)

@@ -130,10 +130,17 @@ function lockDown(pages: Session): void {
         const header = Object.entries(details.requestHeaders).find(([name]) => name.toLowerCase() === "service-worker");
         if (header?.[1] === "script") return callback({ cancel: true });
         const key = keyFor(details.url);
-        if (!key) return callback({ cancel: false });
         const requestHeaders: Record<string, string> = {};
         const ours = [KEY_HEADER.toLowerCase(), CLIENT_HEADER.toLowerCase()];
-        for (const [name, value] of Object.entries(details.requestHeaders)) if (!ours.includes(name.toLowerCase())) requestHeaders[name] = value;
+        let carried = false;
+        for (const [name, value] of Object.entries(details.requestHeaders)) {
+            if (ours.includes(name.toLowerCase())) carried = true;
+            else requestHeaders[name] = value;
+        }
+        // Any other address never gets the key, also not when the request arrives here with the header
+        // already on it: the server redirects covers and episodes to their publishers' hosts, and a
+        // redirect can carry the headers of the request it follows.
+        if (!key) return carried ? callback({ cancel: false, requestHeaders }) : callback({ cancel: false });
         requestHeaders[KEY_HEADER] = key;
         requestHeaders[CLIENT_HEADER] = clientIdentity(app.getVersion());
         callback({ cancel: false, requestHeaders });
@@ -310,15 +317,28 @@ function showServer(server: SavedServer, visible = true): void {
     window.webContents.on("did-navigate", (_event, url) => {
         if (judgeNavigation(url, server.address) !== "load") failed();
     });
+    // A page that crashed is loaded again, but not for ever: a page that crashes every time it loads
+    // used to be reloaded without end. After three crashes in a minute the shell's own page takes over.
+    const crashes: number[] = [];
     window.webContents.on("render-process-gone", (_event, details) => {
-        if (details.reason !== "clean-exit" && serverWindow === window) window.webContents.reload();
+        if (details.reason === "clean-exit" || serverWindow !== window) return;
+        const now = Date.now();
+        crashes.push(now);
+        while (crashes.length > 0 && now - (crashes[0] ?? now) > 60_000) crashes.shift();
+        if (crashes.length >= 3) failed();
+        else window.webContents.reload();
     });
 
     void window.loadURL(server.address).catch(() => undefined);
     buildTray();
 }
 
+let started = false;
+
 function reveal(): void {
+    // Asked before the start has finished (a second launch right behind the first, at sign-in to the
+    // computer): there are no settings to read yet. The start shows the window by itself.
+    if (!started) return;
     if (serverWindow) {
         if (serverWindow.isMinimized()) serverWindow.restore();
         serverWindow.show();
@@ -879,6 +899,8 @@ function start(): void {
     const server = currentServer(settings);
     if (server) void openServer(server, !(startHidden && tray));
     else showChooser();
+
+    started = true;
 
     setTimeout(() => void lookForUpdate(), 30_000);
     setInterval(() => void lookForUpdate(), 6 * 60 * 60 * 1000);

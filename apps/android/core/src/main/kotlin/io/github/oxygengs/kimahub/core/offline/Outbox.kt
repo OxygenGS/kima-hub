@@ -35,6 +35,9 @@ import kotlinx.coroutines.sync.withLock
  * and each book is kept, because an older one has nothing more to say; and sending a place twice saves
  * the same place twice, which changes nothing.
  */
+/** How many error answers one waiting entry gets before it is given up. */
+private const val MAX_ERROR_ANSWERS = 8
+
 class Outbox(
     private val db: OfflineDb,
     private val api: () -> KimaApi?,
@@ -42,6 +45,9 @@ class Outbox(
 ) : LikesLater {
     private val entries = db.outbox()
     private val flushing = Mutex()
+
+    /** Error answers per waiting entry since the app started; only touched while [flushing] is held. */
+    private val errorAnswers = HashMap<Long, Int>()
 
     /** How many entries wait. */
     val size: Flow<Int> = entries.size()
@@ -123,10 +129,21 @@ class Outbox(
             val signedIn = api() ?: return Outcome.Failed(Failure.Http(401))
             val answer = attempt { send(signedIn, entry) }
             if (answer is Outcome.Failed && !answer.failure.isFinal()) {
+                val status = (answer.failure as? Failure.Http)?.status
                 // A refused key is the session's to deal with and says nothing about the entry.
-                if ((answer.failure as? Failure.Http)?.status != 401) entries.countAttempt(entry.id)
-                return answer
+                if (status != 401) entries.countAttempt(entry.id)
+                // A server that could not be reached says nothing about the entry either. Only answers
+                // that are an error count towards giving it up, and they are counted here and not in the
+                // row, whose count also holds every time the phone was simply without a connection.
+                val errors = if (status == null || status == 401) 0 else (errorAnswers[entry.id] ?: 0) + 1
+                if (errors < MAX_ERROR_ANSWERS) {
+                    if (errors > 0) errorAnswers[entry.id] = errors
+                    return answer
+                }
+                // The server has failed on this one entry time after time. Kept at the front, it held back
+                // every later like, play and playlist change for good; it is given up so the rest can go.
             }
+            errorAnswers.remove(entry.id)
             entries.delete(entry.id)
         }
     }
