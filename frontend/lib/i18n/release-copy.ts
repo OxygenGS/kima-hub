@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.13
+    "1.48.13": {
+        "titles": {
+            "Kima Hub 1.48.13 \u2014 a steadier player, whole-artist downloads and a clean analyzer stop": "Kima Hub 1.48.13 \u2014 een stabielere speler, complete artiest-downloads en een analyzer die netjes stopt"
+        },
+        "summaries": {
+            "A failed stream keeps your place, progress bars move while you listen, and downloading a whole artist misses nothing.": "Een mislukte stream behoudt je plek, voortgangsbalken lopen mee terwijl je luistert, en een hele artiest downloaden slaat niets over."
+        },
+        "items": {
+            "fork.14813.upstream1132": {
+                "title": "Een mislukte stream behoudt je plek, en andere fixes",
+                "summary": "Een luisterboek of podcast gaat verder waar het was, voortgangsbalken lopen mee terwijl je luistert, en een artiest-download is compleet.",
+                "body": "Een luisterboek of podcast dat een streamfout kreeg, kon opnieuw vanaf het begin starten. Het probeert het nu opnieuw op de plek waar je was, en een mislukte stream slaat niet langer positie nul over je plek heen op. Een trage herlaadactie geeft ook geen onnodige herstelpoging meer vlak voordat het afspelen begint.\n\nDe voortgangsbalken op de luisterboekenpagina, in de rij verder luisteren op home en op een seriepagina lopen nu mee terwijl je luistert.\n\nEen hele artiest downloaden zet elk album en elke EP in de wachtrij, ook voorbij de eerste 100, en slaat live-, compilatie-, soundtrack- en remixuitgaven over. De downloads starten met vier tegelijk.\n\nPodcastafleveringen zonder id, link of titel worden niet langer samengevoegd tot \u00e9\u00e9n aflevering.\n\nKima stoppen of herstarten breekt de audioanalyse niet meer hard af: lopende nummers krijgen een paar seconden om af te ronden en de rest gaat direct terug in de wachtrij.\n\nDe backend krijgt de beveiligingsupdate axios 1.23.0."
+            }
+        }
+    },
     // release-candidate:1.48.12
     "1.48.12": {
         "titles": {
@@ -1852,6 +1868,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.13
+    "1.48.13": {
+        "titles": {
+            "Kima Hub 1.48.13 \u2014 a steadier player, whole-artist downloads and a clean analyzer stop": "Kima Hub 1.48.13 \u2014 ein stabilerer Player, vollst\u00e4ndige K\u00fcnstler-Downloads und ein sauber stoppender Analyzer"
+        },
+        "summaries": {
+            "A failed stream keeps your place, progress bars move while you listen, and downloading a whole artist misses nothing.": "Ein fehlgeschlagener Stream beh\u00e4lt deine Stelle, Fortschrittsbalken laufen beim H\u00f6ren mit, und der Download eines ganzen K\u00fcnstlers l\u00e4sst nichts aus."
+        },
+        "items": {
+            "fork.14813.upstream1132": {
+                "title": "Ein fehlgeschlagener Stream beh\u00e4lt deine Stelle, und weitere Korrekturen",
+                "summary": "Ein H\u00f6rbuch oder Podcast macht dort weiter, wo es war, Fortschrittsbalken laufen beim H\u00f6ren mit, und ein K\u00fcnstler-Download ist vollst\u00e4ndig.",
+                "body": "Ein H\u00f6rbuch oder Podcast mit einem Streamfehler konnte wieder von vorn beginnen. Jetzt wird es an der Stelle erneut versucht, an der du warst, und ein fehlgeschlagener Stream speichert nicht mehr Position null \u00fcber deine Stelle. Ein langsames Neuladen l\u00f6st au\u00dferdem keinen unn\u00f6tigen Wiederherstellungsversuch mehr aus, kurz bevor die Wiedergabe beginnt.\n\nDie Fortschrittsbalken auf der H\u00f6rbuchseite, in der Reihe Weiterh\u00f6ren auf der Startseite und auf einer Serienseite laufen jetzt beim H\u00f6ren mit.\n\nDer Download eines ganzen K\u00fcnstlers stellt jedes Album und jede EP in die Warteschlange, auch \u00fcber die ersten 100 hinaus, und l\u00e4sst Live-, Compilation-, Soundtrack- und Remix-Ver\u00f6ffentlichungen aus. Die Downloads starten zu viert gleichzeitig.\n\nPodcast-Episoden ohne ID, Link oder Titel werden nicht mehr zu einer Episode zusammengelegt.\n\nKima zu stoppen oder neu zu starten bricht die Audioanalyse nicht mehr hart ab: laufende Titel bekommen ein paar Sekunden zum Abschlie\u00dfen, der Rest geht direkt zur\u00fcck in die Warteschlange.\n\nDas Backend erh\u00e4lt das Sicherheitsupdate axios 1.23.0."
+            }
+        }
+    },
     // release-candidate:1.48.12
     "1.48.12": {
         "titles": {
@@ -2435,6 +2467,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.13
+    "1.48.13": {
+        "titles": {
+            "Kima Hub 1.48.13 \u2014 a steadier player, whole-artist downloads and a clean analyzer stop": "Kima Hub 1.48.13 \u2014 un lecteur plus stable, des t\u00e9l\u00e9chargements d'artiste complets et un analyseur qui s'arr\u00eate proprement"
+        },
+        "summaries": {
+            "A failed stream keeps your place, progress bars move while you listen, and downloading a whole artist misses nothing.": "Un flux en \u00e9chec conserve votre position, les barres de progression avancent pendant l'\u00e9coute, et le t\u00e9l\u00e9chargement d'un artiste entier n'oublie rien."
+        },
+        "items": {
+            "fork.14813.upstream1132": {
+                "title": "Un flux en \u00e9chec conserve votre position, et autres corrections",
+                "summary": "Un livre audio ou un podcast reprend l\u00e0 o\u00f9 il en \u00e9tait, les barres de progression avancent pendant l'\u00e9coute, et le t\u00e9l\u00e9chargement d'un artiste est complet.",
+                "body": "Un livre audio ou un podcast touch\u00e9 par une erreur de flux pouvait repartir du d\u00e9but. Il r\u00e9essaie d\u00e9sormais \u00e0 l'endroit o\u00f9 vous \u00e9tiez, et un flux en \u00e9chec n'enregistre plus la position z\u00e9ro par-dessus la v\u00f4tre. Un rechargement lent ne d\u00e9clenche plus non plus de tentative de r\u00e9cup\u00e9ration inutile juste avant le d\u00e9but de la lecture.\n\nLes barres de progression de la page des livres audio, de la rang\u00e9e reprendre l'\u00e9coute de l'accueil et d'une page de s\u00e9rie avancent maintenant pendant l'\u00e9coute.\n\nLe t\u00e9l\u00e9chargement d'un artiste entier met en file chaque album et chaque EP, m\u00eame au-del\u00e0 des 100 premiers, et laisse de c\u00f4t\u00e9 les sorties live, compilation, bande originale et remix. Les t\u00e9l\u00e9chargements d\u00e9marrent par quatre.\n\nLes \u00e9pisodes de podcast sans identifiant, lien ni titre ne sont plus fusionn\u00e9s en un seul \u00e9pisode.\n\nArr\u00eater ou red\u00e9marrer Kima ne coupe plus brutalement l'analyse audio : les titres en cours ont quelques secondes pour se terminer et les autres retournent directement dans la file.\n\nLe backend re\u00e7oit la mise \u00e0 jour de s\u00e9curit\u00e9 axios 1.23.0."
+            }
+        }
+    },
     // release-candidate:1.48.12
     "1.48.12": {
         "titles": {
@@ -3018,6 +3066,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.13
+    "1.48.13": {
+        "titles": {
+            "Kima Hub 1.48.13 \u2014 a steadier player, whole-artist downloads and a clean analyzer stop": "Kima Hub 1.48.13 \u2014 un reproductor m\u00e1s estable, descargas de artista completas y un analizador que se detiene limpiamente"
+        },
+        "summaries": {
+            "A failed stream keeps your place, progress bars move while you listen, and downloading a whole artist misses nothing.": "Una transmisi\u00f3n fallida conserva tu posici\u00f3n, las barras de progreso avanzan mientras escuchas, y descargar un artista entero no se deja nada."
+        },
+        "items": {
+            "fork.14813.upstream1132": {
+                "title": "Una transmisi\u00f3n fallida conserva tu posici\u00f3n, y otras correcciones",
+                "summary": "Un audiolibro o p\u00f3dcast contin\u00faa donde estaba, las barras de progreso avanzan mientras escuchas, y la descarga de un artista est\u00e1 completa.",
+                "body": "Un audiolibro o p\u00f3dcast que sufr\u00eda un error de transmisi\u00f3n pod\u00eda volver a empezar desde el principio. Ahora lo reintenta en el punto donde estabas, y una transmisi\u00f3n fallida ya no guarda la posici\u00f3n cero sobre la tuya. Una recarga lenta tampoco provoca ya un intento de recuperaci\u00f3n innecesario justo antes de que empiece la reproducci\u00f3n.\n\nLas barras de progreso de la p\u00e1gina de audiolibros, de la fila seguir escuchando del inicio y de una p\u00e1gina de serie avanzan ahora mientras escuchas.\n\nDescargar un artista entero pone en cola cada \u00e1lbum y cada EP, tambi\u00e9n m\u00e1s all\u00e1 de los 100 primeros, y deja fuera los lanzamientos en directo, recopilatorios, bandas sonoras y remezclas. Las descargas empiezan de cuatro en cuatro.\n\nLos episodios de p\u00f3dcast sin id, enlace ni t\u00edtulo ya no se fusionan en un solo episodio.\n\nDetener o reiniciar Kima ya no corta en seco el an\u00e1lisis de audio: las canciones en curso tienen unos segundos para terminar y el resto vuelve directamente a la cola.\n\nEl backend recibe la actualizaci\u00f3n de seguridad axios 1.23.0."
+            }
+        }
+    },
     // release-candidate:1.48.12
     "1.48.12": {
         "titles": {
