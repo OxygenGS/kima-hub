@@ -101,6 +101,23 @@ const KEVIN_1_11 = [
 ].join("\n\n");
 
 export const RELEASES: Release[] = [
+    // release-candidate:1.48.14
+    {
+        "version": "1.48.14",
+        "title": "Kima Hub 1.48.14 \u2014 security fixes, downloads that finish and a faster scan",
+        "summary": "Two ways to take over an administrator's session are closed, Soulseek downloads are no longer failed while they run, and a library scan is faster.",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "kind": "note",
+                "key": "fork.14814.audit",
+                "title": "Security fixes, steadier downloads and a faster scan",
+                "summary": "Two ways to take over an administrator's session are closed, Soulseek downloads are no longer failed while they run, and a library scan is faster.",
+                "body": "A podcast feed or a cover address could be made to run its own code in the browser of whoever opened a link to it, with that person's rights. Both are closed: Kima now decides itself what kind of file it sends, and podcast and artist texts can no longer show forms or restyle the page. Addresses that a feed supplies can no longer be used to reach services on your own network, and a flood of made-up usernames at the login can no longer stall the server.\n\nA Soulseek album, or an album waiting for its turn, was reported as failed after ten minutes while it was still queued or downloading. That no longer happens. A large file from a slow peer can now finish, an album downloaded from the Releases page appears in the library by itself, and a download that was cut off by a restart no longer stays in the list as active for ever.\n\nA playlist import no longer finishes too early when its first album fails, and an import you cancelled does not come back as failed.\n\nIn the web app, clearing the queue really clears it, Play on a paused playlist goes on where it was, and the cast screen no longer freezes after one lost request.\n\nA scan of a large library on a network share is faster, and stopping the container gives the database time to close cleanly.",
+                "links": []
+            }
+        ]
+    },
     // release-candidate:1.48.13
     {
         "version": "1.48.13",

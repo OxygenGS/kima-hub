@@ -50,6 +50,22 @@ interface VersionCopy {
 }
 
 const dutch: Record<string, VersionCopy> = {
+    // release-candidate:1.48.14
+    "1.48.14": {
+        "titles": {
+            "Kima Hub 1.48.14 \u2014 security fixes, downloads that finish and a faster scan": "Kima Hub 1.48.14 \u2014 beveiligingsfixes, downloads die afkomen en een snellere scan"
+        },
+        "summaries": {
+            "Two ways to take over an administrator's session are closed, Soulseek downloads are no longer failed while they run, and a library scan is faster.": "Twee manieren om de sessie van een beheerder over te nemen zijn gedicht, Soulseek-downloads worden niet meer afgekeurd terwijl ze lopen, en een bibliotheekscan is sneller."
+        },
+        "items": {
+            "fork.14814.audit": {
+                "title": "Beveiligingsfixes, stabielere downloads en een snellere scan",
+                "summary": "Twee manieren om de sessie van een beheerder over te nemen zijn gedicht, Soulseek-downloads worden niet meer afgekeurd terwijl ze lopen, en een bibliotheekscan is sneller.",
+                "body": "Een podcastfeed of een cover-adres kon zo worden gemaakt dat eigen code werd uitgevoerd in de browser van wie een link ernaar opende, met de rechten van die persoon. Beide zijn gedicht: Kima bepaalt nu zelf wat voor soort bestand het verstuurt, en teksten van podcasts en artiesten kunnen geen formulieren meer tonen of de pagina anders opmaken. Adressen uit een feed kunnen niet meer worden gebruikt om diensten op je eigen netwerk te bereiken, en een stortvloed aan verzonnen gebruikersnamen bij het inloggen kan de server niet meer laten vastlopen.\n\nEen Soulseek-album, of een album dat op zijn beurt wachtte, werd na tien minuten als mislukt gemeld terwijl het nog in de rij stond of bezig was. Dat gebeurt niet meer. Een groot bestand van een trage gebruiker kan nu afkomen, een album dat je via Releases downloadt verschijnt vanzelf in de bibliotheek, en een download die door een herstart werd afgebroken blijft niet langer voor altijd als actief in de lijst staan.\n\nEen playlist-import is niet meer te vroeg klaar als het eerste album mislukt, en een import die je annuleerde komt niet terug als mislukt.\n\nIn de web-app wist 'wachtrij wissen' de wachtrij nu echt, gaat Afspelen op een gepauzeerde playlist verder waar die was, en bevriest het cast-scherm niet meer na \u00e9\u00e9n verloren verzoek.\n\nEen scan van een grote bibliotheek op een netwerkschijf is sneller, en bij het stoppen van de container krijgt de database de tijd om netjes af te sluiten."
+            }
+        }
+    },
     // release-candidate:1.48.13
     "1.48.13": {
         "titles": {
@@ -1868,6 +1884,22 @@ const dutch: Record<string, VersionCopy> = {
  * server's English for these languages.
  */
 const german: Record<string, VersionCopy> = {
+    // release-candidate:1.48.14
+    "1.48.14": {
+        "titles": {
+            "Kima Hub 1.48.14 \u2014 security fixes, downloads that finish and a faster scan": "Kima Hub 1.48.14 \u2014 Sicherheitskorrekturen, Downloads, die fertig werden, und ein schnellerer Scan"
+        },
+        "summaries": {
+            "Two ways to take over an administrator's session are closed, Soulseek downloads are no longer failed while they run, and a library scan is faster.": "Zwei Wege, die Sitzung eines Administrators zu \u00fcbernehmen, sind geschlossen, Soulseek-Downloads werden nicht mehr als fehlgeschlagen gemeldet, w\u00e4hrend sie laufen, und ein Bibliotheksscan ist schneller."
+        },
+        "items": {
+            "fork.14814.audit": {
+                "title": "Sicherheitskorrekturen, stabilere Downloads und ein schnellerer Scan",
+                "summary": "Zwei Wege, die Sitzung eines Administrators zu \u00fcbernehmen, sind geschlossen, Soulseek-Downloads werden nicht mehr als fehlgeschlagen gemeldet, w\u00e4hrend sie laufen, und ein Bibliotheksscan ist schneller.",
+                "body": "Ein Podcast-Feed oder eine Cover-Adresse konnte so gebaut werden, dass eigener Code im Browser der Person lief, die einen Link darauf \u00f6ffnete, mit den Rechten dieser Person. Beides ist geschlossen: Kima entscheidet jetzt selbst, als welche Art von Datei es etwas sendet, und Texte von Podcasts und K\u00fcnstlern k\u00f6nnen keine Formulare mehr zeigen oder die Seite umgestalten. Adressen aus einem Feed k\u00f6nnen nicht mehr benutzt werden, um Dienste in deinem eigenen Netzwerk zu erreichen, und eine Flut erfundener Benutzernamen bei der Anmeldung kann den Server nicht mehr blockieren.\n\nEin Soulseek-Album oder ein Album, das noch auf seinen Platz wartete, wurde nach zehn Minuten als fehlgeschlagen gemeldet, obwohl es noch in der Warteschlange stand oder lud. Das passiert nicht mehr. Eine gro\u00dfe Datei von einem langsamen Nutzer kann jetzt fertig werden, ein \u00fcber Releases geladenes Album erscheint von selbst in der Bibliothek, und ein durch einen Neustart abgebrochener Download bleibt nicht mehr f\u00fcr immer als aktiv in der Liste.\n\nEin Playlist-Import ist nicht mehr zu fr\u00fch fertig, wenn sein erstes Album fehlschl\u00e4gt, und ein abgebrochener Import kommt nicht als fehlgeschlagen zur\u00fcck.\n\nIn der Web-App leert 'Warteschlange leeren' sie jetzt wirklich, Abspielen auf einer pausierten Playlist macht dort weiter, wo sie war, und der Cast-Bildschirm friert nach einer verlorenen Anfrage nicht mehr ein.\n\nEin Scan einer gro\u00dfen Bibliothek auf einer Netzwerkfreigabe ist schneller, und beim Stoppen des Containers bekommt die Datenbank Zeit, sauber zu schlie\u00dfen."
+            }
+        }
+    },
     // release-candidate:1.48.13
     "1.48.13": {
         "titles": {
@@ -2467,6 +2499,22 @@ const german: Record<string, VersionCopy> = {
 };
 
 const french: Record<string, VersionCopy> = {
+    // release-candidate:1.48.14
+    "1.48.14": {
+        "titles": {
+            "Kima Hub 1.48.14 \u2014 security fixes, downloads that finish and a faster scan": "Kima Hub 1.48.14 \u2014 correctifs de s\u00e9curit\u00e9, t\u00e9l\u00e9chargements qui aboutissent et analyse plus rapide"
+        },
+        "summaries": {
+            "Two ways to take over an administrator's session are closed, Soulseek downloads are no longer failed while they run, and a library scan is faster.": "Deux moyens de prendre la session d'un administrateur sont ferm\u00e9s, les t\u00e9l\u00e9chargements Soulseek ne sont plus marqu\u00e9s en \u00e9chec pendant qu'ils tournent, et l'analyse de la biblioth\u00e8que est plus rapide."
+        },
+        "items": {
+            "fork.14814.audit": {
+                "title": "Correctifs de s\u00e9curit\u00e9, t\u00e9l\u00e9chargements plus stables et analyse plus rapide",
+                "summary": "Deux moyens de prendre la session d'un administrateur sont ferm\u00e9s, les t\u00e9l\u00e9chargements Soulseek ne sont plus marqu\u00e9s en \u00e9chec pendant qu'ils tournent, et l'analyse de la biblioth\u00e8que est plus rapide.",
+                "body": "Un flux de podcast ou une adresse de pochette pouvait \u00eatre con\u00e7u pour ex\u00e9cuter son propre code dans le navigateur de la personne qui ouvrait un lien vers lui, avec les droits de cette personne. Les deux sont ferm\u00e9s : Kima d\u00e9cide d\u00e9sormais lui-m\u00eame du type de fichier qu'il envoie, et les textes de podcasts et d'artistes ne peuvent plus afficher de formulaires ni modifier l'apparence de la page. Les adresses fournies par un flux ne peuvent plus servir \u00e0 atteindre des services de votre propre r\u00e9seau, et un afflux de noms d'utilisateur invent\u00e9s \u00e0 la connexion ne peut plus bloquer le serveur.\n\nUn album Soulseek, ou un album qui attendait son tour, \u00e9tait signal\u00e9 en \u00e9chec apr\u00e8s dix minutes alors qu'il \u00e9tait encore en file ou en cours. Cela n'arrive plus. Un gros fichier venant d'un utilisateur lent peut maintenant se terminer, un album t\u00e9l\u00e9charg\u00e9 depuis Sorties appara\u00eet de lui-m\u00eame dans la biblioth\u00e8que, et un t\u00e9l\u00e9chargement interrompu par un red\u00e9marrage ne reste plus ind\u00e9finiment actif dans la liste.\n\nL'import d'une playlist ne se termine plus trop t\u00f4t quand son premier album \u00e9choue, et un import annul\u00e9 ne revient pas comme \u00e9chou\u00e9.\n\nDans l'application web, vider la file d'attente la vide vraiment, Lecture sur une playlist en pause reprend l\u00e0 o\u00f9 elle en \u00e9tait, et l'\u00e9cran de diffusion ne se fige plus apr\u00e8s une requ\u00eate perdue.\n\nL'analyse d'une grande biblioth\u00e8que sur un partage r\u00e9seau est plus rapide, et l'arr\u00eat du conteneur laisse \u00e0 la base de donn\u00e9es le temps de se fermer proprement."
+            }
+        }
+    },
     // release-candidate:1.48.13
     "1.48.13": {
         "titles": {
@@ -3066,6 +3114,22 @@ const french: Record<string, VersionCopy> = {
 };
 
 const spanish: Record<string, VersionCopy> = {
+    // release-candidate:1.48.14
+    "1.48.14": {
+        "titles": {
+            "Kima Hub 1.48.14 \u2014 security fixes, downloads that finish and a faster scan": "Kima Hub 1.48.14 \u2014 correcciones de seguridad, descargas que terminan y un escaneo m\u00e1s r\u00e1pido"
+        },
+        "summaries": {
+            "Two ways to take over an administrator's session are closed, Soulseek downloads are no longer failed while they run, and a library scan is faster.": "Se cierran dos formas de tomar la sesi\u00f3n de un administrador, las descargas de Soulseek ya no se marcan como fallidas mientras est\u00e1n en marcha, y el escaneo de la biblioteca es m\u00e1s r\u00e1pido."
+        },
+        "items": {
+            "fork.14814.audit": {
+                "title": "Correcciones de seguridad, descargas m\u00e1s estables y un escaneo m\u00e1s r\u00e1pido",
+                "summary": "Se cierran dos formas de tomar la sesi\u00f3n de un administrador, las descargas de Soulseek ya no se marcan como fallidas mientras est\u00e1n en marcha, y el escaneo de la biblioteca es m\u00e1s r\u00e1pido.",
+                "body": "Un feed de p\u00f3dcast o una direcci\u00f3n de car\u00e1tula pod\u00eda prepararse para ejecutar su propio c\u00f3digo en el navegador de quien abriera un enlace a \u00e9l, con los permisos de esa persona. Ambas cosas est\u00e1n cerradas: Kima decide ahora por s\u00ed mismo qu\u00e9 tipo de archivo env\u00eda, y los textos de p\u00f3dcasts y artistas ya no pueden mostrar formularios ni cambiar el aspecto de la p\u00e1gina. Las direcciones que da un feed ya no pueden usarse para llegar a servicios de tu propia red, y una avalancha de nombres de usuario inventados en el inicio de sesi\u00f3n ya no puede bloquear el servidor.\n\nUn \u00e1lbum de Soulseek, o un \u00e1lbum que esperaba su turno, se daba por fallido a los diez minutos aunque siguiera en cola o descarg\u00e1ndose. Eso ya no ocurre. Un archivo grande de un usuario lento ahora puede terminar, un \u00e1lbum descargado desde Lanzamientos aparece solo en la biblioteca, y una descarga cortada por un reinicio ya no se queda para siempre como activa en la lista.\n\nLa importaci\u00f3n de una lista ya no termina antes de tiempo cuando falla su primer \u00e1lbum, y una importaci\u00f3n cancelada no vuelve como fallida.\n\nEn la aplicaci\u00f3n web, vaciar la cola la vac\u00eda de verdad, Reproducir en una lista en pausa sigue donde estaba, y la pantalla de transmisi\u00f3n ya no se congela tras una petici\u00f3n perdida.\n\nEl escaneo de una biblioteca grande en un recurso de red es m\u00e1s r\u00e1pido, y al detener el contenedor la base de datos tiene tiempo para cerrarse limpiamente."
+            }
+        }
+    },
     // release-candidate:1.48.13
     "1.48.13": {
         "titles": {
