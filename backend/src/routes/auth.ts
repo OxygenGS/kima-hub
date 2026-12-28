@@ -18,7 +18,7 @@ import {
     invalidateUserCache,
 } from "../middleware/auth";
 import { authLimiter } from "../middleware/rateLimiter";
-import { webLoginGuesses } from "../services/users/guessLimits";
+import { compareForUnknownUser, webLoginGuesses } from "../services/users/guessLimits";
 import { encrypt, decrypt } from "../utils/encryption";
 
 const router = Router();
@@ -54,8 +54,9 @@ router.post("/login", async (req, res) => {
         heldTry = username;
 
         // Timing-safe: always run bcrypt to prevent username enumeration
-        const dummyHash = "$2b$10$invalidhashfortimingsafety.00000000000000000000";
-        const valid = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
+        const valid = user
+            ? await bcrypt.compare(password, user.passwordHash)
+            : await compareForUnknownUser(password, bcrypt.compare);
         if (!user || !valid) {
             logger.debug(`[AUTH] Invalid credentials for: ${username}`);
             return res.status(401).json({ error: "Invalid credentials" });

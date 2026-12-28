@@ -200,6 +200,8 @@ class SoulseekService {
     private readonly MAX_BACKOFF_MS = 300000; // 5 minutes (slskd practice)
     private readonly DOWNLOAD_TIMEOUT_INITIAL = 120000;
     private readonly DOWNLOAD_TIMEOUT_RETRY = 60000;
+    /** How long a running transfer may send nothing before it is given up on. */
+    private readonly DOWNLOAD_IDLE_TIMEOUT = 60000;
     private readonly MAX_DOWNLOAD_RETRIES = 20;
 
     private readonly FAILURE_THRESHOLD = 3;
@@ -989,12 +991,8 @@ class SoulseekService {
 
         // Prefer active users (have upload slots) but don't require it
         // Strict filtering can cause 0 results → reconnect spam → rate limits
-        const blockChecks = await Promise.all(
-            results.map(async (file) => ({
-                file,
-                blocked: await this.isUserBlocked(file.user)
-            }))
-        );
+        const blockedUsers = await this.blockedAmong(results.map((file) => file.user));
+        const blockChecks = results.map((file) => ({ file, blocked: blockedUsers.has(file.user) }));
         const availableResults = blockChecks
             .filter(({ blocked }) => !blocked)
             .map(({ file }) => file);
@@ -1169,7 +1167,7 @@ class SoulseekService {
                         }
                     };
 
-                    const timeoutId = setTimeout(async () => {
+                    const onTimeout = async () => {
                         if (!resolved) {
                             cleanup();
                             sessionLog(
@@ -1197,13 +1195,34 @@ class SoulseekService {
                                 error: "Download timed out",
                             });
                         }
-                    }, timeout);
+                    };
+                    // The limit is on silence, not on the whole download: it starts again whenever
+                    // bytes arrive. As one fixed limit, a lossless file from an ordinary peer could
+                    // never finish, and each such peer got a failure mark for it.
+                    let timeoutId = setTimeout(onTimeout, timeout);
+                    download.events.on("progress", () => {
+                        if (resolved) return;
+                        clearTimeout(timeoutId);
+                        timeoutId = setTimeout(onTimeout, this.DOWNLOAD_IDLE_TIMEOUT);
+                    });
 
                     download.stream.pipe(writeStream);
 
-                    download.events.on("complete", () => {
+                    download.events.on("complete", async () => {
                         if (resolved) return;
                         clearTimeout(timeoutId);
+                        // "complete" means the last byte arrived, not that it is on disk yet. A scan or
+                        // a move straight after could see a file that was still being written.
+                        if (!writeStream.writableFinished && !writeStream.destroyed) {
+                            await new Promise<void>((done) => {
+                                const settle = () => done();
+                                writeStream.once("finish", settle);
+                                writeStream.once("error", settle);
+                                writeStream.once("close", settle);
+                                setTimeout(settle, 30_000).unref();
+                            });
+                        }
+                        if (resolved) return;
                         cleanup();
 
                         if (fs.existsSync(destPath)) {
@@ -1453,12 +1472,8 @@ class SoulseekService {
         // Group results by user and parent directory
         const flatResults = this.flattenSearchResults(responses);
 
-        const blockChecks = await Promise.all(
-            flatResults.map(async (r) => ({
-                result: r,
-                blocked: await this.isUserBlocked(r.user),
-            }))
-        );
+        const blockedUsers = await this.blockedAmong(flatResults.map((r) => r.user));
+        const blockChecks = flatResults.map((r) => ({ result: r, blocked: blockedUsers.has(r.user) }));
         const audioResults = blockChecks
             .filter(({ blocked }) => !blocked)
             .map(({ result }) => result)
@@ -2021,6 +2036,16 @@ class SoulseekService {
         } catch (err: any) {
             sessionLog("SOULSEEK", `Failed to mark user as failed: ${err.message}`, "ERROR");
         }
+    }
+
+    /**
+     * Which of these users are blocked: one question per user. A search answers with thousands of files
+     * from a few dozen users, and every file used to ask Redis about its user again.
+     */
+    private async blockedAmong(usernames: string[]): Promise<Set<string>> {
+        const unique = [...new Set(usernames)];
+        const answers = await Promise.all(unique.map((username) => this.isUserBlocked(username)));
+        return new Set(unique.filter((_, index) => answers[index]));
     }
 
     async isUserBlocked(username: string): Promise<boolean> {

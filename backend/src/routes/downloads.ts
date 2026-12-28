@@ -658,6 +658,11 @@ router.get("/", async (req, res) => {
         if (includeCleared !== "true") {
             where.cleared = false;
         }
+        // Discover's jobs always belong to a batch. Leaving them out in the query, not after it: a
+        // fresh batch of forty used to fill the page, and the list came back short or empty.
+        if (includeDiscovery !== "true") {
+            where.discoveryBatchId = null;
+        }
 
         const jobs = await prisma.downloadJob.findMany({
             where,

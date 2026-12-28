@@ -8,6 +8,7 @@ import { prisma } from "../utils/db";
 import { getSystemSettings } from "../utils/systemSettings";
 import { soulseekService } from "./soulseek";
 import { simpleDownloadManager } from "./simpleDownloadManager";
+import { inFlightDownloads } from "./inFlightDownloads";
 import { musicBrainzService } from "./musicbrainz";
 import { isLidarrConfigured } from "./lidarrClient";
 import { failureCause } from "../utils/outcome";
@@ -231,34 +232,52 @@ class AcquisitionService {
 
         // Timeout is applied INSIDE the queue callback so it only counts
         // actual processing time, not time spent waiting for a queue slot.
-        const MAX_ACQUISITION_TIME = 5 * 60 * 1000; // 5 minutes
-        const result = await this.albumQueue.add(async () => {
-            if (context.signal?.aborted) {
-                return { success: false, error: 'Import cancelled' } as AcquisitionResult;
-            }
+        // Long enough for a whole album from slow peers. At five minutes a Soulseek album was reported
+        // as failed while its download ran on and completed afterwards.
+        const MAX_ACQUISITION_TIME = 30 * 60 * 1000;
+        // A job made before the queue (Discover, a release download) waits here for its turn; the
+        // waiting-jobs check must not fail it as "never started" meanwhile.
+        const heldJobId = context.existingJobId;
+        if (heldJobId) inFlightDownloads.add(heldJobId);
+        try {
+            const result = await this.albumQueue.add(async () => {
+                if (context.signal?.aborted) {
+                    return { success: false, error: 'Import cancelled' } as AcquisitionResult;
+                }
 
-            let timeoutId: NodeJS.Timeout;
-            const timeoutPromise = new Promise<AcquisitionResult>((resolve) => {
-                timeoutId = setTimeout(() => {
-                    resolve({
-                        success: false,
-                        source: undefined,
-                        error: `Acquisition timed out after ${Math.round(MAX_ACQUISITION_TIME / 1000)}s - tried all available sources`,
-                    });
-                }, MAX_ACQUISITION_TIME);
-            });
+                // On the time limit the work is stopped, not only given up on: it would otherwise run
+                // on outside the queue's limit and overwrite the failure with a late result.
+                const stop = new AbortController();
+                const onOuterAbort = () => stop.abort();
+                context.signal?.addEventListener("abort", onOuterAbort, { once: true });
 
-            try {
-                return await Promise.race([
-                    this.acquireAlbumInternal(request, context),
-                    timeoutPromise,
-                ]);
-            } finally {
-                clearTimeout(timeoutId!);
-            }
-        }, context.signal ? { signal: context.signal } : {});
+                let timeoutId: NodeJS.Timeout;
+                const timeoutPromise = new Promise<AcquisitionResult>((resolve) => {
+                    timeoutId = setTimeout(() => {
+                        stop.abort();
+                        resolve({
+                            success: false,
+                            source: undefined,
+                            error: `Acquisition timed out after ${Math.round(MAX_ACQUISITION_TIME / 60000)} minutes - tried all available sources`,
+                        });
+                    }, MAX_ACQUISITION_TIME);
+                });
 
-        return result as AcquisitionResult;
+                const work = this.acquireAlbumInternal(request, { ...context, signal: stop.signal });
+                // The loser of the race still settles; its rejection is already reported by the work itself.
+                work.catch(() => undefined);
+                try {
+                    return await Promise.race([work, timeoutPromise]);
+                } finally {
+                    clearTimeout(timeoutId!);
+                    context.signal?.removeEventListener("abort", onOuterAbort);
+                }
+            }, context.signal ? { signal: context.signal } : {});
+
+            return result as AcquisitionResult;
+        } finally {
+            if (heldJobId) inFlightDownloads.delete(heldJobId);
+        }
     }
 
     /** The queued body of acquireAlbum. */
@@ -505,8 +524,13 @@ class AcquisitionService {
         }
 
         let job: any;
+        // A Soulseek download stays "pending" for as long as it runs; mark it as ours so it is not timed out.
+        let trackedJobId: string | null = null;
+        const alreadyTracked = context.existingJobId ? inFlightDownloads.has(context.existingJobId) : false;
         try {
             job = await this.createDownloadJob(request, context);
+            trackedJobId = job.id;
+            inFlightDownloads.add(job.id);
 
             const jobMetadata = (job.metadata as any) || {};
             const soulseekAttempts = (jobMetadata.soulseekAttempts || 0) + 1;
@@ -646,6 +670,10 @@ class AcquisitionService {
                 );
             }
             return { success: false, error: error.message };
+        } finally {
+            if (trackedJobId && !(alreadyTracked && trackedJobId === context.existingJobId)) {
+                inFlightDownloads.delete(trackedJobId);
+            }
         }
     }
 

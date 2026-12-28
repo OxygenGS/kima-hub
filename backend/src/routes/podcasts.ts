@@ -1,3 +1,4 @@
+import { isHttpUrl, safeMediaMime } from "../utils/audioMime";
 import { Router, Request, Response } from "express";
 import { logger } from "../utils/logger";
 import { withTimeout } from "../utils/timeout";
@@ -1177,7 +1178,10 @@ router.get("/:podcastId/episodes/:episodeId/stream", requireAuthOrToken, async (
         const cachedPath = await getCachedFilePath(episodeId);
 
         const baseHeaders = {
-            "Content-Type": episode.mimeType || "audio/mpeg",
+            "Content-Type": safeMediaMime(episode.mimeType),
+            // Whatever the feed sent, a browser that opens this address directly runs nothing from it.
+            "Content-Security-Policy": "sandbox; default-src 'none'",
+            "X-Content-Type-Options": "nosniff",
             "Accept-Ranges": "bytes",
             // Podcast subscriptions and cached audio are account-restricted.
             "Cache-Control": "private, no-store",
@@ -1714,7 +1718,7 @@ router.get("/:id/cover", async (req, res) => {
         }
 
         // Fallback: redirect to original URL
-        if (podcast.imageUrl) {
+        if (isHttpUrl(podcast.imageUrl)) {
             return res.redirect(podcast.imageUrl);
         }
 
@@ -1777,7 +1781,7 @@ router.get("/episodes/:episodeId/cover", async (req, res) => {
         }
 
         // Fallback: redirect to original URL
-        if (episode.imageUrl) {
+        if (isHttpUrl(episode.imageUrl)) {
             return res.redirect(episode.imageUrl);
         }
 

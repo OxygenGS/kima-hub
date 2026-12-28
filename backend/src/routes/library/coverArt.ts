@@ -45,7 +45,17 @@ const applyCoverArtCorsHeaders = (res: Response, origin?: string) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
   }
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  // These bytes come from other hosts. Opened as a page of its own, nothing in them runs here.
+  res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+  res.setHeader("X-Content-Type-Options", "nosniff");
 };
+
+/**
+ * The type to serve fetched image bytes as: what the bytes themselves are (JPEG, PNG, GIF, WebP, AVIF),
+ * never what the other host called them. An SVG is a document that can carry script, and it used to
+ * pass here under the host's own "image/svg+xml". Null means: do not serve this.
+ */
+const servableImageType = (bytes: Buffer): string | null => detectImageContentType(bytes);
 
 /** A remote cover larger than this is refused rather than buffered. */
 const MAX_REMOTE_COVER_BYTES = 15 * 1024 * 1024;
@@ -170,7 +180,11 @@ async function serveAudiobookCover(
     return res.status(404).json({ error: "Audiobook cover art not found" });
   }
 
-  res.setHeader("Content-Type", detectImageContentType(image.bytes) ?? image.contentType);
+  const audiobookCoverType = servableImageType(image.bytes);
+  if (!audiobookCoverType) {
+    return res.status(415).json({ error: "Unsupported cover art format" });
+  }
+  res.setHeader("Content-Type", audiobookCoverType);
   applyCoverArtCorsHeaders(res, req.headers.origin as string | undefined);
   res.setHeader("Cache-Control", "private, no-cache");
 
@@ -344,9 +358,17 @@ router.get("/cover-art/:id?", imageLimiter, async (req, res) => {
           return res.status(304).end();
         }
 
-        if (cachedData.contentType) {
-          res.setHeader("Content-Type", cachedData.contentType);
+        // An entry cached by an older release can carry a type the bytes do not have.
+        const cachedType = servableImageType(imageBuffer);
+        if (!cachedType) {
+          try {
+            await redisClient.del(cacheKey);
+          } catch {
+            // The entry ends by itself.
+          }
+          return res.status(415).json({ error: "Unsupported cover art format" });
         }
+        res.setHeader("Content-Type", cachedType);
         applyCoverArtCorsHeaders(res, req.headers.origin as string | undefined);
         res.setHeader("Cache-Control", "private, no-cache");
         res.setHeader("ETag", cachedData.etag);
@@ -395,7 +417,11 @@ router.get("/cover-art/:id?", imageLimiter, async (req, res) => {
     }
     // Resizing re-encodes as JPEG (and is skipped for small images), so the
     // bytes, not the upstream header, decide the type.
-    const contentType = detectImageContentType(imageBuffer) ?? fetched.contentType;
+    const contentType = servableImageType(imageBuffer);
+    if (!contentType) {
+      logger.warn(`[COVER-ART] Refused ${fetched.contentType} from ${coverUrl.substring(0, 100)}: not a supported image`);
+      return res.status(415).json({ error: "Unsupported cover art format" });
+    }
 
     const etag = crypto.createHash("md5").update(imageBuffer).digest("hex");
 

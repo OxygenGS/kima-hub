@@ -19,6 +19,19 @@ const downloadingEpisodes = new Set<string>();
 // filesystems are inconsistent at the byte level.
 const SIZE_TOLERANCE = 0.01;
 
+/** The largest episode kept in the cache. Hours of audio stay far below it; an endless response stops here. */
+export const MAX_EPISODE_BYTES = 4 * 1024 * 1024 * 1024;
+/** The longest one episode download may take, start to end. */
+const MAX_DOWNLOAD_MS = 2 * 60 * 60 * 1000;
+
+/** An episode over the cap: trying again gives the same answer. */
+export class EpisodeTooLargeError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "EpisodeTooLargeError";
+    }
+}
+
 // Track download progress (episodeId -> { bytesDownloaded, totalBytes })
 interface DownloadProgress {
     bytesDownloaded: number;
@@ -217,6 +230,10 @@ async function performDownload(
         });
         
         const contentLength = upstreamHeaderNumber(response.headers["content-length"]);
+        if (contentLength > MAX_EPISODE_BYTES) {
+            response.data.destroy();
+            throw new EpisodeTooLargeError(`Episode is larger than ${MAX_EPISODE_BYTES} bytes`);
+        }
         let expectedBytes = contentLength;
 
         // If the origin provides Content-Length, treat it as ground truth and persist it.
@@ -276,8 +293,24 @@ async function performDownload(
         let lastLogTime = Date.now();
         
         await new Promise<void>((resolve, reject) => {
+            // One deadline for the whole body: axios' timeout only covers the wait for the first byte.
+            const deadline = setTimeout(() => {
+                response.data.destroy();
+                writeStream.destroy();
+                reject(new Error('Download took too long'));
+            }, MAX_DOWNLOAD_MS);
+            deadline.unref();
+            writeStream.on('close', () => clearTimeout(deadline));
+
             response.data.on('data', (chunk: Buffer) => {
                 bytesDownloaded += chunk.length;
+                // A body without a declared length can go on for ever; it must not fill the volume.
+                if (bytesDownloaded > MAX_EPISODE_BYTES) {
+                    response.data.destroy();
+                    writeStream.destroy();
+                    reject(new EpisodeTooLargeError(`Episode is larger than ${MAX_EPISODE_BYTES} bytes`));
+                    return;
+                }
                 downloadProgress.set(episodeId, { bytesDownloaded, totalBytes: expectedBytes });
                 
                 // Log progress every 30 seconds for long downloads
@@ -368,7 +401,7 @@ async function performDownload(
         
         // Retry on failure
         // A blocked address stays blocked; retrying only repeats the refusal.
-        if (attempt < maxAttempts && !(error instanceof SafeHttpBlockedError)) {
+        if (attempt < maxAttempts && !(error instanceof SafeHttpBlockedError) && !(error instanceof EpisodeTooLargeError)) {
             logger.debug(`[PODCAST-DL] Download failed (attempt ${attempt}), retrying in 5s: ${error.message}`);
             await new Promise(resolve => setTimeout(resolve, 5000));
             return performDownload(episodeId, audioUrl, userId, attempt + 1);

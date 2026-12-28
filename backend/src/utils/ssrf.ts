@@ -1,5 +1,8 @@
 import { lookup } from "dns/promises";
-import { isIP } from "net";
+import { lookup as lookupCallback } from "dns";
+import * as http from "http";
+import * as https from "https";
+import { isIP, LookupFunction } from "net";
 import { logger } from "./logger";
 
 /**
@@ -134,3 +137,28 @@ export async function validateUrlForFetch(url: string): Promise<string | null> {
 
   return null;
 }
+
+/**
+ * The name lookup of a connection itself, refusing an internal address. `validateUrlForFetch` asks DNS
+ * before the request and the HTTP client asks again when it connects; a name server that answers the
+ * first question with a public address and the second with 127.0.0.1 or 169.254.169.254 got through
+ * between the two. With this lookup on the socket, the address that is checked is the one that is used.
+ */
+export const guardedLookup: LookupFunction = (hostname, options, callback) => {
+  lookupCallback(hostname, options, (error, address, family) => {
+    if (error) return callback(error, address as string, family);
+    const found = Array.isArray(address) ? address.map((entry) => entry.address) : [address];
+    const blocked = found.find((entry) => isBlockedIp(entry));
+    if (blocked !== undefined) {
+      logger.warn(`[SSRF] Refused connection to ${hostname} (resolved to ${blocked})`);
+      const refused: NodeJS.ErrnoException = new Error(`Blocked: internal address for ${hostname}`);
+      refused.code = "ESSRFBLOCKED";
+      return callback(refused, address as string, family);
+    }
+    callback(null, address as string, family);
+  });
+};
+
+/** Agents for requests to addresses a user or a feed supplied: every connection uses `guardedLookup`. */
+export const guardedHttpAgent = new http.Agent({ lookup: guardedLookup } as http.AgentOptions);
+export const guardedHttpsAgent = new https.Agent({ lookup: guardedLookup } as https.AgentOptions);

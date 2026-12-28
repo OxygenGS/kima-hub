@@ -9,7 +9,7 @@ import { subsonicOk, subsonicError, SubsonicError } from "../../utils/subsonicRe
 import { getAudioStreamingService } from "../../services/audioStreaming";
 import { config } from "../../config";
 import { bitrateToQuality, canDirectPlayRequestedFormat, firstArtistGenre, mapSong, parseRepeatedQueryParam, wrap } from "./mappers";
-import { audioMimeForPath, knownAudioMimeForPath } from "../../utils/audioMime";
+import { audioMimeForPath, isHttpUrl, knownAudioMimeForPath, safeMediaMime } from "../../utils/audioMime";
 import { getCachedFilePath } from "../../services/podcastDownload";
 import { getLocalImagePathAsync } from "../../services/imageStorage";
 import { getOrCreateNativeCoverVariant } from "../../services/nativeCoverVariants";
@@ -126,11 +126,11 @@ async function streamPodcastEpisode(req: Request, res: Response, id: string): Pr
             req,
             res,
             cachedPath,
-            episode.mimeType || audioMimeForPath(cachedPath),
+            safeMediaMime(episode.mimeType, audioMimeForPath(cachedPath)),
         );
         return true;
     }
-    if (!episode.audioUrl) return false;
+    if (!isHttpUrl(episode.audioUrl)) return false;
     res.redirect(302, episode.audioUrl);
     return true;
 }
@@ -393,8 +393,8 @@ playbackRouter.all("/getCoverArt.view", wrap(async (req, res) => {
         return res.sendFile(servedPath);
     }
 
-    // Unknown URL format — redirect as a last resort
-    return res.redirect(302, coverUrl);
+    // Anything else is not an address this server sends a client to.
+    return subsonicError(req, res, SubsonicError.NOT_FOUND, "Cover art not found");
 }));
 
 // ===================== SCROBBLE =====================

@@ -1,6 +1,6 @@
 "use client";
 
-import DOMPurify from "dompurify";
+import { sanitizeRichText } from "@/lib/sanitize-html";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 
@@ -19,7 +19,7 @@ export function ArtistBio({ bio }: ArtistBioProps) {
         <div
           className="prose prose-sm md:prose-base prose-invert max-w-none leading-relaxed [&_a]:text-brand-fg [&_a]:no-underline [&_a:hover]:underline"
           style={{ color: "var(--text-secondary)" }}
-          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(bio || "") }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichText(bio) }}
         />
       </div>
     </section>

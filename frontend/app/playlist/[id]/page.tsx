@@ -477,11 +477,13 @@ export default function PlaylistDetailPage() {
         );
     }, [playlist?.items]);
 
+    // Whether the current song is from this playlist, playing or paused. It used to be false while
+    // paused, so Play on a paused playlist started it over from the first song and replaced the queue.
     const isThisPlaylistPlaying = useMemo(() => {
-        if (!isPlaying || !currentTrack || !playlist?.items?.length)
+        if (!currentTrack || !playlist?.items?.length)
             return false;
         return playlistTrackIds.has(currentTrack.id);
-    }, [isPlaying, currentTrack, playlistTrackIds, playlist?.items?.length]);
+    }, [currentTrack, playlistTrackIds, playlist?.items?.length]);
 
     const totalDuration = useMemo(() => {
         if (!playlist?.items) return 0;

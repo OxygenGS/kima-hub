@@ -358,6 +358,9 @@ export class AudioStreamingService {
 
             try {
                 const command = ffmpeg(sourcePath)
+                    // A library file is read as a file and nothing else: one that is really a playlist
+                    // (a download from a stranger can be) must not send ffmpeg to other files or hosts.
+                    .inputOptions(["-protocol_whitelist", "file,pipe"])
                     .audioBitrate(settings.bitrate)
                     .audioCodec("libmp3lame")
                     .format(settings.format)

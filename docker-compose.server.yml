@@ -14,6 +14,8 @@ services:
         # Existing deployments must explicitly keep their old pin until a reviewed update.
         image: ghcr.io/oxygengs/kima-hub:${VERSION:-v1.48.13}
         container_name: kima
+        # Time to stop cleanly; Docker's default of ten seconds killed the database mid-write.
+        stop_grace_period: 90s
         ports:
             - "${FRONTEND_PORT:-3030}:3030"
         volumes:
@@ -96,7 +98,8 @@ services:
             - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
             - TZ=${TZ:-UTC}
         ports:
-            - "8191:8191"
+            # This computer only: FlareSolverr has no login, and Prowlarr reaches it over the compose network.
+            - "127.0.0.1:8191:8191"
         restart: unless-stopped
 
     # qBittorrent - Torrent client

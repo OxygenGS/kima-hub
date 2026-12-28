@@ -212,6 +212,24 @@ export class MusicScannerService {
             errors: [],
         };
 
+        // Ask the disk about every file first, many at a time. The loop below handles one file after
+        // another, and with the question inside it a rescan of a large library on a network share
+        // spent nearly all its time waiting for one answer before asking for the next.
+        const statByFile = new Map<string, { mtime: Date; size: number }>();
+        const STAT_BATCH = 32;
+        for (let i = 0; i < audioFiles.length; i += STAT_BATCH) {
+            await Promise.all(
+                audioFiles.slice(i, i + STAT_BATCH).map(async (file) => {
+                    try {
+                        const found = await fs.promises.stat(file);
+                        statByFile.set(file, { mtime: found.mtime, size: found.size });
+                    } catch {
+                        // Asked again in the loop, where the failure is recorded against the file.
+                    }
+                })
+            );
+        }
+
         for (const audioFile of audioFiles) {
             await this.scanQueue.add(async () => {
                 try {
@@ -219,7 +237,7 @@ export class MusicScannerService {
                     progress.currentFile = relativePath;
                     this.progressCallback?.(progress);
 
-                    const stats = await fs.promises.stat(audioFile);
+                    const stats = statByFile.get(audioFile) ?? await fs.promises.stat(audioFile);
                     const fileModified = stats.mtime;
 
                     // Skip 0-byte files (incomplete downloads, stubs)
@@ -935,8 +953,12 @@ export class MusicScannerService {
         // does not (e.g. a row created from a lowercase folder name).
         if (
             artist.name !== artistName &&
-            artist.name[0] === artist.name[0].toLowerCase() &&
-            artistName[0] === artistName[0].toUpperCase()
+            // A real difference in case, on the same name. A digit or a character without case is equal
+            // to both its lower and its upper form, so "2Pac"/"2PAC" flipped per file and a name in
+            // another script was overwritten by any other spelling.
+            artist.name.toLowerCase() === artistName.toLowerCase() &&
+            artist.name[0] !== artist.name[0].toUpperCase() &&
+            artistName[0] !== artistName[0].toLowerCase()
         ) {
             artist = await prisma.artist.update({
                 where: { id: artist.id },

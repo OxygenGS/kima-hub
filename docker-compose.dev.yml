@@ -25,7 +25,7 @@ services:
         volumes:
             - postgres_dev_data:/var/lib/postgresql/data
         ports:
-            - "5455:5432"
+            - "127.0.0.1:5455:5432"
         restart: unless-stopped
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U kima -d kima"]
@@ -37,7 +37,7 @@ services:
         image: redis:7-alpine
         container_name: kima_v1_redis
         ports:
-            - "6390:6379"
+            - "127.0.0.1:6390:6379"
         restart: unless-stopped
         healthcheck:
             test: ["CMD", "redis-cli", "ping"]

@@ -79,12 +79,14 @@ export async function processScan(
         const percent = Math.floor(
             (progress.filesScanned / progress.filesTotal) * 100
         );
+        // Once per whole percent. This runs twice per file, and each call used to be a write to Redis:
+        // two hundred thousand of them for a scan of a hundred thousand files that changed nothing.
+        if (percent < lastEmittedPercent + 1) return;
+        lastEmittedPercent = percent;
         job.updateProgress(percent).catch((err) =>
             logger.error(`Failed to update job progress:`, err)
         );
-        // Emit SSE every 1% for smooth progress
-        if (userId && percent >= lastEmittedPercent + 1) {
-            lastEmittedPercent = percent;
+        if (userId) {
             eventBus.emit({
                 type: "scan:progress",
                 userId,

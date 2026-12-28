@@ -1021,11 +1021,15 @@ export async function startUnifiedEnrichmentWorker() {
     // Setup control channel subscription
     await setupControlChannel();
 
-    // Run immediately
-    await runEnrichmentCycle(false);
-
-    // Self-rescheduling: schedule next cycle after current one completes
-    scheduleNextEnrichmentCycle();
+    // Run immediately. Whatever happens to this first cycle, the next one is scheduled: a database or
+    // Redis hiccup at boot used to leave enrichment without a timer until the next restart.
+    try {
+        await runEnrichmentCycle(false);
+    } catch (error) {
+        logger.error("[Enrichment] First cycle failed:", error);
+    } finally {
+        scheduleNextEnrichmentCycle();
+    }
 }
 
 /** Schedule the next cycle. Self-rescheduling, so an overrunning cycle cannot

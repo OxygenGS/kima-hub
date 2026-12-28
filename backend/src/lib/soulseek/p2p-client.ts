@@ -224,6 +224,7 @@ export class SlskClient extends (EventEmitter as new () => TypedEventEmitter<Sls
                       return
                     }
                     download = download_
+                    this.transferSockets.set(download, conn)
                     download.status = 'downloading'
                     download.events.emit('status', 'downloading', makeDownloadStatusData(download))
 
@@ -528,7 +529,15 @@ export class SlskClient extends (EventEmitter as new () => TypedEventEmitter<Sls
    */
   removeDownload(download: Download): void {
     this.downloads = this.downloads.filter((d) => d !== download)
+    // Close the transfer too. Without this the peer went on sending the whole file into a stream
+    // nobody reads, for every download that was given up on.
+    const socket = this.transferSockets.get(download)
+    if (socket && !socket.destroyed) socket.destroy()
+    this.transferSockets.delete(download)
   }
+
+  /** The file-transfer connection of each running download. */
+  private transferSockets = new WeakMap<Download, net.Socket>()
 
   private cleanupStuckDownloads(): void {
     const now = Date.now()

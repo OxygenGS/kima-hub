@@ -88,4 +88,27 @@ describe('requestScan', () => {
         expect(res.queued).toBe(true);
         assertValidJobId((res as { jobId: string }).jobId);
     });
+
+    test('a request during a running scan gets one follow-up scan, since that scan already listed its files', async () => {
+        const running = { getState: jest.fn().mockResolvedValue('active'), remove: jest.fn() };
+        mockedQueue.getJob.mockImplementation((async (id: string) => (id === 'scan-full' ? running : undefined)) as never);
+        mockedQueue.add.mockResolvedValue({} as never);
+
+        const res = await requestScan({ source: 'unit-test' });
+
+        expect(res).toEqual({ queued: true, jobId: 'scan-full-rerun' });
+        expect(mockedQueue.add.mock.calls[0][2]?.jobId).toBe('scan-full-rerun');
+        expect(running.remove).not.toHaveBeenCalled();
+    });
+
+    test('a follow-up scan that is already waiting covers later requests', async () => {
+        const running = { getState: jest.fn().mockResolvedValue('active'), remove: jest.fn() };
+        const waiting = { getState: jest.fn().mockResolvedValue('waiting'), remove: jest.fn() };
+        mockedQueue.getJob.mockImplementation((async (id: string) => (id === 'scan-full' ? running : waiting)) as never);
+
+        const res = await requestScan({ source: 'unit-test' });
+
+        expect(res).toMatchObject({ queued: false, jobId: 'scan-full-rerun' });
+        expect(mockedQueue.add).not.toHaveBeenCalled();
+    });
 });

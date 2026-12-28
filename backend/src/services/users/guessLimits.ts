@@ -14,6 +14,12 @@ interface Counter {
 /** A fixed-size stand-in for a subject, so a counter's memory does not depend on how long a made-up username is. */
 const fingerprint = (subject: string) => createHash("sha256").update(subject).digest("hex");
 
+/**
+ * The most counters one limit holds. Anyone can make up usernames without signing in, one counter each;
+ * past this many the limit refuses names it has no counter for until old ones end, so memory stays bounded.
+ */
+export const MAX_GUESS_COUNTERS = 100_000;
+
 export class GuessLimit {
     private readonly windows = new Map<string, Counter>();
     private nextSweepAt = 0;
@@ -21,6 +27,7 @@ export class GuessLimit {
     constructor(
         private readonly max: number,
         private readonly windowMs: number,
+        private readonly maxCounters: number = MAX_GUESS_COUNTERS,
     ) {}
 
     /** How many counters are held. */
@@ -35,6 +42,11 @@ export class GuessLimit {
         this.dropFinished(now);
         const current = this.windows.get(subject);
         if (!current || current.endsAt <= now) {
+            if (!current && this.windows.size >= this.maxCounters) {
+                this.nextSweepAt = 0;
+                this.dropFinished(now);
+                if (this.windows.size >= this.maxCounters) return false;
+            }
             this.windows.set(subject, { tries: 1, endsAt: now + this.windowMs });
             return true;
         }
@@ -72,3 +84,29 @@ export const webLoginGuesses = new GuessLimit(20, FIFTEEN_MINUTES);
 
 /** Passwords over Subsonic, per username: its own count, apart from web login. */
 export const subsonicGuesses = new GuessLimit(20, FIFTEEN_MINUTES);
+
+/** A hash no password matches, so a username that does not exist costs a compare like one that does. */
+const DUMMY_HASH = "$2b$10$invalidhashfortimingsafety.00000000000000000000";
+
+/** How many compares for made-up usernames run at once. Node has four threads for bcrypt, files and DNS together. */
+const MAX_UNKNOWN_USER_COMPARES = 2;
+let unknownUserCompares = 0;
+
+/**
+ * The compare for a username that does not exist: always false, at the cost of a real one. No sign-in is
+ * needed to ask for it, so a flood of made-up usernames used to fill every worker thread and stall the
+ * whole server. Past the cap it answers at once; a real account's compare is never held up by these.
+ */
+export async function compareForUnknownUser(
+    plainPassword: string,
+    compare: (plain: string, hash: string) => Promise<boolean>,
+): Promise<false> {
+    if (unknownUserCompares >= MAX_UNKNOWN_USER_COMPARES) return false;
+    unknownUserCompares++;
+    try {
+        await compare(plainPassword, DUMMY_HASH);
+    } finally {
+        unknownUserCompares--;
+    }
+    return false;
+}

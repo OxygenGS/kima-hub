@@ -194,7 +194,8 @@ services:
             - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
             - TZ=${TZ:-UTC}
         ports:
-            - "8191:8191"
+            # This computer only: FlareSolverr has no login, and Prowlarr reaches it over the compose network.
+            - "127.0.0.1:8191:8191"
         restart: unless-stopped
 
     # qBittorrent - Torrent client

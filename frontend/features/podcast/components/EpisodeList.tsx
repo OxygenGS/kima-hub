@@ -8,7 +8,7 @@
 
 import { useMemo, useState } from "react";
 import { Play, Pause, Check, ArrowUpDown, CheckCircle, ChevronDown, ChevronUp, Disc3 } from "lucide-react";
-import DOMPurify from "dompurify";
+import { sanitizeRichText } from "@/lib/sanitize-html";
 import { cn } from "@/lib/cn";
 import { Episode } from "../types";
 import { formatDuration } from "@/lib/format";
@@ -161,7 +161,7 @@ function EpisodeRow({
                     <div
                         className="text-xs leading-relaxed text-[var(--text-secondary)] max-w-3xl"
                         dangerouslySetInnerHTML={{
-                            __html: DOMPurify.sanitize(episode.description || ""),
+                            __html: sanitizeRichText(episode.description),
                         }}
                     />
                 </div>

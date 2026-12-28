@@ -1,7 +1,11 @@
+import { safeMediaMime } from "../utils/audioMime";
 import Parser from "rss-parser";
 import { safeAxiosGet, MAX_FEED_BYTES } from "../utils/safeHttp";
 import { logger } from "../utils/logger";
 import { APP_VERSION } from "../config";
+
+/** The most episodes taken from one feed. */
+export const MAX_FEED_EPISODES = 10_000;
 
 /** The largest value a 32-bit database column holds: an episode's length, number and season. */
 const INT4_MAX = 2147483647;
@@ -167,7 +171,9 @@ class RSSParserService {
             logger.debug(`   Episodes found: ${feed.items?.length || 0}`);
 
             // Extract episodes
+            // Feeds list the newest first. No real show comes near this; a made-up feed stops here.
             const episodes: RSSEpisode[] = (feed.items || [])
+                .slice(0, MAX_FEED_EPISODES)
                 .map((item) => {
                     try {
                         // Find audio enclosure
@@ -201,7 +207,7 @@ class RSSParserService {
                                 undefined,
                             // 0 is how many feeds say "not known".
                             fileSize: feedWhole(audioEnclosure.length, 1, Number.MAX_SAFE_INTEGER),
-                            mimeType: audioEnclosure.type || "audio/mpeg",
+                            mimeType: safeMediaMime(audioEnclosure.type),
                         };
 
                         return episode;
@@ -291,11 +297,13 @@ class RSSParserService {
      */
     private isAudioMimeType(mimeType?: string): boolean {
         if (!mimeType) return false;
+        // The type itself, without parameters: "text/html; x=mpeg" is not audio.
+        const type = mimeType.split(";")[0].trim().toLowerCase();
         return (
-            mimeType.startsWith("audio/") ||
-            mimeType.includes("mpeg") ||
-            mimeType.includes("mp3") ||
-            mimeType.includes("m4a")
+            type.startsWith("audio/") ||
+            type === "video/mpeg" ||
+            type === "video/mp4" ||
+            /^[a-z]+\/(x-)?(mpeg|mp3|m4a)$/.test(type)
         );
     }
 

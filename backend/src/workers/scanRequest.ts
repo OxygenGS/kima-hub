@@ -53,15 +53,30 @@ export function scanDedupeKey(req: ScanRequest): string {
  * account, but queue-connection errors propagate.
  */
 export async function requestScan(req: ScanRequest): Promise<ScanRequestResult> {
-    const jobId = scanDedupeKey(req);
+    const baseId = scanDedupeKey(req);
+    // A running scan listed the files when it began, so a file written since is not in it. A request
+    // that arrives while its scope is scanning gets one follow-up scan (the other id of the pair)
+    // instead of being dropped; a scan still waiting to start covers the request as it is.
+    const ids = [baseId, `${baseId}-rerun`];
+    let jobId: string | null = null;
+    let stale: Job | undefined;
+    let running: string | null = null;
 
-    const existing: Job | undefined = await scanQueue.getJob(jobId);
-    if (existing) {
+    for (const id of ids) {
+        const existing: Job | undefined = await scanQueue.getJob(id);
+        if (!existing) {
+            jobId ??= id;
+            continue;
+        }
         const state = await existing.getState();
+        if (state === "active") {
+            running = id;
+            continue;
+        }
         if (LIVE_STATES.has(state)) {
             return {
                 queued: false,
-                jobId,
+                jobId: id,
                 reason: `identical scan already ${state}`,
             };
         }
@@ -69,8 +84,17 @@ export async function requestScan(req: ScanRequest): Promise<ScanRequestResult> 
         // means fresh work, so clear the marker and re-run. Without this,
         // BullMQ would dedupe against the old marker and silently swallow
         // every later request for the same id.
-        await existing.remove();
+        if (!jobId) {
+            jobId = id;
+            stale = existing;
+        }
     }
+
+    if (!jobId) {
+        // Both of the pair are running at once; one of them started after this request's files.
+        return { queued: false, jobId: running ?? baseId, reason: "identical scan already active" };
+    }
+    if (stale) await stale.remove();
 
     const data: ScanJobData = {
         userId: req.userId,

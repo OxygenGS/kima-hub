@@ -36,16 +36,9 @@ sh ./migrate-safe.sh
 echo "[DB] Generating Prisma client..."
 npx prisma generate
 
-# Clear Redis cache on deployment to prevent stale data (e.g., 404 images)
-echo "[REDIS] Clearing cache for fresh deployment..."
-node -e "
-const { createClient } = require('redis');
-const client = createClient({ url: process.env.REDIS_URL || 'redis://redis:6379' });
-client.connect()
-  .then(() => client.flushAll())
-  .then(() => { console.log('[REDIS] Cache cleared successfully'); return client.quit(); })
-  .catch(err => { console.warn('[REDIS] Cache clear failed (non-critical):', err.message); });
-" || echo "[REDIS] Cache clear skipped (Redis unavailable)"
+# Redis is left as it is. This used to empty ALL of it on every start: not only caches but also the
+# login sessions, the job queues, the analysis queue and the secret the analyzers sign with, so every
+# restart signed everyone out and dropped the work that was queued.
 
 # Generate session secret if not provided
 if [ -z "$SESSION_SECRET" ] || [ "$SESSION_SECRET" = "changeme-generate-secure-key" ]; then

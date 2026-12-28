@@ -18,6 +18,11 @@ on:
         - cron: "0 2 * * 0"
     workflow_dispatch:
 
+# The token these jobs get: read the code, nothing more. Without this block they ran with the
+# repository's default rights while building and running pull-request code.
+permissions:
+    contents: read
+
 jobs:
     dependency-audit:
         name: Dependency & Secret Scan

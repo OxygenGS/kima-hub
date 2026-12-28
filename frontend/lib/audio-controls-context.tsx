@@ -818,7 +818,9 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
         state.setQueue([]);
         state.setCurrentIndex(0);
         state.setCurrentTrack(null);
-        controllerRef.current?.pause();
+        // Unload the song, not only pause it: with the song still loaded, Space or a headset's play
+        // key started the cleared song again, with nothing on screen to stop it.
+        controllerRef.current?.cleanup();
         state.setShuffleIndices([]);
     }, [state]);
 

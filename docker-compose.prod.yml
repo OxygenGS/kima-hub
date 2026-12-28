@@ -20,6 +20,9 @@ services:
     # Pin VERSION to an existing deployment's tag for any controlled upgrade.
     image: ghcr.io/oxygengs/kima-hub:${VERSION:-v1.48.13}
     container_name: kima
+    # Time to stop cleanly: the database and Redis are the last to stop inside the container, and
+    # Docker's default of ten seconds killed them before they had written everything.
+    stop_grace_period: 90s
     ports:
       - "${PORT:-3030}:3030"
     volumes:

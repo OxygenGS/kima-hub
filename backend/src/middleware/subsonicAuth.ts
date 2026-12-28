@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import { prisma } from "../utils/db";
 import { subsonicError, SubsonicError } from "../utils/subsonicResponse";
 import { findApiKeyUser, findApiKeyUserBySaltedToken } from "../services/users/apiKeyStore";
-import { subsonicGuesses } from "../services/users/guessLimits";
+import { compareForUnknownUser, subsonicGuesses } from "../services/users/guessLimits";
 import {
     credentialKey,
     isVerified,
@@ -24,9 +24,6 @@ declare global {
 
 const TOO_MANY_WRONG_PASSWORDS =
     "Too many wrong passwords. Try again in 15 minutes, or use an app key.";
-
-/** Timing-safe stand-in so an unknown username costs a bcrypt compare too. */
-const DUMMY_HASH = "$2b$10$invalidhashfortimingsafety.00000000000000000000";
 
 type PasswordOutcome = "valid" | "invalid" | "limited";
 
@@ -50,7 +47,10 @@ async function verifySubsonicPassword(
         if (!subsonicGuesses.take(username)) return "limited";
         let matches: boolean;
         try {
-            matches = await bcrypt.compare(plainPassword, user ? user.passwordHash : DUMMY_HASH);
+            // An unknown username costs a compare too, so timing does not tell which names exist.
+            matches = user
+                ? await bcrypt.compare(plainPassword, user.passwordHash)
+                : await compareForUnknownUser(plainPassword, bcrypt.compare);
         } catch (err) {
             // A server fault while checking is no wrong guess: it must not count toward the tries that lock an account.
             subsonicGuesses.giveBack(username);

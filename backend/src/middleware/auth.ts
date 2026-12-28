@@ -202,9 +202,39 @@ function touchApiKey(apiKeyId: string, client: ClientIdentity | null): void {
         .catch(() => {});
 }
 
+/**
+ * The sign-in could not be checked because the database did not answer. That is not a refusal: an app
+ * that is told "401" signs out and throws its downloads away, so these requests get a 503 instead.
+ */
+export class AuthUnavailableError extends Error {
+    constructor() {
+        super("Authentication is temporarily unavailable");
+        this.name = "AuthUnavailableError";
+    }
+}
+
+function refuse(res: Response, error: unknown) {
+    if (error instanceof AuthUnavailableError) {
+        res.setHeader("Retry-After", "5");
+        return res.status(503).json({ error: "Authentication is temporarily unavailable", code: "AUTH_UNAVAILABLE" });
+    }
+    throw error;
+}
+
 async function authenticateRequest(
     req: Request,
     checkQueryToken: boolean = false
+): Promise<{ id: string; username: string; role: string } | null> {
+    let lookupFailed = false;
+    const user = await identify(req, checkQueryToken, () => { lookupFailed = true; });
+    if (!user && lookupFailed) throw new AuthUnavailableError();
+    return user;
+}
+
+async function identify(
+    req: Request,
+    checkQueryToken: boolean,
+    lookupFailed: () => void,
 ): Promise<{ id: string; username: string; role: string } | null> {
     // Check session-based auth
     if (req.session?.userId) {
@@ -219,6 +249,7 @@ async function authenticateRequest(
             }
         } catch (error) {
             logger.error("Session auth error:", error);
+            lookupFailed();
         }
     }
 
@@ -241,6 +272,7 @@ async function authenticateRequest(
             }
         } catch (error) {
             logger.error("API key auth error:", error);
+            lookupFailed();
         }
     }
 
@@ -270,6 +302,8 @@ async function authenticateRequest(
                         if (decoded.tokenVersion === undefined || decoded.tokenVersion !== user.tokenVersion) {
                             return null;
                         }
+                        // A ticket is for playing, never for administering, whoever it was made for.
+                        if (isStreamScoped) req.apiKeyScope = "app";
                         return { id: user.id, username: user.username, role: user.role };
                     }
                 }
@@ -280,6 +314,7 @@ async function authenticateRequest(
                 // would otherwise be swallowed and surface only as a silent 401.
                 if (!(error instanceof jwt.JsonWebTokenError)) {
                     logger.error("Query-token auth error:", error);
+                    lookupFailed();
                 }
             }
         }
@@ -321,11 +356,16 @@ async function authenticateRequest(
                     if (decoded.tokenVersion === undefined || decoded.tokenVersion !== user.tokenVersion) {
                         return null;
                     }
+                    if (isStreamScoped) req.apiKeyScope = "app";
                     return { id: user.id, username: user.username, role: user.role };
                 }
             }
         } catch (error) {
-            // Token invalid
+            // Token invalid: say nothing. Anything else is the user lookup failing.
+            if (!(error instanceof jwt.JsonWebTokenError)) {
+                logger.error("Bearer auth error:", error);
+                lookupFailed();
+            }
         }
     }
 
@@ -337,7 +377,12 @@ export async function requireAuth(
     res: Response,
     next: NextFunction
 ) {
-    const user = await authenticateRequest(req, false);
+    let user;
+    try {
+        user = await authenticateRequest(req, false);
+    } catch (error) {
+        return refuse(res, error);
+    }
     if (user) {
         req.user = user;
         return next();
@@ -352,7 +397,12 @@ export async function requireAdmin(
 ) {
     // Reuse the result when requireAuth already ran on this request. Chained as
     // `requireAuth, requireAdmin` this used to authenticate twice from scratch.
-    const user = req.user ?? (await authenticateRequest(req, false));
+    let user;
+    try {
+        user = req.user ?? (await authenticateRequest(req, false));
+    } catch (error) {
+        return refuse(res, error);
+    }
     if (!user) {
         return res.status(401).json({ error: "Not authenticated" });
     }
@@ -391,7 +441,12 @@ export async function requireAuthOrToken(
     res: Response,
     next: NextFunction
 ) {
-    const user = await authenticateRequest(req, true);
+    let user;
+    try {
+        user = await authenticateRequest(req, true);
+    } catch (error) {
+        return refuse(res, error);
+    }
     if (user) {
         req.user = user;
         return next();

@@ -10,6 +10,11 @@ concurrency:
     group: integration-${{ github.ref }}
     cancel-in-progress: true
 
+# The token these jobs get: read the code, nothing more. Without this block they ran with the
+# repository's default rights while building and running pull-request code.
+permissions:
+    contents: read
+
 jobs:
     e2e:
         name: E2E Tests

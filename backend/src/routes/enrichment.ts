@@ -373,7 +373,8 @@ router.post("/album/:id", requireAuth, requireAdmin, async (req, res) => {
  * Enrichment failures with filtering: track stages from TrackStage, artists and
  * podcasts from the ledger, in the EnrichmentFailure shape.
  */
-router.get("/failures", requireAuth, async (req, res) => {
+// Administrators only: the records name files and paths across the whole library.
+router.get("/failures", requireAuth, requireAdmin, async (req, res) => {
   try {
     const { entityType, includeSkipped, includeResolved, limit, offset } =
       req.query;
@@ -382,8 +383,10 @@ router.get("/failures", requireAuth, async (req, res) => {
     if (entityType) options.entityType = entityType as string;
     if (includeSkipped === "true") options.includeSkipped = true;
     if (includeResolved === "true") options.includeResolved = true;
-    if (limit) options.limit = parseInt(limit as string);
-    if (offset) options.offset = parseInt(offset as string);
+    const wantedLimit = parseInt(limit as string, 10);
+    if (Number.isFinite(wantedLimit)) options.limit = Math.min(Math.max(wantedLimit, 1), 500);
+    const wantedOffset = parseInt(offset as string, 10);
+    if (Number.isFinite(wantedOffset)) options.offset = Math.max(wantedOffset, 0);
 
     const result = await enrichmentFailureService.getFailures(options);
     res.json(result);

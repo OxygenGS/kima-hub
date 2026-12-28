@@ -1,6 +1,6 @@
 "use client";
 
-import DOMPurify from "dompurify";
+import { sanitizeRichText } from "@/lib/sanitize-html";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { useImageColor } from "@/hooks/useImageColor";
 import { api } from "@/lib/api";
@@ -193,7 +193,7 @@ export default function PodcastDetailPage() {
                                 <div
                                     className="prose prose-invert prose-sm max-w-none text-[var(--text-secondary)] max-w-3xl text-sm leading-relaxed"
                                     dangerouslySetInnerHTML={{
-                                        __html: DOMPurify.sanitize(podcast.description),
+                                        __html: sanitizeRichText(podcast.description),
                                     }}
                                 />
                             </div>
