@@ -12,7 +12,7 @@ services:
     kima:
         # Match the published stable fork image. Pin the existing version until the upgrade is reviewed.
         # Existing deployments must explicitly keep their old pin until a reviewed update.
-        image: ghcr.io/oxygengs/kima-hub:${VERSION:-v1.48.12}
+        image: ghcr.io/oxygengs/kima-hub:${VERSION:-v1.48.13}
         container_name: kima
         # Time to stop cleanly; Docker's default of ten seconds killed the database mid-write.
         stop_grace_period: 90s
