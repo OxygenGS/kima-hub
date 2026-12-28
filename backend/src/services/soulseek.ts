@@ -991,12 +991,8 @@ class SoulseekService {
 
         // Prefer active users (have upload slots) but don't require it
         // Strict filtering can cause 0 results → reconnect spam → rate limits
-        const blockChecks = await Promise.all(
-            results.map(async (file) => ({
-                file,
-                blocked: await this.isUserBlocked(file.user)
-            }))
-        );
+        const blockedUsers = await this.blockedAmong(results.map((file) => file.user));
+        const blockChecks = results.map((file) => ({ file, blocked: blockedUsers.has(file.user) }));
         const availableResults = blockChecks
             .filter(({ blocked }) => !blocked)
             .map(({ file }) => file);
@@ -1476,12 +1472,8 @@ class SoulseekService {
         // Group results by user and parent directory
         const flatResults = this.flattenSearchResults(responses);
 
-        const blockChecks = await Promise.all(
-            flatResults.map(async (r) => ({
-                result: r,
-                blocked: await this.isUserBlocked(r.user),
-            }))
-        );
+        const blockedUsers = await this.blockedAmong(flatResults.map((r) => r.user));
+        const blockChecks = flatResults.map((r) => ({ result: r, blocked: blockedUsers.has(r.user) }));
         const audioResults = blockChecks
             .filter(({ blocked }) => !blocked)
             .map(({ result }) => result)
@@ -2044,6 +2036,16 @@ class SoulseekService {
         } catch (err: any) {
             sessionLog("SOULSEEK", `Failed to mark user as failed: ${err.message}`, "ERROR");
         }
+    }
+
+    /**
+     * Which of these users are blocked: one question per user. A search answers with thousands of files
+     * from a few dozen users, and every file used to ask Redis about its user again.
+     */
+    private async blockedAmong(usernames: string[]): Promise<Set<string>> {
+        const unique = [...new Set(usernames)];
+        const answers = await Promise.all(unique.map((username) => this.isUserBlocked(username)));
+        return new Set(unique.filter((_, index) => answers[index]));
     }
 
     async isUserBlocked(username: string): Promise<boolean> {
