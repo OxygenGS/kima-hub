@@ -1,5 +1,41 @@
 # Changelog — OxygenGS Kima Hub
 
+## OxygenGS fork v1.48.14 — release preparation (unpublished)
+
+Kima Hub v1.48.14 is a round of security fixes, bug fixes and optimizations from an audit of the server, the web app and the image. No migrations.
+
+### Security
+- Podcasts: the media type a feed gives its audio is reduced to a plain `audio/…` or `video/…` type when the feed is read and when the episode is served. A feed could name it `text/html; x=mpeg` and have the server send a page of its own from Kima's address, which ran with the rights of whoever opened the link. Media responses carry `Content-Security-Policy: sandbox`.
+- Covers: the cover proxy serves a remote image under the type its bytes have (JPEG, PNG, GIF, WebP, AVIF) and refuses anything else, also from its cache. An SVG with script used to pass under the other host's own type.
+- SSRF: the check on addresses from feeds is now also made on the connection itself, so a name that resolves to a public address for the check and to an internal one for the request is refused.
+- Login: compares for usernames that do not exist run at most two at a time, and the guess limits hold at most 100,000 counters. A flood of made-up usernames could fill every worker thread and grow memory without bound, without signing in.
+- Podcasts: an episode download stops at 4 GB and after two hours; a feed is read up to 10,000 episodes.
+- Redirects to an address from a feed only go to http(s) addresses.
+- A stream ticket never counts as an administrator. `GET /api/enrichment/failures` and `GET /api/metrics` are for administrators only. The transcoder's ffmpeg reads local files only.
+- Web app: podcast, audiobook and artist texts are cleaned of forms, style sheets and the `class`, `style` and `id` attributes; the content security policy adds `form-action 'self'`, `base-uri 'self'` and `object-src 'none'`.
+- Image: curl and gnupg are removed as packages, with everything only they needed; the build fails when a compiler, curl or gnupg is left in the image. Compose: FlareSolverr and the development database listen on this computer only.
+- Dependencies: bullmq 6.9.3, ip-address 10.7.8, semver, minimatch, typescript-eslint.
+
+### Fixed
+- Sign-in: a database error while checking a sign-in answers 503 instead of 401, so an app does not take a hiccup for a removed device.
+- Downloads: a Soulseek album, or an album waiting for a free slot, is no longer failed after ten minutes as "never started".
+- Downloads: the Soulseek limit per file is on silence instead of on the whole download, a download that is given up on closes its transfer, and success is reported once the file is on disk.
+- Downloads: the limit on one album's acquisition is 30 minutes instead of 5 and stops the work when it is reached.
+- Downloads: a Soulseek album from the Releases page is followed by a library scan.
+- Downloads: downloads that ran inside the server and were cut off by a restart are failed at the next start.
+- Downloads: the list leaves out Discover's jobs in the query instead of after it, so a fresh Discover batch no longer empties the page.
+- Scan: a scan request that arrives while its scope is being scanned gets one follow-up scan instead of being dropped.
+- Scan: the "better capitalisation" rename of an artist needs a real difference in case on the same name.
+- Import: a playlist import does not count its downloads before every album was requested, measures a stuck download from its last progress, and a cancelled import is not saved again.
+- Enrichment: the schedule is kept when the first cycle after a start fails.
+- Shutdown: the backend closes its HTTP server and exits within eight seconds; Postgres stops with a fast shutdown and Redis gets time to write, and the compose files give the container 90 seconds to stop.
+- Split-stack: the backend entrypoint no longer empties Redis at every start.
+- Web app: clearing the queue unloads the song; Play on a paused playlist resumes it; cast status polling goes on after a failed request, pauses in a hidden tab and is reset at sign-out.
+
+### Changed
+- Scan: the files' dates are read in batches of 32, and progress is written once per percent.
+- Soulseek: one blocked-user lookup per peer in a search answer instead of one per file.
+
 ## OxygenGS fork v1.48.13 — released 2026-12-28
 
 The stable image is `ghcr.io/oxygengs/kima-hub:v1.48.13` for native AMD64 and ARM64, and `:latest` points at it. Kima Hub v1.48.13 rebuilds the fixes from upstream Kima v1.13.2 that apply to this fork. No migrations.

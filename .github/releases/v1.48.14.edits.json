@@ -1,0 +1,7 @@
+[
+  {
+    "path": "README.md",
+    "before": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.13`\n",
+    "after": "**Versioned image:** `ghcr.io/oxygengs/kima-hub:v1.48.13`\n\n**Unpublished release candidate:** [v1.48.14](CHANGELOG.md) — security fixes for podcast feeds and the cover proxy, Soulseek downloads that are no longer failed while they run, and a faster library scan, in reviewed source only. This is **not** an available Docker image; new installations stay on v1.48.13.\n"
+  }
+]
