@@ -25,6 +25,7 @@ import { api, getApiBaseUrl } from "@/lib/api";
 import { useAudioController } from "./audio-controller-context";
 import { readAudiobookSpeed, useAudiobookSpeed } from "./audiobook-speed";
 import { dispatchQueryEvent } from "@/lib/query-events";
+import { resumeTime } from "./audio-engine-policy";
 import { notify } from "@/lib/notify";
 import { controlSpeaker, playOnSpeaker, syncSpeakerQueue, useServerCast } from "@/lib/server-cast";
 import { playOrder } from "@/features/queue/queuePresentation";
@@ -1159,7 +1160,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
     // -- Progress saving callbacks --
     const saveAudiobookProgress = useCallback(
-        async (isFinished: boolean = false) => {
+        async (isFinished: boolean = false, skipAtZero: boolean = false) => {
             const audiobook = currentAudiobookRef.current;
             if (!audiobook) return;
             if (controllerRef.current?.isTransitioning) return;
@@ -1169,6 +1170,9 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
 
             const trackOffset = audiobook.trackOffset ?? 0;
             const withinTrackTime = controllerRef.current?.getCurrentTime() || 0;
+            // After a failed stream the element reports zero, which is not the listener's place:
+            // saving it would erase the place the retry resumes at.
+            if (skipAtZero && !isFinished && withinTrackTime <= 0) return;
             const totalBookTime = trackOffset + withinTrackTime;
             const bookDuration = audiobook.duration || 0;
 
@@ -1538,7 +1542,8 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 // the item and playbackType so the shared player keeps rendering
                 // (hasMedia + audioError), just persist progress before retry.
                 if (playbackTypeRef.current === "audiobook") {
-                    saveAudiobookProgressRef.current();
+                    // A retry that never got past loading has no time of its own: a zero save would erase the place.
+                    saveAudiobookProgressRef.current(false, true);
                 }
                 if (playbackTypeRef.current === "podcast") {
                     savePodcastProgressRef.current();
@@ -1587,7 +1592,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                         const ctrl2 = controllerRef.current;
                         if (!ctrl2) { doTeardown(); return; }
 
-                        const position = ctrl2.getSnapshot().currentTime;
+                        const position = resumeTime(ctrl2.getSnapshot());
                         const type = playbackTypeRef.current;
 
                         if (type === "track") {
@@ -1672,7 +1677,9 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                 // justFinishedRef guards against double-save after natural end.
                 if (status === "paused" || status === "error" || status === "blocked") {
                     if (!justFinishedRef.current) {
-                        if (playbackTypeRef.current === "audiobook") saveAudiobookProgressRef.current();
+                        // A terminal exit (error/blocked) can leave the element reporting zero, and a zero
+                        // save would erase the saved place. A paused book may still save zero.
+                        if (playbackTypeRef.current === "audiobook") saveAudiobookProgressRef.current(false, status !== "paused");
                         else if (playbackTypeRef.current === "podcast") savePodcastProgressRef.current();
                     } else {
                         justFinishedRef.current = false;

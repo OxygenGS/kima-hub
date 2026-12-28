@@ -8,6 +8,8 @@
 const mockJobCreate = jest.fn();
 const mockQueryRaw = jest.fn();
 const mockPermissionUser = jest.fn();
+const mockAlbumFindFirst = jest.fn();
+const mockJobFindUnique = jest.fn();
 jest.mock("../../utils/db", () => ({
     prisma: {
         user: { findUnique: (...args: unknown[]) => mockPermissionUser(...args) },
@@ -16,7 +18,8 @@ jest.mock("../../utils/db", () => ({
                 $queryRaw: (...a: unknown[]) => mockQueryRaw(...a),
                 downloadJob: { create: (...a: unknown[]) => mockJobCreate(...a) },
             }),
-        downloadJob: { findUnique: jest.fn().mockResolvedValue(null) },
+        downloadJob: { findUnique: (...args: unknown[]) => mockJobFindUnique(...args) },
+        album: { findFirst: (...args: unknown[]) => mockAlbumFindFirst(...args) },
     },
 }));
 jest.mock("../../utils/logger", () => ({
@@ -36,6 +39,7 @@ jest.mock("../../utils/systemSettings", () => ({
 }));
 jest.mock("../../config", () => ({ config: { music: { musicPath: "/music" } } }));
 const mockAddArtist = jest.fn();
+const mockStartDownload = jest.fn();
 jest.mock("../../services/lidarr", () => ({
     lidarrService: {
         isEnabled: jest.fn().mockResolvedValue(true),
@@ -44,20 +48,45 @@ jest.mock("../../services/lidarr", () => ({
 }));
 const mockGetReleaseGroup = jest.fn();
 const mockGetArtist = jest.fn();
+const mockGetAllReleaseGroups = jest.fn();
 jest.mock("../../services/musicbrainz", () => ({
     musicBrainzService: {
+        getAllReleaseGroups: (...a: unknown[]) => mockGetAllReleaseGroups(...a),
         getReleaseGroup: (...a: unknown[]) => mockGetReleaseGroup(...a),
         getArtist: (...a: unknown[]) => mockGetArtist(...a),
     },
 }));
 jest.mock("../../services/simpleDownloadManager", () => ({
-    simpleDownloadManager: { startDownload: jest.fn().mockResolvedValue({ success: true }) },
+    simpleDownloadManager: { startDownload: (...a: unknown[]) => mockStartDownload(...a) },
+}));
+// A queue that honours its concurrency, not the run-at-once stand-in the other suites map
+// p-queue to (the package is pure ESM): the artist fan-out's bound is under test here.
+jest.mock("p-queue", () => ({
+    __esModule: true,
+    default: class {
+        private running = 0;
+        private waiting: Array<() => void> = [];
+        constructor(private options: { concurrency: number }) {}
+        add<T>(fn: () => Promise<T>): Promise<T> {
+            return new Promise<T>((resolve, reject) => {
+                const run = () => {
+                    this.running++;
+                    fn().then(resolve, reject).finally(() => {
+                        this.running--;
+                        this.waiting.shift()?.();
+                    });
+                };
+                if (this.running < this.options.concurrency) run();
+                else this.waiting.push(run);
+            });
+        }
+    },
 }));
 jest.mock("../../services/lidarrFailures", () => ({ sweepFailedDownloads: jest.fn() }));
 
 import express from "express";
 import request from "supertest";
-import downloadsRouter from "../downloads";
+import downloadsRouter, { ARTIST_START_CONCURRENCY } from "../downloads";
 import { UserFacingError } from "../../utils/errors";
 
 const app = express();
@@ -89,6 +118,10 @@ beforeEach(() => {
     mockGetReleaseGroup.mockReset();
     mockGetArtist.mockReset();
     mockAddArtist.mockReset();
+    mockGetAllReleaseGroups.mockReset();
+    mockStartDownload.mockReset().mockResolvedValue({ success: true });
+    mockAlbumFindFirst.mockReset().mockResolvedValue(null);
+    mockJobFindUnique.mockReset().mockResolvedValue(null);
 });
 
 describe("POST /downloads", () => {
@@ -170,6 +203,73 @@ describe("POST /downloads", () => {
             expect(res.status).toBe(409);
             expect(res.body.error).toMatch(/has no default profiles/);
             expect(mockAddArtist).toHaveBeenCalledWith(RG, "Low", "/music");
+        });
+
+        const groups = (count: number, extra: object = {}) =>
+            Array.from({ length: count }, (_, i) => ({
+                id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+                title: `Album ${i}`,
+                "secondary-types": [],
+                ...extra,
+            }));
+        const artistAnswers = (releaseGroups: unknown[]) => {
+            mockGetArtist.mockResolvedValue({ kind: "answered", value: { name: "Low" } });
+            mockAddArtist.mockResolvedValue({ id: 7 });
+            mockGetAllReleaseGroups.mockResolvedValue({ kind: "answered", value: releaseGroups, evidence: {} });
+        };
+
+        it("queues the whole catalogue, past the first 100", async () => {
+            artistAnswers(groups(130));
+
+            const res = await postArtist();
+
+            expect(res.status).toBe(200);
+            expect(mockGetAllReleaseGroups).toHaveBeenCalledWith(RG, ["album", "ep"], { interactive: true });
+            expect(mockJobCreate).toHaveBeenCalledTimes(130);
+        });
+
+        it("leaves out live, compilation and other non-studio releases", async () => {
+            artistAnswers([
+                ...groups(2),
+                ...groups(1, { id: "11111111-0000-4000-8000-000000000001", "secondary-types": ["Live"] }),
+                ...groups(1, { id: "11111111-0000-4000-8000-000000000002", "secondary-types": ["Compilation"] }),
+                ...groups(1, { id: "11111111-0000-4000-8000-000000000003", "secondary-types": ["Remix"] }),
+            ]);
+
+            await postArtist();
+
+            expect(mockJobCreate.mock.calls.map((c) => c[0].data.metadata.albumTitle)).toEqual(["Album 0", "Album 1"]);
+        });
+
+        it("starts the downloads a few at a time, and all of them in the end", async () => {
+            artistAnswers(groups(12));
+            mockJobFindUnique.mockResolvedValue({ id: "job-1" });
+            let running = 0;
+            let peak = 0;
+            const release: Array<() => void> = [];
+            mockStartDownload.mockImplementation(() => {
+                running++;
+                peak = Math.max(peak, running);
+                return new Promise((ok) =>
+                    release.push(() => {
+                        running--;
+                        ok({ success: true });
+                    })
+                );
+            });
+
+            const res = await postArtist();
+            expect(res.status).toBe(200);
+
+            for (let started = 0; started < 12; ) {
+                await new Promise((ok) => setImmediate(ok));
+                while (release.length) {
+                    release.shift()!();
+                    started++;
+                }
+            }
+            expect(mockStartDownload).toHaveBeenCalledTimes(12);
+            expect(peak).toBe(ARTIST_START_CONCURRENCY);
         });
     });
 });
